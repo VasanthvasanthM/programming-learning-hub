@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>async and await · Learn Hub</title>
+    <meta name="description" content="How await pauses without blocking, why awaiting in a loop is slower than you think, and the error handling that actually works." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/javascript/async-await/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="async and await" />
+    <meta property="og:description" content="How await pauses without blocking, why awaiting in a loop is slower than you think, and the error handling that actually works." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/javascript/async-await/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/assets/css/app.css" />
+    <script src="/assets/js/theme.js"></script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"async and await"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/async-await/","name":"async and await","description":"How await pauses without blocking, why awaiting in a loop is slower than you think, and the error handling that actually works.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"async and await","item":"https://programming-learning-hub.pages.dev/javascript/async-await/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#faq-1","name":"Does await block the page?","acceptedAnswer":{"@type":"Answer","text":"No. It pauses only the async function it is in and hands the thread back, so clicks and rendering continue. A long synchronous loop blocks; await does not."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#faq-2","name":"Why is my loop with await so slow?","acceptedAnswer":{"@type":"Answer","text":"Because each iteration waits for the previous one. If the calls are independent, start them all first and await Promise.all, which overlaps the waiting."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#faq-3","name":"Do I need try/catch around every await?","acceptedAnswer":{"@type":"Answer","text":"No — one try around the block is usually right. What you must not do is call an async function without await inside a try, because the rejection escapes it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/async-await/#faq-4","name":"Can I use await at the top level?","acceptedAnswer":{"@type":"Answer","text":"Yes in a module, no in a plain script or a CommonJS file. That is one more reason to write modules."}}]}]}</script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">Javascript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/javascript/">Learn JavaScript, in order</a><p class="side__count" data-progress-for="javascript">36 lessons</p><div class="side__bar"><i data-progress-bar="javascript"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/javascript/what-javascript-is/" data-lesson="/javascript/what-javascript-is/">What JavaScript is, and where it runs</a></li><li><a href="/javascript/running-javascript/" data-lesson="/javascript/running-javascript/">Running JavaScript</a></li><li><a href="/javascript/variables/" data-lesson="/javascript/variables/">Variables: let, const and var</a></li><li><a href="/javascript/data-types/" data-lesson="/javascript/data-types/">JavaScript data types</a></li><li><a href="/javascript/output-and-input/" data-lesson="/javascript/output-and-input/">Output and input</a></li><li><a href="/javascript/operators/" data-lesson="/javascript/operators/">JavaScript operators</a></li><li><a href="/javascript/comments-and-style/" data-lesson="/javascript/comments-and-style/">Comments, semicolons and style</a></li><li><a href="/javascript/type-conversion/" data-lesson="/javascript/type-conversion/">Type conversion and coercion</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/javascript/if-else/" data-lesson="/javascript/if-else/">if, else if and else</a></li><li><a href="/javascript/while-loops/" data-lesson="/javascript/while-loops/">while and do...while</a></li><li><a href="/javascript/for-loops/" data-lesson="/javascript/for-loops/">for loops</a></li><li><a href="/javascript/break-and-continue/" data-lesson="/javascript/break-and-continue/">break and continue</a></li><li><a href="/javascript/nested-loops/" data-lesson="/javascript/nested-loops/">Nested loops</a></li><li><a href="/javascript/switch/" data-lesson="/javascript/switch/">switch</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/javascript/strings/" data-lesson="/javascript/strings/">JavaScript strings</a></li><li><a href="/javascript/arrays/" data-lesson="/javascript/arrays/">JavaScript arrays</a></li><li><a href="/javascript/array-methods/" data-lesson="/javascript/array-methods/">map, filter and reduce</a></li><li><a href="/javascript/objects/" data-lesson="/javascript/objects/">JavaScript objects</a></li><li><a href="/javascript/destructuring/" data-lesson="/javascript/destructuring/">Destructuring</a></li><li><a href="/javascript/spread-and-rest/" data-lesson="/javascript/spread-and-rest/">Spread and rest</a></li><li><a href="/javascript/map-and-set/" data-lesson="/javascript/map-and-set/">Map and Set</a></li><li><a href="/javascript/copy-vs-reference/" data-lesson="/javascript/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/javascript/defining-functions/" data-lesson="/javascript/defining-functions/">Defining functions</a></li><li><a href="/javascript/parameters-and-defaults/" data-lesson="/javascript/parameters-and-defaults/">Parameters and defaults</a></li><li><a href="/javascript/return-values/" data-lesson="/javascript/return-values/">Return values</a></li><li><a href="/javascript/scope-and-hoisting/" data-lesson="/javascript/scope-and-hoisting/">Scope and hoisting</a></li><li><a href="/javascript/arrow-functions/" data-lesson="/javascript/arrow-functions/">Arrow functions</a></li><li><a href="/javascript/closures/" data-lesson="/javascript/closures/">Closures</a></li><li><a href="/javascript/this-keyword/" data-lesson="/javascript/this-keyword/">this</a></li></ul><h3 class="side__block">E · Errors and async</h3><ul class="side__list"><li><a href="/javascript/try-catch/" data-lesson="/javascript/try-catch/">try, catch and finally</a></li><li><a href="/javascript/throwing-errors/" data-lesson="/javascript/throwing-errors/">Throwing errors</a></li><li><a href="/javascript/callbacks/" data-lesson="/javascript/callbacks/">Callbacks</a></li><li><a href="/javascript/promises/" data-lesson="/javascript/promises/">Promises</a></li><li class="is-current"><a href="/javascript/async-await/" data-lesson="/javascript/async-await/">async and await</a></li><li><a href="/javascript/fetch-and-json/" data-lesson="/javascript/fetch-and-json/">fetch and JSON</a></li><li><a href="/javascript/event-loop/" data-lesson="/javascript/event-loop/">The event loop</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/javascript/">Learn JavaScript, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">async and await</span></nav><h1>async and await</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Node 24 / ES2024</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An async function always returns a promise, and await pauses that function until a promise settles while the rest of the program carries on. Awaiting one call after another is sequential — use Promise.all when the calls do not depend on each other.</p></div>
+<div class="prose"><h2 id="the-basics">The basics</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">delay</span> = (<span class="hljs-params">ms, value</span>) =&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">r</span>(value), ms));
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">load</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> value = <span class="hljs-keyword">await</span> <span class="hljs-title function_">delay</span>(<span class="hljs-number">5</span>, <span class="hljs-string">&quot;loaded&quot;</span>);
+  <span class="hljs-keyword">return</span> value.<span class="hljs-title function_">toUpperCase</span>();
+}
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">load</span>() <span class="hljs-keyword">instanceof</span> <span class="hljs-title class_">Promise</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-keyword">await</span> <span class="hljs-title function_">load</span>());</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>true
+LOADED</pre></div>
+<p>An <code>async</code> function <strong>always</strong> returns a promise, even when its body returns a
+plain value.</p>
+<h2 id="await-pauses-the-function-not-the-program">await pauses the function, not the program</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">delay</span> = (<span class="hljs-params">ms, value</span>) =&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">r</span>(value), ms));
+
+<span class="hljs-keyword">const</span> order = [];
+
+<span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">slow</span>(<span class="hljs-params"></span>) {
+  order.<span class="hljs-title function_">push</span>(<span class="hljs-string">&quot;slow: start&quot;</span>);
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">delay</span>(<span class="hljs-number">10</span>);
+  order.<span class="hljs-title function_">push</span>(<span class="hljs-string">&quot;slow: finished&quot;</span>);
+}
+
+<span class="hljs-title function_">slow</span>();
+order.<span class="hljs-title function_">push</span>(<span class="hljs-string">&quot;main: still running&quot;</span>);
+<span class="hljs-keyword">await</span> <span class="hljs-title function_">delay</span>(<span class="hljs-number">30</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(order);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[ &#39;slow: start&#39;, &#39;main: still running&#39;, &#39;slow: finished&#39; ]</pre></div>
+<p>The function paused; the program did not. In a browser that is the difference
+between a responsive page and a frozen one.</p>
+<h2 id="why-it-works-sequential-versus-parallel">Why it works — sequential versus parallel</h2>
+<p>This is the mistake that matters most:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">delay</span> = (<span class="hljs-params">ms, value</span>) =&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">r</span>(value), ms));
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">fetchOne</span> = (<span class="hljs-params">name</span>) =&gt; <span class="hljs-title function_">delay</span>(<span class="hljs-number">20</span>, name);
+
+<span class="hljs-keyword">const</span> sequentialStart = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>();
+<span class="hljs-keyword">const</span> a = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetchOne</span>(<span class="hljs-string">&quot;a&quot;</span>);
+<span class="hljs-keyword">const</span> b = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetchOne</span>(<span class="hljs-string">&quot;b&quot;</span>);
+<span class="hljs-keyword">const</span> c = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetchOne</span>(<span class="hljs-string">&quot;c&quot;</span>);
+<span class="hljs-keyword">const</span> sequential = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() - sequentialStart;
+
+<span class="hljs-keyword">const</span> parallelStart = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>();
+<span class="hljs-keyword">const</span> all = <span class="hljs-keyword">await</span> <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">all</span>([<span class="hljs-title function_">fetchOne</span>(<span class="hljs-string">&quot;a&quot;</span>), <span class="hljs-title function_">fetchOne</span>(<span class="hljs-string">&quot;b&quot;</span>), <span class="hljs-title function_">fetchOne</span>(<span class="hljs-string">&quot;c&quot;</span>)]);
+<span class="hljs-keyword">const</span> parallel = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() - parallelStart;
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>([a, b, c], all);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;sequential took ~3x one call:&quot;</span>, sequential &gt;= <span class="hljs-number">55</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;parallel took ~1x:&quot;</span>, parallel &lt; <span class="hljs-number">45</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;parallel is faster:&quot;</span>, parallel &lt; sequential);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[ &#39;a&#39;, &#39;b&#39;, &#39;c&#39; ] [ &#39;a&#39;, &#39;b&#39;, &#39;c&#39; ]
+sequential took ~3x one call: true
+parallel took ~1x: true
+parallel is faster: true</pre></div>
+<p>Identical results, three times the wait. The rule: <strong>await in a loop only when
+each step needs the previous one's result.</strong></p>
+<p>The same thing inside a loop:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">delay</span> = (<span class="hljs-params">ms, value</span>) =&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">r</span>(value), ms));
+<span class="hljs-keyword">const</span> names = [<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;c&quot;</span>];
+
+<span class="hljs-keyword">const</span> slowStart = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>();
+<span class="hljs-keyword">const</span> slow = [];
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> name <span class="hljs-keyword">of</span> names) {
+  slow.<span class="hljs-title function_">push</span>(<span class="hljs-keyword">await</span> <span class="hljs-title function_">delay</span>(<span class="hljs-number">15</span>, name));          <span class="hljs-comment">// one at a time</span>
+}
+<span class="hljs-keyword">const</span> slowMs = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() - slowStart;
+
+<span class="hljs-keyword">const</span> fastStart = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>();
+<span class="hljs-keyword">const</span> fast = <span class="hljs-keyword">await</span> <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">all</span>(names.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">name</span>) =&gt;</span> <span class="hljs-title function_">delay</span>(<span class="hljs-number">15</span>, name)));
+<span class="hljs-keyword">const</span> fastMs = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() - fastStart;
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(slow, fast);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;loop is slower:&quot;</span>, slowMs &gt; fastMs);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[ &#39;a&#39;, &#39;b&#39;, &#39;c&#39; ] [ &#39;a&#39;, &#39;b&#39;, &#39;c&#39; ]
+loop is slower: true</pre></div>
+<p>Note what <code>.map</code> does there: it <strong>starts</strong> all three immediately, because a
+promise begins its work when it is created. <code>Promise.all</code> then waits for the
+set.</p>
+<h2 id="error-handling">Error handling</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">failing</span> = <span class="hljs-keyword">async</span> (<span class="hljs-params"></span>) =&gt; {
+  <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&quot;could not load&quot;</span>);
+};
+
+<span class="hljs-keyword">try</span> {
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">failing</span>();
+} <span class="hljs-keyword">catch</span> (error) {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;caught:&quot;</span>, error.<span class="hljs-property">message</span>);
+}
+
+<span class="hljs-keyword">const</span> result = <span class="hljs-keyword">await</span> <span class="hljs-title function_">failing</span>().<span class="hljs-title function_">catch</span>(<span class="hljs-function">(<span class="hljs-params">error</span>) =&gt;</span> <span class="hljs-string">`recovered: <span class="hljs-subst">${error.message}</span>`</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(result);
+
+<span class="hljs-keyword">const</span> [one] = <span class="hljs-keyword">await</span> <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">allSettled</span>([<span class="hljs-title function_">failing</span>()]);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(one.<span class="hljs-property">status</span>, one.<span class="hljs-property">reason</span>.<span class="hljs-property">message</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>caught: could not load
+recovered: could not load
+rejected could not load</pre></div>
+<p>All three work. The one that does <strong>not</strong>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">failing</span> = <span class="hljs-keyword">async</span> (<span class="hljs-params"></span>) =&gt; { <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&quot;escaped&quot;</span>); };
+
+<span class="hljs-keyword">let</span> state = <span class="hljs-string">&quot;none&quot;</span>;
+<span class="hljs-keyword">try</span> {
+  <span class="hljs-title function_">failing</span>();                              <span class="hljs-comment">// no await</span>
+  state = <span class="hljs-string">&quot;try finished without catching&quot;</span>;
+} <span class="hljs-keyword">catch</span> {
+  state = <span class="hljs-string">&quot;caught&quot;</span>;
+}
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(state);
+
+<span class="hljs-keyword">await</span> <span class="hljs-title function_">failing</span>().<span class="hljs-title function_">catch</span>(<span class="hljs-function">() =&gt;</span> {});          <span class="hljs-comment">// handled so the process survives</span></code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>try finished without catching
+/path/to/example.mjs:1
+const failing = async () =&gt; { throw new Error(&quot;escaped&quot;); };
+                                    ^
+
+Error: escaped
+    at failing (/path/to/example.mjs:1:37)
+    at /path/to/example.mjs:5:3</pre></div>
+<p>Two things happened. The <code>try</code> finished before the rejection existed, so the
+<code>catch</code> never ran — and that unhandled rejection then <strong>terminated the
+process</strong>, which is why the error appears after the log line.</p>
+<p>Without <code>await</code>, a failure inside an async function cannot reach the <code>try</code>
+around the call.</p>
+<h2 id="sequential-when-it-must-be">Sequential when it must be</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">delay</span> = (<span class="hljs-params">ms, value</span>) =&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">r</span>(value), ms));
+
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">getUser</span> = <span class="hljs-keyword">async</span> (<span class="hljs-params">id</span>) =&gt; ({ id, <span class="hljs-attr">teamId</span>: id * <span class="hljs-number">10</span> });
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">getTeam</span> = <span class="hljs-keyword">async</span> (<span class="hljs-params">teamId</span>) =&gt; ({ teamId, <span class="hljs-attr">name</span>: <span class="hljs-string">`team-<span class="hljs-subst">${teamId}</span>`</span> });
+
+<span class="hljs-keyword">const</span> user = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getUser</span>(<span class="hljs-number">1</span>);
+<span class="hljs-keyword">const</span> team = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getTeam</span>(user.<span class="hljs-property">teamId</span>);    <span class="hljs-comment">// genuinely needs the first result</span>
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(user, team);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>{ id: 1, teamId: 10 } { teamId: 10, name: &#39;team-10&#39; }</pre></div>
+<p>That is a correct sequential await: the second call cannot start without the
+first.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong><code>await</code> in a loop for independent work.</strong> Use <code>Promise.all</code>.</p>
+<p><strong>Calling an async function without <code>await</code>.</strong> The rejection escapes and
+becomes unhandled.</p>
+<p><strong><code>forEach</code> with an async callback.</strong> <code>forEach</code> ignores the returned promises,
+so nothing is awaited. Use <code>for...of</code> or <code>Promise.all(map(...))</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">delay</span> = (<span class="hljs-params">ms</span>) =&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(r, ms));
+<span class="hljs-keyword">const</span> done = [];
+
+[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>].<span class="hljs-title function_">forEach</span>(<span class="hljs-title function_">async</span> (n) =&gt; {
+  <span class="hljs-keyword">await</span> <span class="hljs-title function_">delay</span>(<span class="hljs-number">5</span>);
+  done.<span class="hljs-title function_">push</span>(n);
+});
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;right after forEach:&quot;</span>, done);
+
+<span class="hljs-keyword">await</span> <span class="hljs-title function_">delay</span>(<span class="hljs-number">30</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;later:&quot;</span>, done);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>right after forEach: []
+later: [ 1, 2 ]</pre></div>
+<p><strong>Marking a function <code>async</code> that awaits nothing.</strong> It still wraps the result
+in a promise, which surprises callers.</p>
+<h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">delay</span> = (<span class="hljs-params">ms, v</span>) =&gt; <span class="hljs-keyword">new</span> <span class="hljs-title class_">Promise</span>(<span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-built_in">setTimeout</span>(<span class="hljs-function">() =&gt;</span> <span class="hljs-title function_">r</span>(v), ms));
+
+<span class="hljs-keyword">const</span> start = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>();
+<span class="hljs-keyword">const</span> results = <span class="hljs-keyword">await</span> <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">all</span>([<span class="hljs-title function_">delay</span>(<span class="hljs-number">20</span>, <span class="hljs-number">1</span>), <span class="hljs-title function_">delay</span>(<span class="hljs-number">20</span>, <span class="hljs-number">2</span>)]);
+<span class="hljs-keyword">const</span> elapsed = <span class="hljs-title class_">Date</span>.<span class="hljs-title function_">now</span>() - start;
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(results, elapsed &lt; <span class="hljs-number">40</span>);</code></pre></figure>
+<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<p><code>[ 1, 2 ] true</code>. Two 20ms waits overlapped into roughly 20ms. Replacing the
+<code>Promise.all</code> with two separate awaits would take about 40ms for exactly the
+same result.</p>
+<p>&lt;/details&gt;</p>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does await block the page?</summary><p>No. It pauses only the async function it is in and hands the thread back, so clicks and rendering continue. A long synchronous loop blocks; await does not.</p></details><details class="faq__item"><summary>Why is my loop with await so slow?</summary><p>Because each iteration waits for the previous one. If the calls are independent, start them all first and await Promise.all, which overlaps the waiting.</p></details><details class="faq__item"><summary>Do I need try/catch around every await?</summary><p>No — one try around the block is usually right. What you must not do is call an async function without await inside a try, because the rejection escapes it.</p></details><details class="faq__item"><summary>Can I use await at the top level?</summary><p>Yes in a module, no in a plain script or a CommonJS file. That is one more reason to write modules.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20async%20and%20await">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/javascript/promises/"><span>← Previous</span><strong>Promises</strong></a><a class="pn pn--next" href="/javascript/fetch-and-json/"><span>Next lesson →</span><strong>fetch and JSON</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-basics">The basics</a><a class="toc__link" href="#await-pauses-the-function-not-the-program">await pauses the function, not the program</a><a class="toc__link" href="#why-it-works-sequential-versus-parallel">Why it works — sequential versus parallel</a><a class="toc__link" href="#error-handling">Error handling</a><a class="toc__link" href="#sequential-when-it-must-be">Sequential when it must be</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.js" defer></script>
+<script src="/assets/js/app.js" defer></script>
+</body>
+</html>

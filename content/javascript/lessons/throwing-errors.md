@@ -1,6 +1,6 @@
 ---
 title: Throwing errors
-description: How to throw something useful, why a custom Error class beats a string, and what the cause option is for.
+description: How to throw something useful in JavaScript, why a custom Error class beats a thrown string, and what the cause option is actually for.
 kind: lesson
 track: javascript
 block: E · Errors and async
