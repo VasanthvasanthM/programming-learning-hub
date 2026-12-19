@@ -1,0 +1,413 @@
+/**
+ * Markdown → HTML, and the page shell every layout shares.
+ *
+ * Two rules this file exists to keep:
+ *
+ * 1. **No inline scripts, ever.** The theme setter and the footer-year fix are
+ *    separate `.js` files, so `script-src` stays a plain `'self'` and the CSP
+ *    needs no hashes. A hash covers bytes, so a CRLF checkout would otherwise
+ *    block the scripts of whichever machine did not build last.
+ * 2. **Highlighting happens here, at build time, as classes.** No runtime
+ *    highlighter (it is a measurable INP cost on a long lesson) and no inline
+ *    `style=` attributes (they would force `style-src 'unsafe-inline'`).
+ */
+
+import MarkdownIt from 'markdown-it';
+import hljs from 'highlight.js';
+
+import {
+  SITE_URL,
+  SITE_NAME,
+  SITE_DESCRIPTION,
+  LOCALE,
+  GA4_ID,
+  ADSENSE_ID,
+  ADSENSE_SLOTS,
+  ADS_ENABLED,
+  HOUSE_ADS,
+} from './site.config.js';
+import {
+  publisherNode,
+  webSiteNode,
+  webPageNode,
+  breadcrumbNode,
+  faqNode,
+  imageNode,
+  graph,
+  preconnectTags,
+} from './seo.js';
+import { PUBLISHER } from './legal-content.js';
+
+/** The year stamped into the markup for crawlers and for no-JS readers. */
+export const BUILD_YEAR = new Date().getUTCFullYear();
+
+export function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function slugify(text) {
+  return String(text)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/** `2026-12-18` → `18 December 2026`, never `12/18/2026`. */
+export function humanDate(iso) {
+  const date = new Date(`${iso}T00:00:00Z`);
+  return new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(date);
+}
+
+// ---------------------------------------------------------------------------
+// Markdown
+// ---------------------------------------------------------------------------
+
+const LANG_LABEL = {
+  python: 'Python',
+  javascript: 'JavaScript',
+  typescript: 'TypeScript',
+  sql: 'SQL',
+  bash: 'bash',
+  json: 'JSON',
+  yaml: 'YAML',
+  java: 'Java',
+  cpp: 'C++',
+  text: 'text',
+};
+
+/**
+ * A fence tagged `output` is not code the reader runs — it is what the code
+ * above printed, captured by the author. Rendered as a result pane so the two
+ * are never confused, which is the whole reason a fake Run button is refused
+ * for the languages that cannot run in a browser.
+ */
+function renderFence(tokens, idx) {
+  const token = tokens[idx];
+  const info = (token.info || '').trim();
+  const [lang = 'text', ...rest] = info.split(/\s+/);
+  const filename = rest.find((part) => part.includes('.'));
+
+  if (lang === 'output') {
+    return `<div class="code-output"><span class="code-output__label">Output</span><pre>${escapeHtml(
+      token.content.replace(/\n$/, ''),
+    )}</pre></div>\n`;
+  }
+
+  const code = token.content.replace(/\n$/, '');
+  let highlighted;
+  try {
+    highlighted = hljs.getLanguage(lang)
+      ? hljs.highlight(code, { language: lang, ignoreIllegals: true }).value
+      : escapeHtml(code);
+  } catch {
+    highlighted = escapeHtml(code);
+  }
+
+  const label = filename || LANG_LABEL[lang] || lang;
+
+  return [
+    '<figure class="code">',
+    `<figcaption class="code__bar"><span class="code__name">${escapeHtml(label)}</span>`,
+    '<button class="code__copy" type="button" data-copy>Copy</button></figcaption>',
+    `<pre class="code__body"><code class="hljs language-${escapeHtml(lang)}">${highlighted}</code></pre>`,
+    '</figure>\n',
+  ].join('');
+}
+
+const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
+
+md.renderer.rules.fence = renderFence;
+
+/** Headings carry ids so the "on this page" rail can link to them. */
+md.renderer.rules.heading_open = (tokens, idx, options, env, self) => {
+  const token = tokens[idx];
+  if (token.tag === 'h2' || token.tag === 'h3') {
+    const text = tokens[idx + 1]?.content || '';
+    const id = slugify(text);
+    token.attrSet('id', id);
+    env.headings ||= [];
+    if (token.tag === 'h2') env.headings.push({ id, text });
+  }
+  return self.renderToken(tokens, idx, options);
+};
+
+/** Outbound links are marked; this site links out a great deal on purpose. */
+md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
+  const href = tokens[idx].attrGet('href') || '';
+  if (/^https?:\/\//i.test(href) && !href.startsWith(SITE_URL)) {
+    tokens[idx].attrSet('rel', 'noopener noreferrer');
+    tokens[idx].attrSet('target', '_blank');
+  }
+  return self.renderToken(tokens, idx, options);
+};
+
+/** Render a body, and report the h2s it contained. */
+export function renderMarkdown(body) {
+  const env = {};
+  const html = md.render(body, env);
+  return { html, headings: env.headings || [] };
+}
+
+// ---------------------------------------------------------------------------
+// The ad slot — one component, three modes
+// ---------------------------------------------------------------------------
+
+/**
+ * Modes, in the order they are tried:
+ *
+ *   1. AdSense     — when ADSENSE_ID is set and a unit id exists for the slot
+ *   2. House ad    — a first-party banner for the publisher's own sites
+ *   3. Nothing     — render no box at all rather than an empty grey one
+ *
+ * Mode 2 exists because roughly 72% of this audience blocks mode 1, and a
+ * first-party image cannot be blocked: there is no third-party script in it.
+ * Building the component with all three modes now is the point — retrofitting
+ * a second mode across hundreds of pages later is the expensive version.
+ *
+ * The wrapper reserves its height in CSS so a filled, blocked or unfilled slot
+ * all occupy the same space and the text never moves.
+ */
+export function adSlot(placement, { ads = true } = {}) {
+  if (!ads) return '';
+
+  const unit = ADSENSE_SLOTS[placement];
+
+  if (ADS_ENABLED && unit) {
+    return [
+      `<aside class="ad ad--${placement}" data-ad-placement="${placement}" aria-label="Advertisement">`,
+      // `display:block` comes from app.css, not a style attribute: Google's
+      // copy-paste snippet puts it inline, which would force
+      // `style-src 'unsafe-inline'` site-wide for one declaration.
+      '<ins class="adsbygoogle"',
+      ` data-ad-client="${ADSENSE_ID}"`,
+      ` data-ad-slot="${unit}"`,
+      ' data-ad-format="auto" data-full-width-responsive="true"></ins>',
+      '</aside>',
+    ].join('');
+  }
+
+  const house = HOUSE_ADS[0];
+  if (house) {
+    return [
+      `<aside class="ad ad--${placement} ad--house" data-ad-placement="${placement}">`,
+      `<a class="ad__house" href="${escapeHtml(house.href)}" rel="noopener">`,
+      `<img src="${escapeHtml(house.image)}" alt="${escapeHtml(house.alt)}" width="728" height="90" loading="lazy" />`,
+      '</a></aside>',
+    ].join('');
+  }
+
+  return '';
+}
+
+/**
+ * Put the primary in-content slot where the plan says: directly after the
+ * first worked example, before the explanation begins. Falls back to after the
+ * second section when a page has no code block, and renders nothing when the
+ * page is too short to have earned a slot.
+ */
+export function injectMidSlot(html, { ads }) {
+  const slot = adSlot('mid', { ads });
+  if (!slot) return html;
+
+  const afterFigure = html.indexOf('</figure>');
+  if (afterFigure !== -1) {
+    const at = afterFigure + '</figure>'.length;
+    return html.slice(0, at) + '\n' + slot + '\n' + html.slice(at);
+  }
+
+  const headings = [...html.matchAll(/<h2\b/g)];
+  if (headings.length >= 2) {
+    const at = headings[1].index;
+    return html.slice(0, at) + slot + '\n' + html.slice(at);
+  }
+
+  return html;
+}
+
+// ---------------------------------------------------------------------------
+// The shell
+// ---------------------------------------------------------------------------
+
+const NAV = [
+  ['Python', '/python/'],
+  ['SQL', '/sql/'],
+  ['System design', '/system-design/'],
+  ['DevOps', '/devops/'],
+  ['Problems', '/problems/'],
+];
+
+function navMarkup(currentUrl) {
+  return NAV.map(([label, href]) => {
+    const active = currentUrl.startsWith(href);
+    return `<a class="nav__link${active ? ' is-current' : ''}" href="${href}"${
+      active ? ' aria-current="page"' : ''
+    }>${escapeHtml(label)}</a>`;
+  }).join('');
+}
+
+function breadcrumbMarkup(trail) {
+  const parts = trail.map((entry, i) =>
+    i === trail.length - 1
+      ? `<span aria-current="page">${escapeHtml(entry.name)}</span>`
+      : `<a href="${entry.path}">${escapeHtml(entry.name)}</a>`,
+  );
+  return `<nav class="crumb" aria-label="Breadcrumb">${parts.join(
+    '<span class="crumb__sep" aria-hidden="true">›</span>',
+  )}</nav>`;
+}
+
+function jsonLd(page, trail) {
+  const canonical = `${SITE_URL}${page.url}`;
+  const nodes = [
+    publisherNode({ description: `${PUBLISHER.name} writes and reviews every page on ${SITE_NAME}.` }),
+    webSiteNode({ name: SITE_NAME, description: SITE_DESCRIPTION, inLanguage: LOCALE }),
+    imageNode({ canonical, url: `${SITE_URL}/assets/og-image.png`, caption: page.title }),
+    webPageNode({
+      canonical,
+      name: page.title,
+      description: page.description,
+      inLanguage: LOCALE,
+      dateModified: page.reviewed,
+      breadcrumbId: `${canonical}#breadcrumb`,
+    }),
+    breadcrumbNode({
+      canonical,
+      items: trail.map((entry) => ({ name: entry.name, url: `${SITE_URL}${entry.path}` })),
+    }),
+    faqNode({ canonical, inLanguage: LOCALE, faqs: page.faq }),
+  ];
+  return JSON.stringify(graph(nodes));
+}
+
+/**
+ * One shell for every page type. The header, the rail and the footer are the
+ * same markup everywhere; only the main column differs. That sameness is what
+ * keeps several hundred pages buildable and consistent.
+ */
+export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = '' }) {
+  const canonical = `${SITE_URL}${page.url}`;
+  const hints = preconnectTags();
+
+  const head = [
+    '<!doctype html>',
+    `<html lang="${LOCALE}">`,
+    '<head>',
+    '    <meta charset="utf-8" />',
+    '    <meta name="viewport" content="width=device-width, initial-scale=1" />',
+    `    <title>${escapeHtml(page.title)} · ${escapeHtml(SITE_NAME)}</title>`,
+    `    <meta name="description" content="${escapeHtml(page.description)}" />`,
+    `    <link rel="canonical" href="${canonical}" />`,
+    page.noindex
+      ? '    <meta name="robots" content="noindex, follow" />'
+      : '    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />',
+    '    <meta property="og:type" content="article" />',
+    `    <meta property="og:title" content="${escapeHtml(page.title)}" />`,
+    `    <meta property="og:description" content="${escapeHtml(page.description)}" />`,
+    `    <meta property="og:url" content="${canonical}" />`,
+    `    <meta property="og:site_name" content="${escapeHtml(SITE_NAME)}" />`,
+    `    <meta property="og:image" content="${SITE_URL}/assets/og-image.png" />`,
+    '    <meta name="twitter:card" content="summary_large_image" />',
+    `    <meta name="twitter:image" content="${SITE_URL}/assets/og-image.png" />`,
+    hints,
+    '    <link rel="stylesheet" href="/assets/css/app.css" />',
+    // Not deferred: the theme attribute has to be on <html> before first paint,
+    // or a dark-theme reader gets a white flash on every navigation.
+    '    <script src="/assets/js/theme.js"></script>',
+    GA4_ID ? `    <script src="/assets/js/analytics.js" data-ga4-id="${GA4_ID}" defer></script>` : '',
+    ADS_ENABLED
+      ? `    <script src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_ID}" crossorigin="anonymous" async></script>`
+      : '',
+    ADS_ENABLED ? '    <script src="/assets/js/ads.js" defer></script>' : '',
+    `    <script type="application/ld+json">${jsonLd(page, trail)}</script>`,
+    '</head>',
+    `<body${bodyClass ? ` class="${bodyClass}"` : ''}>`,
+  ]
+    .filter((line) => line !== '')
+    .join('\n');
+
+  const header = [
+    '<a class="skip" href="#main">Skip to content</a>',
+    '<header class="site-head">',
+    '  <a class="brand" href="/">learn<span>hub</span></a>',
+    `  <nav class="nav" aria-label="Sections">${navMarkup(page.url)}</nav>`,
+    '  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>',
+    '</header>',
+  ].join('\n');
+
+  const footer = [
+    '<footer class="site-foot">',
+    '  <nav class="foot-links" aria-label="Site information">',
+    '    <a href="/about/">About</a><a href="/contact/">Contact</a>',
+    '    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>',
+    '  </nav>',
+    `  <p class="foot-note">© <span data-year>${BUILD_YEAR}</span> ${escapeHtml(
+      PUBLISHER.name,
+    )} · English only, worldwide · every example run before publishing</p>`,
+    '</footer>',
+    '<script src="/assets/js/year.js" defer></script>',
+    '<script src="/assets/js/app.js" defer></script>',
+    '</body>',
+    '</html>',
+  ].join('\n');
+
+  const layout = [
+    '<div class="shell">',
+    sidebar ? `<aside class="side" aria-label="In this track">${sidebar}</aside>` : '',
+    `<main class="main" id="main">${breadcrumbMarkup(trail)}${main}</main>`,
+    rail ? `<aside class="rail">${rail}</aside>` : '',
+    '</div>',
+  ]
+    .filter((line) => line !== '')
+    .join('\n');
+
+  return `${head}\n${header}\n${layout}\n${footer}\n`;
+}
+
+/** The "on this page" box, built from the h2s the body actually contained. */
+export function tocMarkup(headings) {
+  if (headings.length < 3) return '';
+  const items = headings
+    .map((h) => `<a class="toc__link" href="#${h.id}">${escapeHtml(h.text)}</a>`)
+    .join('');
+  return `<div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc">${items}</nav></div>`;
+}
+
+/** Author, review date, and the one-click way to report a mistake. */
+export function trustMarkup(page) {
+  const subject = encodeURIComponent(`Correction: ${page.title}`);
+  return [
+    '<div class="trust">',
+    `<p class="trust__who">Written by <strong>${escapeHtml(PUBLISHER.name)}</strong>`,
+    page.version ? ` · checked against ${escapeHtml(page.version)}` : '',
+    '</p>',
+    `<p class="trust__date">Last reviewed <time datetime="${page.reviewed}">${humanDate(
+      page.reviewed,
+    )}</time></p>`,
+    `<a class="trust__report" href="mailto:${PUBLISHER.email}?subject=${subject}">Report an error on this page</a>`,
+    '</div>',
+  ].join('');
+}
+
+/** The FAQ the structured data also describes, as real readable markup. */
+export function faqMarkup(faqs) {
+  if (!faqs || !faqs.length) return '';
+  const items = faqs
+    .map(
+      (entry) =>
+        `<details class="faq__item"><summary>${escapeHtml(entry.question)}</summary><p>${escapeHtml(
+          entry.answer,
+        )}</p></details>`,
+    )
+    .join('');
+  return `<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2>${items}</section>`;
+}
