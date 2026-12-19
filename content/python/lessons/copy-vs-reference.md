@@ -1,0 +1,212 @@
+---
+title: Copy vs reference
+description: Why changing one list changed another, the difference between a shallow and a deep copy, and the mutable default argument that remembers across calls.
+kind: lesson
+track: python
+block: C · Data structures
+order: 22
+runtime: python
+version: Python 3.13
+tested: yes
+reviewed: 2026-12-19
+answer: Assignment never copies — it points a second name at the same object. To get a separate list you must ask, with list(a), a.copy() or a[:], and even then the items inside are still shared.
+faq:
+  - question: Why did changing b also change a?
+    answer: Because b = a made a second name for one list, not a second list. Use b = a.copy() when you want an independent one, and remember that only the outer list is copied.
+  - question: What is the difference between shallow and deep copy?
+    answer: A shallow copy duplicates the outer container and shares the items inside. A deep copy, from copy.deepcopy, duplicates everything recursively. Shallow is the default everywhere and is usually what you want.
+  - question: Why is a mutable default argument dangerous?
+    answer: Because the default is created once when the function is defined, not on each call, so a list default is shared by every call. Use None as the default and build the list inside.
+  - question: Do I need to worry about this with numbers and strings?
+    answer: No. They are immutable, so there is no in-place change for a second name to observe. The issue only arises with lists, dicts, sets and your own objects.
+---
+
+Assignment in Python points a name at an object. It never copies the object.
+Almost every surprise in this lesson comes from that one sentence.
+
+## Two names, one list
+
+```python share.py
+a = [1, 2, 3]
+b = a
+b.append(4)
+
+print(a)
+print(a is b)
+```
+
+```output
+[1, 2, 3, 4]
+True
+```
+
+`a is b` asks whether they are the same object, and they are. There was only ever
+one list.
+
+## Making an actual copy
+
+```python
+a = [1, 2, 3]
+
+b = a.copy()        # or list(a), or a[:]
+b.append(4)
+
+print(a, b, a is b)
+```
+
+```output
+[1, 2, 3] [1, 2, 3, 4] False
+```
+
+## Why it works — and why a copy is not enough
+
+A list holds **references**, not the items themselves. Copying the list copies
+the references, so both lists point at the same inner objects:
+
+```python
+rows = [[1, 2], [3, 4]]
+shallow = rows.copy()
+
+shallow[0].append(99)        # changing an inner list
+print(rows)
+
+shallow.append([5, 6])       # changing the outer list
+print(rows)
+```
+
+```output
+[[1, 2, 99], [3, 4]]
+[[1, 2, 99], [3, 4]]
+```
+
+The inner change was visible through both names; the outer change was not. That
+is exactly what "shallow" means, and it is the default for `copy()`, `list()`,
+`a[:]` and `dict(d)`.
+
+When you need everything duplicated:
+
+```python
+import copy
+
+rows = [[1, 2], [3, 4]]
+deep = copy.deepcopy(rows)
+deep[0].append(99)
+
+print(rows, deep)
+```
+
+```output
+[[1, 2], [3, 4]] [[1, 2, 99], [3, 4]]
+```
+
+`deepcopy` is slower and can be surprising with objects that hold connections or
+files, so reach for it deliberately rather than by default.
+
+Immutable values sidestep the whole question:
+
+```python
+a = 5
+b = a
+b += 1
+print(a, b)
+```
+
+```output
+5 6
+```
+
+`b += 1` could not change the object `5`, so it made a new one and pointed `b` at
+it. Numbers, strings and tuples behave this way, which is why this lesson is
+really about lists, dicts, sets and your own classes.
+
+## The mutable default argument
+
+```python
+def add(item, basket=[]):          # created ONCE
+    basket.append(item)
+    return basket
+
+print(add("a"))
+print(add("b"))
+print(add("c"))
+```
+
+```output
+['a']
+['a', 'b']
+['a', 'b', 'c']
+```
+
+The basket is not empty on the second call. The default was built once, when the
+function was defined, and every call that does not pass one shares it. The fix is
+always the same:
+
+```python
+def add(item, basket=None):
+    if basket is None:
+        basket = []
+    basket.append(item)
+    return basket
+
+print(add("a"))
+print(add("b"))
+```
+
+```output
+['a']
+['b']
+```
+
+## Passing to a function
+
+```python
+def wipe(items):
+    items.clear()              # changes the caller's list
+
+def rebind(items):
+    items = []                 # only points the local name elsewhere
+    return items
+
+data = [1, 2, 3]
+rebind(data)
+print(data)
+wipe(data)
+print(data)
+```
+
+```output
+[1, 2, 3]
+[]
+```
+
+Python passes the reference. The function can change the object, but assigning to
+the parameter name only moves the local name.
+
+## Common mistakes
+
+**`b = a` expecting a copy.** Use `a.copy()`.
+
+**`copy()` on nested data.** Only the outer level is new; use `copy.deepcopy`.
+
+**A list or dict as a default argument.** Use `None`.
+
+**Using `is` to compare values.** `is` asks "the same object", `==` asks "the
+same value". For anything but `None`, `True` and `False`, you want `==`.
+
+## Practice
+
+```python
+a = [[0, 0], [0, 0]]
+b = a[:]
+b[0][0] = 9
+b.append([1, 1])
+print(a)
+```
+
+<details><summary>Answer</summary>
+
+`[[9, 0], [0, 0]]`. The slice made a new outer list, so appending to `b` left `a`
+alone — but both outer lists point at the same two inner lists, so writing into
+`b[0]` shows up in `a`.
+
+</details>
