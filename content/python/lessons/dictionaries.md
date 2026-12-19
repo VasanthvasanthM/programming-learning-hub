@@ -57,7 +57,7 @@ None
 0
 Traceback (most recent call last):
   File "ages.py", line 4, in <module>
-    print(ages["mei"])
+    print(ages["mei"])              # KeyError
           ~~~~^^^^^^^
 KeyError: 'mei'
 ```
@@ -86,7 +86,7 @@ seen[["north", 2]] = "boom"     # a list is not
 ```output
 Traceback (most recent call last):
   File "keys.py", line 3, in <module>
-    seen[["north", 2]] = "boom"
+    seen[["north", 2]] = "boom"     # a list is not
     ~~~~^^^^^^^^^^^^^^
 TypeError: unhashable type: 'list'
 ```
