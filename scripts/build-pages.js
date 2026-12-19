@@ -252,6 +252,18 @@ function trackLayout(page, pages) {
     })
     .join('');
 
+  const references = pagesOfKind(pages, 'reference').filter((p) => p.track === page.slug);
+  const referenceList = references.length
+    ? [
+        '<section class="errsec">',
+        '<h2 id="reference">Keep this open while you work</h2>',
+        `<div class="chips">${references
+          .map((r) => `<a class="chip" href="${r.url}">${escapeHtml(r.title)}</a>`)
+          .join('')}</div>`,
+        '</section>',
+      ].join('')
+    : '';
+
   const errorList = errors.length
     ? [
         '<section class="errsec">',
@@ -283,6 +295,7 @@ function trackLayout(page, pages) {
     '<p class="hint">Finish one block before the next — the lessons assume you did.</p>',
     `<div class="blocks">${cards}</div>`,
     errorList,
+    referenceList,
     trustMarkup(page),
   ]
     .filter(Boolean)
@@ -338,7 +351,16 @@ function homeLayout(page, pages) {
   return shell({ page, trail: [{ name: 'Home', path: '/' }], main, bodyClass: 'page--home' });
 }
 
-const LAYOUTS = { lesson: lessonLayout, error: errorLayout, track: trackLayout, home: homeLayout };
+// A reference page (a cheat sheet) is a lesson without a place in the
+// ordered path: same shell, same trust footer, no prev/next, and
+// prevNextMarkup already returns nothing for a page the track does not list.
+const LAYOUTS = {
+  lesson: lessonLayout,
+  error: errorLayout,
+  track: trackLayout,
+  home: homeLayout,
+  reference: lessonLayout,
+};
 
 // ---------------------------------------------------------------------------
 
@@ -353,11 +375,14 @@ function main() {
   }
 
   const counts = Object.fromEntries(
-    ['home', 'track', 'lesson', 'error'].map((kind) => [kind, pagesOfKind(pages, kind).length]),
+    ['home', 'track', 'lesson', 'error', 'reference'].map((kind) => [
+      kind,
+      pagesOfKind(pages, kind).length,
+    ]),
   );
 
   console.log(
-    `build:pages — ${written.length} pages written (home ${counts.home} · tracks ${counts.track} · lessons ${counts.lesson} · errors ${counts.error})`,
+    `build:pages — ${written.length} pages written (home ${counts.home} · tracks ${counts.track} · lessons ${counts.lesson} · errors ${counts.error} · references ${counts.reference})`,
   );
   console.log(`  origin ${SITE_URL}${USING_PLACEHOLDER_URL ? '  (PLACEHOLDER — set SITE_URL)' : ''}`);
   console.log(`  ads ${ADS_ENABLED ? 'ON' : 'dormant (no ADSENSE_ID)'}`);

@@ -19,7 +19,7 @@ import { join, relative, sep } from 'node:path';
 export const CONTENT_DIR = 'content';
 
 /** Page kinds, and which layout renders each. */
-export const KINDS = Object.freeze(['lesson', 'error', 'track', 'home']);
+export const KINDS = Object.freeze(['lesson', 'error', 'track', 'home', 'reference']);
 
 /** Front-matter keys every page must carry, whatever its kind. */
 const REQUIRED = Object.freeze(['title', 'description', 'kind', 'reviewed']);

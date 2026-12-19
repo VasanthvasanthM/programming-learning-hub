@@ -1,0 +1,168 @@
+---
+title: "TypeError: 'x' object is not callable"
+description: Why Python says an object is not callable, the four causes including the shadowed built-in and the missing comma, and how to spot each.
+kind: error
+track: python
+slug: typeerror-not-callable
+runtime: python
+version: Python 3.13
+tested: yes
+reviewed: 2026-12-19
+answer: You put brackets after something that is not a function. The quoted type is the clue — 'int' means a number got called, 'list' usually means you named a variable list, and 'tuple' is almost always a missing comma between items.
+related:
+  - nameerror
+  - typeerror-missing-self
+faq:
+  - question: Why does the error name a type rather than my variable?
+    answer: Because the exception only knows what it was asked to call. The type is still the best clue — 'int' means a number, 'str' a string, 'list' usually a shadowed built-in.
+  - question: What does shadowing a built-in mean?
+    answer: Using a name Python already uses, such as list, dict, str, sum or id. Your value is found first, so the original function becomes unreachable for the rest of that scope.
+  - question: Why do I get this from a property?
+    answer: Because a property is accessed without brackets. Writing obj.area() calls the computed value, so if area returns a number you get 'int' object is not callable.
+  - question: How does a missing comma cause it?
+    answer: Two values side by side with brackets between them look like a call or an index. (1, 2)(3, 4) calls a tuple and ["a"]["b"] indexes a list — both are silent until they run.
+---
+
+```python app.py
+total = 10
+print(total())
+```
+
+```output
+Traceback (most recent call last):
+  File "app.py", line 2, in <module>
+    print(total())
+          ~~~~~^^
+TypeError: 'int' object is not callable
+```
+
+Read the quoted type first. It tells you what the thing actually is.
+
+## Cause 1 · a shadowed built-in
+
+```python
+list = [1, 2, 3]            # the built-in is now hidden
+
+try:
+    print(list("abc"))
+except TypeError as error:
+    print("TypeError:", error)
+
+del list                    # restore it
+print(list("abc"))
+```
+
+```output
+TypeError: 'list' object is not callable
+['a', 'b', 'c']
+```
+
+The names worth avoiding: `list`, `dict`, `set`, `str`, `int`, `sum`, `max`,
+`min`, `id`, `type`, `input`, `next`, `filter`, `format`. Editors colour them
+differently — if your variable name is coloured like a built-in, rename it.
+
+## Cause 2 · calling a property
+
+```python
+class Rectangle:
+    def __init__(self, w, h):
+        self.width, self.height = w, h
+
+    @property
+    def area(self):
+        return self.width * self.height
+
+r = Rectangle(3, 4)
+print(r.area)               # no brackets
+
+try:
+    print(r.area())
+except TypeError as error:
+    print("TypeError:", error)
+```
+
+```output
+12
+TypeError: 'int' object is not callable
+```
+
+`r.area` already **is** the number. Adding brackets tries to call `12`.
+
+## Cause 3 · a missing comma
+
+```python
+try:
+    pairs = (1, 2)(3, 4)
+except TypeError as error:
+    print("TypeError:", error)
+
+try:
+    rows = ["a", "b"]["c", "d"]
+except TypeError as error:
+    print("TypeError:", error)
+```
+
+```output
+TypeError: 'tuple' object is not callable
+TypeError: list indices must be integers or slices, not tuple
+```
+
+A missing comma between two items in a multi-line literal is invisible to the
+eye and obvious to the parser. If the error names `tuple` or `list` and you are
+looking at a literal spread over several lines, count the commas.
+
+## Cause 4 · a variable overwriting a function
+
+```python
+def total(values):
+    return sum(values)
+
+print(total([1, 2]))
+
+total = 99                  # the function is gone
+
+try:
+    total([1, 2])
+except TypeError as error:
+    print("TypeError:", error)
+```
+
+```output
+3
+TypeError: 'int' object is not callable
+```
+
+Same name, two meanings, and the later assignment wins. This often happens when
+a result is given the same name as the function that produced it.
+
+## What is callable, and how to check
+
+```python
+def f():
+    pass
+
+class C:
+    def __call__(self):
+        return "instances of C are callable"
+
+print(callable(f), callable(C), callable(C()), callable(42), callable("x"))
+print(C()())
+```
+
+```output
+True True True False False
+instances of C are callable
+```
+
+`callable(x)` answers the question directly. A class is callable — calling it
+builds an instance — and an instance is callable only if its class defines
+`__call__`.
+
+## How to fix it, in 20 seconds
+
+1. Read the quoted type. That is what your name is currently bound to.
+2. Search the file for that name followed by `=`. Something reassigned it.
+3. If the type is `int`, `str` or `float`, you probably called a value or a
+   property.
+4. If the type is `list` or `tuple` and you are looking at a literal, you are
+   missing a comma.
