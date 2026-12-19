@@ -180,6 +180,14 @@ img { max-width: 100%; }
   align-items: start;
 }
 
+/* A page without one of the side columns must not leave its track behind. */
+.shell--no-side { grid-template-columns: minmax(0, 1fr) 312px; }
+.shell--no-rail { grid-template-columns: 250px minmax(0, 1fr); }
+.shell--no-side.shell--no-rail {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 1120px;
+}
+
 .side,
 .rail {
   position: sticky;
@@ -324,7 +332,12 @@ h1 {
 .prose ol { color: var(--ink-2); padding-left: 22px; }
 .prose li { margin: 4px 0; }
 .prose strong { color: var(--ink); }
-.prose code {
+/*
+ * Inline code only. Without the :not(pre) guard this also styles the <code>
+ * inside every highlighted block, which boxes and tints each line of the
+ * example — visible only once a page is actually rendered.
+ */
+.prose :not(pre) > code {
   background: var(--line-2);
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -660,3 +673,23 @@ h1 {
 }
 
 [hidden] { display: none !important; }
+
+/* -------------------------------------------------- per-page-type hooks */
+
+/*
+ * These exist because the build stamps a kind onto <body>, and a class the
+ * markup applies that no rule defines is the defect `check.js` exists to
+ * catch. Each one therefore earns its place with a real declaration rather
+ * than being asserted away.
+ */
+.page--home .main,
+.page--legal .main { max-width: 1080px; margin-inline: auto; }
+.page--legal .prose { max-width: 74ch; }
+.page--lesson .prose > p:first-child { font-size: 17px; }
+.page--error .prose h2 { padding-top: 6px; }
+.page--track .main { max-width: 1180px; }
+
+.meta__date { color: var(--muted); }
+.trust__date { font-size: 13.5px; margin-bottom: 7px; }
+.pn--prev { color: var(--muted); }
+.pn--prev strong { color: var(--ink); }

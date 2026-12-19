@@ -310,6 +310,16 @@ export function loadPages() {
     page.slug = page.slug || file.split(sep).pop().replace(/\.md$/, '');
     page.url = urlFor(file, page.slug);
 
+    // A track's file is `content/<track>/index.md`, so its filename slug is
+    // "index" — useless as an identity. Lessons name their track by its URL
+    // segment (`track: python`), so the track takes the same name. Without
+    // this the two never match: the track page renders an empty lesson list,
+    // every lesson becomes an orphan, and nothing fails loudly.
+    if (page.kind === 'track') {
+      const segments = page.url.replace(/^\/+|\/+$/g, '').split('/');
+      page.slug = segments[segments.length - 1] || 'index';
+    }
+
     validate(page, file);
 
     if (seen.has(page.url)) {

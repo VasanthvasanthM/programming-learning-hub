@@ -29,7 +29,7 @@ export const LEGAL = {
   about: {
     title: 'About',
     description:
-      'Who writes {site}, how each page is checked, and what this site refuses to do.',
+      'Who writes {site}, how every code example is checked before it ships, why each page carries a review date, and what this site refuses to publish.',
     sections: [
       [
         'Who writes this',
@@ -56,7 +56,8 @@ export const LEGAL = {
 
   contact: {
     title: 'Contact',
-    description: 'How to reach {publisher} about anything on {site}.',
+    description:
+      'How to reach {publisher} about anything on {site} — a correction to a page, an advertising enquiry, or a question about the lessons themselves.',
     sections: [
       [
         'Email',
@@ -80,7 +81,7 @@ export const LEGAL = {
   privacy: {
     title: 'Privacy Policy',
     description:
-      'What {site} collects, what it stores in your browser, and which third parties are involved.',
+      'What {site} collects, what it keeps in your browser, which third parties are involved, and how to change your advertising and cookie choices.',
     sections: [
       [
         'Who runs this site',
@@ -114,7 +115,7 @@ export const LEGAL = {
   terms: {
     title: 'Terms of Use',
     description:
-      'The terms you accept by using {site}, and what the content may and may not be used for.',
+      'The terms you accept by using {site}: what the lessons and the code may be used for, what may not be copied, and why the problems here are original.',
     sections: [
       [
         'Using this site',
