@@ -140,7 +140,13 @@ for (const page of pages) {
     !/\b(TODO|FIXME|lorem ipsum|coming soon)\b/i.test(html),
     `${where}: contains a placeholder`,
   );
-  ok(!/http:\/\/(?!www\.w3\.org|schema\.org)/.test(html), `${where}: has a bare http:// link`);
+  // Only real links, not every occurrence of the text. A lesson that shows a
+  // local server prints http://localhost in its output, which is content
+  // rather than a link and must not fail the build.
+  ok(
+    !/href="http:\/\/(?!www\.w3\.org|schema\.org)/.test(html),
+    `${where}: has a bare http:// link`,
+  );
 
   // Writing for a worldwide readership (BUILD-PLAN §3.4): a date written
   // numerically is read two different ways in two different halves of the
