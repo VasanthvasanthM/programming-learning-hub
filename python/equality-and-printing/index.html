@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Equality, hashing and printing objects · Learn Hub</title>
+    <meta name="description" content="Why your object prints as a memory address, the difference between __str__ and __repr__, and why defining __eq__ breaks hashing unless you handle it." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/python/equality-and-printing/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Equality, hashing and printing objects" />
+    <meta property="og:description" content="Why your object prints as a memory address, the difference between __str__ and __repr__, and why defining __eq__ breaks hashing unless you handle it." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/python/equality-and-printing/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/assets/css/app.css" />
+    <script src="/assets/js/theme.js"></script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Equality, hashing and printing objects"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#webpage","url":"https://programming-learning-hub.pages.dev/python/equality-and-printing/","name":"Equality, hashing and printing objects","description":"Why your object prints as a memory address, the difference between __str__ and __repr__, and why defining __eq__ breaks hashing unless you handle it.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"Equality, hashing and printing objects","item":"https://programming-learning-hub.pages.dev/python/equality-and-printing/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#faq-1","name":"What is the difference between __str__ and __repr__?","acceptedAnswer":{"@type":"Answer","text":"__repr__ is for developers and should be unambiguous, ideally looking like the code that would recreate the object. __str__ is for users. If you write only one, write __repr__ — Python falls back to it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#faq-2","name":"Why did my object become unhashable after I added __eq__?","acceptedAnswer":{"@type":"Answer","text":"Because Python sets __hash__ to None when you define __eq__, to stop two equal objects hashing differently. Define __hash__ too, over the same fields, or use a frozen dataclass."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#faq-3","name":"Should I write all of these by hand?","acceptedAnswer":{"@type":"Answer","text":"Usually not. @dataclass generates __init__, __repr__ and __eq__, and @dataclass(frozen=True) adds __hash__. Write them by hand when the rules are unusual."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/equality-and-printing/#faq-4","name":"Why does == work on lists but not on my class?","acceptedAnswer":{"@type":"Answer","text":"Because list defines __eq__ and your class, by default, compares identity — so two separate objects with identical data are not equal. Define __eq__ to change that."}}]}]}</script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/python/" aria-current="page">Python</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/python/">Learn Python, in order</a><p class="side__count" data-progress-for="python">40 lessons</p><div class="side__bar"><i data-progress-bar="python"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/python/what-python-is/" data-lesson="/python/what-python-is/">What Python is, and where it runs</a></li><li><a href="/python/install-and-first-program/" data-lesson="/python/install-and-first-program/">Install Python and run your first file</a></li><li><a href="/python/variables/" data-lesson="/python/variables/">Python variables</a></li><li><a href="/python/data-types/" data-lesson="/python/data-types/">Python data types</a></li><li><a href="/python/print-and-input/" data-lesson="/python/print-and-input/">Printing and reading input</a></li><li><a href="/python/operators/" data-lesson="/python/operators/">Python operators</a></li><li><a href="/python/comments-and-style/" data-lesson="/python/comments-and-style/">Comments, naming and Python style</a></li><li><a href="/python/type-conversion/" data-lesson="/python/type-conversion/">Converting between Python types</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/python/if-else/" data-lesson="/python/if-else/">if, elif and else</a></li><li><a href="/python/while-loops/" data-lesson="/python/while-loops/">while loops</a></li><li><a href="/python/for-loops/" data-lesson="/python/for-loops/">for loops</a></li><li><a href="/python/break-and-continue/" data-lesson="/python/break-and-continue/">break and continue</a></li><li><a href="/python/nested-loops/" data-lesson="/python/nested-loops/">Nested loops</a></li><li><a href="/python/match/" data-lesson="/python/match/">match — structural pattern matching</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/python/strings/" data-lesson="/python/strings/">Python strings</a></li><li><a href="/python/lists/" data-lesson="/python/lists/">Python lists</a></li><li><a href="/python/tuples/" data-lesson="/python/tuples/">Python tuples</a></li><li><a href="/python/dictionaries/" data-lesson="/python/dictionaries/">Python dictionaries</a></li><li><a href="/python/sets/" data-lesson="/python/sets/">Python sets</a></li><li><a href="/python/indexing-and-slicing/" data-lesson="/python/indexing-and-slicing/">Indexing and slicing</a></li><li><a href="/python/looping-over-collections/" data-lesson="/python/looping-over-collections/">Looping over collections</a></li><li><a href="/python/copy-vs-reference/" data-lesson="/python/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/python/defining-a-function/" data-lesson="/python/defining-a-function/">Defining a function</a></li><li><a href="/python/parameters-and-defaults/" data-lesson="/python/parameters-and-defaults/">Parameters and default values</a></li><li><a href="/python/return-values/" data-lesson="/python/return-values/">Return values</a></li><li><a href="/python/scope/" data-lesson="/python/scope/">Scope — where names live</a></li><li><a href="/python/variable-arguments/" data-lesson="/python/variable-arguments/">*args and **kwargs</a></li><li><a href="/python/lambda/" data-lesson="/python/lambda/">Lambda — small anonymous functions</a></li><li><a href="/python/recursion/" data-lesson="/python/recursion/">Recursion</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/python/try-except/" data-lesson="/python/try-except/">try and except</a></li><li><a href="/python/raising-errors/" data-lesson="/python/raising-errors/">Raising your own errors</a></li><li><a href="/python/reading-and-writing-files/" data-lesson="/python/reading-and-writing-files/">Reading and writing files</a></li><li><a href="/python/closing-resources/" data-lesson="/python/closing-resources/">Closing resources properly</a></li><li><a href="/python/how-to-debug/" data-lesson="/python/how-to-debug/">How to debug Python</a></li></ul><h3 class="side__block">F · Objects</h3><ul class="side__list"><li><a href="/python/class-and-object/" data-lesson="/python/class-and-object/">Classes and objects</a></li><li><a href="/python/fields-vs-methods/" data-lesson="/python/fields-vs-methods/">Attributes and methods</a></li><li><a href="/python/constructor/" data-lesson="/python/constructor/">__init__ — the constructor</a></li><li><a href="/python/inheritance/" data-lesson="/python/inheritance/">Inheritance</a></li><li><a href="/python/encapsulation/" data-lesson="/python/encapsulation/">Encapsulation and privacy</a></li><li class="is-current"><a href="/python/equality-and-printing/" data-lesson="/python/equality-and-printing/">Equality, hashing and printing objects</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/python/">Learn Python, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Equality, hashing and printing objects</span></nav><h1>Equality, hashing and printing objects</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Define __repr__ so your object prints usefully, __eq__ so two objects with the same data compare equal, and __hash__ alongside __eq__ — because defining equality alone makes the object unhashable.</p></div>
+<div class="prose"><p>By default an object prints as its type and address, and compares equal only to
+itself. Three dunder methods fix that.</p>
+<h2 id="the-default-is-unhelpful">The default is unhelpful</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">point.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Point</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, x, y</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">x</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">y</span> = x, y
+
+p = Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+q = Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+
+<span class="hljs-built_in">print</span>(p)
+<span class="hljs-built_in">print</span>(p == q)
+<span class="hljs-built_in">print</span>([p])</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;__main__.Point object at 0x...&gt;
+False
+[&lt;__main__.Point object at 0x...&gt;]</pre></div>
+<p>Unreadable, and two points with identical values are not equal.</p>
+<h2 id="repr-and-str"><strong>repr</strong> and <strong>str</strong></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Point</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, x, y</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">x</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">y</span> = x, y
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__repr__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Point(<span class="hljs-subst">{self.x}</span>, <span class="hljs-subst">{self.y}</span>)&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__str__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;(<span class="hljs-subst">{self.x}</span>, <span class="hljs-subst">{self.y}</span>)&quot;</span>
+
+p = Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+<span class="hljs-built_in">print</span>(p)              <span class="hljs-comment"># uses __str__</span>
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">repr</span>(p))        <span class="hljs-comment"># uses __repr__</span>
+<span class="hljs-built_in">print</span>([p])            <span class="hljs-comment"># containers always use __repr__</span>
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{p}</span> vs <span class="hljs-subst">{p!r}</span>&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>(1, 2)
+Point(1, 2)
+[Point(1, 2)]
+(1, 2) vs Point(1, 2)</pre></div>
+<p>Note the third line: a list prints its items with <code>__repr__</code>, never <code>__str__</code>.
+That is why <code>__repr__</code> is the one to write if you write only one — debugging
+output is mostly inside containers.</p>
+<p>The convention for <code>__repr__</code> is to look like the call that would recreate the
+object.</p>
+<h2 id="eq"><strong>eq</strong></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Point</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, x, y</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">x</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">y</span> = x, y
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__repr__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Point(<span class="hljs-subst">{self.x}</span>, <span class="hljs-subst">{self.y}</span>)&quot;</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__eq__</span>(<span class="hljs-params">self, other</span>):
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> <span class="hljs-built_in">isinstance</span>(other, Point):
+            <span class="hljs-keyword">return</span> <span class="hljs-literal">NotImplemented</span>
+        <span class="hljs-keyword">return</span> (<span class="hljs-variable language_">self</span>.<span class="hljs-property">x</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">y</span>) == (other.<span class="hljs-property">x</span>, other.<span class="hljs-property">y</span>)
+
+p, q = Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>), Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+<span class="hljs-built_in">print</span>(p == q, p <span class="hljs-keyword">is</span> q)
+<span class="hljs-built_in">print</span>(p == <span class="hljs-string">&quot;not a point&quot;</span>)
+<span class="hljs-built_in">print</span>(Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>) <span class="hljs-keyword">in</span> [Point(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>), Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)])</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>True False
+False
+True</pre></div>
+<p>Returning <code>NotImplemented</code> for an unknown type lets Python try the other
+object's <code>__eq__</code> before deciding — which is why <code>p == &quot;x&quot;</code> gives <code>False</code>
+rather than raising.</p>
+<h2 id="why-it-works-and-the-hashing-trap">Why it works — and the hashing trap</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Point</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, x, y</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">x</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">y</span> = x, y
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__eq__</span>(<span class="hljs-params">self, other</span>):
+        <span class="hljs-keyword">return</span> (<span class="hljs-variable language_">self</span>.<span class="hljs-property">x</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">y</span>) == (other.<span class="hljs-property">x</span>, other.<span class="hljs-property">y</span>)
+
+p = Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+<span class="hljs-built_in">print</span>(p.<span class="hljs-property">__hash__</span>)
+
+<span class="hljs-keyword">try</span>:
+    {p}
+<span class="hljs-keyword">except</span> TypeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;TypeError:&quot;</span>, error)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>None
+TypeError: unhashable type: &#39;Point&#39;</pre></div>
+<p>Defining <code>__eq__</code> sets <code>__hash__</code> to <code>None</code>. That is deliberate, and the reason
+is a rule hash tables depend on: <strong>objects that compare equal must have the same
+hash.</strong> The default hash is based on identity, so two equal-by-value points
+would hash differently, land in different buckets, and a set would happily hold
+both. Rather than let that corruption happen quietly, Python removes hashing
+until you say what it should be:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Point</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, x, y</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">x</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">y</span> = x, y
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__repr__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-string">f&quot;Point(<span class="hljs-subst">{self.x}</span>, <span class="hljs-subst">{self.y}</span>)&quot;</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__eq__</span>(<span class="hljs-params">self, other</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">isinstance</span>(other, Point) <span class="hljs-keyword">and</span> (<span class="hljs-variable language_">self</span>.<span class="hljs-property">x</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">y</span>) == (other.<span class="hljs-property">x</span>, other.<span class="hljs-property">y</span>)
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__hash__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">hash</span>((<span class="hljs-variable language_">self</span>.<span class="hljs-property">x</span>, <span class="hljs-variable language_">self</span>.<span class="hljs-property">y</span>))          <span class="hljs-comment"># the same fields as __eq__</span>
+
+a, b = Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>), Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+<span class="hljs-built_in">print</span>(a == b, <span class="hljs-built_in">hash</span>(a) == <span class="hljs-built_in">hash</span>(b))
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">len</span>({a, b}))
+<span class="hljs-built_in">print</span>({a: <span class="hljs-string">&quot;first&quot;</span>}[b])</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>True True
+1
+first</pre></div>
+<p>The set collapsed the duplicates and the dictionary found the value under an
+equal-but-separate key. Hash over <strong>the same fields</strong> <code>__eq__</code> uses — anything
+else reintroduces the inconsistency.</p>
+<h2 id="let-a-dataclass-write-them">Let a dataclass write them</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">frozen=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Point</span>:
+    x: <span class="hljs-built_in">int</span>
+    y: <span class="hljs-built_in">int</span>
+
+a, b = Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>), Point(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>)
+<span class="hljs-built_in">print</span>(a)
+<span class="hljs-built_in">print</span>(a == b, <span class="hljs-built_in">len</span>({a, b}))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Point(x=1, y=2)
+True 1</pre></div>
+<p><code>@dataclass</code> writes <code>__init__</code>, <code>__repr__</code> and <code>__eq__</code>; <code>frozen=True</code> also
+makes it immutable and adds <code>__hash__</code>. For a value object this is the whole
+lesson in two lines.</p>
+<h2 id="ordering">Ordering</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass
+
+<span class="hljs-meta">@dataclass(<span class="hljs-params">order=<span class="hljs-literal">True</span></span>)</span>
+<span class="hljs-keyword">class</span> <span class="hljs-title class_">Version</span>:
+    major: <span class="hljs-built_in">int</span>
+    minor: <span class="hljs-built_in">int</span>
+
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">sorted</span>([Version(<span class="hljs-number">1</span>, <span class="hljs-number">9</span>), Version(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>), Version(<span class="hljs-number">0</span>, <span class="hljs-number">5</span>)]))
+<span class="hljs-built_in">print</span>(Version(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>) &lt; Version(<span class="hljs-number">1</span>, <span class="hljs-number">9</span>))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[Version(major=0, minor=5), Version(major=1, minor=2), Version(major=1, minor=9)]
+True</pre></div>
+<p><code>order=True</code> adds the comparison methods, comparing fields in declaration order.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>No <code>__repr__</code>.</strong> Every debug print and log line shows an address.</p>
+<p><strong><code>__eq__</code> without <code>__hash__</code>.</strong> The object silently stops working in sets and
+as a dict key.</p>
+<p><strong>Hashing over different fields than <code>__eq__</code> uses.</strong> Equal objects hash
+differently and dictionaries lose entries.</p>
+<p><strong>A mutable object used as a dict key.</strong> Change a field and its hash changes;
+the entry becomes unreachable. Use <code>frozen=True</code>.</p>
+<h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Tag</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-params">self, name</span>):
+        <span class="hljs-variable language_">self</span>.<span class="hljs-property">name</span> = name
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__eq__</span>(<span class="hljs-params">self, other</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">isinstance</span>(other, Tag) <span class="hljs-keyword">and</span> <span class="hljs-variable language_">self</span>.<span class="hljs-property">name</span> == other.<span class="hljs-property">name</span>
+
+<span class="hljs-keyword">try</span>:
+    <span class="hljs-built_in">print</span>(<span class="hljs-built_in">len</span>({Tag(<span class="hljs-string">&quot;a&quot;</span>), Tag(<span class="hljs-string">&quot;a&quot;</span>)}))
+<span class="hljs-keyword">except</span> TypeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;TypeError:&quot;</span>, error)</code></pre></figure>
+<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<p><code>TypeError: unhashable type: 'Tag'</code>. Defining <code>__eq__</code> removed the inherited
+<code>__hash__</code>. Add <code>def __hash__(self): return hash(self.name)</code> and the set holds
+one item.</p>
+<p>&lt;/details&gt;</p>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between __str__ and __repr__?</summary><p>__repr__ is for developers and should be unambiguous, ideally looking like the code that would recreate the object. __str__ is for users. If you write only one, write __repr__ — Python falls back to it.</p></details><details class="faq__item"><summary>Why did my object become unhashable after I added __eq__?</summary><p>Because Python sets __hash__ to None when you define __eq__, to stop two equal objects hashing differently. Define __hash__ too, over the same fields, or use a frozen dataclass.</p></details><details class="faq__item"><summary>Should I write all of these by hand?</summary><p>Usually not. @dataclass generates __init__, __repr__ and __eq__, and @dataclass(frozen=True) adds __hash__. Write them by hand when the rules are unusual.</p></details><details class="faq__item"><summary>Why does == work on lists but not on my class?</summary><p>Because list defines __eq__ and your class, by default, compares identity — so two separate objects with identical data are not equal. Define __eq__ to change that.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Equality%2C%20hashing%20and%20printing%20objects">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/python/encapsulation/"><span>← Previous</span><strong>Encapsulation and privacy</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-default-is-unhelpful">The default is unhelpful</a><a class="toc__link" href="#repr-and-str">__repr__ and __str__</a><a class="toc__link" href="#eq">__eq__</a><a class="toc__link" href="#why-it-works-and-the-hashing-trap">Why it works — and the hashing trap</a><a class="toc__link" href="#let-a-dataclass-write-them">Let a dataclass write them</a><a class="toc__link" href="#ordering">Ordering</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.js" defer></script>
+<script src="/assets/js/app.js" defer></script>
+</body>
+</html>
