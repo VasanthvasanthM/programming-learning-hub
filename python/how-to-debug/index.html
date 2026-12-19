@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>How to debug Python · Learn Hub</title>
+    <meta name="description" content="Read a traceback from the bottom up, use repr instead of print, and find a bug with bisection and breakpoint instead of guessing." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/python/how-to-debug/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="How to debug Python" />
+    <meta property="og:description" content="Read a traceback from the bottom up, use repr instead of print, and find a bug with bisection and breakpoint instead of guessing." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/python/how-to-debug/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/assets/css/app.css" />
+    <script src="/assets/js/theme.js"></script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"How to debug Python"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#webpage","url":"https://programming-learning-hub.pages.dev/python/how-to-debug/","name":"How to debug Python","description":"Read a traceback from the bottom up, use repr instead of print, and find a bug with bisection and breakpoint instead of guessing.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"How to debug Python","item":"https://programming-learning-hub.pages.dev/python/how-to-debug/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#faq-1","name":"Which end of a traceback do I read first?","acceptedAnswer":{"@type":"Answer","text":"The bottom. The last line is the error type and message, the line above it is the code that failed, and the frames above that are how you got there. Work upwards only when the bottom is not enough."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#faq-2","name":"Why repr instead of print?","acceptedAnswer":{"@type":"Answer","text":"Because print hides the difference between \"5\" and 5, and between \"a\" and \"a \". repr shows quotes and escapes, so you can see spaces, newlines and types at a glance."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#faq-3","name":"What is breakpoint() for?","acceptedAnswer":{"@type":"Answer","text":"It stops the program and opens an interactive debugger at that line, where you can inspect any variable. It is built in from Python 3.7 — no import needed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#faq-4","name":"My code has no error but the answer is wrong. Now what?","acceptedAnswer":{"@type":"Answer","text":"Bisect. Print at the halfway point to decide whether the value is already wrong there, then halve the remaining region. Ten halvings locate a bug in a thousand lines."}}]}]}</script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/python/" aria-current="page">Python</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/python/">Learn Python, in order</a><p class="side__count" data-progress-for="python">34 lessons</p><div class="side__bar"><i data-progress-bar="python"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/python/what-python-is/" data-lesson="/python/what-python-is/">What Python is, and where it runs</a></li><li><a href="/python/install-and-first-program/" data-lesson="/python/install-and-first-program/">Install Python and run your first file</a></li><li><a href="/python/variables/" data-lesson="/python/variables/">Python variables</a></li><li><a href="/python/data-types/" data-lesson="/python/data-types/">Python data types</a></li><li><a href="/python/print-and-input/" data-lesson="/python/print-and-input/">Printing and reading input</a></li><li><a href="/python/operators/" data-lesson="/python/operators/">Python operators</a></li><li><a href="/python/comments-and-style/" data-lesson="/python/comments-and-style/">Comments, naming and Python style</a></li><li><a href="/python/type-conversion/" data-lesson="/python/type-conversion/">Converting between Python types</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/python/if-else/" data-lesson="/python/if-else/">if, elif and else</a></li><li><a href="/python/while-loops/" data-lesson="/python/while-loops/">while loops</a></li><li><a href="/python/for-loops/" data-lesson="/python/for-loops/">for loops</a></li><li><a href="/python/break-and-continue/" data-lesson="/python/break-and-continue/">break and continue</a></li><li><a href="/python/nested-loops/" data-lesson="/python/nested-loops/">Nested loops</a></li><li><a href="/python/match/" data-lesson="/python/match/">match — structural pattern matching</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/python/strings/" data-lesson="/python/strings/">Python strings</a></li><li><a href="/python/lists/" data-lesson="/python/lists/">Python lists</a></li><li><a href="/python/tuples/" data-lesson="/python/tuples/">Python tuples</a></li><li><a href="/python/dictionaries/" data-lesson="/python/dictionaries/">Python dictionaries</a></li><li><a href="/python/sets/" data-lesson="/python/sets/">Python sets</a></li><li><a href="/python/indexing-and-slicing/" data-lesson="/python/indexing-and-slicing/">Indexing and slicing</a></li><li><a href="/python/looping-over-collections/" data-lesson="/python/looping-over-collections/">Looping over collections</a></li><li><a href="/python/copy-vs-reference/" data-lesson="/python/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/python/defining-a-function/" data-lesson="/python/defining-a-function/">Defining a function</a></li><li><a href="/python/parameters-and-defaults/" data-lesson="/python/parameters-and-defaults/">Parameters and default values</a></li><li><a href="/python/return-values/" data-lesson="/python/return-values/">Return values</a></li><li><a href="/python/scope/" data-lesson="/python/scope/">Scope — where names live</a></li><li><a href="/python/variable-arguments/" data-lesson="/python/variable-arguments/">*args and **kwargs</a></li><li><a href="/python/lambda/" data-lesson="/python/lambda/">Lambda — small anonymous functions</a></li><li><a href="/python/recursion/" data-lesson="/python/recursion/">Recursion</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/python/try-except/" data-lesson="/python/try-except/">try and except</a></li><li><a href="/python/raising-errors/" data-lesson="/python/raising-errors/">Raising your own errors</a></li><li><a href="/python/reading-and-writing-files/" data-lesson="/python/reading-and-writing-files/">Reading and writing files</a></li><li><a href="/python/closing-resources/" data-lesson="/python/closing-resources/">Closing resources properly</a></li><li class="is-current"><a href="/python/how-to-debug/" data-lesson="/python/how-to-debug/">How to debug Python</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/python/">Learn Python, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">How to debug Python</span></nav><h1>How to debug Python</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Read the traceback from the bottom up — the last lines name the error and the line that raised it. Then print repr of the value that line used, because the problem is almost always a value that is not what you assume.</p></div>
+<div class="prose"><p>Debugging is not guessing. Three habits find almost every bug faster than
+rereading the code.</p>
+<h2 id="1-read-the-traceback-from-the-bottom">1. Read the traceback from the bottom</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">shop.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">price_of</span>(<span class="hljs-params">item, catalogue</span>):
+    <span class="hljs-keyword">return</span> catalogue[item][<span class="hljs-string">&quot;price&quot;</span>]
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">total</span>(<span class="hljs-params">items, catalogue</span>):
+    <span class="hljs-keyword">return</span> <span class="hljs-built_in">sum</span>(price_of(item, catalogue) <span class="hljs-keyword">for</span> item <span class="hljs-keyword">in</span> items)
+
+catalogue = {<span class="hljs-string">&quot;pen&quot;</span>: {<span class="hljs-string">&quot;price&quot;</span>: <span class="hljs-number">2</span>}, <span class="hljs-string">&quot;pad&quot;</span>: {}}
+<span class="hljs-built_in">print</span>(total([<span class="hljs-string">&quot;pen&quot;</span>, <span class="hljs-string">&quot;pad&quot;</span>], catalogue))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Traceback (most recent call last):
+  File &quot;shop.py&quot;, line 8, in &lt;module&gt;
+    print(total([&quot;pen&quot;, &quot;pad&quot;], catalogue))
+          ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File &quot;shop.py&quot;, line 5, in total
+    return sum(price_of(item, catalogue) for item in items)
+  File &quot;shop.py&quot;, line 5, in &lt;genexpr&gt;
+    return sum(price_of(item, catalogue) for item in items)
+               ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File &quot;shop.py&quot;, line 2, in price_of
+    return catalogue[item][&quot;price&quot;]
+           ~~~~~~~~~~~~~~~^^^^^^^^^
+KeyError: &#39;price&#39;</pre></div>
+<p>Read it in this order:</p>
+<ol>
+<li><strong>Last line</strong> — <code>KeyError: 'price'</code>. A dictionary had no <code>&quot;price&quot;</code> key.</li>
+<li><strong>Line above it</strong> — <code>catalogue[item][&quot;price&quot;]</code> in <code>price_of</code>, line 2. That is
+where it broke.</li>
+<li><strong>The carets</strong> — <code>^^^^^^^^^</code> sits under <code>[&quot;price&quot;]</code>, not under
+<code>catalogue[item]</code>, so the outer lookup succeeded and the inner one failed.</li>
+<li><strong>Upwards only if needed</strong> — to see which call passed the bad data.</li>
+</ol>
+<p>The frames above are the route, not the fault. Beginners read from the top and
+end up in library code; the bottom is almost always your line.</p>
+<h2 id="2-print-repr-not-print">2. Print repr, not print</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">value = input_value = <span class="hljs-string">&quot;5 &quot;</span>
+<span class="hljs-built_in">print</span>(value)
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">repr</span>(value))
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">repr</span>(<span class="hljs-built_in">int</span>(<span class="hljs-string">&quot;5&quot;</span>)), <span class="hljs-built_in">repr</span>(<span class="hljs-string">&quot;5&quot;</span>))
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">repr</span>([<span class="hljs-string">&quot;a &quot;</span>, <span class="hljs-string">&quot;a&quot;</span>]))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>5 
+&#39;5 &#39;
+5 &#39;5&#39;
+[&#39;a &#39;, &#39;a&#39;]</pre></div>
+<p><code>print</code> showed <code>5</code> for a string with a trailing space. <code>repr</code> showed <code>'5 '</code>.
+When a comparison &quot;should obviously be true&quot; and is not, this is why — a space, a
+newline, or a string where you expected a number.</p>
+<p>A compact way to dump several values:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">name, count = <span class="hljs-string">&quot;ana&quot;</span>, <span class="hljs-number">3</span>
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{name=}</span> <span class="hljs-subst">{count=}</span>&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>name=&#39;ana&#39; count=3</pre></div>
+<p>The <code>=</code> inside an f-string prints the expression and its value, using <code>repr</code>.
+It is the fastest debugging print there is.</p>
+<h2 id="3-bisect">3. Bisect</h2>
+<p>When there is no exception and the answer is simply wrong, do not reread the
+code — find where the value stops being right.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">clean</span>(<span class="hljs-params">rows</span>):
+    rows = [r.<span class="hljs-title function_ invoke__">strip</span>() <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> rows]
+    rows = [r <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> rows <span class="hljs-keyword">if</span> r]
+    rows = [r.<span class="hljs-title function_ invoke__">lower</span>() <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> rows]
+    <span class="hljs-keyword">return</span> rows
+
+rows = [<span class="hljs-string">&quot; A &quot;</span>, <span class="hljs-string">&quot;&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>]
+step1 = [r.<span class="hljs-title function_ invoke__">strip</span>() <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> rows]
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{step1=}</span>&quot;</span>)
+step2 = [r <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> step1 <span class="hljs-keyword">if</span> r]
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{step2=}</span>&quot;</span>)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{clean(rows)=}</span>&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>step1=[&#39;A&#39;, &#39;&#39;, &#39;b&#39;]
+step2=[&#39;A&#39;, &#39;b&#39;]
+clean(rows)=[&#39;a&#39;, &#39;b&#39;]</pre></div>
+<p>Print once in the middle. If the value is already wrong there, the bug is above;
+if it is still right, the bug is below. Each print halves the search, so ten of
+them locate a bug in a thousand lines.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>An exception carries a <strong>traceback</strong>: a chain of frames, innermost last, each
+recording the file, line and function. Python prints it in call order, so the
+deepest frame — the one that actually raised — is at the bottom, immediately
+above the error message. That ordering is the whole reason to read upwards.</p>
+<p>You can inspect the chain yourself, which makes the structure obvious:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> traceback
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">inner</span>():
+    <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;deep failure&quot;</span>)
+
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">outer</span>():
+    inner()
+
+<span class="hljs-keyword">try</span>:
+    outer()
+<span class="hljs-keyword">except</span> ValueError:
+    frames = traceback.<span class="hljs-title function_ invoke__">extract_tb</span>(<span class="hljs-built_in">__import__</span>(<span class="hljs-string">&quot;sys&quot;</span>).<span class="hljs-title function_ invoke__">exc_info</span>()[<span class="hljs-number">2</span>])
+    <span class="hljs-keyword">for</span> frame <span class="hljs-keyword">in</span> frames:
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{frame.name}</span> at line <span class="hljs-subst">{frame.lineno}</span>&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;module&gt; at line 10
+outer at line 7
+inner at line 4</pre></div>
+<p>Three frames, innermost last — exactly the order the printed traceback uses.</p>
+<h2 id="breakpoint">breakpoint()</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">total</span>(<span class="hljs-params">items</span>):
+    <span class="hljs-comment"># breakpoint()        # uncomment to stop here and inspect</span>
+    <span class="hljs-keyword">return</span> <span class="hljs-built_in">sum</span>(items)
+
+<span class="hljs-built_in">print</span>(total([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>]))</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>6</pre></div>
+<p>Uncomment it and the program stops at that line in an interactive debugger.
+Useful commands: <code>p name</code> to print, <code>n</code> for the next line, <code>s</code> to step into a
+call, <code>c</code> to continue, <code>q</code> to quit. It is built in — no import, no install.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>Reading the traceback from the top.</strong> You end up inside a library. Start at the
+bottom.</p>
+<p><strong><code>print(value)</code> instead of <code>print(repr(value))</code>.</strong> Hides whitespace and type.</p>
+<p><strong>Changing several things at once.</strong> Then you do not know which fixed it, or
+what else broke.</p>
+<p><strong>Deleting the print statements after fixing.</strong> If a value was confusing once, a
+permanent log line there is often worth keeping.</p>
+<h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">rows = [<span class="hljs-string">&quot;10&quot;</span>, <span class="hljs-string">&quot;20&quot;</span>, <span class="hljs-string">&quot; 30&quot;</span>]
+total = <span class="hljs-number">0</span>
+<span class="hljs-keyword">for</span> row <span class="hljs-keyword">in</span> rows:
+    total += <span class="hljs-built_in">int</span>(row)
+<span class="hljs-built_in">print</span>(total)
+
+bad = [<span class="hljs-string">&quot;10&quot;</span>, <span class="hljs-string">&quot;x&quot;</span>]
+<span class="hljs-keyword">try</span>:
+    <span class="hljs-built_in">sum</span>(<span class="hljs-built_in">int</span>(r) <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> bad)
+<span class="hljs-keyword">except</span> ValueError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;ValueError:&quot;</span>, error)</code></pre></figure>
+<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<p><code>60</code>, then <code>ValueError: invalid literal for int() with base 10: 'x'</code>. Note that
+<code>int()</code> tolerated the leading space in <code>&quot; 30&quot;</code> but not the letter — and that the
+message names the offending value, which is why reading it beats guessing.</p>
+<p>&lt;/details&gt;</p>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which end of a traceback do I read first?</summary><p>The bottom. The last line is the error type and message, the line above it is the code that failed, and the frames above that are how you got there. Work upwards only when the bottom is not enough.</p></details><details class="faq__item"><summary>Why repr instead of print?</summary><p>Because print hides the difference between &quot;5&quot; and 5, and between &quot;a&quot; and &quot;a &quot;. repr shows quotes and escapes, so you can see spaces, newlines and types at a glance.</p></details><details class="faq__item"><summary>What is breakpoint() for?</summary><p>It stops the program and opens an interactive debugger at that line, where you can inspect any variable. It is built in from Python 3.7 — no import needed.</p></details><details class="faq__item"><summary>My code has no error but the answer is wrong. Now what?</summary><p>Bisect. Print at the halfway point to decide whether the value is already wrong there, then halve the remaining region. Ten halvings locate a bug in a thousand lines.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20How%20to%20debug%20Python">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/python/closing-resources/"><span>← Previous</span><strong>Closing resources properly</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#1-read-the-traceback-from-the-bottom">1. Read the traceback from the bottom</a><a class="toc__link" href="#2-print-repr-not-print">2. Print repr, not print</a><a class="toc__link" href="#3-bisect">3. Bisect</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#breakpoint">breakpoint()</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.js" defer></script>
+<script src="/assets/js/app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Closing resources properly · Learn Hub</title>
+    <meta name="description" content="What a context manager is, how to write your own with a class or a decorator, and why cleanup in a finally block beats cleanup at the end of a function." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/python/closing-resources/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Closing resources properly" />
+    <meta property="og:description" content="What a context manager is, how to write your own with a class or a decorator, and why cleanup in a finally block beats cleanup at the end of a function." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/python/closing-resources/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/assets/css/app.css" />
+    <script src="/assets/js/theme.js"></script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Closing resources properly"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#webpage","url":"https://programming-learning-hub.pages.dev/python/closing-resources/","name":"Closing resources properly","description":"What a context manager is, how to write your own with a class or a decorator, and why cleanup in a finally block beats cleanup at the end of a function.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"Closing resources properly","item":"https://programming-learning-hub.pages.dev/python/closing-resources/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#faq-1","name":"Why not just call close at the end of the function?","acceptedAnswer":{"@type":"Answer","text":"Because an exception or an early return skips it. A with block runs its cleanup on every exit path, which is the difference between usually closed and always closed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#faq-2","name":"Can I open several files in one with?","acceptedAnswer":{"@type":"Answer","text":"Yes — with open(a) as f, open(b) as g: works, and both are closed. For a variable number, use contextlib.ExitStack."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#faq-3","name":"How do I write my own context manager?","acceptedAnswer":{"@type":"Answer","text":"Either a class with __enter__ and __exit__, or a generator decorated with contextlib.contextmanager where the code before yield is setup and the code after is cleanup."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/closing-resources/#faq-4","name":"Does returning True from __exit__ do something?","acceptedAnswer":{"@type":"Answer","text":"Yes, and it is dangerous — it swallows the exception so the caller never sees it. Return False or nothing unless suppressing is genuinely the point."}}]}]}</script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/python/" aria-current="page">Python</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/python/">Learn Python, in order</a><p class="side__count" data-progress-for="python">34 lessons</p><div class="side__bar"><i data-progress-bar="python"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/python/what-python-is/" data-lesson="/python/what-python-is/">What Python is, and where it runs</a></li><li><a href="/python/install-and-first-program/" data-lesson="/python/install-and-first-program/">Install Python and run your first file</a></li><li><a href="/python/variables/" data-lesson="/python/variables/">Python variables</a></li><li><a href="/python/data-types/" data-lesson="/python/data-types/">Python data types</a></li><li><a href="/python/print-and-input/" data-lesson="/python/print-and-input/">Printing and reading input</a></li><li><a href="/python/operators/" data-lesson="/python/operators/">Python operators</a></li><li><a href="/python/comments-and-style/" data-lesson="/python/comments-and-style/">Comments, naming and Python style</a></li><li><a href="/python/type-conversion/" data-lesson="/python/type-conversion/">Converting between Python types</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/python/if-else/" data-lesson="/python/if-else/">if, elif and else</a></li><li><a href="/python/while-loops/" data-lesson="/python/while-loops/">while loops</a></li><li><a href="/python/for-loops/" data-lesson="/python/for-loops/">for loops</a></li><li><a href="/python/break-and-continue/" data-lesson="/python/break-and-continue/">break and continue</a></li><li><a href="/python/nested-loops/" data-lesson="/python/nested-loops/">Nested loops</a></li><li><a href="/python/match/" data-lesson="/python/match/">match — structural pattern matching</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/python/strings/" data-lesson="/python/strings/">Python strings</a></li><li><a href="/python/lists/" data-lesson="/python/lists/">Python lists</a></li><li><a href="/python/tuples/" data-lesson="/python/tuples/">Python tuples</a></li><li><a href="/python/dictionaries/" data-lesson="/python/dictionaries/">Python dictionaries</a></li><li><a href="/python/sets/" data-lesson="/python/sets/">Python sets</a></li><li><a href="/python/indexing-and-slicing/" data-lesson="/python/indexing-and-slicing/">Indexing and slicing</a></li><li><a href="/python/looping-over-collections/" data-lesson="/python/looping-over-collections/">Looping over collections</a></li><li><a href="/python/copy-vs-reference/" data-lesson="/python/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/python/defining-a-function/" data-lesson="/python/defining-a-function/">Defining a function</a></li><li><a href="/python/parameters-and-defaults/" data-lesson="/python/parameters-and-defaults/">Parameters and default values</a></li><li><a href="/python/return-values/" data-lesson="/python/return-values/">Return values</a></li><li><a href="/python/scope/" data-lesson="/python/scope/">Scope — where names live</a></li><li><a href="/python/variable-arguments/" data-lesson="/python/variable-arguments/">*args and **kwargs</a></li><li><a href="/python/lambda/" data-lesson="/python/lambda/">Lambda — small anonymous functions</a></li><li><a href="/python/recursion/" data-lesson="/python/recursion/">Recursion</a></li></ul><h3 class="side__block">E · Errors and files</h3><ul class="side__list"><li><a href="/python/try-except/" data-lesson="/python/try-except/">try and except</a></li><li><a href="/python/raising-errors/" data-lesson="/python/raising-errors/">Raising your own errors</a></li><li><a href="/python/reading-and-writing-files/" data-lesson="/python/reading-and-writing-files/">Reading and writing files</a></li><li class="is-current"><a href="/python/closing-resources/" data-lesson="/python/closing-resources/">Closing resources properly</a></li><li><a href="/python/how-to-debug/" data-lesson="/python/how-to-debug/">How to debug Python</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/python/">Learn Python, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Closing resources properly</span></nav><h1>Closing resources properly</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A context manager is an object that sets something up on entry and tears it down on exit, no matter how the block ends. with uses it, and you can write your own in a few lines when you have a resource that must be released.</p></div>
+<div class="prose"><p>Anything you open, lock or acquire has to be released. <code>with</code> makes that
+automatic.</p>
+<h2 id="the-problem-it-solves">The problem it solves</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">cleanup.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">without_with</span>(<span class="hljs-params">values</span>):
+    handle = <span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;out.txt&quot;</span>, <span class="hljs-string">&quot;w&quot;</span>, encoding=<span class="hljs-string">&quot;utf-8&quot;</span>)
+    handle.<span class="hljs-title function_ invoke__">write</span>(<span class="hljs-string">&quot;start\n&quot;</span>)
+    total = <span class="hljs-built_in">sum</span>(values)        <span class="hljs-comment"># raises if values holds a string</span>
+    handle.<span class="hljs-title function_ invoke__">write</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{total}</span>\n&quot;</span>)
+    handle.<span class="hljs-title function_ invoke__">close</span>()             <span class="hljs-comment"># never reached on failure</span>
+    <span class="hljs-keyword">return</span> total
+
+<span class="hljs-keyword">try</span>:
+    without_with([<span class="hljs-number">1</span>, <span class="hljs-string">&quot;x&quot;</span>])
+<span class="hljs-keyword">except</span> TypeError <span class="hljs-keyword">as</span> error:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;TypeError:&quot;</span>, error)
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;the file was left open&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>TypeError: unsupported operand type(s) for +: &#39;int&#39; and &#39;str&#39;
+the file was left open</pre></div>
+<p>The <code>close()</code> is on the happy path only. With a <code>with</code> block, there is no happy
+path to miss:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">with_with</span>(<span class="hljs-params">values</span>):
+    <span class="hljs-keyword">with</span> <span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;out.txt&quot;</span>, <span class="hljs-string">&quot;w&quot;</span>, encoding=<span class="hljs-string">&quot;utf-8&quot;</span>) <span class="hljs-keyword">as</span> handle:
+        handle.<span class="hljs-title function_ invoke__">write</span>(<span class="hljs-string">&quot;start\n&quot;</span>)
+        total = <span class="hljs-built_in">sum</span>(values)
+        handle.<span class="hljs-title function_ invoke__">write</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{total}</span>\n&quot;</span>)
+    <span class="hljs-keyword">return</span> total
+
+<span class="hljs-keyword">try</span>:
+    with_with([<span class="hljs-number">1</span>, <span class="hljs-string">&quot;x&quot;</span>])
+<span class="hljs-keyword">except</span> TypeError:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;raised, and the file is closed anyway&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>raised, and the file is closed anyway</pre></div>
+<h2 id="several-at-once">Several at once</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">with</span> <span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;a.txt&quot;</span>, <span class="hljs-string">&quot;w&quot;</span>, encoding=<span class="hljs-string">&quot;utf-8&quot;</span>) <span class="hljs-keyword">as</span> a, <span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;b.txt&quot;</span>, <span class="hljs-string">&quot;w&quot;</span>, encoding=<span class="hljs-string">&quot;utf-8&quot;</span>) <span class="hljs-keyword">as</span> b:
+    a.<span class="hljs-title function_ invoke__">write</span>(<span class="hljs-string">&quot;one\n&quot;</span>)
+    b.<span class="hljs-title function_ invoke__">write</span>(<span class="hljs-string">&quot;two\n&quot;</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;a.txt&quot;</span>, encoding=<span class="hljs-string">&quot;utf-8&quot;</span>).<span class="hljs-title function_ invoke__">read</span>().<span class="hljs-title function_ invoke__">rstrip</span>())
+<span class="hljs-built_in">print</span>(<span class="hljs-built_in">open</span>(<span class="hljs-string">&quot;b.txt&quot;</span>, encoding=<span class="hljs-string">&quot;utf-8&quot;</span>).<span class="hljs-title function_ invoke__">read</span>().<span class="hljs-title function_ invoke__">rstrip</span>())</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>one
+two</pre></div>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>with X as y:</code> calls <code>X.__enter__()</code>, binds its result to <code>y</code>, runs the body,
+and then calls <code>X.__exit__(...)</code> — always, on every exit path.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Timer</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__enter__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;start&quot;</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>
+
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__exit__</span>(<span class="hljs-params">self, exc_type, exc_value, traceback</span>):
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;stop (exception was:&quot;</span>, exc_type.<span class="hljs-property">__name__</span> <span class="hljs-keyword">if</span> exc_type <span class="hljs-keyword">else</span> <span class="hljs-literal">None</span>, <span class="hljs-string">&quot;)&quot;</span>)
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">False</span>
+
+<span class="hljs-keyword">with</span> Timer():
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;body&quot;</span>)
+
+<span class="hljs-keyword">try</span>:
+    <span class="hljs-keyword">with</span> Timer():
+        <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;boom&quot;</span>)
+<span class="hljs-keyword">except</span> ValueError:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;caught outside&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>start
+body
+stop (exception was: None )
+start
+stop (exception was: ValueError )
+caught outside</pre></div>
+<p><code>__exit__</code> receives the exception, so it can log it, and its <strong>return value
+decides whether the exception continues</strong>. Returning <code>False</code> (or nothing) lets it
+propagate. Returning <code>True</code> swallows it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Swallow</span>:
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__enter__</span>(<span class="hljs-params">self</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-variable language_">self</span>
+    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__exit__</span>(<span class="hljs-params">self, exc_type, exc_value, traceback</span>):
+        <span class="hljs-keyword">return</span> <span class="hljs-literal">True</span>            <span class="hljs-comment"># dangerous</span>
+
+<span class="hljs-keyword">with</span> Swallow():
+    <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;this never reaches you&quot;</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;execution continues as if nothing happened&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>execution continues as if nothing happened</pre></div>
+<p>That is a bare <code>except</code> wearing a different hat. Use it only when suppressing is
+the documented purpose of the manager.</p>
+<h2 id="the-short-way-to-write-one">The short way to write one</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> contextlib <span class="hljs-keyword">import</span> contextmanager
+
+<span class="hljs-meta">@contextmanager</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">tag</span>(<span class="hljs-params">name</span>):
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;&lt;<span class="hljs-subst">{name}</span>&gt;&quot;</span>)
+    <span class="hljs-keyword">try</span>:
+        <span class="hljs-keyword">yield</span> name
+    <span class="hljs-keyword">finally</span>:
+        <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;&lt;/<span class="hljs-subst">{name}</span>&gt;&quot;</span>)
+
+<span class="hljs-keyword">with</span> tag(<span class="hljs-string">&quot;p&quot;</span>) <span class="hljs-keyword">as</span> t:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;  inside <span class="hljs-subst">{t}</span>&quot;</span>)
+
+<span class="hljs-keyword">try</span>:
+    <span class="hljs-keyword">with</span> tag(<span class="hljs-string">&quot;div&quot;</span>):
+        <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;failed&quot;</span>)
+<span class="hljs-keyword">except</span> RuntimeError:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;closing tag still printed&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;p&gt;
+  inside p
+&lt;/p&gt;
+&lt;div&gt;
+&lt;/div&gt;
+closing tag still printed</pre></div>
+<p>Everything before <code>yield</code> is setup, everything after is cleanup, and the
+<code>finally</code> is what makes the cleanup run when the body raises.</p>
+<h2 id="suppress-for-the-one-case-where-ignoring-is-right">suppress, for the one case where ignoring is right</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> os
+<span class="hljs-keyword">from</span> contextlib <span class="hljs-keyword">import</span> suppress
+
+<span class="hljs-keyword">with</span> suppress(FileNotFoundError):
+    os.<span class="hljs-title function_ invoke__">remove</span>(<span class="hljs-string">&quot;never-existed.txt&quot;</span>)
+
+<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;no error, and the intent is explicit&quot;</span>)</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>no error, and the intent is explicit</pre></div>
+<p>This is better than <code>try/except/pass</code> because the name says what is being
+ignored and why, in one line.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>Cleanup at the end of a function.</strong> Skipped by exceptions and early returns.</p>
+<p><strong>Returning <code>True</code> from <code>__exit__</code> by accident.</strong> Every exception inside the
+block vanishes.</p>
+<p><strong>Opening a file without <code>with</code> in a loop.</strong> Handles accumulate until the garbage
+collector happens to close them, which on Windows shows up as a locked file.</p>
+<p><strong>Forgetting <code>finally</code> in a <code>@contextmanager</code>.</strong> Without it, cleanup is skipped
+exactly when it matters most.</p>
+<h2 id="practice">Practice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> contextlib <span class="hljs-keyword">import</span> contextmanager
+
+<span class="hljs-meta">@contextmanager</span>
+<span class="hljs-keyword">def</span> <span class="hljs-title function_">guard</span>():
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;acquire&quot;</span>)
+    <span class="hljs-keyword">yield</span>
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;release&quot;</span>)           <span class="hljs-comment"># no try/finally</span>
+
+<span class="hljs-keyword">try</span>:
+    <span class="hljs-keyword">with</span> guard():
+        <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;x&quot;</span>)
+<span class="hljs-keyword">except</span> ValueError:
+    <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;caught&quot;</span>)</code></pre></figure>
+<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<p><code>acquire</code> then <code>caught</code> — <code>release</code> never prints. Without <code>try/finally</code> around
+the <code>yield</code>, the exception propagates out of the generator and the cleanup line
+is never reached. This is the single most common mistake when writing a context
+manager.</p>
+<p>&lt;/details&gt;</p>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why not just call close at the end of the function?</summary><p>Because an exception or an early return skips it. A with block runs its cleanup on every exit path, which is the difference between usually closed and always closed.</p></details><details class="faq__item"><summary>Can I open several files in one with?</summary><p>Yes — with open(a) as f, open(b) as g: works, and both are closed. For a variable number, use contextlib.ExitStack.</p></details><details class="faq__item"><summary>How do I write my own context manager?</summary><p>Either a class with __enter__ and __exit__, or a generator decorated with contextlib.contextmanager where the code before yield is setup and the code after is cleanup.</p></details><details class="faq__item"><summary>Does returning True from __exit__ do something?</summary><p>Yes, and it is dangerous — it swallows the exception so the caller never sees it. Return False or nothing unless suppressing is genuinely the point.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Closing%20resources%20properly">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/python/reading-and-writing-files/"><span>← Previous</span><strong>Reading and writing files</strong></a><a class="pn pn--next" href="/python/how-to-debug/"><span>Next lesson →</span><strong>How to debug Python</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-problem-it-solves">The problem it solves</a><a class="toc__link" href="#several-at-once">Several at once</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#the-short-way-to-write-one">The short way to write one</a><a class="toc__link" href="#suppress-for-the-one-case-where-ignoring-is-right">suppress, for the one case where ignoring is right</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.js" defer></script>
+<script src="/assets/js/app.js" defer></script>
+</body>
+</html>
