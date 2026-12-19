@@ -86,8 +86,11 @@ for (const page of pages) {
 
   // --- the mechanism, and the mistakes -------------------------------------
   if (page.kind === 'lesson') {
+    // Prefix, not exact: "Why it works — and why a copy is not enough" is a
+    // legitimate heading. The section must exist and must be named
+    // consistently; it need not be named identically.
     ok(
-      /id="why-it-works"/.test(html),
+      /id="why-it-works/.test(html),
       `${where}: a lesson must have a "Why it works" section — that is the gap this site exists to fill`,
     );
     ok(

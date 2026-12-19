@@ -58,6 +58,9 @@ function normalise(text, scriptPath) {
     .replaceAll(scriptPath.replace(/\\/g, '/'), 'SCRIPT')
     // The page names a plausible filename; we ran a temporary one.
     .replace(/File "[^"]*", line/g, 'File "SCRIPT", line')
+    // Object reprs carry a memory address that differs on every run, so a page
+    // can only honestly write 0x... — normalise both sides to that.
+    .replace(/0x[0-9a-fA-F]+/g, '0x...')
     .split('\n')
     .map((line) => line.replace(/\s+$/, ''))
     .join('\n')
