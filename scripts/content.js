@@ -253,7 +253,10 @@ function validate(page, file) {
     fail(file, `body is only ${page.body.length} characters; a page this thin is a stub`);
   }
 
-  if (/\b(TODO|FIXME|lorem ipsum|coming soon)\b/i.test(page.body)) {
+  // TODO and FIXME are matched case-SENSITIVELY, because the uppercase form is
+  // the marker convention while the lowercase word is ordinary vocabulary — a
+  // task list with a "todo" status is not an unfinished page.
+  if (/\b(TODO|FIXME)\b/.test(page.body) || /\b(lorem ipsum|coming soon)\b/i.test(page.body)) {
     fail(file, 'body contains a placeholder (TODO / FIXME / lorem ipsum / coming soon)');
   }
 }

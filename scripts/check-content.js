@@ -136,8 +136,9 @@ for (const page of pages) {
   }
 
   // --- nothing unfinished, nothing region-locked ---------------------------
+  // Case-sensitive for the markers: "todo" is a real word, TODO is a marker.
   ok(
-    !/\b(TODO|FIXME|lorem ipsum|coming soon)\b/i.test(html),
+    !/\b(TODO|FIXME)\b/.test(html) && !/\b(lorem ipsum|coming soon)\b/i.test(html),
     `${where}: contains a placeholder`,
   );
   // Only real links, not every occurrence of the text. A lesson that shows a
