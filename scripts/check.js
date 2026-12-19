@@ -122,9 +122,20 @@ for (const path of pages) {
     checks += 1;
     if (graph) {
       ok(Array.isArray(graph['@graph']), `${path}: structured data is not a single @graph`);
+      // Walk for an actual null VALUE. A substring search for "null" also
+      // matches the word inside legitimate prose — the JavaScript pages
+      // discuss `null` constantly — which made this a false positive on every
+      // one of them. The estate's original bug was `[null, null]` in an
+      // array, so look for the value rather than the characters.
+      const hasNullValue = (node) => {
+        if (node === null) return true;
+        if (Array.isArray(node)) return node.some(hasNullValue);
+        if (typeof node === 'object') return Object.values(node).some(hasNullValue);
+        return false;
+      };
       ok(
-        !JSON.stringify(graph).includes('null'),
-        `${path}: structured data contains a null (a missing key became null in an array)`,
+        !hasNullValue(graph),
+        `${path}: structured data contains a null value (a missing key became null)`,
       );
       for (const node of graph['@graph'] || []) {
         ok(Boolean(node['@id']), `${path}: a ${node['@type']} node has no @id`);

@@ -105,11 +105,21 @@ except TypeError as error:
 ```output
 TypeError: 'tuple' object is not callable
 TypeError: list indices must be integers or slices, not tuple
+SCRIPT:2: SyntaxWarning: 'tuple' object is not callable; perhaps you missed a comma?
+  pairs = (1, 2)(3, 4)
+SCRIPT:7: SyntaxWarning: list indices must be integers or slices, not tuple; perhaps you missed a comma?
+  rows = ["a", "b"]["c", "d"]
 ```
+
+Read the last four lines: Python spotted this **while compiling** and said
+`perhaps you missed a comma?` before the file even ran. Those warnings go to
+the error stream, so in a terminal they appear before the printed output rather
+than after it.
 
 A missing comma between two items in a multi-line literal is invisible to the
 eye and obvious to the parser. If the error names `tuple` or `list` and you are
-looking at a literal spread over several lines, count the commas.
+looking at a literal spread over several lines, count the commas — and look for
+that warning, which names the line directly.
 
 ## Cause 4 · a variable overwriting a function
 
