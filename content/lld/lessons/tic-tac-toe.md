@@ -1,6 +1,6 @@
 ---
 title: Design tic-tac-toe
-description: The interview question hidden in a trivial game: detect a win in constant time per move instead of scanning the board, and make the same code work for any board size.
+description: The question hidden in a trivial game: detect a win in constant time per move instead of scanning the board, and make the same code work for any board size.
 kind: lesson
 track: lld
 block: Design problems

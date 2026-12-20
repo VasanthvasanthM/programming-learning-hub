@@ -394,9 +394,9 @@ chen borrowed C-1, due 2026-03-15
 
 Identical, including the date formatting: `LocalDate.toString()` produces ISO
 `2026-03-15`, which is what Python's `date.isoformat()` gave. Writing dates that
-way rather than as `15/03/2026` is not a style preference — the slash form is
-read as the third of a non-existent month by a large part of the world, and the
-ISO form is read correctly everywhere.
+way rather than as a slashed day, month and year is not a style preference. The
+slashed form is read in two different orders in two different halves of the
+world, and the ISO form is read correctly everywhere.
 
 `LinkedHashMap` for `copies` rather than `HashMap` is doing real work: it keeps
 insertion order, so "the first available copy" means `C-1` before `C-2` in both

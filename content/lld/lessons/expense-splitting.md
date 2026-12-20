@@ -1,6 +1,6 @@
 ---
 title: Design an expense splitting app
-description: Split strategies behind one interface, the remainder problem when cents do not divide by three, and why settling up is a derived calculation rather than stored state.
+description: Split strategies behind one interface, the remainder problem when cents do not divide by three, and why settling up is derived rather than stored.
 kind: lesson
 track: lld
 block: Design problems
