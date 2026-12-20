@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why sort puts 100 before 9 · Learn Hub</title>
+    <meta name="description" content="Why Array.sort compares numbers as text, what a comparator must return, and the four sorting mistakes that produce quietly wrong output." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Why sort puts 100 before 9" />
+    <meta property="og:description" content="Why Array.sort compares numbers as text, what a comparator must return, and the four sorting mistakes that produce quietly wrong output." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/assets/css/app.css" />
+    <script src="/assets/js/theme.js"></script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Why sort puts 100 before 9"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/","name":"Why sort puts 100 before 9","description":"Why Array.sort compares numbers as text, what a comparator must return, and the four sorting mistakes that produce quietly wrong output.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"Errors","item":"https://programming-learning-hub.pages.dev/javascript/errors/"},{"@type":"ListItem","position":4,"name":"Why sort puts 100 before 9","item":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#faq-1","name":"Why does sort compare strings by default?","acceptedAnswer":{"@type":"Answer","text":"Because it has to work on arrays of anything, and string comparison is the one ordering every value supports. It is a defensible default that is wrong for numbers."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#faq-2","name":"Does sort change the original array?","acceptedAnswer":{"@type":"Answer","text":"Yes, and it returns the same array, not a copy. Use toSorted for a new array, or sort a copy made with spread."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#faq-3","name":"Can a comparator return true or false?","acceptedAnswer":{"@type":"Answer","text":"No. It must return a number. A boolean converts to 0 or 1, so the comparator can never say \"before\", and the result is unpredictable."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/sort-wrong-order/#faq-4","name":"How do I sort names correctly in any language?","acceptedAnswer":{"@type":"Answer","text":"Use localeCompare, or an Intl.Collator for a large array. Comparing strings with the less-than operator compares code points, which puts every capital letter before every lowercase one."}}]}]}</script>
+</head>
+<body class="page--error">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">Javascript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/javascript/">Learn JavaScript, in order</a><p class="side__count" data-progress-for="javascript">45 lessons</p><div class="side__bar"><i data-progress-bar="javascript"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/javascript/what-javascript-is/" data-lesson="/javascript/what-javascript-is/">What JavaScript is, and where it runs</a></li><li><a href="/javascript/running-javascript/" data-lesson="/javascript/running-javascript/">Running JavaScript</a></li><li><a href="/javascript/variables/" data-lesson="/javascript/variables/">Variables: let, const and var</a></li><li><a href="/javascript/data-types/" data-lesson="/javascript/data-types/">JavaScript data types</a></li><li><a href="/javascript/output-and-input/" data-lesson="/javascript/output-and-input/">Output and input</a></li><li><a href="/javascript/operators/" data-lesson="/javascript/operators/">JavaScript operators</a></li><li><a href="/javascript/comments-and-style/" data-lesson="/javascript/comments-and-style/">Comments, semicolons and style</a></li><li><a href="/javascript/type-conversion/" data-lesson="/javascript/type-conversion/">Type conversion and coercion</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/javascript/if-else/" data-lesson="/javascript/if-else/">if, else if and else</a></li><li><a href="/javascript/while-loops/" data-lesson="/javascript/while-loops/">while and do...while</a></li><li><a href="/javascript/for-loops/" data-lesson="/javascript/for-loops/">for loops</a></li><li><a href="/javascript/break-and-continue/" data-lesson="/javascript/break-and-continue/">break and continue</a></li><li><a href="/javascript/nested-loops/" data-lesson="/javascript/nested-loops/">Nested loops</a></li><li><a href="/javascript/switch/" data-lesson="/javascript/switch/">switch</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/javascript/strings/" data-lesson="/javascript/strings/">JavaScript strings</a></li><li><a href="/javascript/arrays/" data-lesson="/javascript/arrays/">JavaScript arrays</a></li><li><a href="/javascript/array-methods/" data-lesson="/javascript/array-methods/">map, filter and reduce</a></li><li><a href="/javascript/objects/" data-lesson="/javascript/objects/">JavaScript objects</a></li><li><a href="/javascript/destructuring/" data-lesson="/javascript/destructuring/">Destructuring</a></li><li><a href="/javascript/spread-and-rest/" data-lesson="/javascript/spread-and-rest/">Spread and rest</a></li><li><a href="/javascript/map-and-set/" data-lesson="/javascript/map-and-set/">Map and Set</a></li><li><a href="/javascript/copy-vs-reference/" data-lesson="/javascript/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/javascript/defining-functions/" data-lesson="/javascript/defining-functions/">Defining functions</a></li><li><a href="/javascript/parameters-and-defaults/" data-lesson="/javascript/parameters-and-defaults/">Parameters and defaults</a></li><li><a href="/javascript/return-values/" data-lesson="/javascript/return-values/">Return values</a></li><li><a href="/javascript/scope-and-hoisting/" data-lesson="/javascript/scope-and-hoisting/">Scope and hoisting</a></li><li><a href="/javascript/arrow-functions/" data-lesson="/javascript/arrow-functions/">Arrow functions</a></li><li><a href="/javascript/closures/" data-lesson="/javascript/closures/">Closures</a></li><li><a href="/javascript/this-keyword/" data-lesson="/javascript/this-keyword/">this</a></li></ul><h3 class="side__block">E · Errors and async</h3><ul class="side__list"><li><a href="/javascript/try-catch/" data-lesson="/javascript/try-catch/">try, catch and finally</a></li><li><a href="/javascript/throwing-errors/" data-lesson="/javascript/throwing-errors/">Throwing errors</a></li><li><a href="/javascript/callbacks/" data-lesson="/javascript/callbacks/">Callbacks</a></li><li><a href="/javascript/promises/" data-lesson="/javascript/promises/">Promises</a></li><li><a href="/javascript/async-await/" data-lesson="/javascript/async-await/">async and await</a></li><li><a href="/javascript/fetch-and-json/" data-lesson="/javascript/fetch-and-json/">fetch and JSON</a></li><li><a href="/javascript/event-loop/" data-lesson="/javascript/event-loop/">The event loop</a></li></ul><h3 class="side__block">F · Objects and classes</h3><ul class="side__list"><li><a href="/javascript/property-access/" data-lesson="/javascript/property-access/">Reading properties safely</a></li><li><a href="/javascript/classes/" data-lesson="/javascript/classes/">Classes</a></li><li><a href="/javascript/prototypes-and-inheritance/" data-lesson="/javascript/prototypes-and-inheritance/">Prototypes and inheritance</a></li><li><a href="/javascript/getters-setters-static/" data-lesson="/javascript/getters-setters-static/">Getters, setters and static members</a></li><li><a href="/javascript/json/" data-lesson="/javascript/json/">JSON</a></li><li><a href="/javascript/equality/" data-lesson="/javascript/equality/">Equality and comparison</a></li></ul><h3 class="side__block">G · In the browser</h3><ul class="side__list"><li><a href="/javascript/dom-and-events/" data-lesson="/javascript/dom-and-events/">The DOM and events</a></li><li><a href="/javascript/modules-and-npm/" data-lesson="/javascript/modules-and-npm/">Modules and npm</a></li><li><a href="/javascript/build-a-project/" data-lesson="/javascript/build-a-project/">Build one small project</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/javascript/">Learn JavaScript, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Errors</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Why sort puts 100 before 9</span></nav><h1 class="h1--mono">Why sort puts 100 before 9</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Node 24 / ES2024</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Array.sort converts every element to a string and compares the text, so &quot;100&quot; sorts before &quot;9&quot;. Pass a comparator that returns a negative number, zero or a positive number — for numbers that is (a, b) =&gt; a - b.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">app.js</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>([<span class="hljs-number">10</span>, <span class="hljs-number">9</span>, <span class="hljs-number">100</span>, <span class="hljs-number">1</span>].<span class="hljs-title function_">sort</span>());</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[ 1, 10, 100, 9 ]</pre></div>
+<p>Nothing failed. The array was sorted — as text. <code>&quot;100&quot;</code> comes before <code>&quot;9&quot;</code> for
+the same reason <code>&quot;apple&quot;</code> comes before <code>&quot;banana&quot;</code>: the first character decides.</p>
+<h2 id="the-fix-and-what-a-comparator-returns">The fix, and what a comparator returns</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> numbers = [<span class="hljs-number">10</span>, <span class="hljs-number">9</span>, <span class="hljs-number">100</span>, <span class="hljs-number">1</span>];
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;default:    &quot;</span>, [...numbers].<span class="hljs-title function_">sort</span>());
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;ascending:  &quot;</span>, [...numbers].<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a - b));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;descending: &quot;</span>, [...numbers].<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> b - a));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;toSorted:   &quot;</span>, numbers.<span class="hljs-title function_">toSorted</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a - b), <span class="hljs-string">&quot;original:&quot;</span>, numbers);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>default:     [ 1, 10, 100, 9 ]
+ascending:   [ 1, 9, 10, 100 ]
+descending:  [ 100, 10, 9, 1 ]
+toSorted:    [ 1, 9, 10, 100 ] original: [ 10, 9, 100, 1 ]</pre></div>
+<p>A comparator answers one question about each pair: <strong>negative</strong> means <code>a</code>
+first, <strong>positive</strong> means <code>b</code> first, <strong>zero</strong> means leave them as they are.
+<code>a - b</code> is just the shortest expression that does that for numbers.</p>
+<h2 id="mistake-1-sort-mutates">Mistake 1 · sort mutates</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> original = [<span class="hljs-number">3</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span>];
+<span class="hljs-keyword">const</span> sorted = original.<span class="hljs-title function_">sort</span>();
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(original, sorted, original === sorted);
+
+<span class="hljs-keyword">const</span> safe = [<span class="hljs-number">3</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span>];
+<span class="hljs-keyword">const</span> copy = safe.<span class="hljs-title function_">toSorted</span>();
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(safe, copy, safe === copy);
+
+<span class="hljs-keyword">const</span> alsoSafe = [...[<span class="hljs-number">3</span>, <span class="hljs-number">1</span>, <span class="hljs-number">2</span>]].<span class="hljs-title function_">sort</span>();
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(alsoSafe);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[ 1, 2, 3 ] [ 1, 2, 3 ] true
+[ 3, 1, 2 ] [ 1, 2, 3 ] false
+[ 1, 2, 3 ]</pre></div>
+<p><code>original</code> and <code>sorted</code> are the <strong>same array</strong>. This is the bug that reorders
+something another part of the program was holding — a prop, a cached list, a
+value in a store. <code>toSorted</code> returns a new array and leaves the original alone.</p>
+<h2 id="mistake-2-a-comparator-that-returns-a-boolean">Mistake 2 · a comparator that returns a boolean</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> values = [<span class="hljs-number">5</span>, <span class="hljs-number">3</span>, <span class="hljs-number">8</span>, <span class="hljs-number">1</span>, <span class="hljs-number">9</span>, <span class="hljs-number">2</span>, <span class="hljs-number">7</span>];
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">show</span> = (<span class="hljs-params">array</span>) =&gt; array.<span class="hljs-title function_">join</span>(<span class="hljs-string">&quot; &quot;</span>);
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;boolean comparator:&quot;</span>, <span class="hljs-title function_">show</span>([...values].<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a &gt; b)));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;correct comparator:&quot;</span>, <span class="hljs-title function_">show</span>([...values].<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a - b)));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;booleans as numbers:&quot;</span>, <span class="hljs-title class_">Number</span>(<span class="hljs-literal">true</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-literal">false</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>boolean comparator: 5 3 8 1 9 2 7
+correct comparator: 1 2 3 5 7 8 9
+booleans as numbers: 1 0</pre></div>
+<p>The boolean comparator left the array <strong>exactly as it found it</strong>. The reason is
+in the third line: <code>true</code> becomes <code>1</code> and <code>false</code> becomes <code>0</code>, so the comparator
+can say &quot;swap these&quot; or &quot;these are equal&quot; but has no way to say &quot;<code>a</code> comes
+first&quot;. With no negative value ever returned, the sort has nothing to act on.</p>
+<p>Whether it appears to work depends on the array's length and starting order —
+shorter arrays can come out looking sorted — which is the worst kind of bug,
+one that passes a small test and fails on real data.</p>
+<h2 id="mistake-3-comparing-strings-with-or">Mistake 3 · comparing strings with &lt; or &gt;</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> names = [<span class="hljs-string">&quot;banana&quot;</span>, <span class="hljs-string">&quot;Apple&quot;</span>, <span class="hljs-string">&quot;cherry&quot;</span>, <span class="hljs-string">&quot;apple&quot;</span>];
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;default:     &quot;</span>, [...names].<span class="hljs-title function_">sort</span>());
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;localeCompare:&quot;</span>, [...names].<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a.<span class="hljs-title function_">localeCompare</span>(b)));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;single pair: &quot;</span>, <span class="hljs-string">&quot;a&quot;</span>.<span class="hljs-title function_">localeCompare</span>(<span class="hljs-string">&quot;B&quot;</span>), <span class="hljs-string">&quot;a&quot;</span> &lt; <span class="hljs-string">&quot;B&quot;</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;accents:     &quot;</span>, [<span class="hljs-string">&quot;éclair&quot;</span>, <span class="hljs-string">&quot;eagle&quot;</span>, <span class="hljs-string">&quot;zebra&quot;</span>].<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a.<span class="hljs-title function_">localeCompare</span>(b)));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;code points: &quot;</span>, [<span class="hljs-string">&quot;éclair&quot;</span>, <span class="hljs-string">&quot;eagle&quot;</span>, <span class="hljs-string">&quot;zebra&quot;</span>].<span class="hljs-title function_">sort</span>());</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>default:      [ &#39;Apple&#39;, &#39;apple&#39;, &#39;banana&#39;, &#39;cherry&#39; ]
+localeCompare: [ &#39;apple&#39;, &#39;Apple&#39;, &#39;banana&#39;, &#39;cherry&#39; ]
+single pair:  -1 false
+accents:      [ &#39;eagle&#39;, &#39;éclair&#39;, &#39;zebra&#39; ]
+code points:  [ &#39;eagle&#39;, &#39;zebra&#39;, &#39;éclair&#39; ]</pre></div>
+<p>Two things to keep. <code>&quot;a&quot; &lt; &quot;B&quot;</code> is <code>false</code> because every capital letter has a
+lower code point than every lowercase one — so a plain comparison sorts <code>Z</code>
+before <code>a</code>. And an accented letter sorts <em>after</em> <code>z</code> by code point and in its
+expected place by <code>localeCompare</code>, which is why <code>localeCompare</code> is the right
+default for anything a person will read.</p>
+<p>For a large array, build the collator once:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> collator = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Intl</span>.<span class="hljs-title class_">Collator</span>(<span class="hljs-string">&quot;en&quot;</span>, { <span class="hljs-attr">sensitivity</span>: <span class="hljs-string">&quot;base&quot;</span>, <span class="hljs-attr">numeric</span>: <span class="hljs-literal">true</span> });
+<span class="hljs-keyword">const</span> files = [<span class="hljs-string">&quot;file10.txt&quot;</span>, <span class="hljs-string">&quot;file2.txt&quot;</span>, <span class="hljs-string">&quot;file1.txt&quot;</span>];
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;default: &quot;</span>, [...files].<span class="hljs-title function_">sort</span>());
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;numeric: &quot;</span>, [...files].<span class="hljs-title function_">sort</span>(collator.<span class="hljs-property">compare</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>default:  [ &#39;file1.txt&#39;, &#39;file10.txt&#39;, &#39;file2.txt&#39; ]
+numeric:  [ &#39;file1.txt&#39;, &#39;file2.txt&#39;, &#39;file10.txt&#39; ]</pre></div>
+<p><code>numeric: true</code> is what makes <code>file2</code> come before <code>file10</code>, which is almost
+always what a reader expects from a list of filenames.</p>
+<h2 id="mistake-4-undefined-null-and-nan-in-the-array">Mistake 4 · undefined, null and NaN in the array</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> messy = [<span class="hljs-number">3</span>, <span class="hljs-literal">undefined</span>, <span class="hljs-number">1</span>, <span class="hljs-literal">null</span>, <span class="hljs-number">2</span>, <span class="hljs-title class_">NaN</span>];
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;default:  &quot;</span>, [...messy].<span class="hljs-title function_">sort</span>());
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;numeric:  &quot;</span>, [...messy].<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a - b));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;cleaned:  &quot;</span>, messy.<span class="hljs-title function_">filter</span>(<span class="hljs-title class_">Number</span>.<span class="hljs-property">isFinite</span>).<span class="hljs-title function_">sort</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a - b));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>default:   [ 1, 2, 3, NaN, null, undefined ]
+numeric:   [ null, 1, 2, 3, NaN, undefined ]
+cleaned:   [ 1, 2, 3 ]</pre></div>
+<p>The middle line looks almost right, which is what makes it dangerous. <code>null</code>
+converted to <code>0</code> and sorted to the front, <code>NaN</code> came to rest wherever the
+algorithm happened to leave it, and <code>3</code> landed correctly by luck of the
+comparison order.</p>
+<p>Every comparison involving <code>NaN</code> returns <code>NaN</code>, which is neither negative nor
+positive, so the sort gets no information about that element and the result
+depends on the implementation's internal order. <code>undefined</code> is a special case
+in the specification: it is always moved to the end and never passed to the
+comparator at all.</p>
+<p>Filter before sorting, every time the data came from outside your program.</p>
+<h2 id="sorting-objects-and-sorting-by-two-keys">Sorting objects, and sorting by two keys</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> people = [
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Ravi&quot;</span>, <span class="hljs-attr">age</span>: <span class="hljs-number">30</span>, <span class="hljs-attr">team</span>: <span class="hljs-string">&quot;b&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Ana&quot;</span>, <span class="hljs-attr">age</span>: <span class="hljs-number">25</span>, <span class="hljs-attr">team</span>: <span class="hljs-string">&quot;a&quot;</span> },
+  { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;Lin&quot;</span>, <span class="hljs-attr">age</span>: <span class="hljs-number">30</span>, <span class="hljs-attr">team</span>: <span class="hljs-string">&quot;a&quot;</span> },
+];
+
+<span class="hljs-keyword">const</span> byAge = people.<span class="hljs-title function_">toSorted</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a.<span class="hljs-property">age</span> - b.<span class="hljs-property">age</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(byAge.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">p</span>) =&gt;</span> <span class="hljs-string">`<span class="hljs-subst">${p.name}</span>:<span class="hljs-subst">${p.age}</span>`</span>).<span class="hljs-title function_">join</span>(<span class="hljs-string">&quot; &quot;</span>));
+
+<span class="hljs-keyword">const</span> byTeamThenName = people.<span class="hljs-title function_">toSorted</span>(
+  <span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a.<span class="hljs-property">team</span>.<span class="hljs-title function_">localeCompare</span>(b.<span class="hljs-property">team</span>) || a.<span class="hljs-property">name</span>.<span class="hljs-title function_">localeCompare</span>(b.<span class="hljs-property">name</span>),
+);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(byTeamThenName.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">p</span>) =&gt;</span> <span class="hljs-string">`<span class="hljs-subst">${p.team}</span>/<span class="hljs-subst">${p.name}</span>`</span>).<span class="hljs-title function_">join</span>(<span class="hljs-string">&quot; &quot;</span>));
+
+<span class="hljs-keyword">const</span> byDate = [
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">at</span>: <span class="hljs-string">&quot;2026-03-01&quot;</span> },
+  { <span class="hljs-attr">id</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">at</span>: <span class="hljs-string">&quot;2026-01-15&quot;</span> },
+].<span class="hljs-title function_">toSorted</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Date</span>(a.<span class="hljs-property">at</span>) - <span class="hljs-keyword">new</span> <span class="hljs-title class_">Date</span>(b.<span class="hljs-property">at</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(byDate.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">d</span>) =&gt;</span> d.<span class="hljs-property">at</span>).<span class="hljs-title function_">join</span>(<span class="hljs-string">&quot; &quot;</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Ana:25 Ravi:30 Lin:30
+a/Ana a/Lin b/Ravi
+2026-01-15 2026-03-01</pre></div>
+<p>The <code>||</code> chain is the whole technique for sorting by several keys: the first
+comparator that returns a non-zero value decides, and a zero falls through to
+the next.</p>
+<p>Two notes on dates. Subtracting them works because <code>-</code> converts each to a
+number of milliseconds. And an ISO date string sorts correctly as plain text
+too, so <code>a.at.localeCompare(b.at)</code> would have given the same answer without
+constructing anything.</p>
+<h2 id="sort-is-stable">Sort is stable</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> entries = [
+  { <span class="hljs-attr">key</span>: <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-attr">order</span>: <span class="hljs-number">1</span> },
+  { <span class="hljs-attr">key</span>: <span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-attr">order</span>: <span class="hljs-number">2</span> },
+  { <span class="hljs-attr">key</span>: <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-attr">order</span>: <span class="hljs-number">3</span> },
+  { <span class="hljs-attr">key</span>: <span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-attr">order</span>: <span class="hljs-number">4</span> },
+];
+
+<span class="hljs-keyword">const</span> sorted = entries.<span class="hljs-title function_">toSorted</span>(<span class="hljs-function">(<span class="hljs-params">x, y</span>) =&gt;</span> x.<span class="hljs-property">key</span>.<span class="hljs-title function_">localeCompare</span>(y.<span class="hljs-property">key</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(sorted.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">e</span>) =&gt;</span> <span class="hljs-string">`<span class="hljs-subst">${e.key}</span><span class="hljs-subst">${e.order}</span>`</span>).<span class="hljs-title function_">join</span>(<span class="hljs-string">&quot; &quot;</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>a2 a4 b1 b3</pre></div>
+<p>Equal elements keep their original relative order — <code>a2</code> before <code>a4</code>, <code>b1</code>
+before <code>b3</code>. The standard has required this since ES2019, which is what makes
+sorting twice a valid way to sort by two keys.</p>
+<h2 id="how-to-fix-it-in-20-seconds">How to fix it, in 20 seconds</h2>
+<ol>
+<li>Numbers out of order? Add <code>(a, b) =&gt; a - b</code>.</li>
+<li>Original array changed unexpectedly? Use <code>toSorted</code>, or spread a copy first.</li>
+<li>Comparator returning <code>true</code>/<code>false</code>? Make it return a number.</li>
+<li>Result completely unsorted? Look for <code>NaN</code> or <code>undefined</code> in the array.</li>
+<li>Names or filenames? Use <code>localeCompare</code>, with <code>numeric: true</code> for anything
+containing digits.</li>
+</ol>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does sort compare strings by default?</summary><p>Because it has to work on arrays of anything, and string comparison is the one ordering every value supports. It is a defensible default that is wrong for numbers.</p></details><details class="faq__item"><summary>Does sort change the original array?</summary><p>Yes, and it returns the same array, not a copy. Use toSorted for a new array, or sort a copy made with spread.</p></details><details class="faq__item"><summary>Can a comparator return true or false?</summary><p>No. It must return a number. A boolean converts to 0 or 1, so the comparator can never say &quot;before&quot;, and the result is unpredictable.</p></details><details class="faq__item"><summary>How do I sort names correctly in any language?</summary><p>Use localeCompare, or an Intl.Collator for a large array. Comparing strings with the less-than operator compares code points, which puts every capital letter before every lowercase one.</p></details></section>
+<section class="related"><h2 id="related">Errors people hit right after this one</h2><div class="chips"><a class="chip" href="/javascript/errors/nan/">Why my result is NaN</a><a class="chip" href="/javascript/errors/assignment-to-constant-variable/">TypeError: Assignment to constant variable</a></div></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Why%20sort%20puts%20100%20before%209">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-fix-and-what-a-comparator-returns">The fix, and what a comparator returns</a><a class="toc__link" href="#mistake-1-sort-mutates">Mistake 1 · sort mutates</a><a class="toc__link" href="#mistake-2-a-comparator-that-returns-a-boolean">Mistake 2 · a comparator that returns a boolean</a><a class="toc__link" href="#mistake-3-comparing-strings-with-or">Mistake 3 · comparing strings with &lt; or &gt;</a><a class="toc__link" href="#mistake-4-undefined-null-and-nan-in-the-array">Mistake 4 · undefined, null and NaN in the array</a><a class="toc__link" href="#sorting-objects-and-sorting-by-two-keys">Sorting objects, and sorting by two keys</a><a class="toc__link" href="#sort-is-stable">Sort is stable</a><a class="toc__link" href="#how-to-fix-it-in-20-seconds">How to fix it, in 20 seconds</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.js" defer></script>
+<script src="/assets/js/app.js" defer></script>
+</body>
+</html>

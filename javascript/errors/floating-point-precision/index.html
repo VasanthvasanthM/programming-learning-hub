@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why 0.1 + 0.2 is not 0.3 · Learn Hub</title>
+    <meta name="description" content="What binary floating point can and cannot represent, why toFixed rounds the wrong way, and how to handle money without losing a cent." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Why 0.1 + 0.2 is not 0.3" />
+    <meta property="og:description" content="What binary floating point can and cannot represent, why toFixed rounds the wrong way, and how to handle money without losing a cent." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <link rel="stylesheet" href="/assets/css/app.css" />
+    <script src="/assets/js/theme.js"></script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Why 0.1 + 0.2 is not 0.3"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/","name":"Why 0.1 + 0.2 is not 0.3","description":"What binary floating point can and cannot represent, why toFixed rounds the wrong way, and how to handle money without losing a cent.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"Errors","item":"https://programming-learning-hub.pages.dev/javascript/errors/"},{"@type":"ListItem","position":4,"name":"Why 0.1 + 0.2 is not 0.3","item":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#faq-1","name":"Is this a bug in JavaScript?","acceptedAnswer":{"@type":"Answer","text":"No. It is how the IEEE 754 double-precision format works, and Python, Java, C and almost every other language give the same answer. Languages that appear not to are rounding the result before printing it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#faq-2","name":"How should I compare two decimals?","acceptedAnswer":{"@type":"Answer","text":"Compare the difference against a small tolerance, or round both to the precision you care about. Never compare the raw values with the triple equals."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#faq-3","name":"What should I use for money?","acceptedAnswer":{"@type":"Answer","text":"Whole cents in an ordinary number, or BigInt for very large amounts. Format for display with Intl.NumberFormat, and do every calculation in integers."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/floating-point-precision/#faq-4","name":"Why does toFixed sometimes round down when it should round up?","acceptedAnswer":{"@type":"Answer","text":"Because it rounds the stored binary value, not the decimal you typed. 1.005 is stored slightly below 1.005, so toFixed(2) gives 1.00."}}]}]}</script>
+</head>
+<body class="page--error">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">Javascript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/javascript/">Learn JavaScript, in order</a><p class="side__count" data-progress-for="javascript">45 lessons</p><div class="side__bar"><i data-progress-bar="javascript"></i></div><h3 class="side__block">A · Getting started</h3><ul class="side__list"><li><a href="/javascript/what-javascript-is/" data-lesson="/javascript/what-javascript-is/">What JavaScript is, and where it runs</a></li><li><a href="/javascript/running-javascript/" data-lesson="/javascript/running-javascript/">Running JavaScript</a></li><li><a href="/javascript/variables/" data-lesson="/javascript/variables/">Variables: let, const and var</a></li><li><a href="/javascript/data-types/" data-lesson="/javascript/data-types/">JavaScript data types</a></li><li><a href="/javascript/output-and-input/" data-lesson="/javascript/output-and-input/">Output and input</a></li><li><a href="/javascript/operators/" data-lesson="/javascript/operators/">JavaScript operators</a></li><li><a href="/javascript/comments-and-style/" data-lesson="/javascript/comments-and-style/">Comments, semicolons and style</a></li><li><a href="/javascript/type-conversion/" data-lesson="/javascript/type-conversion/">Type conversion and coercion</a></li></ul><h3 class="side__block">B · Control flow</h3><ul class="side__list"><li><a href="/javascript/if-else/" data-lesson="/javascript/if-else/">if, else if and else</a></li><li><a href="/javascript/while-loops/" data-lesson="/javascript/while-loops/">while and do...while</a></li><li><a href="/javascript/for-loops/" data-lesson="/javascript/for-loops/">for loops</a></li><li><a href="/javascript/break-and-continue/" data-lesson="/javascript/break-and-continue/">break and continue</a></li><li><a href="/javascript/nested-loops/" data-lesson="/javascript/nested-loops/">Nested loops</a></li><li><a href="/javascript/switch/" data-lesson="/javascript/switch/">switch</a></li></ul><h3 class="side__block">C · Data structures</h3><ul class="side__list"><li><a href="/javascript/strings/" data-lesson="/javascript/strings/">JavaScript strings</a></li><li><a href="/javascript/arrays/" data-lesson="/javascript/arrays/">JavaScript arrays</a></li><li><a href="/javascript/array-methods/" data-lesson="/javascript/array-methods/">map, filter and reduce</a></li><li><a href="/javascript/objects/" data-lesson="/javascript/objects/">JavaScript objects</a></li><li><a href="/javascript/destructuring/" data-lesson="/javascript/destructuring/">Destructuring</a></li><li><a href="/javascript/spread-and-rest/" data-lesson="/javascript/spread-and-rest/">Spread and rest</a></li><li><a href="/javascript/map-and-set/" data-lesson="/javascript/map-and-set/">Map and Set</a></li><li><a href="/javascript/copy-vs-reference/" data-lesson="/javascript/copy-vs-reference/">Copy vs reference</a></li></ul><h3 class="side__block">D · Functions</h3><ul class="side__list"><li><a href="/javascript/defining-functions/" data-lesson="/javascript/defining-functions/">Defining functions</a></li><li><a href="/javascript/parameters-and-defaults/" data-lesson="/javascript/parameters-and-defaults/">Parameters and defaults</a></li><li><a href="/javascript/return-values/" data-lesson="/javascript/return-values/">Return values</a></li><li><a href="/javascript/scope-and-hoisting/" data-lesson="/javascript/scope-and-hoisting/">Scope and hoisting</a></li><li><a href="/javascript/arrow-functions/" data-lesson="/javascript/arrow-functions/">Arrow functions</a></li><li><a href="/javascript/closures/" data-lesson="/javascript/closures/">Closures</a></li><li><a href="/javascript/this-keyword/" data-lesson="/javascript/this-keyword/">this</a></li></ul><h3 class="side__block">E · Errors and async</h3><ul class="side__list"><li><a href="/javascript/try-catch/" data-lesson="/javascript/try-catch/">try, catch and finally</a></li><li><a href="/javascript/throwing-errors/" data-lesson="/javascript/throwing-errors/">Throwing errors</a></li><li><a href="/javascript/callbacks/" data-lesson="/javascript/callbacks/">Callbacks</a></li><li><a href="/javascript/promises/" data-lesson="/javascript/promises/">Promises</a></li><li><a href="/javascript/async-await/" data-lesson="/javascript/async-await/">async and await</a></li><li><a href="/javascript/fetch-and-json/" data-lesson="/javascript/fetch-and-json/">fetch and JSON</a></li><li><a href="/javascript/event-loop/" data-lesson="/javascript/event-loop/">The event loop</a></li></ul><h3 class="side__block">F · Objects and classes</h3><ul class="side__list"><li><a href="/javascript/property-access/" data-lesson="/javascript/property-access/">Reading properties safely</a></li><li><a href="/javascript/classes/" data-lesson="/javascript/classes/">Classes</a></li><li><a href="/javascript/prototypes-and-inheritance/" data-lesson="/javascript/prototypes-and-inheritance/">Prototypes and inheritance</a></li><li><a href="/javascript/getters-setters-static/" data-lesson="/javascript/getters-setters-static/">Getters, setters and static members</a></li><li><a href="/javascript/json/" data-lesson="/javascript/json/">JSON</a></li><li><a href="/javascript/equality/" data-lesson="/javascript/equality/">Equality and comparison</a></li></ul><h3 class="side__block">G · In the browser</h3><ul class="side__list"><li><a href="/javascript/dom-and-events/" data-lesson="/javascript/dom-and-events/">The DOM and events</a></li><li><a href="/javascript/modules-and-npm/" data-lesson="/javascript/modules-and-npm/">Modules and npm</a></li><li><a href="/javascript/build-a-project/" data-lesson="/javascript/build-a-project/">Build one small project</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/javascript/">Learn JavaScript, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Errors</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Why 0.1 + 0.2 is not 0.3</span></nav><h1 class="h1--mono">Why 0.1 + 0.2 is not 0.3</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Node 24 / ES2024</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>JavaScript numbers are binary fractions, and 0.1 has no exact binary form — just as one third has no exact decimal form. The sum is very slightly off, so compare with a tolerance and store money in whole cents.</p></div>
+<div class="prose"><figure class="code"><figcaption class="code__bar"><span class="code__name">app.js</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-number">0.1</span> + <span class="hljs-number">0.2</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-number">0.1</span> + <span class="hljs-number">0.2</span> === <span class="hljs-number">0.3</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>0.30000000000000004
+false</pre></div>
+<p>Nothing is broken. <code>0.1</code> cannot be written exactly in binary, so the sum of two
+approximations is slightly off the third approximation.</p>
+<h2 id="why-in-one-output">Why, in one output</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>((<span class="hljs-number">0.1</span>).<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">20</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>((<span class="hljs-number">0.2</span>).<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">20</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>((<span class="hljs-number">0.3</span>).<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">20</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>((<span class="hljs-number">0.1</span> + <span class="hljs-number">0.2</span>).<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">20</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-number">0.1</span> + <span class="hljs-number">0.2</span> - <span class="hljs-number">0.3</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>0.10000000000000000555
+0.20000000000000001110
+0.29999999999999998890
+0.30000000000000004441
+5.551115123125783e-17</pre></div>
+<p>The stored value of <code>0.1</code> is a little <strong>above</strong> a tenth and the stored value of
+<code>0.3</code> is a little <strong>below</strong> three tenths. The gap at the end is about five
+hundredths of a quadrillionth — far too small to matter, and far too large to
+be zero.</p>
+<p>This is the same situation as writing one third as <code>0.333…</code> in decimal. Base
+ten cannot write a third exactly; base two cannot write a tenth exactly. The
+only fractions a binary format can hold exactly are those whose denominator is
+a power of two.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-comment">// Compare what you wrote with the number that was actually stored.</span>
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">storedExactly</span> = (<span class="hljs-params">literal</span>) =&gt; <span class="hljs-title class_">Number</span>(literal).<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">20</span>).<span class="hljs-title function_">replace</span>(<span class="hljs-regexp">/0+$/</span>, <span class="hljs-string">&quot;&quot;</span>) === literal;
+
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> literal <span class="hljs-keyword">of</span> [<span class="hljs-string">&quot;0.5&quot;</span>, <span class="hljs-string">&quot;0.25&quot;</span>, <span class="hljs-string">&quot;0.125&quot;</span>, <span class="hljs-string">&quot;0.75&quot;</span>, <span class="hljs-string">&quot;0.1&quot;</span>, <span class="hljs-string">&quot;0.2&quot;</span>, <span class="hljs-string">&quot;0.3&quot;</span>, <span class="hljs-string">&quot;1.5&quot;</span>, <span class="hljs-string">&quot;2.675&quot;</span>]) {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${literal.padEnd(<span class="hljs-number">6</span>)}</span> stored exactly: <span class="hljs-subst">${storedExactly(literal)}</span>`</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>0.5    stored exactly: true
+0.25   stored exactly: true
+0.125  stored exactly: true
+0.75   stored exactly: true
+0.1    stored exactly: false
+0.2    stored exactly: false
+0.3    stored exactly: false
+1.5    stored exactly: true
+2.675  stored exactly: false</pre></div>
+<p>Halves, quarters and eighths are exact. Tenths are not, which is why money in
+decimal is where this bites hardest.</p>
+<h2 id="comparing-properly">Comparing properly</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">close</span> = (<span class="hljs-params">a, b, tolerance = <span class="hljs-built_in">Number</span>.EPSILON * <span class="hljs-number">8</span></span>) =&gt; <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">abs</span>(a - b) &lt; tolerance;
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;strict equality:&quot;</span>, <span class="hljs-number">0.1</span> + <span class="hljs-number">0.2</span> === <span class="hljs-number">0.3</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;with a tolerance:&quot;</span>, <span class="hljs-title function_">close</span>(<span class="hljs-number">0.1</span> + <span class="hljs-number">0.2</span>, <span class="hljs-number">0.3</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;rounded to 2 places:&quot;</span>, <span class="hljs-title class_">Number</span>((<span class="hljs-number">0.1</span> + <span class="hljs-number">0.2</span>).<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">2</span>)) === <span class="hljs-number">0.3</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;Number.EPSILON:&quot;</span>, <span class="hljs-title class_">Number</span>.<span class="hljs-property">EPSILON</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;big numbers need a relative tolerance:&quot;</span>, <span class="hljs-title function_">close</span>(<span class="hljs-number">1e9</span> + <span class="hljs-number">0.1</span> + <span class="hljs-number">0.2</span>, <span class="hljs-number">1e9</span> + <span class="hljs-number">0.3</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>strict equality: false
+with a tolerance: true
+rounded to 2 places: true
+Number.EPSILON: 2.220446049250313e-16
+big numbers need a relative tolerance: false</pre></div>
+<p>That last line is the catch with a fixed tolerance. <code>Number.EPSILON</code> is the gap
+between 1 and the next representable number — the gap near a billion is much
+larger, so an absolute tolerance fails there. Scale it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">closeRelative</span> = (<span class="hljs-params">a, b, factor = <span class="hljs-number">8</span></span>) =&gt;
+  <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">abs</span>(a - b) &lt;= <span class="hljs-title class_">Number</span>.<span class="hljs-property">EPSILON</span> * factor * <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">max</span>(<span class="hljs-title class_">Math</span>.<span class="hljs-title function_">abs</span>(a), <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">abs</span>(b), <span class="hljs-number">1</span>);
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">closeRelative</span>(<span class="hljs-number">0.1</span> + <span class="hljs-number">0.2</span>, <span class="hljs-number">0.3</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">closeRelative</span>(<span class="hljs-number">1e9</span> + <span class="hljs-number">0.1</span> + <span class="hljs-number">0.2</span>, <span class="hljs-number">1e9</span> + <span class="hljs-number">0.3</span>));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title function_">closeRelative</span>(<span class="hljs-number">1</span>, <span class="hljs-number">2</span>));</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>true
+true
+false</pre></div>
+<h2 id="tofixed-rounds-the-stored-value">toFixed rounds the stored value</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> n <span class="hljs-keyword">of</span> [<span class="hljs-number">1.005</span>, <span class="hljs-number">2.675</span>, <span class="hljs-number">1.015</span>, <span class="hljs-number">8.575</span>, <span class="hljs-number">1.045</span>]) {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${n}</span>.toFixed(2) = <span class="hljs-subst">${n.toFixed(<span class="hljs-number">2</span>)}</span>   stored as <span class="hljs-subst">${n.toFixed(<span class="hljs-number">20</span>).slice(<span class="hljs-number">0</span>, <span class="hljs-number">10</span>)}</span>`</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1.005.toFixed(2) = 1.00   stored as 1.00499999
+2.675.toFixed(2) = 2.67   stored as 2.67499999
+1.015.toFixed(2) = 1.01   stored as 1.01499999
+8.575.toFixed(2) = 8.57   stored as 8.57499999
+1.045.toFixed(2) = 1.04   stored as 1.04499999</pre></div>
+<p>Every one of them rounded <em>down</em>, and every one of them is stored a hair below
+the value you typed. <code>toFixed</code> is behaving correctly on the number it actually
+has. If you need half-up rounding on the decimal you wrote, you cannot start
+from a float.</p>
+<h2 id="money-use-whole-cents">Money: use whole cents</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">cents</span> = (<span class="hljs-params">amount</span>) =&gt; <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">round</span>(amount * <span class="hljs-number">100</span>);
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">money</span> = (<span class="hljs-params">c</span>) =&gt; (c / <span class="hljs-number">100</span>).<span class="hljs-title function_">toFixed</span>(<span class="hljs-number">2</span>);
+
+<span class="hljs-keyword">const</span> prices = [<span class="hljs-number">4.35</span>, <span class="hljs-number">1.1</span>, <span class="hljs-number">2.2</span>];
+
+<span class="hljs-keyword">const</span> floatTotal = prices.<span class="hljs-title function_">reduce</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a + b, <span class="hljs-number">0</span>);
+<span class="hljs-keyword">const</span> centTotal = prices.<span class="hljs-title function_">map</span>(cents).<span class="hljs-title function_">reduce</span>(<span class="hljs-function">(<span class="hljs-params">a, b</span>) =&gt;</span> a + b, <span class="hljs-number">0</span>);
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;adding floats:&quot;</span>, floatTotal);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;adding cents: &quot;</span>, centTotal, <span class="hljs-string">&quot;-&gt;&quot;</span>, <span class="hljs-title function_">money</span>(centTotal));
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;equal?&quot;</span>, floatTotal === centTotal / <span class="hljs-number">100</span>);
+
+<span class="hljs-keyword">const</span> withTax = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">round</span>(centTotal * <span class="hljs-number">1.2</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;plus 20% tax:&quot;</span>, <span class="hljs-title function_">money</span>(withTax));
+
+<span class="hljs-keyword">const</span> perPerson = <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">floor</span>(centTotal / <span class="hljs-number">4</span>);
+<span class="hljs-keyword">const</span> remainder = centTotal - perPerson * <span class="hljs-number">4</span>;
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`split four ways: <span class="hljs-subst">${money(perPerson)}</span> each, <span class="hljs-subst">${remainder}</span> cent(s) left over`</span>);</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>adding floats: 7.6499999999999995
+adding cents:  765 -&gt; 7.65
+equal? false
+plus 20% tax: 9.18
+split four ways: 1.91 each, 1 cent(s) left over</pre></div>
+<p>Integers add exactly, so the total is right the first time. The last two lines
+are why this matters beyond tidiness: a split has to account for the leftover
+cents explicitly, and a float total hides the fact that there are any.</p>
+<h2 id="formatting-for-a-reader">Formatting for a reader</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> amount = <span class="hljs-number">1234567.891</span>;
+
+<span class="hljs-comment">// Intl puts a non-breaking space between the number and the symbol in some</span>
+<span class="hljs-comment">// locales. Make it visible so the output below is honest about what is there.</span>
+<span class="hljs-keyword">const</span> nbsp = <span class="hljs-title class_">String</span>.<span class="hljs-title function_">fromCharCode</span>(<span class="hljs-number">160</span>);
+<span class="hljs-keyword">const</span> <span class="hljs-title function_">show</span> = (<span class="hljs-params">text</span>) =&gt; text.<span class="hljs-title function_">split</span>(nbsp).<span class="hljs-title function_">join</span>(<span class="hljs-string">&quot;[nbsp]&quot;</span>);
+
+<span class="hljs-keyword">const</span> formats = [
+  [<span class="hljs-string">&quot;en-US USD&quot;</span>, { <span class="hljs-attr">style</span>: <span class="hljs-string">&quot;currency&quot;</span>, <span class="hljs-attr">currency</span>: <span class="hljs-string">&quot;USD&quot;</span> }],
+  [<span class="hljs-string">&quot;de-DE EUR&quot;</span>, { <span class="hljs-attr">style</span>: <span class="hljs-string">&quot;currency&quot;</span>, <span class="hljs-attr">currency</span>: <span class="hljs-string">&quot;EUR&quot;</span> }],
+  [<span class="hljs-string">&quot;ja-JP JPY&quot;</span>, { <span class="hljs-attr">style</span>: <span class="hljs-string">&quot;currency&quot;</span>, <span class="hljs-attr">currency</span>: <span class="hljs-string">&quot;JPY&quot;</span> }],
+  [<span class="hljs-string">&quot;en-IN plain&quot;</span>, { <span class="hljs-attr">maximumFractionDigits</span>: <span class="hljs-number">2</span> }],
+  [<span class="hljs-string">&quot;en-US compact&quot;</span>, { <span class="hljs-attr">notation</span>: <span class="hljs-string">&quot;compact&quot;</span> }],
+];
+
+<span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> [label, options] <span class="hljs-keyword">of</span> formats) {
+  <span class="hljs-keyword">const</span> locale = label.<span class="hljs-title function_">split</span>(<span class="hljs-string">&quot; &quot;</span>)[<span class="hljs-number">0</span>];
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`<span class="hljs-subst">${label.padEnd(<span class="hljs-number">14</span>)}</span> <span class="hljs-subst">${show(<span class="hljs-keyword">new</span> <span class="hljs-built_in">Intl</span>.NumberFormat(locale, options).format(amount))}</span>`</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>en-US USD      $1,234,567.89
+de-DE EUR      1.234.567,89[nbsp]€
+ja-JP JPY      ￥1,234,568
+en-IN plain    12,34,567.89
+en-US compact  1.2M</pre></div>
+<p><code>Intl.NumberFormat</code> handles the separator, the symbol position, the number of
+decimal places a currency actually uses, and grouping conventions that differ
+by region — note that Japanese yen has no minor unit, so it rounded to a whole
+number, and <code>en-IN</code> groups the digits as 12,34,567 rather than 1,234,567.</p>
+<p>The <code>[nbsp]</code> marker is a real character, U+00A0, that <code>Intl</code> inserts so the
+amount never wraps away from its symbol. It is worth knowing about because a
+test comparing against <code>&quot;1.234.567,89 €&quot;</code> typed with an ordinary space will
+fail for no visible reason.</p>
+<h2 id="when-a-number-is-too-large-not-too-precise">When a number is too large, not too precise</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">Number</span>.<span class="hljs-property">MAX_SAFE_INTEGER</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-number">9007199254740992</span> === <span class="hljs-number">9007199254740993</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-number">9007199254740992</span> + <span class="hljs-number">1</span>, <span class="hljs-number">9007199254740992</span> + <span class="hljs-number">2</span>);
+
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-number">9007199254740993n</span> + <span class="hljs-number">1n</span>);
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">BigInt</span>(<span class="hljs-title class_">Number</span>.<span class="hljs-property">MAX_SAFE_INTEGER</span>) * <span class="hljs-number">2n</span>);
+
+<span class="hljs-keyword">try</span> {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-number">1n</span> + <span class="hljs-number">1</span>);
+} <span class="hljs-keyword">catch</span> (error) {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(error.<span class="hljs-property">constructor</span>.<span class="hljs-property">name</span> + <span class="hljs-string">&quot;:&quot;</span>, error.<span class="hljs-property">message</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>9007199254740991
+true
+9007199254740992 9007199254740994
+9007199254740994n
+18014398509481982n
+TypeError: Cannot mix BigInt and other types, use explicit conversions</pre></div>
+<p>Above <code>Number.MAX_SAFE_INTEGER</code> whole numbers start skipping, and two different
+integers can compare as equal. <code>BigInt</code> is exact at any size — the price is
+that it cannot be mixed with ordinary numbers and has no fractions.</p>
+<p>A database id arriving as a 19-digit number in JSON is the usual way this
+appears: <code>JSON.parse</code> silently rounds it. Ask for ids as strings.</p>
+<h2 id="how-to-fix-it-in-20-seconds">How to fix it, in 20 seconds</h2>
+<ol>
+<li>Comparing decimals? Use a tolerance, or round both sides first.</li>
+<li>Handling money? Convert to whole cents at the edge, calculate in integers,
+and format with <code>Intl.NumberFormat</code>.</li>
+<li>Need half-up rounding of a decimal you typed? Multiply, <code>Math.round</code>, then
+divide — and accept that the input was already approximate.</li>
+<li>Working with ids or counts above 9,007,199,254,740,991? Use <code>BigInt</code>, or
+keep them as strings.</li>
+<li>Never use <code>toFixed</code> for anything but display.</li>
+</ol>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is this a bug in JavaScript?</summary><p>No. It is how the IEEE 754 double-precision format works, and Python, Java, C and almost every other language give the same answer. Languages that appear not to are rounding the result before printing it.</p></details><details class="faq__item"><summary>How should I compare two decimals?</summary><p>Compare the difference against a small tolerance, or round both to the precision you care about. Never compare the raw values with the triple equals.</p></details><details class="faq__item"><summary>What should I use for money?</summary><p>Whole cents in an ordinary number, or BigInt for very large amounts. Format for display with Intl.NumberFormat, and do every calculation in integers.</p></details><details class="faq__item"><summary>Why does toFixed sometimes round down when it should round up?</summary><p>Because it rounds the stored binary value, not the decimal you typed. 1.005 is stored slightly below 1.005, so toFixed(2) gives 1.00.</p></details></section>
+<section class="related"><h2 id="related">Errors people hit right after this one</h2><div class="chips"><a class="chip" href="/javascript/errors/nan/">Why my result is NaN</a><a class="chip" href="/javascript/errors/sort-wrong-order/">Why sort puts 100 before 9</a></div></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Why%200.1%20%2B%200.2%20is%20not%200.3">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#why-in-one-output">Why, in one output</a><a class="toc__link" href="#comparing-properly">Comparing properly</a><a class="toc__link" href="#tofixed-rounds-the-stored-value">toFixed rounds the stored value</a><a class="toc__link" href="#money-use-whole-cents">Money: use whole cents</a><a class="toc__link" href="#formatting-for-a-reader">Formatting for a reader</a><a class="toc__link" href="#when-a-number-is-too-large-not-too-precise">When a number is too large, not too precise</a><a class="toc__link" href="#how-to-fix-it-in-20-seconds">How to fix it, in 20 seconds</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.js" defer></script>
+<script src="/assets/js/app.js" defer></script>
+</body>
+</html>
