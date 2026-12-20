@@ -26,7 +26,12 @@ SELECT name, price FROM products WHERE price < 100 ORDER BY price;
 ```
 
 ```output
-...
+name        | price
+------------+------
+Mouse       | 28.0
+Desk lamp   | 45.5
+Monitor arm | 75.25
+(3 rows)
 ```
 
 `WHERE` is a test applied to each row independently. Rows that pass come back,
@@ -42,7 +47,13 @@ ORDER BY salary DESC;
 ```
 
 ```output
-...
+name           | salary
+---------------+-------
+Dana Reed      | 185000
+Mei Chen       | 140000
+Sara Lindqvist | 128000
+Paul Mensah    | 120000
+(4 rows)
 ```
 
 ```sql
@@ -53,7 +64,15 @@ ORDER BY name;
 ```
 
 ```output
-...
+name        | department
+------------+-----------
+Dana Reed   | Executive
+Ines Costa  | Sales
+Jon Alvarez | Sales
+Leo Fischer | Support
+Nia Mwangi  | Support
+Paul Mensah | Sales
+(6 rows)
 ```
 
 `<>` is the standard "not equal". `!=` works in every popular database too,
@@ -69,7 +88,10 @@ ORDER BY name;
 ```
 
 ```output
-...
+name        | department | salary
+------------+------------+-------
+Paul Mensah | Sales      | 120000
+(1 row)
 ```
 
 Now the trap. These two queries look similar and answer different questions:
@@ -82,7 +104,12 @@ ORDER BY name;
 ```
 
 ```output
-...
+name        | department | salary
+------------+------------+-------
+Ines Costa  | Sales      | 92000
+Jon Alvarez | Sales      | 92000
+Paul Mensah | Sales      | 120000
+(3 rows)
 ```
 
 ```sql
@@ -93,7 +120,10 @@ ORDER BY name;
 ```
 
 ```output
-...
+name        | department | salary
+------------+------------+-------
+Paul Mensah | Sales      | 120000
+(1 row)
 ```
 
 `AND` binds tighter than `OR`, so the first query means *Sales (any salary),
@@ -113,7 +143,13 @@ ORDER BY id;
 ```
 
 ```output
-...
+name            | category
+----------------+------------
+Mechanical keys | Peripherals
+Mouse           | Peripherals
+Monitor 27in    | Displays
+Monitor arm     | Displays
+(4 rows)
 ```
 
 `NOT` negates the condition after it. It also binds tighter than `AND` and
@@ -126,7 +162,10 @@ SELECT name, country FROM customers WHERE country = 'Japan' ORDER BY id;
 ```
 
 ```output
-...
+name        | country
+------------+--------
+Yuki Tanaka | Japan
+(1 row)
 ```
 
 ```sql
@@ -134,7 +173,15 @@ SELECT name, country FROM customers WHERE country <> 'Japan' ORDER BY id;
 ```
 
 ```output
-...
+name          | country
+--------------+----------
+Ana Silva     | Portugal
+Ravi Kumar    | India
+Lin Wei       | Singapore
+Sam Okafor    | Nigeria
+Mia Johansson | Sweden
+Omar Haddad   | Egypt
+(6 rows)
 ```
 
 Eight customers. One matched the first query, six matched the second, and one
@@ -147,7 +194,10 @@ SELECT name, country FROM customers WHERE country IS NULL ORDER BY id;
 ```
 
 ```output
-...
+name       | country
+-----------+--------
+Tom Becker | NULL
+(1 row)
 ```
 
 `IS NULL` is the only way to find him. This has a page of its own, because it
@@ -172,7 +222,11 @@ ORDER BY sale_price;
 ```
 
 ```output
-...
+name          | sale_price
+--------------+-----------
+Monitor 27in  | 192.0
+Standing desk | 256.0
+(2 rows)
 ```
 
 The expression had to be repeated in `WHERE`, because the alias `sale_price`
@@ -227,7 +281,12 @@ ORDER BY hired_on;
 ```
 
 ```output
-...
+name        | hired_on   | salary
+------------+------------+-------
+Ines Costa  | 2021-06-01 | 92000
+Arjun Nair  | 2021-11-08 | 115000
+Jon Alvarez | 2022-02-14 | 92000
+(3 rows)
 ```
 
 Dates are stored as `YYYY-MM-DD` text here, which sorts correctly as text —
