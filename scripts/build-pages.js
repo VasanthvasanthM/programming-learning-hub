@@ -148,7 +148,7 @@ function trackSidebar(trackSlug, pages, currentUrl) {
 }
 
 /** `related:` slugs → chips the reader can follow. */
-function relatedMarkup(page, pages) {
+function relatedMarkup(page, pages, heading = 'Errors people hit right after this one') {
   if (!page.related || !page.related.length) return '';
   const chips = page.related
     .map((target) => {
@@ -158,7 +158,7 @@ function relatedMarkup(page, pages) {
       return `<a class="chip" href="${href}">${escapeHtml(label)}</a>`;
     })
     .join('');
-  return `<section class="related"><h2 id="related">Errors people hit right after this one</h2><div class="chips">${chips}</div></section>`;
+  return `<section class="related"><h2 id="related">${escapeHtml(heading)}</h2><div class="chips">${chips}</div></section>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -221,6 +221,41 @@ function errorLayout(page, pages) {
   });
 }
 
+/**
+ * A "why X" or "X vs Y" page.
+ *
+ * Same contract as an error page -- answer first, worked example, FAQ -- but
+ * it sits outside the numbered path, so there is no prev/next and the related
+ * chips point at sibling concepts rather than at errors.
+ */
+function conceptLayout(page, pages) {
+  const { html, headings } = renderMarkdown(page.body);
+  const ads = page.ads !== 'off';
+  const body = injectMidSlot(html, { ads });
+
+  const main = [
+    `<h1>${escapeHtml(page.title)}</h1>`,
+    metaRow(page),
+    answerBox(page),
+    `<div class="prose">${body}</div>`,
+    faqMarkup(page.faq),
+    relatedMarkup(page, pages, 'Read next'),
+    adSlot('end', { ads }),
+    trustMarkup(page),
+  ].join('\n');
+
+  const rail = [tocMarkup(headings), adSlot('rail', { ads })].filter(Boolean).join('');
+
+  return shell({
+    page,
+    trail: trailFor(page, pages),
+    main,
+    rail,
+    sidebar: page.track ? trackSidebar(page.track, pages, page.url) : '',
+    bodyClass: 'page--concept',
+  });
+}
+
 function trackLayout(page, pages) {
   const { html } = renderMarkdown(page.body);
   const lessons = pagesOfKind(pages, 'lesson').filter((p) => p.track === page.slug);
@@ -264,6 +299,19 @@ function trackLayout(page, pages) {
       ].join('')
     : '';
 
+  const concepts = pagesOfKind(pages, 'concept').filter((p) => p.track === page.slug);
+  const conceptList = concepts.length
+    ? [
+        '<section class="errsec">',
+        '<h2 id="explained">Why it works the way it does</h2>',
+        `<p class="hint">${concepts.length} short pages answering the questions the lessons raise but do not stop for.</p>`,
+        `<div class="chips">${concepts
+          .map((c) => `<a class="chip" href="${c.url}">${escapeHtml(c.title)}</a>`)
+          .join('')}</div>`,
+        '</section>',
+      ].join('')
+    : '';
+
   const errorList = errors.length
     ? [
         '<section class="errsec">',
@@ -294,6 +342,7 @@ function trackLayout(page, pages) {
     '<h2 id="the-path">The path</h2>',
     '<p class="hint">Finish one block before the next — the lessons assume you did.</p>',
     `<div class="blocks">${cards}</div>`,
+    conceptList,
     errorList,
     referenceList,
     trustMarkup(page),
@@ -360,6 +409,7 @@ const LAYOUTS = {
   track: trackLayout,
   home: homeLayout,
   reference: lessonLayout,
+  concept: conceptLayout,
 };
 
 // ---------------------------------------------------------------------------

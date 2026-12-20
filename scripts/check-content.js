@@ -63,7 +63,7 @@ for (const page of pages) {
   }
 
   // --- the answer-first promise --------------------------------------------
-  if (page.kind === 'lesson' || page.kind === 'error') {
+  if (['lesson', 'error', 'concept'].includes(page.kind)) {
     ok(/class="answer"/.test(html), `${where}: has no short-answer box`);
     const answerAt = html.indexOf('class="answer"');
     const proseAt = html.indexOf('class="prose"');
@@ -74,7 +74,7 @@ for (const page of pages) {
   }
 
   // --- a worked example ----------------------------------------------------
-  if (page.kind === 'lesson' || page.kind === 'error') {
+  if (['lesson', 'error', 'concept'].includes(page.kind)) {
     const blocks = (html.match(/class="code"/g) || []).length;
     ok(blocks >= 1, `${where}: has no code example`);
     const outputs = (html.match(/class="code-output"/g) || []).length;
@@ -100,7 +100,7 @@ for (const page of pages) {
   }
 
   // --- the FAQ the structured data also describes ---------------------------
-  if (page.kind === 'lesson' || page.kind === 'error') {
+  if (['lesson', 'error', 'concept'].includes(page.kind)) {
     const items = (html.match(/class="faq__item"/g) || []).length;
     ok(items >= 3, `${where}: renders ${items} FAQ entries, want at least 3`);
     const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
@@ -196,6 +196,19 @@ for (const track of pagesOfKind(pages, 'track')) {
       html.includes(`href="${lesson.url}"`),
       `${track.url}: does not link to ${lesson.url} — an orphan page`,
     );
+  }
+
+  // Concept and error pages are not part of the numbered path, but the track
+  // index is still their only parent: unlinked, they are two clicks from
+  // nowhere and the reachability check below is the only thing that would
+  // notice.
+  for (const kind of ['concept', 'error']) {
+    for (const extra of pagesOfKind(pages, kind).filter((p) => p.track === track.slug)) {
+      ok(
+        html.includes(`href="${extra.url}"`),
+        `${track.url}: does not link to ${extra.url} — an orphan ${kind} page`,
+      );
+    }
   }
 }
 

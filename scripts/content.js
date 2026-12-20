@@ -19,7 +19,17 @@ import { join, relative, sep } from 'node:path';
 export const CONTENT_DIR = 'content';
 
 /** Page kinds, and which layout renders each. */
-export const KINDS = Object.freeze(['lesson', 'error', 'track', 'home', 'reference']);
+export const KINDS = Object.freeze([
+  'lesson',
+  'error',
+  'track',
+  'home',
+  'reference',
+  // A short page answering one conceptual question -- "why is X like this" or
+  // "X vs Y". Not part of the numbered path, so it carries no `order` and is
+  // listed in its own section of the track index rather than a block.
+  'concept',
+]);
 
 /** Front-matter keys every page must carry, whatever its kind. */
 const REQUIRED = Object.freeze(['title', 'description', 'kind', 'reviewed']);
@@ -229,8 +239,8 @@ function validate(page, file) {
   // up in Search Console months later.
   if (page.faq) {
     if (!Array.isArray(page.faq)) fail(file, 'faq must be a list');
-    if (page.kind === 'lesson' && page.faq.length < 3) {
-      fail(file, `a lesson needs at least 3 faq entries, got ${page.faq.length}`);
+    if ((page.kind === 'lesson' || page.kind === 'concept') && page.faq.length < 3) {
+      fail(file, `a ${page.kind} needs at least 3 faq entries, got ${page.faq.length}`);
     }
     page.faq.forEach((entry, i) => {
       if (typeof entry !== 'object') fail(file, `faq[${i}] must have question: and answer:`);
@@ -240,8 +250,8 @@ function validate(page, file) {
         fail(file, `faq[${i}] uses the {q, a} shape; this project uses {question, answer}`);
       }
     });
-  } else if (page.kind === 'lesson') {
-    fail(file, 'a lesson needs at least 3 faq entries');
+  } else if (page.kind === 'lesson' || page.kind === 'concept') {
+    fail(file, `a ${page.kind} needs at least 3 faq entries`);
   }
 
   if (page.order !== undefined && !/^\d+$/.test(String(page.order))) {
