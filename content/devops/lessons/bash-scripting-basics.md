@@ -1,0 +1,424 @@
+---
+title: Bash scripting basics — commands with examples
+description: Write a shell script that fails loudly instead of silently — variables, conditions, loops, exit codes, and the three-line header every script needs.
+kind: lesson
+track: devops
+block: A · Linux and networking
+order: 4
+runtime: python
+version: Python 3.13
+tested: yes
+reviewed: 2026-12-20
+answer: A bash script is a file of commands with a #!/usr/bin/env bash line at the top, made executable with chmod +x. Start every script with set -euo pipefail so it stops on the first error instead of carrying on with bad data, and always quote your variables.
+faq:
+  - question: What does set -euo pipefail do?
+    answer: The e stops the script on the first failing command, the u stops it on an undefined variable, and pipefail makes a pipeline fail if any stage fails rather than only the last. Together they turn silent wrong behaviour into a loud stop.
+  - question: Why must I quote my variables?
+    answer: Because without quotes bash splits the value on spaces and expands any wildcards in it. A filename with a space becomes two arguments, which is how rm commands have deleted the wrong things.
+  - question: What is the difference between the dollar-bracket form and backticks?
+    answer: They both run a command and give you its output, but the dollar-bracket form can be nested and is easier to read. Backticks are the old form and there is no reason to use them in new scripts.
+  - question: Why does my script work when I run it but not from cron?
+    answer: Because cron runs with almost no environment, a different PATH and a different working directory. Use absolute paths, set the variables you need inside the script, and never rely on your shell profile being loaded.
+---
+
+A shell script is just a file of commands. What separates a script you can rely
+on from one that corrupts data at three in the morning is mostly three lines at
+the top and the habit of quoting variables.
+
+## The pieces at a glance
+
+| Piece | What it does |
+| --- | --- |
+| `#!/usr/bin/env bash` | Says which program runs this file |
+| `set -euo pipefail` | Stop on errors instead of carrying on |
+| `"$variable"` | Use a variable, safely quoted |
+| `$(command)` | Capture a command's output |
+| `if [[ ... ]]; then` | Run something conditionally |
+| `for x in ...; do` | Loop over a list |
+| `exit <number>` | Finish, and say whether it worked |
+
+## Your first script
+
+**What it does.** Three lines of header, then ordinary commands.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+echo "Backing up the shop database"
+```
+
+Make it executable and run it:
+
+```bash
+$ chmod +x backup.sh
+$ ./backup.sh
+Backing up the shop database
+```
+
+The first line is called the shebang. `#!/usr/bin/env bash` finds bash wherever
+it is installed, which is more portable than hard-coding `/bin/bash`.
+
+**Without `chmod +x` you get the error everyone meets first:**
+
+```bash
+$ ./backup.sh
+bash: ./backup.sh: Permission denied
+```
+
+## set -euo pipefail — the most important line
+
+**What it does.** Changes bash from "carry on regardless" to "stop when
+something is wrong". Put it in every script you write.
+
+Here is why it matters. Without it:
+
+```bash
+#!/usr/bin/env bash
+
+cd /var/backups/shop
+rm -rf ./old
+echo "Cleaned up"
+```
+
+```bash
+$ ./clean.sh
+./clean.sh: line 3: cd: /var/backups/shop: No such file or directory
+Cleaned up
+```
+
+Read that carefully. The `cd` **failed**, bash carried on anyway, and
+`rm -rf ./old` ran in whatever directory you happened to be in. The script then
+cheerfully reported success. That is the shape of most shell-script disasters.
+
+With the header:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd /var/backups/shop
+rm -rf ./old
+echo "Cleaned up"
+```
+
+```bash
+$ ./clean.sh
+./clean.sh: line 4: cd: /var/backups/shop: No such file or directory
+$ echo $?
+1
+```
+
+It stopped at the failing line, never ran the `rm`, and reported failure.
+
+| Flag | What it does | The problem it prevents |
+| --- | --- | --- |
+| `-e` | Exit on the first command that fails | Carrying on after a failed `cd` |
+| `-u` | Exit if you use an unset variable | `rm -rf "$DIR/"` when `DIR` is empty |
+| `-o pipefail` | A pipeline fails if any stage fails | A failed download piped into a counter |
+
+**`-u` deserves its own example**, because the failure is so destructive:
+
+```bash
+$ cat risky.sh
+#!/usr/bin/env bash
+rm -rf "$TARGET_DIR/"
+$ ./risky.sh
+# TARGET_DIR was never set, so this ran: rm -rf "/"
+```
+
+With `set -u` the same script stops immediately:
+
+```bash
+$ ./risky.sh
+./risky.sh: line 2: TARGET_DIR: unbound variable
+```
+
+## Variables, and why quoting matters
+
+**What it does.** `name=value` sets a variable — **no spaces around the `=`** —
+and `"$name"` uses it.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+site="Riverside Books"
+backup_dir="/var/backups"
+
+echo "Backing up: $site"
+echo "Writing to: $backup_dir"
+```
+
+```bash
+$ ./backup.sh
+Backing up: Riverside Books
+Writing to: /var/backups
+```
+
+Now the quoting lesson, which is the single most common bug in shell scripts:
+
+```bash
+$ file="my report.pdf"
+$ ls $file
+ls: cannot access 'my': No such file or directory
+ls: cannot access 'report.pdf': No such file or directory
+$ ls "$file"
+my report.pdf
+```
+
+Unquoted, bash split the value on the space and passed **two** arguments.
+Quoted, it passed one. Imagine that with `rm` instead of `ls`.
+
+**The rule:** always write `"$variable"`, every time, unless you specifically
+want the splitting.
+
+## Capturing output
+
+**What it does.** `$(...)` runs a command and gives you its output as text.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+today=$(date +%Y-%m-%d)
+file_count=$(find /var/www/shop-site -type f | wc -l)
+
+echo "Date: $today"
+echo "Files on the site: $file_count"
+```
+
+```bash
+$ ./report.sh
+Date: 2026-03-01
+Files on the site: 14
+```
+
+Use `$(...)`, not backticks — it nests and it reads better.
+
+## if — make a decision
+
+**What it does.** Runs something only when a test passes. Use `[[ ... ]]` in
+bash; it is safer than the older `[ ... ]`.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+backup="/var/backups/shop-2026-03-01.sql"
+
+if [[ -f "$backup" ]]; then
+    echo "Backup exists, $(du -h "$backup" | cut -f1) in size"
+else
+    echo "No backup found" >&2
+    exit 1
+fi
+```
+
+```bash
+$ ./check.sh
+Backup exists, 4.2M in size
+```
+
+The tests you will use constantly:
+
+| Test | True when |
+| --- | --- |
+| `-f "$path"` | It is a file |
+| `-d "$path"` | It is a directory |
+| `-z "$value"` | The value is empty |
+| `-n "$value"` | The value is not empty |
+| `"$a" == "$b"` | Two strings are equal |
+| `"$n" -gt 10` | A number is greater than 10 |
+
+**Note `>&2`.** That sends the message to standard error instead of standard
+output, so error text does not end up inside a file or a pipeline that was
+collecting results.
+
+## for — loop over a list
+
+**What it does.** Repeats commands for each item.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+for site in shop blog docs; do
+    echo "Checking $site"
+done
+```
+
+```bash
+$ ./check-all.sh
+Checking shop
+Checking blog
+Checking docs
+```
+
+Looping over files needs care, because of the splitting problem above:
+
+```bash
+for file in /var/log/*.log; do
+    echo "Rotating $file"
+done
+```
+
+Use the glob directly, as above. Do **not** write `for file in $(ls *.log)` —
+that goes back through word splitting and breaks on any filename with a space.
+
+## Exit codes — how a script reports success
+
+**What it does.** Every command finishes with a number: `0` means success and
+anything else means failure. `$?` holds the last one.
+
+```bash
+$ ls /var/www
+shop-site
+$ echo $?
+0
+$ ls /var/nothing
+ls: cannot access '/var/nothing': No such file or directory
+$ echo $?
+2
+```
+
+Your script should do the same, because whatever runs it — cron, a pipeline, a
+monitoring check — judges it only by that number.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+if ! curl -fsS https://shop.example.com/health > /dev/null; then
+    echo "Health check failed" >&2
+    exit 1
+fi
+
+echo "Healthy"
+exit 0
+```
+
+**A script that prints "ERROR" and exits 0 is a script that CI will call
+successful.** The message is for humans; the exit code is for machines, and
+only the exit code is read automatically.
+
+## Why it works — bash stops only if you ask it to
+
+Bash was designed as an interactive shell, where carrying on after a failed
+command is sensible: you typed something wrong, you fix it, you continue. A
+*script* needs the opposite behaviour, and `set -e` is how you ask for it.
+
+The difference is easiest to see counted out. Take a five-step backup where the
+first step fails:
+
+```python
+# A five-step backup. Step 1 fails, and everything after it then runs in
+# whatever directory the script happened to start in.
+steps = [
+    ("cd /var/backups/shop",    1),   # fails: no such directory
+    ("rm -rf ./old",            0),
+    ("pg_dump shop > shop.sql", 0),
+    ("gzip shop.sql",           0),
+    ("echo Backup complete",    0),
+]
+
+def run(stop_on_error):
+    ran = []
+    for command, code in steps:
+        ran.append((command, code))
+        if code != 0 and stop_on_error:
+            # set -e: the script exits with the failing command's code.
+            return ran, code
+    # Without set -e the script's exit code is simply the LAST command's.
+    return ran, ran[-1][1]
+
+for label, stop in [("without set -e", False), ("with set -e", True)]:
+    ran, exit_code = run(stop)
+    print(f"{label}")
+    print(f"  commands run : {len(ran)} of {len(steps)}")
+    print(f"  exit code    : {exit_code}  ({'success' if exit_code == 0 else 'failure'})")
+    if exit_code == 0:
+        after_failure = [c for c, code in ran[1:]]
+        print(f"  but {len(after_failure)} commands ran after the failure, "
+              f"starting with:")
+        print(f"      {after_failure[0]}   <- in the wrong directory")
+    print()
+
+print("That is the trap: cron, CI and monitoring read only the exit code,")
+print("so the first version is reported as a successful backup every night.")
+```
+
+```output
+without set -e
+  commands run : 5 of 5
+  exit code    : 0  (success)
+  but 4 commands ran after the failure, starting with:
+      rm -rf ./old   <- in the wrong directory
+
+with set -e
+  commands run : 1 of 5
+  exit code    : 1  (failure)
+
+That is the trap: cron, CI and monitoring read only the exit code,
+so the first version is reported as a successful backup every night.
+```
+
+Four of the five steps ran on a false assumption, and the script still reported
+success. `set -e` turns that into a stop at step one with a failure code.
+
+## Common mistakes
+
+**Leaving out `set -euo pipefail`.** The default behaviour is to carry on after
+failure, which is right for a terminal and wrong for a script.
+
+**Unquoted variables.** `$file` splits on spaces, `"$file"` does not. This is
+the bug behind most "it deleted the wrong thing" stories.
+
+**Spaces around `=`.** `name = value` is not an assignment; bash reads it as
+running a command called `name`.
+
+**Printing an error and exiting 0.** Whatever runs your script only reads the
+exit code. Always `exit 1` on failure.
+
+**Assuming your environment exists.** Cron and CI do not load your shell
+profile, so your `PATH` and your aliases are not there. Use absolute paths.
+
+**Parsing `ls`.** Use a glob (`for f in *.log`) or `find`. `ls` output is for
+people, not for scripts.
+
+## Practice
+
+This backup script runs nightly from cron and has been "succeeding" for a
+month, but there are no backup files. What is wrong?
+
+```bash
+#!/usr/bin/env bash
+
+cd $BACKUP_DIR
+pg_dump shop > shop-$(date +%F).sql
+echo "Backup complete"
+```
+
+Three faults, and they combine into silence. `BACKUP_DIR` is not set under
+cron, so `cd $BACKUP_DIR` is just `cd` — which succeeds and moves to the home
+directory. There is no `set -euo pipefail`, so even a failing `pg_dump` would
+not stop the script. And `pg_dump` is probably not on cron's `PATH` at all, yet
+`echo "Backup complete"` still runs and the script still exits 0, so cron
+reports success every night.
+
+The fixed version states its assumptions and stops when they are wrong:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+BACKUP_DIR="${BACKUP_DIR:-/var/backups/shop}"
+cd "$BACKUP_DIR"
+/usr/bin/pg_dump shop > "shop-$(date +%F).sql"
+echo "Backup complete"
+```
+
+`${BACKUP_DIR:-/var/backups/shop}` supplies a default rather than trusting the
+environment, the path to `pg_dump` is absolute, and the header means any
+failure stops the script with a non-zero exit code that cron will actually
+report.
