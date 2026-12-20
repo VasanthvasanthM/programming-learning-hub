@@ -21,7 +21,6 @@ const PROTECTED = new Set([
   'content',
   'scripts',
   'src',
-  'assets',
   'docs',
   'node_modules',
   '.git',

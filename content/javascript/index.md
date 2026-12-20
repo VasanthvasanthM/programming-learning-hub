@@ -2,6 +2,7 @@
 title: Learn JavaScript, in order
 description: Learn JavaScript from zero in a fixed order — 45 lessons, every example runnable in your browser, plus error pages for when something breaks.
 kind: track
+nav: JavaScript
 slug: index
 reviewed: 2026-12-19
 ---

@@ -1,6 +1,6 @@
 ---
 title: Learn programming properly, and run it right here
-description: Free tutorials for Python, SQL, system design, DevOps and interview practice. Every page explains why it works and shows when it was last checked.
+description: Free Python and JavaScript tutorials, plus SQL, system design and DevOps. Every page explains why it works and shows when it was last checked.
 kind: home
 slug: index
 reviewed: 2026-12-19

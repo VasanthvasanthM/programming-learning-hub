@@ -25,6 +25,7 @@ import {
   ADS_ENABLED,
 } from './site.config.js';
 import { escapeHtml, BUILD_YEAR } from './render.js';
+import { asset } from './asset-url.js';
 
 // ---------------------------------------------------------------- sitemap
 
@@ -234,8 +235,8 @@ function notFound() {
     `    <title>Page not found · ${escapeHtml(SITE_NAME)}</title>`,
     '    <meta name="robots" content="noindex, follow" />',
     '    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />',
-    '    <link rel="stylesheet" href="/assets/css/app.css" />',
-    '    <script src="/assets/js/theme.js"></script>',
+    `    <link rel="stylesheet" href="${asset('css/app.css')}" />`,
+    `    <script src="${asset('js/theme.js')}"></script>`,
     '</head>',
     '<body>',
     '<header class="site-head">',
@@ -257,7 +258,7 @@ function notFound() {
     '<footer class="site-foot">',
     `  <p class="foot-note">© <span data-year>${BUILD_YEAR}</span> Vasanth M</p>`,
     '</footer>',
-    '<script src="/assets/js/year.js" defer></script>',
+    `<script src="${asset('js/year.js')}" defer></script>`,
     '</body>',
     '</html>',
     '',

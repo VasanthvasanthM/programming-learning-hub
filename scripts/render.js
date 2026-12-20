@@ -38,6 +38,7 @@ import {
 } from './seo.js';
 import { PUBLISHER } from './legal-content.js';
 import { loadPages } from './content.js';
+import { asset } from './asset-url.js';
 
 /** The year stamped into the markup for crawlers and for no-JS readers. */
 export const BUILD_YEAR = new Date().getUTCFullYear();
@@ -350,16 +351,28 @@ export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = 
     hints,
     '    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />',
     '    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />',
-    '    <link rel="stylesheet" href="/assets/css/app.css" />',
+    // Paint the mobile browser chrome the same colour as the page, so the
+    // address bar does not flash white above a dark page on first load. These
+    // must match --paper in app.css for each scheme.
+    '    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />',
+    '    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />',
+    `    <link rel="stylesheet" href="${asset('css/app.css')}" />`,
     // Not deferred: the theme attribute has to be on <html> before first paint,
-    // or a dark-theme reader gets a white flash on every navigation.
-    '    <script src="/assets/js/theme.js"></script>',
-    GA4_ID ? `    <script src="/assets/js/analytics.js" data-ga4-id="${GA4_ID}" defer></script>` : '',
+    // or a dark-theme reader gets a white flash on every navigation. It is the
+    // only render-blocking script on the site, which is why it is kept to a
+    // few hundred bytes and does nothing but read one storage key.
+    `    <script src="${asset('js/theme.js')}"></script>`,
+    GA4_ID ? `    <script src="${asset('js/analytics.js')}" data-ga4-id="${GA4_ID}" defer></script>` : '',
+    // Open the ad server's connection during head parsing rather than when the
+    // first <ins> is reached. AdSense is by far the heaviest thing on a page
+    // once it is switched on, and the TLS handshake is the part that can be
+    // moved off the critical path for free.
+    ADS_ENABLED ? '    <link rel="preconnect" href="https://pagead2.googlesyndication.com" crossorigin />' : '',
+    ADS_ENABLED ? '    <link rel="dns-prefetch" href="https://googleads.g.doubleclick.net" />' : '',
     ADS_ENABLED
       ? `    <script src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_ID}" crossorigin="anonymous" async></script>`
       : '',
-    ADS_ENABLED ? '    <script src="/assets/js/ads.js" defer></script>' : '',
-    `    <script type="application/ld+json">${jsonLd(page, trail)}</script>`,
+    ADS_ENABLED ? `    <script src="${asset('js/ads.js')}" defer></script>` : '',
     '</head>',
     `<body${bodyClass ? ` class="${bodyClass}"` : ''}>`,
   ]
@@ -385,8 +398,14 @@ export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = 
       PUBLISHER.name,
     )} · English only, worldwide · every example run before publishing</p>`,
     '</footer>',
-    '<script src="/assets/js/year.js" defer></script>',
-    '<script src="/assets/js/app.js" defer></script>',
+    `<script src="${asset('js/year.js')}" defer></script>`,
+    `<script src="${asset('js/app.js')}" defer></script>`,
+    // Structured data lives at the END of the body, not in the head. A search
+    // crawler parses the whole document either way, but a browser does not: 4 KB
+    // of JSON-LD in the head is 4 KB the parser must get through before it
+    // reaches the first byte of content. That is roughly 11% of a page here,
+    // and moving it costs nothing.
+    `<script type="application/ld+json">${jsonLd(page, trail)}</script>`,
     '</body>',
     '</html>',
   ].join('\n');

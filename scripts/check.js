@@ -37,7 +37,10 @@ function builtPages(dir = '.', found = []) {
 }
 
 const pages = builtPages();
-const css = readFileSync('assets/css/app.css', 'utf8');
+// Read the SOURCE, not the emitted file: the class-usage audit below is
+// about what the stylesheet defines, which minification must not change.
+// Reading src/ also means this check cannot be fooled by a stale asset/.
+const css = readFileSync('src/css/app.css', 'utf8');
 
 ok(pages.length > 0, 'no built pages found — run npm run build first');
 
@@ -93,6 +96,21 @@ for (const path of pages) {
   for (const match of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
     const asset = match[1].replace(/^\//, '');
     ok(existsSync(asset), `${path}: references ${match[1]} which is not on disk`);
+  }
+
+  // Every CSS and JS reference must carry a content hash.
+  //
+  // `_headers` serves /assets/* as immutable for a year. An unhashed name
+  // under that header is a promise the build cannot keep: the next deploy
+  // changes the bytes and returning readers keep the old file. A template that
+  // was not converted to asset() would still resolve on disk — the source
+  // files are gone, so it would not — but a future one that hard-codes a path
+  // again must fail here rather than at the reader's cache.
+  for (const match of html.matchAll(/(?:src|href)="(\/assets\/(?:css|js)\/[^"]+)"/g)) {
+    ok(
+      /\.[0-9a-f]{8}\.(?:css|js)$/.test(match[1]),
+      `${path}: ${match[1]} has no content hash, but /assets/* is served immutable`,
+    );
   }
 
   // Social images are absolute URLs, so the /assets/ loop above does not see
@@ -191,12 +209,12 @@ for (const name of used) {
  * runtime: the value is absent, no catch is entered, nothing logs, and the
  * feature silently never works.
  */
-const jsFiles = readdirSync('assets/js').filter((name) => name.endsWith('.js'));
+const jsFiles = readdirSync('src/js').filter((name) => name.endsWith('.js'));
 const readKeys = new Set();
 const writtenKeys = new Set();
 
 for (const name of jsFiles) {
-  const source = readFileSync(join('assets/js', name), 'utf8');
+  const source = readFileSync(join('src/js', name), 'utf8');
   const constants = new Map(
     [...source.matchAll(/var\s+([A-Z_]+)\s*=\s*'([^']+)'/g)].map((m) => [m[1], m[2]]),
   );

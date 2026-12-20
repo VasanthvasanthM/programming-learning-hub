@@ -11,7 +11,10 @@
  * game's icon. So this draws a terminal prompt mark and nothing borrowed.
  */
 
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { contentHash, hashedName, MANIFEST_PATH, minifyCss, minifyJs } from './assets.js';
 import { deflateSync } from 'node:zlib';
 
 // ------------------------------------------------------------- PNG encoding
@@ -194,6 +197,51 @@ function buildFaviconSvg() {
 
 // ---------------------------------------------------------------------------
 
+/**
+ * Minify and content-hash everything hand-written under `src/`.
+ *
+ * Returns the manifest: logical path → emitted path. `render.js` resolves
+ * every asset URL through it, so a file that is not emitted here cannot be
+ * referenced by a page — it fails the build instead of 404ing in production.
+ */
+function buildCodeAssets(written) {
+  const manifest = {};
+  let rawTotal = 0;
+  let minTotal = 0;
+
+  const sources = [
+    ['css/app.css', 'src/css/app.css', minifyCss],
+    ...readdirSync('src/js')
+      .filter((name) => name.endsWith('.js'))
+      .sort()
+      .map((name) => [`js/${name}`, join('src/js', name), minifyJs]),
+  ];
+
+  mkdirSync('assets/css', { recursive: true });
+  mkdirSync('assets/js', { recursive: true });
+
+  for (const [logical, source, minify] of sources) {
+    const raw = readFileSync(source, 'utf8');
+    const minified = minify(raw);
+    const emitted = hashedName(logical, contentHash(minified));
+
+    writeFileSync(join('assets', emitted), minified, 'utf8');
+
+    manifest[logical] = `/assets/${emitted.replace(/\\/g, '/')}`;
+    written.push(`assets/${emitted}`);
+    rawTotal += raw.length;
+    minTotal += minified.length;
+  }
+
+  const saved = rawTotal - minTotal;
+  console.log(
+    `  minified ${sources.length} files: ${rawTotal} -> ${minTotal} bytes ` +
+      `(${((saved / rawTotal) * 100).toFixed(1)}% smaller), content-hashed`,
+  );
+
+  return manifest;
+}
+
 function main() {
   mkdirSync('assets/icon', { recursive: true });
 
@@ -213,7 +261,14 @@ function main() {
   writeFileSync('assets/favicon.svg', buildFaviconSvg(), 'utf8');
   written.push('assets/favicon.svg');
 
-  console.log(`build:assets — ${written.length} files (${written.join(', ')})`);
+  const manifest = buildCodeAssets(written);
+  writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+  written.push(MANIFEST_PATH);
+
+  console.log(`build:assets — ${written.length} files`);
+  for (const [logical, emitted] of Object.entries(manifest)) {
+    console.log(`  ${logical.padEnd(14)} -> ${emitted}`);
+  }
 }
 
 main();

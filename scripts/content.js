@@ -45,6 +45,9 @@ const OPTIONAL = Object.freeze([
   'answer',
   'noindex',
   'ads',
+  // Label for the top nav, when the slug does not capitalise correctly.
+  // `javascript` -> "Javascript" is wrong; the language is "JavaScript".
+  'nav',
 ]);
 
 const ALLOWED = new Set([...REQUIRED, ...OPTIONAL]);

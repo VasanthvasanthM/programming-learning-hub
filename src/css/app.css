@@ -372,6 +372,25 @@ h1 {
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--code-bg);
+
+  /*
+   * Skip the layout and paint of code blocks that are not on screen.
+   *
+   * A lesson here carries eight to fourteen of these, each a <pre> of
+   * syntax-highlighted spans, and all of them are laid out before first paint
+   * even though the reader can see one. `content-visibility: auto` defers that
+   * work until each block is near the viewport.
+   *
+   * `contain-intrinsic-size: auto 240px` is what makes it safe: 240px is the
+   * placeholder height used before a block has ever been rendered, and `auto`
+   * tells the browser to remember each block's real height once it has been,
+   * so scrolling back up does not shift anything. Without the size hint the
+   * scrollbar jumps as blocks render, which is worse than the problem.
+   *
+   * Browsers without support ignore both lines and render as before.
+   */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 240px;
 }
 .code__bar {
   display: flex;
