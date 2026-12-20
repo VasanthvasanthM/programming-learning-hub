@@ -28,7 +28,9 @@ const title = document.querySelector("#titel");   // note the typo
 title.textContent = "Hello";
 ```
 
-```text browser console
+In the browser console:
+
+```text
 Uncaught TypeError: Cannot set properties of null (setting 'textContent')
     at app.js:2:19
 ```
