@@ -1,0 +1,230 @@
+---
+title: Sequence diagrams: proving the objects can talk
+description: A class diagram says what exists; a sequence diagram says whether a use case is possible with it. The notation, and a program that draws one from its own calls.
+kind: lesson
+track: lld
+block: Principles
+order: 10
+runtime: python
+version: Python 3.13
+tested: yes
+reviewed: 2026-12-20
+answer: A sequence diagram shows one use case as an ordered exchange of messages between objects. Its job is to test a class diagram: walk a real scenario across the boxes and the missing method, the wrong owner and the object with nothing to do all become visible immediately.
+faq:
+  - question: When should I draw one in an interview?
+    answer: Right after the class diagram, for the single most important use case, and only if the interviewer has not moved on. It takes two minutes and it catches the kind of mistake that is embarrassing to find later — an object that cannot reach the data it needs.
+  - question: Do I need activation bars and exact arrowheads?
+    answer: No. Lifelines in a row, arrows in order, and a label on each arrow carry almost all of the value. Solid for a call and dashed for a return is worth keeping because it makes the nesting readable.
+  - question: What is the difference between alt and opt?
+    answer: alt is a choice between branches where exactly one runs, like if and else. opt is a single branch that may not run at all, like an if with no else. par means the branches run at the same time, which is where the concurrency questions start.
+  - question: Should every object in the class diagram appear?
+    answer: No, only the ones this scenario touches. An object that appears in no sequence diagram for any important use case is worth questioning — it may exist only because the noun was in the problem statement.
+---
+
+## A sequence diagram the program drew itself
+
+The clearest way to see what these diagrams record is to make a running program
+emit one. This decorator wraps every public method so each call appends the
+sender, the receiver and the nesting depth, which is precisely the information a
+sequence diagram holds.
+
+```python
+import functools
+
+CALLS: list[tuple[int, str, str, str]] = []
+STACK: list[str] = ["Actor"]
+
+
+def traced(cls: type) -> type:
+    """Record every public call as (depth, sender, receiver, method)."""
+    for name, member in list(vars(cls).items()):
+        if not callable(member) or name.startswith("_"):
+            continue
+
+        def wrap(method, method_name):
+            @functools.wraps(method)
+            def inner(self, *args, **kwargs):
+                receiver = type(self).__name__
+                CALLS.append((len(STACK) - 1, STACK[-1], receiver, method_name))
+                STACK.append(receiver)
+                try:
+                    return method(self, *args, **kwargs)
+                finally:
+                    STACK.pop()
+
+            return inner
+
+        setattr(cls, name, wrap(member, name))
+    return cls
+
+
+@traced
+class SeatMap:
+    def __init__(self) -> None:
+        self._held: set[int] = set()
+
+    def hold(self, seat: int) -> bool:
+        if seat in self._held:
+            return False
+        self._held.add(seat)
+        return True
+
+
+@traced
+class Payments:
+    def charge(self, cents: int) -> str:
+        return "pay_1"
+
+
+@traced
+class Booking:
+    def __init__(self, seats: SeatMap, payments: Payments) -> None:
+        self._seats = seats
+        self._payments = payments
+
+    def book(self, seat: int, cents: int) -> str:
+        if not self._seats.hold(seat):
+            return "seat taken"
+        return f"confirmed {self._payments.charge(cents)}"
+
+
+booking = Booking(SeatMap(), Payments())
+print("result:", booking.book(12, 1500))
+print("result:", booking.book(12, 1500))
+print()
+for depth, sender, receiver, method in CALLS:
+    print(f"{'  ' * depth}{sender} -> {receiver}: {method}()")
+```
+
+```output
+result: confirmed pay_1
+result: seat taken
+
+Actor -> Booking: book()
+  Booking -> SeatMap: hold()
+  Booking -> Payments: charge()
+Actor -> Booking: book()
+  Booking -> SeatMap: hold()
+```
+
+Two scenarios, side by side, and the second one is the interesting half: when the
+seat is already held, `Payments.charge` is never reached. A sequence diagram makes
+that visible as a *shape* — one branch is shorter than the other — which is how
+you notice that the money and the seat are correctly ordered.
+
+## Why it works — it tests the class diagram against a use case
+
+A class diagram is a claim: these objects, these references, this ownership. It
+is easy to draw a claim that cannot actually do anything, and very hard to see
+that by looking at it. Walking one scenario across it is the cheapest possible
+test, and it fails in four specific ways that are each worth recognising.
+
+**A missing method.** You reach an arrow you want to draw and the receiving class
+has nothing to call. This is the most common finding, and it is better to discover
+it in two minutes of drawing than in twenty minutes of coding.
+
+**A missing reference.** The arrow has somewhere to land but the sender has no
+way to reach the receiver. Either a field is missing from the class diagram, or —
+more often — the message is coming from the wrong object.
+
+**An object with no incoming arrows.** In every scenario you draw, something is
+never spoken to. Usually it is a noun from the problem statement that turned out
+not to be an object, or a manager class that is only a place to put code.
+
+**An ordering that is wrong under failure.** The diagram above charges the card
+*after* holding the seat. Draw it the other way and the shape immediately raises
+the question: what undoes the payment when the seat is gone? Sequencing is where
+every "what if this fails halfway" question lives, which is why interviewers like
+this diagram.
+
+## The notation
+
+```text
+  Actor      Booking        SeatMap       Payments
+    |           |              |              |
+    |--book()-->|              |              |     solid arrow  = synchronous call
+    |           |--hold()----->|              |
+    |           |<---true------|                    dashed arrow = return value
+    |           |--charge()------------------>|
+    |           |<--"pay_1"-------------------|
+    |<--"ok"----|              |              |
+    |           |              |              |
+
+  Fragments, drawn as a labelled box around part of the exchange:
+
+  alt  [seat already held]    a choice: exactly one branch runs  (if / else)
+  opt  [has a voucher]        a branch that may not run at all   (if, no else)
+  loop [for each seat]        repetition
+  par  [notify, invoice]      branches that run at the same time
+
+  Other marks worth knowing:
+
+  a message from a lifeline to itself      a private method, or recursion
+  an open arrowhead instead of a solid one an asynchronous message: the sender
+                                           does not wait for a reply
+  an X at the bottom of a lifeline         the object is destroyed here
+```
+
+The asynchronous arrowhead matters more than it looks. The moment a message does
+not wait for its reply, every question about ordering, retries and duplicate
+delivery is in scope — so use it deliberately, and be ready to say what happens
+when the reply never comes.
+
+## Drawing one in an interview
+
+**Pick one scenario and name it.** "A customer books the last seat." Not "booking"
+— a scenario has a specific outcome.
+
+**Put the actor on the left and the lifelines in call order.** Left to right in
+the order they are first spoken to, which keeps the arrows from crossing. Crossing
+arrows are usually a sign the order is wrong, not that the drawing is untidy.
+
+**Draw only the messages that change state or make a decision.** Getters clutter
+the picture and change nothing.
+
+**Then draw the failure scenario.** This is the half candidates skip and the half
+that is graded. "The seat is taken" and "the payment is declined" are different
+diagrams, and the second one is where you get to talk about compensation.
+
+**Say the invariant out loud.** "No two tickets for one seat" is the thing the
+diagram is protecting. Naming it tells the interviewer you know what the ordering
+is for.
+
+## Common mistakes
+
+**Drawing the happy path only.** The happy path is rarely where the design is
+decided. Two sequences — success and the most interesting failure — say more than
+one perfect one.
+
+**Turning it into a flowchart.** Boxes with conditions inside are a flowchart. A
+sequence diagram's branching lives in `alt` and `opt` fragments, and if you need
+many of them, the logic probably belongs inside one object rather than spread
+across the conversation.
+
+**Showing every getter.** Twenty arrows of which eighteen read a field. The
+diagram is for the conversation between objects, not for every attribute access.
+
+**Putting a database at the right-hand end and leaving it there.** If every
+lifeline ends up talking to the database, there is no domain model — just
+procedures over tables. That is a real finding, and this diagram is how you see
+it.
+
+**Forgetting the actor.** Without the left-hand lifeline it is unclear what
+started the exchange, and "what triggers this" is the first question anyone asks.
+
+## Practice
+
+Your class diagram has `Controller`, `OrderService`, `InventoryRepo` and
+`PaymentGateway`. The scenario is "place an order for an item that just went out
+of stock". Draw the sequence in words, then say what the diagram tells you.
+
+### Answer
+
+Actor calls `Controller.place(...)`, which calls `OrderService.place(...)`, which
+calls `InventoryRepo.reserve(item, qty)` and gets back a refusal, and returns an
+out-of-stock result without ever reaching `PaymentGateway`. Two things fall out.
+First, `PaymentGateway` has no incoming arrow in this scenario, which is correct
+and is exactly the ordering you want to be able to point at. Second, `Controller`
+adds a lifeline and no decision — it forwards and returns. That is fine if it is
+translating a transport into a call, and it is a layer with no purpose if it is
+doing anything more interesting than that, so be ready to say which.

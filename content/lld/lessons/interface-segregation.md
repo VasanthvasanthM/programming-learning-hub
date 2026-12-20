@@ -1,0 +1,273 @@
+---
+title: Interface segregation: methods a client cannot use
+description: Why a fat interface forces stub methods that raise, how small interfaces named by the caller fix it, and the rule that an interface belongs to its client.
+kind: lesson
+track: lld
+block: Principles
+order: 4
+runtime: python
+version: Python 3.13
+tested: yes
+reviewed: 2026-12-20
+answer: No class should be forced to depend on methods it does not use. A wide interface makes implementers write stubs that raise — which is a Liskov violation manufactured by the design — and makes clients depend on methods they never call. The fix is several narrow interfaces, each named for what one caller needs.
+faq:
+  - question: How small should an interface be?
+    answer: As small as the caller's need. One method is common and completely normal. The question to ask is not "is this too small" but "does any caller of this interface ignore half of it" — if so, that half belongs elsewhere.
+  - question: Does a class implement several interfaces then?
+    answer: Yes, and that is the point. One office machine can satisfy Printer, Scanner and Fax at once. What changes is that a function only asks for the one it uses, so it can also be handed a device that does nothing else.
+  - question: Is this not the same as single responsibility?
+    answer: They are related but look in opposite directions. Single responsibility is about why a class changes. Interface segregation is about what a caller is forced to know. A class can have one clean responsibility and still publish a needlessly wide interface.
+  - question: Why do Protocols suit this better than abstract base classes?
+    answer: Because a Protocol is satisfied by shape, not by inheritance. A class can satisfy four narrow Protocols without importing or naming any of them, so the interfaces can be declared next to the code that needs them rather than next to the implementation.
+---
+
+## One interface, three capabilities, one unhappy implementer
+
+```python
+from abc import ABC, abstractmethod
+
+
+class MultiFunctionDevice(ABC):
+    @abstractmethod
+    def print_document(self, text: str) -> str: ...
+
+    @abstractmethod
+    def scan(self) -> str: ...
+
+    @abstractmethod
+    def fax(self, number: str) -> str: ...
+
+
+class OfficeMachine(MultiFunctionDevice):
+    def print_document(self, text: str) -> str:
+        return f"printed: {text}"
+
+    def scan(self) -> str:
+        return "scanned: page.png"
+
+    def fax(self, number: str) -> str:
+        return f"faxed to {number}"
+
+
+class CheapPrinter(MultiFunctionDevice):
+    def print_document(self, text: str) -> str:
+        return f"printed: {text}"
+
+    def scan(self) -> str:
+        raise NotImplementedError("this printer cannot scan")
+
+    def fax(self, number: str) -> str:
+        raise NotImplementedError("this printer cannot fax")
+
+
+def print_payslip(device: MultiFunctionDevice) -> str:
+    """Prints. Never scans, never faxes."""
+    return device.print_document("payslip")
+
+
+print(print_payslip(OfficeMachine()))
+print(print_payslip(CheapPrinter()))
+try:
+    CheapPrinter().scan()
+except NotImplementedError as error:
+    print("error:", error)
+```
+
+```output
+printed: payslip
+printed: payslip
+error: this printer cannot scan
+```
+
+Two stub methods exist only because the interface demanded them, and both are
+land mines. And they are not optional — leaving them out does not compile:
+
+```python
+from abc import ABC, abstractmethod
+
+
+class MultiFunctionDevice(ABC):
+    @abstractmethod
+    def print_document(self, text: str) -> str: ...
+
+    @abstractmethod
+    def scan(self) -> str: ...
+
+    @abstractmethod
+    def fax(self, number: str) -> str: ...
+
+
+class Minimal(MultiFunctionDevice):
+    def print_document(self, text: str) -> str:
+        return f"printed: {text}"
+
+
+try:
+    Minimal()
+except TypeError as error:
+    print("TypeError:", error)
+```
+
+```output
+TypeError: Can't instantiate abstract class Minimal without an implementation for abstract methods 'fax', 'scan'
+```
+
+So the interface leaves you two options: a class you cannot instantiate, or two
+methods that raise. Both are worse than the design that caused them.
+
+## Why it works — a dependency you never call is still a dependency
+
+Three separate costs come out of one wide interface, and they are worth naming
+separately because they bite at different times.
+
+**It manufactures Liskov violations.** The previous page spent a page explaining
+why `raise NotImplementedError` in an override is a broken promise. A wide
+interface forces honest implementers to write exactly that. The violation is not
+carelessness; it is the design's fault.
+
+**It couples clients to methods they never call.** `print_payslip` takes a
+`MultiFunctionDevice`, so it depends on `fax`. Change the fax signature to take
+a country code, and every implementer changes — but so does the review scope of
+every module that merely mentions the type. In a compiled language this is
+literal: the client is rebuilt. In Python it is a re-read and a re-test, which
+costs a person rather than a machine.
+
+**It narrows what you can pass in.** The most expensive cost, and the least
+noticed. `print_payslip` cannot accept a plain object with one `print_document`
+method, so a test has to build a full three-method fake, and a new single-purpose
+device has to pretend to be a fax machine to be usable at all.
+
+The repair is to notice **who the interface is for**. An interface is not a
+description of the implementer; it is a statement of what one caller needs. So
+name it after the need:
+
+```python
+from typing import Protocol, runtime_checkable
+
+
+@runtime_checkable
+class Printer(Protocol):
+    def print_document(self, text: str) -> str: ...
+
+
+@runtime_checkable
+class Scanner(Protocol):
+    def scan(self) -> str: ...
+
+
+class CheapPrinter:
+    """No stubs. No inheritance. Still a Printer."""
+
+    def print_document(self, text: str) -> str:
+        return f"printed: {text}"
+
+
+class OfficeMachine:
+    def print_document(self, text: str) -> str:
+        return f"printed: {text}"
+
+    def scan(self) -> str:
+        return "scanned: page.png"
+
+    def fax(self, number: str) -> str:
+        return f"faxed to {number}"
+
+
+def print_payslip(printer: Printer) -> str:
+    return printer.print_document("payslip")
+
+
+def archive(scanner: Scanner) -> str:
+    return scanner.scan()
+
+
+print(print_payslip(CheapPrinter()))
+print(print_payslip(OfficeMachine()))
+print(archive(OfficeMachine()))
+print("office machine is a Scanner:", isinstance(OfficeMachine(), Scanner))
+print("cheap printer is a Scanner:", isinstance(CheapPrinter(), Scanner))
+```
+
+```output
+printed: payslip
+printed: payslip
+scanned: page.png
+office machine is a Scanner: True
+cheap printer is a Scanner: False
+```
+
+`CheapPrinter` now says exactly what it can do and nothing else, and it says it
+without importing `Printer` at all. `OfficeMachine` satisfies three interfaces
+by having three methods. Nothing raises, because nothing was promised that is not
+there.
+
+```text
+  BEFORE                               AFTER
+
+  +------------------------+           +-----------+  +-----------+  +--------+
+  | <<abstract>>           |           | Printer   |  | Scanner   |  | Fax    |
+  | MultiFunctionDevice    |           | print_doc |  | scan      |  | fax    |
+  | print_document()       |           +-----------+  +-----------+  +--------+
+  | scan()                 |                ^   ^          ^   ^         ^
+  | fax()                  |                |   |          |   |         |
+  +------------------------+     CheapPrinter   |  OfficeMachine ---------+
+        ^            ^                          +----------+
+        |            |
+  OfficeMachine   CheapPrinter
+                  (2 methods raise)
+```
+
+In the "after" drawing, every arrow is a capability something actually has.
+In the "before" drawing, two of them are lies.
+
+## Where the interface should live
+
+The rule that follows, and the one most teams miss: **put each interface next to
+the code that consumes it, not next to the code that implements it.**
+
+`print_payslip` lives in the payroll module, so `Printer` lives in the payroll
+module. The device driver does not import payroll, and payroll does not import
+the driver. Each side depends only on the small shape in the middle, and the
+shape is owned by the side that needs it. This is also how interface segregation
+turns into dependency inversion, which is the next page.
+
+## Common mistakes
+
+**Splitting by implementer instead of by caller.** Three interfaces named
+`IOfficeMachine`, `ICheapPrinter` and `IScannerDevice` are three wide interfaces,
+not narrow ones. The names must come from verbs the caller uses.
+
+**Leaving the wide interface in place "for convenience".** Keeping
+`MultiFunctionDevice` as a union of the three narrow ones is fine only if no
+function ever asks for it. The moment one does, every cost above is back.
+
+**Trusting `runtime_checkable` too far.** It checks that the method names exist,
+not that the signatures match or that the behaviour is right. A class with a
+`scan` method taking three required arguments passes `isinstance(obj, Scanner)`
+and then fails when called. Use it for demonstrations and guards, not as a
+contract.
+
+**Splitting one real responsibility into fragments.** An interface with `open`,
+`read` and `close` is not three interfaces, because no caller uses `read`
+without the other two. Segregation follows actual usage, and here usage is
+joined.
+
+**Adding a capability check instead of a narrow type.** `if device.can_scan:` puts
+the branch back in the caller, where the type system cannot see it. Ask for a
+`Scanner` and let the call site that has no scanner fail to type-check.
+
+## Practice
+
+An `Employee` interface has `calculate_pay()`, `save()` and `report_hours()`.
+Three callers exist: payroll, the database layer, and the timesheet view. How
+many interfaces, and what are they called?
+
+### Answer
+
+Three, each named by its caller's verb: `Payable` with `calculate_pay`,
+`Storable` with `save`, and something like `TimeReporter` with `report_hours`.
+One `Employee` class can implement all three. The payoff is visible the day the
+reporting rules change: the timesheet view's interface moves, and payroll — which
+never called `report_hours` — is outside the blast radius entirely. This is also
+the textbook example of single responsibility and interface segregation pointing
+at the same seam from two directions.
