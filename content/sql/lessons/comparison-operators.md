@@ -149,8 +149,14 @@ Sara Lindqvist | 2022-04-25
 ```
 
 `YYYY-MM-DD` sorts correctly as text, which is why ISO 8601 is the format
-worth storing dates in even when the column is text. `'2022-03-05'` and
-`'05/03/2022'` describe the same day and only one of them can be compared.
+worth storing dates in even when the column is text.
+
+Write the same day slash-separated and day-first, as much of the world does,
+and two things break at once: it no longer sorts (the day leads, so every
+fifth of the month groups together regardless of year) and it is ambiguous
+with the month-first convention the rest of the world uses. ISO 8601 has
+neither problem, which is why it is worth insisting on at the point data
+enters the system.
 
 Note the **half-open range**: `>= start AND < next_start`. Writing
 `<= '2022-12-31'` looks equivalent and silently drops anything timestamped
