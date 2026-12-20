@@ -235,6 +235,83 @@ for a Liskov violation.
   +---------------+
 ```
 
+## The same violation in Java, plus one the JDK ships
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public class LiskovShapes {
+
+    static class Rectangle {
+        protected int width;
+        protected int height;
+
+        Rectangle(int width, int height) {
+            this.width = width;
+            this.height = height;
+        }
+
+        void setWidth(int width) { this.width = width; }
+        void setHeight(int height) { this.height = height; }
+        int area() { return width * height; }
+    }
+
+    static class Square extends Rectangle {
+        Square(int side) { super(side, side); }
+
+        @Override
+        void setWidth(int width) { this.width = width; this.height = width; }
+
+        @Override
+        void setHeight(int height) { this.width = height; this.height = height; }
+    }
+
+    /** Written against Rectangle, where changing width leaves height alone. */
+    static int widenTo(Rectangle shape, int width) {
+        int before = shape.area();
+        shape.setWidth(width);
+        return shape.area() - before;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("rectangle 2x3, widen to 10: " + widenTo(new Rectangle(2, 3), 10));
+        System.out.println("square    3x3, widen to 10: " + widenTo(new Square(3), 10));
+
+        // The standard library ships a violation of its own.
+        for (List<String> list : List.<List<String>>of(new ArrayList<>(), List.of("fixed"))) {
+            String kind = list.getClass().getSimpleName();
+            try {
+                list.add("another");
+                System.out.println(kind + ": add worked");
+            } catch (UnsupportedOperationException e) {
+                System.out.println(kind + ": add threw " + e.getClass().getSimpleName());
+            }
+        }
+    }
+}
+```
+
+```output
+rectangle 2x3, widen to 10: 24
+square    3x3, widen to 10: 91
+ArrayList: add worked
+List12: add threw UnsupportedOperationException
+```
+
+The `@Override` annotations compile without complaint. Java's type system is
+stronger than Python's and it still cannot see this, because what `Square`
+broke is behaviour and annotations describe shape.
+
+The last two lines are the more useful half. `List.of(...)` returns something
+that **is** a `java.util.List` and throws on `add`, so any method written
+against `List` can be handed a value that refuses half of its interface. That
+is the `BoundedBuffer` mistake, in the standard library of the language this is
+usually taught in — which is worth remembering when an interviewer asks you to
+defend the principle. The accepted answer is that `List` should have been split
+into a read-only interface and a mutable one, which is interface segregation
+arriving to clean up after Liskov.
+
 ## Common mistakes
 
 **Using the English "is a" test.** A penguin is a bird; `Penguin.fly()` still has

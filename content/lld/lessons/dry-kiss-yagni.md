@@ -187,6 +187,78 @@ a `PaymentGateway` interface costs nothing today and makes the change cheap when
 it arrives. Building the registry, the configuration format and the plugin loader
 for one provider costs all three bills, starting now.
 
+## The same split in Java, where flags cost more
+
+Java has no keyword arguments, so a flag parameter is strictly worse there than
+in Python: the call site becomes a row of bare booleans that cannot be read at
+all without opening the signature.
+
+```java
+import java.util.List;
+
+public class TotalFlags {
+
+    record Line(int quantity, int priceCents) {}
+
+    static int lineSubtotal(List<Line> lines) {
+        return lines.stream().mapToInt(l -> l.quantity() * l.priceCents()).sum();
+    }
+
+    /** The merged version. Read the call sites below and say what they do. */
+    static int totalCents(List<Line> lines, boolean applyTax,
+                          boolean freeShipping, boolean staffDiscount) {
+        int total = lineSubtotal(lines);
+        if (applyTax) total = total * 120 / 100;
+        if (!freeShipping) total += 500;
+        if (staffDiscount) total = total * 90 / 100;
+        return total;
+    }
+
+    static final int TAX_PERCENT = 20;
+    static final int SHIPPING_CENTS = 500;
+
+    static int invoiceTotal(List<Line> lines) {
+        return lineSubtotal(lines) * (100 + TAX_PERCENT) / 100;
+    }
+
+    static int cartTotal(List<Line> lines, boolean staff) {
+        int total = lineSubtotal(lines) + SHIPPING_CENTS;
+        return staff ? total * 90 / 100 : total;
+    }
+
+    public static void main(String[] args) {
+        List<Line> lines = List.of(new Line(2, 450), new Line(1, 1200));
+
+        System.out.println("flags, invoice: " + totalCents(lines, true, true, false));
+        System.out.println("flags, cart: " + totalCents(lines, false, false, false));
+        System.out.println("flags, staff cart: " + totalCents(lines, false, false, true));
+
+        System.out.println("named, invoice: " + invoiceTotal(lines));
+        System.out.println("named, cart: " + cartTotal(lines, false));
+        System.out.println("named, staff cart: " + cartTotal(lines, true));
+    }
+}
+```
+
+```output
+flags, invoice: 2520
+flags, cart: 2600
+flags, staff cart: 2340
+named, invoice: 2520
+named, cart: 2600
+named, staff cart: 2340
+```
+
+Same six answers, and `totalCents(lines, false, false, true)` is unreadable
+while `cartTotal(lines, true)` is nearly readable. Python at least lets you
+write `apply_tax=True` at the call site, which hides the problem for a while;
+Java shows it immediately. That is a small mercy, because the underlying
+problem — one function serving two policies — is identical and it is the thing
+that has to be fixed.
+
+Note that `lineSubtotal` is shared by both versions. That extraction was never
+in question: it is one fact with one home. Only the policy around it was.
+
 ## When each one is wrong
 
 | Principle | Taken too far, it produces |

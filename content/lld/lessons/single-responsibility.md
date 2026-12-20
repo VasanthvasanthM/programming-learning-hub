@@ -194,6 +194,83 @@ Drawn, the dependencies all point one way. The reports and the store know about
 one you can test with no setup at all, and that is usually the class that holds
 the rules worth protecting.
 
+## The same design in Java
+
+Most low-level design interviews are conducted in Java, so here is the same
+split, with the same numbers. A `record` is the data class, an `interface` is
+the Protocol, and the dependency arrows point exactly where they did before.
+
+```java
+import java.util.List;
+
+public class InvoiceReports {
+
+    record Line(String name, int quantity, double unitPrice) {}
+
+    /** What an invoice is. Changes when the business rules change. */
+    record Invoice(String number, List<Line> lines) {
+        double total() {
+            return lines.stream().mapToDouble(l -> l.quantity() * l.unitPrice()).sum();
+        }
+    }
+
+    interface Report {
+        String render(Invoice invoice);
+    }
+
+    /** How an invoice looks. Changes when the reader changes. */
+    static final class TextReport implements Report {
+        public String render(Invoice invoice) {
+            StringBuilder out = new StringBuilder("Invoice " + invoice.number());
+            for (Line line : invoice.lines()) {
+                out.append("\n").append(line.name()).append(": ")
+                   .append(line.quantity()).append(" x ").append(line.unitPrice());
+            }
+            return out.append("\nTotal: ").append(invoice.total()).toString();
+        }
+    }
+
+    static final class CsvReport implements Report {
+        public String render(Invoice invoice) {
+            StringBuilder out = new StringBuilder("name,quantity,unit_price");
+            for (Line line : invoice.lines()) {
+                out.append("\n").append(line.name()).append(",")
+                   .append(line.quantity()).append(",").append(line.unitPrice());
+            }
+            return out.toString();
+        }
+    }
+
+    public static void main(String[] args) {
+        Invoice invoice = new Invoice("INV-1",
+            List.of(new Line("cable", 2, 4.5), new Line("adapter", 1, 12.0)));
+        System.out.println(new TextReport().render(invoice));
+        System.out.println("---");
+        System.out.println(new CsvReport().render(invoice));
+    }
+}
+```
+
+```output
+Invoice INV-1
+cable: 2 x 4.5
+adapter: 1 x 12.0
+Total: 21.0
+---
+name,quantity,unit_price
+cable,2,4.5
+adapter,1,12.0
+```
+
+Byte for byte the same output as the Python version, which is the point worth
+taking away: **the responsibilities are a property of the design, not of the
+language.** What changed is only the machinery — `@dataclass(frozen=True)`
+became `record`, `Protocol` became `interface`, and Java needs the `Report`
+interface spelled out where Python inferred it from the method name.
+
+Save it as `InvoiceReports.java` and run it with `java InvoiceReports.java`; a
+single-file program needs no build tool from Java 11 onwards.
+
 ## How to find the responsibilities in an interview
 
 You will not have a change log to count. Use these three questions instead, in

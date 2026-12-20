@@ -192,6 +192,65 @@ The warning sign is a module with a low score that still imports volatile things
 everything above it, and that is what people mean when they say a codebase is
 hard to change.
 
+## The same measurement in Java
+
+The coupling half ports directly, because a dependency graph is just data:
+
+```java
+import java.util.LinkedHashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeMap;
+
+public class Instability {
+
+    static final Map<String, Set<String>> GRAPH = new LinkedHashMap<>();
+    static {
+        GRAPH.put("orders.policy", Set.of());
+        GRAPH.put("orders.store_sql", Set.of("orders.policy"));
+        GRAPH.put("orders.notify_smtp", Set.of("orders.policy"));
+        GRAPH.put("web.handlers",
+            Set.of("orders.policy", "orders.store_sql", "orders.notify_smtp"));
+        GRAPH.put("main",
+            Set.of("web.handlers", "orders.store_sql", "orders.notify_smtp"));
+    }
+
+    public static void main(String[] args) {
+        for (Map.Entry<String, Set<String>> entry : new TreeMap<>(GRAPH).entrySet()) {
+            String module = entry.getKey();
+            int uses = entry.getValue().size();
+            int usedBy = (int) GRAPH.values().stream()
+                .filter(deps -> deps.contains(module))
+                .count();
+            int total = uses + usedBy;
+            double score = total == 0 ? 0.0 : (double) uses / total;
+            // Locale.ROOT, not the default locale: half the world formats this
+            // as "0,33" and the number would then differ by machine.
+            System.out.printf(Locale.ROOT,
+                "%s: used-by=%d uses=%d instability=%.2f%n", module, usedBy, uses, score);
+        }
+    }
+}
+```
+
+```output
+main: used-by=0 uses=3 instability=1.00
+orders.notify_smtp: used-by=2 uses=1 instability=0.33
+orders.policy: used-by=3 uses=0 instability=0.00
+orders.store_sql: used-by=2 uses=1 instability=0.33
+web.handlers: used-by=1 uses=3 instability=0.75
+```
+
+The cohesion half does **not** port, and the reason is worth knowing. Python's
+`inspect.getsource` reads method bodies at run time; Java reflection exposes
+signatures, annotations and record components but never a body, so there is
+nothing to scan for field access. The equivalent in Java reads compiled classes
+instead — `jdeps` ships with the JDK and reports exactly this dependency graph
+for real code, and ArchUnit lets you write the rule as a failing test
+("nothing in `orders.policy` may import `orders.store_sql`"), which is the
+version worth having because it runs in CI rather than in an argument.
+
 ## The kinds of coupling, worst first
 
 Useful vocabulary, because an interviewer will recognise the names.

@@ -220,6 +220,69 @@ there.
 In the "after" drawing, every arrow is a capability something actually has.
 In the "before" drawing, two of them are lies.
 
+## The same design in Java
+
+Java is where this principle was named, and the `I` in SOLID still carries its
+Java spelling. The wide version is the one every codebase has:
+
+```java
+public class DeviceInterfaces {
+
+    interface Printer {
+        String printDocument(String text);
+    }
+
+    interface Scanner {
+        String scan();
+    }
+
+    /** No stubs, no exceptions. It implements exactly what it can do. */
+    static final class CheapPrinter implements Printer {
+        public String printDocument(String text) { return "printed: " + text; }
+    }
+
+    static final class OfficeMachine implements Printer, Scanner {
+        public String printDocument(String text) { return "printed: " + text; }
+        public String scan() { return "scanned: page.png"; }
+    }
+
+    static String printPayslip(Printer printer) {
+        return printer.printDocument("payslip");
+    }
+
+    static String archive(Scanner scanner) {
+        return scanner.scan();
+    }
+
+    public static void main(String[] args) {
+        System.out.println(printPayslip(new CheapPrinter()));
+        System.out.println(printPayslip(new OfficeMachine()));
+        System.out.println(archive(new OfficeMachine()));
+
+        Object cheap = new CheapPrinter();
+        System.out.println("cheap printer is a Scanner: " + (cheap instanceof Scanner));
+    }
+}
+```
+
+```output
+printed: payslip
+printed: payslip
+scanned: page.png
+cheap printer is a Scanner: false
+```
+
+One detail in that program is the strongest argument for narrow interfaces, and
+it is easy to miss. The last check had to go through a variable typed `Object`.
+Writing `new CheapPrinter() instanceof Scanner` directly **does not compile** —
+the compiler knows a final class that does not implement `Scanner` can never be
+one, and refuses the comparison.
+
+That is the whole payoff stated in one sentence: with narrow interfaces, handing
+a printer to something that needs a scanner is a build failure. With the wide
+`MultiFunctionDevice`, it compiles cleanly and throws at run time, in
+production, on somebody's payslip.
+
 ## Where the interface should live
 
 The rule that follows, and the one most teams miss: **put each interface next to

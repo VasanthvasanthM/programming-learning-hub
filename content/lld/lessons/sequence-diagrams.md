@@ -137,6 +137,85 @@ the question: what undoes the payment when the seat is gone? Sequencing is where
 every "what if this fails halfway" question lives, which is why interviewers like
 this diagram.
 
+## The same tracer in Java
+
+Python used a decorator. Java's equivalent is a dynamic proxy, which wraps any
+interface and intercepts every call to it — the same technique Spring uses for
+transactions and logging, so it is worth seeing once.
+
+```java
+import java.lang.reflect.InvocationHandler;
+import java.lang.reflect.Proxy;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+public class TracedBooking {
+
+    static final List<String> CALLS = new ArrayList<>();
+    static final Deque<String> STACK = new ArrayDeque<>(List.of("Actor"));
+
+    public interface SeatMap { boolean hold(int seat); }
+    public interface Payments { String charge(int cents); }
+    public interface Booking { String book(int seat, int cents); }
+
+    @SuppressWarnings("unchecked")
+    static <T> T traced(Class<T> iface, T target) {
+        InvocationHandler handler = (proxy, method, args) -> {
+            String receiver = iface.getSimpleName();
+            CALLS.add("  ".repeat(STACK.size() - 1)
+                + STACK.peek() + " -> " + receiver + ": " + method.getName() + "()");
+            STACK.push(receiver);
+            try {
+                return method.invoke(target, args);
+            } finally {
+                STACK.pop();
+            }
+        };
+        return (T) Proxy.newProxyInstance(
+            iface.getClassLoader(), new Class<?>[] {iface}, handler);
+    }
+
+    public static void main(String[] args) {
+        Set<Integer> held = new HashSet<>();
+        SeatMap seats = traced(SeatMap.class, seat -> held.add(seat));
+        Payments payments = traced(Payments.class, cents -> "pay_1");
+        Booking booking = traced(Booking.class, (seat, cents) ->
+            !seats.hold(seat) ? "seat taken" : "confirmed " + payments.charge(cents));
+
+        System.out.println("result: " + booking.book(12, 1500));
+        System.out.println("result: " + booking.book(12, 1500));
+        System.out.println();
+        CALLS.forEach(System.out::println);
+    }
+}
+```
+
+```output
+result: confirmed pay_1
+result: seat taken
+
+Actor -> Booking: book()
+  Booking -> SeatMap: hold()
+  Booking -> Payments: charge()
+Actor -> Booking: book()
+  Booking -> SeatMap: hold()
+```
+
+The same diagram, from the same scenario, in a language where the objects are
+interfaces and lambdas rather than classes. That is the useful evidence: a
+sequence diagram describes the *conversation*, and the conversation did not
+change when the implementation language did.
+
+One Java-specific note that matters in interviews: `Proxy.newProxyInstance`
+only works on interfaces. If `Booking` were a concrete class with no interface,
+nothing could intercept its calls — which is the real reason Java codebases
+declare an interface for every service, and the reason a design where everything
+is a `final class` is hard to instrument later.
+
 ## The notation
 
 ```text

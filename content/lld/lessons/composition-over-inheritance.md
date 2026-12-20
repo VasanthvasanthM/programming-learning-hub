@@ -182,6 +182,88 @@ principle falling out of the structure rather than being enforced by review.
  LoggedRetryEmail ...                           so any stack is legal)
 ```
 
+## The same two programs in Java
+
+The counting-list bug is not a Python quirk. `ArrayList.addAll` copies into the
+backing array with `System.arraycopy` and never calls `add`, so the override is
+bypassed for exactly the same reason:
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public class CountingCollections {
+
+    static class CountingList<E> extends ArrayList<E> {
+        int added = 0;
+
+        @Override
+        public boolean add(E item) {
+            added++;
+            return super.add(item);
+        }
+    }
+
+    public interface Channel {
+        String send(String text);
+    }
+
+    record Email() implements Channel {
+        public String send(String text) { return "email: " + text; }
+    }
+
+    record Sms() implements Channel {
+        public String send(String text) { return "sms: " + text; }
+    }
+
+    record Retrying(Channel inner, int attempts) implements Channel {
+        public String send(String text) {
+            return "[retry x" + attempts + "] " + inner.send(text);
+        }
+    }
+
+    record Logged(Channel inner) implements Channel {
+        public String send(String text) { return inner.send(text); }
+    }
+
+    public static void main(String[] args) {
+        CountingList<String> counter = new CountingList<>();
+        counter.add("a");
+        counter.addAll(List.of("b", "c"));
+        System.out.println("size: " + counter.size() + " added: " + counter.added);
+
+        for (Channel channel : List.of(
+                new Email(),
+                new Sms(),
+                new Retrying(new Email(), 3),
+                new Logged(new Retrying(new Sms(), 2)))) {
+            System.out.println(channel.send("disk full"));
+        }
+    }
+}
+```
+
+```output
+size: 3 added: 1
+email: disk full
+sms: disk full
+[retry x3] email: disk full
+[retry x2] sms: disk full
+```
+
+Three in the list, one counted — the identical failure, in a statically typed
+language, with `@Override` present and the compiler satisfied. This is worth
+holding on to, because "Python is dynamic, so this is a Python problem" is a
+tempting and wrong conclusion. The problem is that `ArrayList` never promised
+which of its own methods call which, and a subclass that depends on that
+guess is depending on something that was never published.
+
+Java also sharpens the class-explosion argument. Records cannot extend classes
+at all, and a class can extend exactly one parent — so the moment you want
+`Retrying` and `Logged` on the same channel, single inheritance has no answer
+and composition is not a preference but the only option. Writing wrappers from
+the start means the language never corners you.
+
 ## When inheritance is still the right call
 
 Three tests. Inherit only if all three pass.

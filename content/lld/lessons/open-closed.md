@@ -173,6 +173,78 @@ varies, give it a name and an interface, and store the variants as data.
 arrow back into the interface is what makes "free shipping over 10 kg in Brazil
 only" one line rather than a special case in the chain.
 
+## The same design in Java
+
+```java
+import java.util.HashMap;
+import java.util.Map;
+
+public class ShippingRules {
+
+    interface ShippingRule {
+        int cost(int weightKg);
+    }
+
+    record FlatPlusPerKg(int base, int perKg) implements ShippingRule {
+        public int cost(int weightKg) {
+            return base + perKg * weightKg;
+        }
+    }
+
+    /** A different *kind* of rule, not just different numbers. */
+    record FreeOverThreshold(ShippingRule inner, int freeAboveKg) implements ShippingRule {
+        public int cost(int weightKg) {
+            return weightKg > freeAboveKg ? 0 : inner.cost(weightKg);
+        }
+    }
+
+    static final Map<String, ShippingRule> RULES = new HashMap<>();
+    static {
+        RULES.put("DE", new FlatPlusPerKg(400, 50));
+        RULES.put("US", new FlatPlusPerKg(900, 120));
+        RULES.put("JP", new FlatPlusPerKg(1100, 100));
+    }
+
+    static int shippingCost(String country, int weightKg) {
+        ShippingRule rule = RULES.get(country);
+        if (rule == null) {
+            throw new IllegalArgumentException("no shipping rule for " + country);
+        }
+        return rule.cost(weightKg);
+    }
+
+    public static void main(String[] args) {
+        // Brazil arrives. Nothing above this line is touched.
+        RULES.put("BR", new FreeOverThreshold(new FlatPlusPerKg(1500, 200), 10));
+
+        System.out.println("country  2kg   11kg");
+        for (String country : new String[] {"DE", "US", "JP", "BR"}) {
+            System.out.println(country + " " + shippingCost(country, 2)
+                + " " + shippingCost(country, 11));
+        }
+    }
+}
+```
+
+```output
+country  2kg   11kg
+DE 500 950
+US 1140 2220
+JP 1300 2200
+BR 1900 0
+```
+
+Identical numbers, and one difference worth noticing: Java's `Map.get` returns
+`null` rather than raising, so the boundary check in `shippingCost` is doing
+more work here than it was in Python. Leave it out and an unknown country
+becomes a `NullPointerException` three frames deeper, which is the confusing
+failure the "Common mistakes" section below is about.
+
+The `static` initialiser block is also where a real Java codebase would instead
+use dependency injection — the registry would be a bean, populated by the
+framework from whichever rule classes are on the classpath. That is the same
+design with the composition root moved into configuration.
+
 ## Choosing the axis, which is the hard part
 
 Open/closed only pays if you guessed correctly what varies. Make countries

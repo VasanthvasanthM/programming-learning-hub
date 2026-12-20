@@ -109,6 +109,58 @@ Read the last two lines of the program again. `OWNED` is hard-coded, because
 there was nothing to derive it from. `self.engine` and `self.driver` are the same
 kind of reference as far as Python is concerned.
 
+## The same reading, in Java
+
+Java records expose their components to reflection, so the same derivation works
+— and lands in the same place, with ownership still hard-coded:
+
+```java
+import java.lang.reflect.RecordComponent;
+import java.util.List;
+import java.util.Set;
+
+public class DiagramFromRecords {
+
+    record Engine(String serial) {}
+    record Wheel(String position) {}
+    record Driver(String name) {}
+
+    record Car(Engine engine, List<Wheel> wheels, Driver driver) {}
+
+    static final Set<String> OWNED = Set.of("engine", "wheels");
+
+    public static void main(String[] args) {
+        for (RecordComponent component : Car.class.getRecordComponents()) {
+            String target;
+            String multiplicity;
+            if (component.getType() == List.class) {
+                String generic = component.getGenericType().getTypeName();
+                target = generic.substring(generic.indexOf('<') + 1, generic.lastIndexOf('>'));
+                target = target.substring(target.lastIndexOf('$') + 1);
+                multiplicity = "0..*";
+            } else {
+                target = component.getType().getSimpleName();
+                multiplicity = "1";
+            }
+            String arrow = OWNED.contains(component.getName()) ? "*--" : "o--";
+            System.out.println("Car " + arrow + " " + multiplicity + " " + target
+                + "   (field: " + component.getName() + ")");
+        }
+    }
+}
+```
+
+```output
+Car *-- 1 Engine   (field: engine)
+Car *-- 0..* Wheel   (field: wheels)
+Car o-- 1 Driver   (field: driver)
+```
+
+Line for line the same answer as the Python version, including the same gap:
+`OWNED` is a constant in both, because neither language has anywhere to put
+that fact. Two reflective type systems, two different decades of language
+design, and neither records who deletes the engine.
+
 ## Why it works — the diagram records what the code cannot
 
 A class diagram is often dismissed as a picture of code you could read instead.

@@ -181,6 +181,102 @@ That last line is the one worth noticing. It checks a real rule — a rejected
 order writes nothing — and it needed no database to check it. Before the
 inversion, that assertion was not reachable from a unit test at all.
 
+## The same design in Java
+
+This is the arrangement Java frameworks are built around — the interfaces are
+often called ports and the implementations adapters.
+
+```java
+import java.util.ArrayList;
+import java.util.List;
+
+public class OrderPolicy {
+
+    record Order(String id, String email, int totalCents) {}
+
+    // --- policy layer: it declares the interfaces it needs ---
+    interface OrderStore {
+        void save(Order order);
+        int count();
+    }
+
+    interface Notifier {
+        void notify(String address, String text);
+    }
+
+    static final class PlaceOrder {
+        private final OrderStore store;
+        private final Notifier notifier;
+
+        PlaceOrder(OrderStore store, Notifier notifier) {
+            this.store = store;
+            this.notifier = notifier;
+        }
+
+        String place(Order order) {
+            if (order.totalCents() <= 0) {
+                throw new IllegalArgumentException("order total must be positive");
+            }
+            store.save(order);
+            notifier.notify(order.email(), "Order " + order.id() + " received");
+            return order.id();
+        }
+    }
+
+    // --- detail layer: it implements the policy's interfaces ---
+    static final class InMemoryOrderStore implements OrderStore {
+        private final List<Order> rows = new ArrayList<>();
+        public void save(Order order) { rows.add(order); }
+        public int count() { return rows.size(); }
+    }
+
+    static final class RecordingNotifier implements Notifier {
+        final List<String> sent = new ArrayList<>();
+        public void notify(String address, String text) { sent.add(address + " | " + text); }
+    }
+
+    public static void main(String[] args) {
+        InMemoryOrderStore store = new InMemoryOrderStore();
+        RecordingNotifier notifier = new RecordingNotifier();
+        PlaceOrder placeOrder = new PlaceOrder(store, notifier);
+
+        System.out.println("id: " + placeOrder.place(new Order("A-1", "ada@example.com", 2500)));
+        System.out.println("rows: " + store.count());
+        System.out.println("sent: " + notifier.sent);
+
+        try {
+            placeOrder.place(new Order("A-2", "lin@example.com", 0));
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+        System.out.println("rows after rejection: " + store.count());
+    }
+}
+```
+
+```output
+id: A-1
+rows: 1
+sent: [ada@example.com | Order A-1 received]
+rejected: order total must be positive
+rows after rejection: 1
+```
+
+Two things differ from the Python, and both are worth knowing before an
+interview.
+
+**Java makes the direction visible in the file layout.** Put `OrderStore` in
+the policy package and the detail package has an `import` of the policy, which
+you can see. Python's Protocols are satisfied structurally, so a class can
+satisfy an interface it never imports — convenient, and it means the arrow is
+not visible in the imports at all. If you are arguing about dependency
+direction in a Python codebase, you have to read the type hints.
+
+**The constructor is the whole framework.** Spring, Guice and the rest do
+exactly what the three lines in `main` do, with the wiring moved into
+configuration. The principle is the constructor taking interfaces; the
+framework is only a labour-saving device on top of it.
+
 ## The composition root
 
 Somebody still has to say which implementation is real. That place is called the
