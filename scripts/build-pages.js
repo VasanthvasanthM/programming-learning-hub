@@ -152,7 +152,15 @@ function relatedMarkup(page, pages, heading = 'Errors people hit right after thi
   if (!page.related || !page.related.length) return '';
   const chips = page.related
     .map((target) => {
-      const match = pages.find((p) => p.url === target || p.slug === target);
+      // Prefer a page in the SAME track. Slugs are only unique within a
+      // track, and two tracks legitimately want the same one — both Python
+      // and JavaScript have a "shallow vs deep copy" page. Without this,
+      // whichever URL sorts first wins every lookup and Python's related
+      // chip quietly points at the JavaScript page.
+      const match =
+        pages.find(
+          (p) => p.track === page.track && (p.url === target || p.slug === target),
+        ) || pages.find((p) => p.url === target || p.slug === target);
       const href = match ? match.url : target;
       const label = match ? match.title : titleCase(String(target));
       return `<a class="chip" href="${href}">${escapeHtml(label)}</a>`;

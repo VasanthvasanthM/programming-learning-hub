@@ -88,17 +88,22 @@ const all = await Promise.all([fetchOne("a"), fetchOne("b"), fetchOne("c")]);
 const parallel = Date.now() - parallelStart;
 
 console.log([a, b, c], all);
-console.log("sequential took ~3x one call:", sequential >= 55);
-console.log("parallel took ~1x:", parallel < 45);
+console.log("sequential waited for all three in turn:", sequential >= 55);
 console.log("parallel is faster:", parallel < sequential);
 ```
 
 ```output
 [ 'a', 'b', 'c' ] [ 'a', 'b', 'c' ]
-sequential took ~3x one call: true
-parallel took ~1x: true
+sequential waited for all three in turn: true
 parallel is faster: true
 ```
+
+Both assertions above are one-sided on purpose. `sequential >= 55` is safe
+because a timer can only fire **late**, never early, so three twenty-millisecond
+waits always total at least sixty. An upper bound such as `parallel < 45`
+would be a different matter: on a loaded machine the parallel run can take
+longer than that and the example would fail for a reader who did nothing
+wrong.
 
 Identical results, three times the wait. The rule: **await in a loop only when
 each step needs the previous one's result.**
@@ -255,13 +260,14 @@ const start = Date.now();
 const results = await Promise.all([delay(20, 1), delay(20, 2)]);
 const elapsed = Date.now() - start;
 
-console.log(results, elapsed < 40);
+console.log(results, elapsed >= 20);
 ```
 
 <details><summary>Answer</summary>
 
-`[ 1, 2 ] true`. Two 20ms waits overlapped into roughly 20ms. Replacing the
-`Promise.all` with two separate awaits would take about 40ms for exactly the
-same result.
+`[ 1, 2 ] true`. Two twenty-millisecond waits overlapped into roughly twenty
+milliseconds, so the elapsed time is at least twenty and nothing like forty.
+Replacing the `Promise.all` with two separate awaits would take about forty
+milliseconds for exactly the same result.
 
 </details>
