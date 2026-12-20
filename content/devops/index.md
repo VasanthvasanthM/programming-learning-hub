@@ -1,6 +1,6 @@
 ---
 title: Learn DevOps, in order
-description: Linux, Git, Docker, CI/CD, Kubernetes, cloud, Terraform and observability — 54 lessons that explain the mechanism, not just the commands.
+description: Linux, Git, Docker, CI/CD, Kubernetes, cloud, Terraform and observability — every command explained with a real example you can follow.
 kind: track
 nav: DevOps
 slug: index
