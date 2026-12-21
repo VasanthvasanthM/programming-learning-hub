@@ -31,6 +31,7 @@
  *   overflowing                           does the content exceed the box
  *   topmost                               which element is painted at the
  *                                         centre of this one (elementFromPoint)
+ *   focusable                             whether focus() actually lands on it
  *   tag  parent  children  childCount     what the PARSER built, which is not
  *                                         always what the author typed
  *   text  codepoints                      the RENDERED text, whitespace already
@@ -288,6 +289,16 @@ const MEASURE_SCRIPT = `
             rect.top + rect.height / 2
           )
         );
+      // Asked by trying it, because the obvious answer lies: an <a> with no
+      // href reports tabIndex 0 in Chrome and cannot be focused. The only
+      // honest test is to focus it and look at where focus went.
+      case 'focusable': {
+        if (!el.focus) return 'no';
+        el.focus();
+        var landed = document.activeElement === el;
+        if (el.blur) el.blur();
+        return landed ? 'yes' : 'no';
+      }
       case 'tag': return el.tagName.toLowerCase();
       case 'parent': return describe(el.parentElement);
       case 'children': return childTags(el);
