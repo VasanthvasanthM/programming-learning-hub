@@ -32,7 +32,18 @@
  *   topmost                               which element is painted at the
  *                                         centre of this one (elementFromPoint)
  *   tag  parent  children  childCount     what the PARSER built, which is not
- *   text  codepoints                      always what the author typed
+ *                                         always what the author typed
+ *   text  codepoints                      the RENDERED text, whitespace already
+ *                                         collapsed by the browser
+ *   dom.text  dom.codepoints              the text the parser stored, which is
+ *                                         not collapsed at all. Tabs, newlines
+ *                                         and invisible characters are shown as
+ *                                         escapes so the two can be compared
+ *   attr.<name>                           the attribute as the author typed it
+ *   prop.<dotted.path>                     the IDL property the DOM made of it,
+ *                                         so prop.type on a bare <input> is
+ *                                         "text" and prop.validity.valueMissing
+ *                                         is a real validation result
  *
  * `data-label="..."` renames an element in the output; without it the label
  * is a CSS-ish `tag#id.class` description. `data-at="500"` pauses every
@@ -140,10 +151,36 @@ const MEASURE_SCRIPT = `
     return name;
   }
 
-  // ASCII whitespace ONLY, spelled out. \\s in JavaScript also matches the
-  // no-break space, so the obvious \\s+ collapse turns U+00A0 into U+0020 and
-  // the entities lesson reports that &nbsp; produced an ordinary space. The
-  // whole point of that page is that it did not.
+  // Invisible characters are the subject of a whole lesson, so they are shown
+  // rather than swallowed: a raw tab would also break the one-line table, and
+  // a raw U+00A0 written into a Markdown file is a trap for whoever edits it
+  // next. fromCharCode(92) is a backslash, spelled that way so no layer of
+  // quoting between here and the browser can mangle it.
+  var BACKSLASH = String.fromCharCode(92);
+  var ESCAPED = [9, 10, 12, 13, 92, 0xa0, 0xad, 0x200b, 0x200d, 0xfeff];
+
+  function escapeChar(code) {
+    if (code === 9) return BACKSLASH + 't';
+    if (code === 10) return BACKSLASH + 'n';
+    if (code === 12) return BACKSLASH + 'f';
+    if (code === 13) return BACKSLASH + 'r';
+    if (code === 92) return BACKSLASH + BACKSLASH;
+    return BACKSLASH + 'u' + ('0000' + code.toString(16).toUpperCase()).slice(-4);
+  }
+
+  function show(text) {
+    var out = '';
+    for (var i = 0; i < text.length; i += 1) {
+      var code = text.charCodeAt(i);
+      out += ESCAPED.indexOf(code) === -1 ? text.charAt(i) : escapeChar(code);
+    }
+    return out;
+  }
+
+  // ASCII whitespace ONLY, spelled out, and used only where a value is known
+  // to be one line already. \\s in JavaScript also matches the no-break space,
+  // so the obvious \\s+ collapse turns U+00A0 into U+0020 and the entities
+  // lesson would report that &nbsp; produced an ordinary space. It did not.
   function collapse(text) {
     return String(text)
       .replace(/[ \\t\\n\\r\\f]+/g, ' ')
@@ -160,15 +197,70 @@ const MEASURE_SCRIPT = `
     return out.join(' ');
   }
 
-  function childTags(el) {
-    var tags = [];
+  // The runner injects a stylesheet into the head and a script into the body.
+  // Reporting those as the author's children would be a measurement of this
+  // file rather than of their document, so they are left out of every
+  // structural answer.
+  var INJECTED = { 'verify-base': 1, 'verify-script': 1, 'verify-output': 1 };
+
+  function authorChildren(el) {
+    var kept = [];
     for (var i = 0; i < el.children.length; i += 1) {
-      tags.push(el.children[i].tagName.toLowerCase());
+      if (!INJECTED[el.children[i].id]) kept.push(el.children[i]);
     }
+    return kept;
+  }
+
+  function childTags(el) {
+    var kept = authorChildren(el);
+    var tags = [];
+    for (var i = 0; i < kept.length; i += 1) tags.push(kept[i].tagName.toLowerCase());
     return tags.length ? tags.join(' ') : '(none)';
   }
 
+  /** A dotted path through the element's IDL properties: validity.valid. */
+  function resolve(el, path) {
+    var parts = path.split('.');
+    var value = el;
+    for (var i = 0; i < parts.length; i += 1) {
+      if (value === null || value === undefined) return undefined;
+      value = value[parts[i]];
+    }
+    return value;
+  }
+
+  function format(value) {
+    if (value === undefined) return '(no such property)';
+    if (value === null) return '(null)';
+    if (value.nodeType === 1) return describe(value);
+    if (typeof value === 'string') {
+      return value === '' ? '(empty string)' : collapse(show(value));
+    }
+    if (typeof value === 'boolean' || typeof value === 'number') return String(value);
+    if (typeof value.length === 'number' && typeof value !== 'function') {
+      var parts = [];
+      for (var i = 0; i < value.length; i += 1) {
+        parts.push(value[i] && value[i].nodeType === 1 ? describe(value[i]) : String(value[i]));
+      }
+      return parts.length ? parts.join(' ') : '(empty)';
+    }
+    return String(value);
+  }
+
   function read(el, prop) {
+    // Two readings that are not CSS at all. attr.x is what the author typed;
+    // prop.x is what the DOM made of it, and the gap between them is the
+    // lesson on half the pages in the forms block: an input with no type
+    // attribute has a type of 'text', and a button with none submits.
+    if (prop.indexOf('attr.') === 0) {
+      var attribute = el.getAttribute(prop.slice(5));
+      if (attribute === null) return '(absent)';
+      return attribute === '' ? '(empty string)' : collapse(show(attribute));
+    }
+    if (prop.indexOf('prop.') === 0) {
+      return format(resolve(el, prop.slice(5)));
+    }
+
     var rect = el.getBoundingClientRect();
     var style = getComputedStyle(el);
 
@@ -199,9 +291,18 @@ const MEASURE_SCRIPT = `
       case 'tag': return el.tagName.toLowerCase();
       case 'parent': return describe(el.parentElement);
       case 'children': return childTags(el);
-      case 'childCount': return String(el.children.length);
-      case 'text': return collapse(el.textContent);
-      case 'codepoints': return codepoints(collapse(el.textContent));
+      case 'childCount': return String(authorChildren(el).length);
+      // RENDERED text — what a reader sees, with whitespace already collapsed
+      // by the browser according to the white-space property.
+      case 'text': return show(el.innerText);
+      // Not passed through show(): a code point list is already a visible
+      // spelling, and escaping first would report U+5C U+74 for a tab.
+      case 'codepoints': return codepoints(el.innerText);
+      // What the PARSER stored, uncollapsed. textContent is not collapsed at
+      // all; collapsing happens during layout. Reporting only one of the two
+      // would make every claim about whitespace quietly untrue.
+      case 'dom.text': return show(el.textContent);
+      case 'dom.codepoints': return codepoints(el.textContent);
       default:
         break;
     }
@@ -320,7 +421,7 @@ const MEASURE_SCRIPT = `
 
 /** Wrap an author's fragment, or thread the injection into a full document. */
 function assemble(source) {
-  const script = `<script>${MEASURE_SCRIPT}</script>`;
+  const script = `<script id="verify-script">${MEASURE_SCRIPT}</script>`;
   const isDocument = /<!doctype/i.test(source) || /<html[\s>]/i.test(source);
 
   if (isDocument) {
