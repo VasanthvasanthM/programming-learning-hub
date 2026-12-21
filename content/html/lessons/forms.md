@@ -35,6 +35,17 @@ their values. The whole of that job happens through one attribute.
 ```
 
 ```output
+element    | property             | value
+-----------+----------------------+---------
+form       | prop.method          | get
+form       | prop.elements.length | 5
+has a name | attr.name            | city
+only an id | attr.name            | (absent)
+only an id | attr.id              | country
+disabled   | attr.name            | note
+disabled   | prop.disabled        | true
+readonly   | prop.readOnly        | true
+readonly   | prop.disabled        | false
 ```
 
 Four inputs, and only two of their values will arrive. The second has an `id`
@@ -55,6 +66,11 @@ control in the form, not only the ones with values.
 ```
 
 ```output
+element     | property             | value
+------------+----------------------+------------
+form#search | prop.elements.length | 2
+input       | prop.form            | form#search
+button      | prop.form            | form#search
 ```
 
 The form element is empty and owns two controls. The `form` attribute names a
@@ -72,6 +88,15 @@ submissions in the same region uses this instead.
 ```
 
 ```output
+element                        | property    | value
+-------------------------------+-------------+---------
+default method                 | attr.method | (absent)
+default method                 | prop.method | get
+post                           | attr.method | post
+post                           | prop.method | post
+dialog                         | prop.method | dialog
+put, which is not a thing here | attr.method | put
+put, which is not a thing here | prop.method | get
 ```
 
 Read the last row. `method="put"` is written in the markup and the property
@@ -139,6 +164,14 @@ reports.
 ```
 
 ```output
+element         | property     | value
+----------------+--------------+-------
+checked box     | prop.checked | true
+checked box     | prop.value   | yes
+unchecked box   | prop.checked | false
+unchecked box   | prop.value   | yes
+hidden fallback | prop.value   | no
+hidden fallback | prop.type    | hidden
 ```
 
 Both checkboxes report a value of `yes`, and only the checked one will be
