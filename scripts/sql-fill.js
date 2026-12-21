@@ -75,6 +75,8 @@ function runSql(code, setups) {
   return `${result.stdout || ''}${result.stderr || ''}`.replace(/\s+$/, '');
 }
 
+const errors = [];
+
 function fillFile(file) {
   const original = readFileSync(file, 'utf8');
   const found = blocks(original);
@@ -102,6 +104,21 @@ function fillFile(file) {
       : [DATA, setupBefore[i]].filter(Boolean);
 
     const actual = runSql(block.code, setups);
+
+    // Shout about errors. This tool writes whatever the database returned, so
+    // a BROKEN query gets its error recorded as the expected output — and
+    // verify-examples.js then passes, because the error really is what
+    // happens. That is how "Error: no such table: sizes" once became a
+    // published result on the CROSS JOIN page: the tables were defined in a
+    // setup block on a DIFFERENT page, and nothing noticed.
+    //
+    // Several pages show errors deliberately, so this cannot refuse. It is a
+    // prompt to go and look.
+    if (/^Error: /m.test(actual)) {
+      const line = original.slice(0, block.start).split('\n').length;
+      errors.push(`${file}:${line} -> ${actual.split('\n')[0]}`);
+    }
+
     const replacement = `\`\`\`output\n${actual}\n\`\`\``;
     text = text.slice(0, next.start) + replacement + text.slice(next.end);
     filled += 1;
@@ -133,3 +150,11 @@ for (const file of targets(input)) {
   total += count;
 }
 console.log(`sql-fill — ${total} result block${total === 1 ? '' : 's'} written from real runs`);
+
+if (errors.length) {
+  console.warn('');
+  console.warn(
+    `sql-fill — ${errors.length} block(s) returned an ERROR. Intended, or a broken query?`,
+  );
+  for (const line of errors) console.warn(`  ! ${line}`);
+}
