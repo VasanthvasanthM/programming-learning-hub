@@ -189,7 +189,8 @@ layout rather than with taste:
 - **`box-sizing: border-box`** makes `width` mean the width of the visible box.
   With the default, padding and border are added outside the declared width,
   so a 300px box with 20px of padding is 340px wide, and every flexible layout
-  becomes arithmetic.
+  becomes arithmetic. There is a whole page on
+  [box-sizing](/css/box-sizing/).
 - **Margins on text elements** come from an era when a document was a single
   column. In a grid or flex layout the container controls spacing with `gap`,
   and an inherited heading margin fights it — and collapses out of the top of
