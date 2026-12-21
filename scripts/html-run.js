@@ -49,7 +49,9 @@
  * `data-label="..."` renames an element in the output; without it the label
  * is a CSS-ish `tag#id.class` description. `data-at="500"` pauses every
  * running animation at 500ms before this element is measured, which is what
- * makes a keyframe claim checkable rather than approximate.
+ * makes a keyframe claim checkable rather than approximate. `data-focus`
+ * focuses the element for the duration of its own measurements, so that
+ * :focus and :focus-visible resolve to something other than nothing.
  *
  * BYTE STABILITY IS THE WHOLE JOB
  *
@@ -294,9 +296,15 @@ const MEASURE_SCRIPT = `
       // honest test is to focus it and look at where focus went.
       case 'focusable': {
         if (!el.focus) return 'no';
+        // Restore the state found, rather than always blurring: under
+        // data-focus the element is ALREADY focused, and blurring it here
+        // silently turned every :focus-visible measurement listed after
+        // "focusable" into "none". A probe must leave the thing it probed
+        // exactly as it found it.
+        var wasFocused = document.activeElement === el;
         el.focus();
         var landed = document.activeElement === el;
-        if (el.blur) el.blur();
+        if (!wasFocused && el.blur) el.blur();
         return landed ? 'yes' : 'no';
       }
       case 'tag': return el.tagName.toLowerCase();
@@ -394,12 +402,19 @@ const MEASURE_SCRIPT = `
       var el = elements[i];
       var at = el.getAttribute('data-at');
       if (at !== null) pauseAnimationsAt(Number(at));
+      // data-focus measures the element while it HAS focus, which is the only
+      // way to report what :focus or :focus-visible actually resolves to. A
+      // focus ring measured on an unfocused element is always "none", which
+      // would make a page about focus rings quietly meaningless.
+      var wantsFocus = el.hasAttribute('data-focus');
+      if (wantsFocus && el.focus) el.focus();
       var props = el.getAttribute('data-measure').split(',');
       for (var p = 0; p < props.length; p += 1) {
         var prop = props[p].replace(/^\\s+|\\s+$/g, '');
         if (!prop) continue;
         rows.push([describe(el), prop, read(el, prop)]);
       }
+      if (wantsFocus && el.blur) el.blur();
     }
     var fault = viewportFault();
     var text = fault
