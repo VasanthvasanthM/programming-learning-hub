@@ -152,7 +152,13 @@ for (const page of pages) {
   // Writing for a worldwide readership (BUILD-PLAN §3.4): a date written
   // numerically is read two different ways in two different halves of the
   // world, so the visible ones must be spelled out.
-  const text = html.replace(/<[^>]+>/g, ' ');
+  //
+  // Code blocks are exempt, for the same reason http://localhost is exempt
+  // above: a date inside an example is verbatim data the reader is meant to
+  // type or to see printed back, not a date being presented to them. The SQL
+  // data-types lesson teaches this exact ambiguity by SHOWING '09/03/2026'
+  // sorting wrongly, which it cannot do if the checker forbids the string.
+  const text = html.replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<[^>]+>/g, ' ');
   ok(
     !/\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/.test(text),
     `${where}: contains a numeric date (write "18 December 2026" instead)`,
