@@ -179,12 +179,21 @@
     function fit(frame) {
       try {
         var doc = frame.contentDocument;
-        if (!doc || !doc.body) return;
-        // scrollHeight on the BODY, not the document element: the document
-        // element is floored at the frame's own height, so it would report the
-        // height we are trying to replace.
-        var height = doc.body.scrollHeight;
-        if (height > 0) frame.style.height = height + 'px';
+        if (!doc || !doc.documentElement) return;
+
+        // Collapse the frame before measuring. documentElement.scrollHeight is
+        // floored at the frame's own height, so measuring it at the current
+        // height would just report the height being replaced; at zero the
+        // floor is gone and it reports the content.
+        //
+        // The body's scrollHeight is NOT the answer, and this is the bug this
+        // replaced: a margin that collapses out of the body is not inside the
+        // body's scroll height, so an example whose only content is a <p> —
+        // with its default 1em margin — measured 24px, and the text was laid
+        // out below that and clipped.
+        frame.style.height = '0px';
+        var height = Math.ceil(doc.documentElement.scrollHeight);
+        frame.style.height = (height > 0 ? height : 220) + 'px';
       } catch (error) {
         /* a frame that cannot be read keeps its fallback height */
       }
