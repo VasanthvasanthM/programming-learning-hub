@@ -78,10 +78,13 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -99,20 +102,6 @@ const TSC = join(ROOT, 'node_modules', 'typescript', 'lib', 'tsc.js');
 /** Per step, inside the 15s verify-examples allows for the whole example. */
 const TIMEOUT_MS = 20_000;
 
-/**
- * The tsconfigs a page may ask for, by name.
- *
- * Declaration order and the strict flags change WHICH ERRORS APPEAR AT ALL, so
- * a TypeScript page that does not state its compiler options is not making a
- * checkable claim. Rather than let each page invent its own, the configs live
- * here and a page names one:
- *
- *     // tsconfig: loose
- *
- * `strict` is the default because it is what a reader should be using, and
- * because almost every interesting diagnostic on this track only exists
- * under it.
- */
 /**
  * What every config here shares.
  *
@@ -133,6 +122,20 @@ const BASE = {
   types: ['node'],
 };
 
+/**
+ * The tsconfigs a page may ask for, by name.
+ *
+ * Declaration order and the strict flags change WHICH ERRORS APPEAR AT ALL, so
+ * a TypeScript page that does not state its compiler options is not making a
+ * checkable claim. Rather than let each page invent its own, the configs live
+ * here and a page names one:
+ *
+ *     // tsconfig: loose
+ *
+ * `strict` is the default because it is what a reader should be using, and
+ * because almost every interesting diagnostic on this track only exists
+ * under it.
+ */
 const TSCONFIGS = {
   // The default. What `tsc --init` gives you in 2026, minus the commentary.
   strict: { ...BASE, strict: true },
@@ -163,6 +166,56 @@ function bail(message) {
 }
 
 /**
+ * Where the typecheck verdict is remembered between runs.
+ *
+ * WHY. tsc is the expensive half by a wide margin: roughly 1.5s per example,
+ * against a few tens of milliseconds to run the program. A finished track of
+ * 45 lessons carries several hundred claims, which is minutes of pure
+ * compilation on every build — and the same cost again every time a single
+ * page is refilled.
+ *
+ * WHAT IS CACHED is the compiler's VERDICT: its exit code and its normalised
+ * diagnostics, keyed on everything that can change them — the tsc version, the
+ * exact compiler options, and the example's source bytes. Any difference in
+ * any of those is a different key.
+ *
+ * WHAT IS NOT CACHED is the program's OUTPUT. Every ```ts example is executed
+ * on every run, every time. Reusing a typecheck is reusing what tsc's own
+ * incremental build would reuse one layer down; reusing an output would void
+ * the only promise this site makes. "Green CI can mean nothing ran" is the
+ * failure this separation exists to prevent.
+ */
+const CACHE_ROOT = join(tmpdir(), 'plh-ts-cache');
+
+/**
+ * A verdict is only reusable for a byte-identical compile.
+ *
+ * The options are included because `// tsconfig: loose` and the
+ * erasableSyntaxOnly flag added in run mode both change which diagnostics
+ * exist — two modes of the same source are two different questions.
+ */
+function verdictKey(source, options, version) {
+  return createHash('sha256')
+    .update(version)
+    .update(String.fromCharCode(0))
+    .update(JSON.stringify(options))
+    .update(String.fromCharCode(0))
+    .update(source)
+    .digest('hex')
+    .slice(0, 32);
+}
+
+/** tsc's version, which is part of every cache key. */
+function tscVersion() {
+  const probe = spawnSync(process.execPath, [TSC, '--version'], {
+    encoding: 'utf8',
+    timeout: TIMEOUT_MS,
+  });
+  if (probe.status !== 0) bail('could not read the TypeScript version');
+  return probe.stdout.trim();
+}
+
+/**
  * Make the repo's installed packages resolvable from the work directory.
  *
  * Failure is fatal rather than ignored: silently continuing would produce a
@@ -172,10 +225,14 @@ function bail(message) {
  * problem and must be reported as one.
  */
 function linkNodeModules(work) {
+  const link = join(work, 'node_modules');
+  // Idempotent: both the typecheck path and the run path need the link, and
+  // on a cache hit the typecheck path is skipped entirely.
+  if (existsSync(link)) return;
   const real = join(ROOT, 'node_modules');
   if (!existsSync(real)) bail('node_modules is missing. Run npm install.');
   try {
-    symlinkSync(real, join(work, 'node_modules'), 'junction');
+    symlinkSync(real, link, 'junction');
   } catch (error) {
     bail(`could not link node_modules into the work directory: ${error.message}`);
   }
@@ -316,10 +373,42 @@ try {
   // TS2591 "Cannot find name ... Try `npm i --save-dev @types/node`", because
   // tsc looks for node_modules/@types by walking UP from the tsconfig and the
   // work directory is in the system temp folder, not under the repo.
-  linkNodeModules(work);
+  // The verdict may already be known. See CACHE_ROOT for what is and is not
+  // reused — the typecheck is, the program's output never is.
+  const cacheFile = join(CACHE_ROOT, `${verdictKey(source, options, tscVersion())}.json`);
+  let checked = null;
+  if (existsSync(cacheFile)) {
+    try {
+      const cached = JSON.parse(readFileSync(cacheFile, 'utf8'));
+      if (typeof cached.code === 'number' && typeof cached.text === 'string') {
+        checked = cached;
+      }
+    } catch {
+      // A truncated or half-written cache entry is simply a miss. Falling
+      // through to a real compile is always correct; trusting a damaged
+      // verdict never is.
+    }
+  }
 
-  const checked = step(process.execPath, [TSC, '-p', '.', '--pretty', 'false'], work);
-  const diagnostics = normalise(checked.text);
+  if (checked === null) {
+    linkNodeModules(work);
+    const fresh = step(process.execPath, [TSC, '-p', '.', '--pretty', 'false'], work);
+    checked = { code: fresh.code, text: normalise(fresh.text) };
+    try {
+      mkdirSync(CACHE_ROOT, { recursive: true });
+      // Written to a unique temporary name and renamed, so a concurrent run —
+      // four windows build this repo at once — can never read a file that is
+      // half-written. rename is atomic on both platforms this runs on.
+      const pending = `${cacheFile}.${process.pid}.tmp`;
+      writeFileSync(pending, JSON.stringify(checked), 'utf8');
+      renameSync(pending, cacheFile);
+    } catch {
+      // Caching is an optimisation. Failing to write one is not a reason to
+      // fail the example.
+    }
+  }
+
+  const diagnostics = checked.text;
 
   if (errorsMode) {
     // The page claims this example is REJECTED. If tsc accepted it, the page
@@ -349,6 +438,11 @@ try {
 
     // Only now is it safe to run. Node strips the types; tsc has already
     // done the checking that Node will not do.
+    //
+    // The link is established here as well as before the typecheck: on a
+    // cached verdict the compile never happened, and an example that imports
+    // a dependency still has to resolve it at run time.
+    linkNodeModules(work);
     const ran = step(process.execPath, ['--no-warnings', filename], work);
 
     // Belt and braces for the erasableSyntaxOnly guard above. If a config ever
