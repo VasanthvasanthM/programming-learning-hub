@@ -110,10 +110,15 @@ function renderFence(tokens, idx) {
   }
 
   const code = token.content.replace(/\n$/, '');
-  // highlight.js has no `k6` grammar, and falling through to escapeHtml would
-  // leave k6 the one track with unhighlighted code. A k6 script IS
-  // JavaScript, so it is highlighted as such while keeping its own label.
-  const grammar = lang === 'k6' ? 'javascript' : lang;
+  // Fences whose NAME is a runner mode rather than a highlight.js grammar.
+  // Falling through to escapeHtml would leave those tracks with unhighlighted
+  // code: a k6 script IS JavaScript and a ts-errors block IS TypeScript, so
+  // each is highlighted as such while keeping its own label and its own
+  // runner. Without the ts-errors entry the same TypeScript source renders
+  // highlighted in one block and plain in the next, on every page of that
+  // track that contrasts working code with rejected code.
+  const GRAMMAR_ALIAS = { k6: 'javascript', 'ts-errors': 'typescript' };
+  const grammar = GRAMMAR_ALIAS[lang] || lang;
   let highlighted;
   try {
     highlighted = hljs.getLanguage(grammar)
