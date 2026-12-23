@@ -14,6 +14,11 @@ is printed. Statements are split with sqlite3.complete_statement, which is
 SQLite's own tokenizer, so a semicolon inside a string literal does not split
 a statement the way a naive split(";") would.
 
+Transactions: the connection runs in autocommit mode, so BEGIN, COMMIT,
+ROLLBACK and SAVEPOINT in a page do exactly what they would in a real client.
+A page that leaves a transaction open simply loses the uncommitted work when
+the in-memory database is discarded, which is also what a disconnect does.
+
 Row order: SQLite does not promise an order without ORDER BY. Pages are
 written to use ORDER BY wherever the order is part of the point, and this
 runner does nothing to impose one — a page that relies on an accidental
@@ -63,6 +68,13 @@ def main():
     setups = sys.argv[2:]
 
     connection = sqlite3.connect(":memory:")
+    # Hand transaction control to the SQL itself. Python's sqlite3 defaults to
+    # opening an implicit transaction before DML, which makes an explicit
+    # BEGIN fail with "cannot start a transaction within a transaction" — so
+    # without this a page about transactions could not run its own examples,
+    # and every other page was being executed under a transaction boundary no
+    # real client would have used.
+    connection.isolation_level = None
     connection.execute("PRAGMA foreign_keys = ON")
 
     for path in setups:
@@ -79,16 +91,20 @@ def main():
             cursor = connection.execute(statement)
         except sqlite3.Error as error:
             # Match the shape a command-line client prints, so the page shows
-            # a reader what they will actually see.
+            # a reader what they will actually see. Execution CONTINUES, like
+            # sqlite3 with `.bail off` and psql with ON_ERROR_STOP unset —
+            # which is what lets a page show the state a failed statement left
+            # behind instead of only the message.
+            if printed:
+                print()
             print(f"Error: {error}")
-            return
+            printed += 1
+            continue
         if cursor.description is not None:
             if printed:
                 print()
             print(render(cursor))
             printed += 1
-
-    connection.commit()
 
 
 main()
