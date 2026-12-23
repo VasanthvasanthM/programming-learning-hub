@@ -562,7 +562,16 @@ function sweepDeadProfiles() {
       // Signal 0 tests for existence without touching the process.
       process.kill(Number(owner[1]), 0);
     } catch {
-      rmSync(join(tmpdir(), entry), { recursive: true, force: true });
+      try {
+        rmSync(join(tmpdir(), entry), { recursive: true, force: true });
+      } catch {
+        // Best-effort cleanup of somebody else's dead profile. On Windows
+        // `force: true` does NOT suppress EPERM when the directory is still
+        // locked (Chrome shutting down, or an antivirus scan), and an
+        // uncaught throw here crashes the runner -- whose stack trace then
+        // gets captured as a page's expected output and VERIFIES. Leaving a
+        // stale temp directory behind is strictly better than that.
+      }
     }
   }
 }
@@ -634,7 +643,15 @@ function main() {
 
     process.stdout.write(`${output}\n`);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    // Cleanup must never become the answer. On Windows a page file can still
+    // be held open for a moment after Chrome exits, and an unguarded rmSync
+    // then throws — which printed a Node stack trace where the measurements
+    // should have been, and html-fill wrote that trace into the page.
+    try {
+      rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    } catch {
+      /* a temp directory left behind is litter; a failed build is a defect */
+    }
   }
 }
 
