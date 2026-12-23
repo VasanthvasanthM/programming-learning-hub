@@ -178,11 +178,32 @@ function renderFence(tokens, idx) {
  *    properties used, because neither takes part in layout — the geometry the
  *    table reports is untouched.
  */
+const PREVIEW_TINTS = [
+  ['rgba(0,110,220,.20)', 'rgba(0,85,190,.65)'],
+  ['rgba(0,160,135,.24)', 'rgba(0,120,100,.65)'],
+  ['rgba(235,145,0,.26)', 'rgba(185,115,0,.65)'],
+  ['rgba(140,85,220,.22)', 'rgba(105,65,185,.65)'],
+  ['rgba(220,65,140,.20)', 'rgba(185,45,115,.65)'],
+];
+
 const PREVIEW_STYLE = [
   '<style>',
   'html{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;font-size:16px;line-height:1.5}',
+  // A different hue per sibling, cycling. Without this every box is the same
+  // blue, and an example whose entire point is that three items came out at
+  // different widths shows three identical rectangles.
+  //
+  // The hue is carried on a custom property set by position, so the tint rule
+  // itself stays a single declaration. Custom properties inherit, and every
+  // element matches exactly one of these, so a nested box takes its own hue
+  // rather than its parent's.
+  ...PREVIEW_TINTS.map(
+    ([fill, line], i) =>
+      `:where(:nth-child(${PREVIEW_TINTS.length}n+${i + 1})){--pv-bg:${fill};--pv-ln:${line}}`,
+  ),
   ':where(div:empty,span:empty,section:empty,article:empty,aside:empty,p:empty,li:empty,td:empty,th:empty)',
-  '{background:rgba(0,120,255,.14);outline:1px solid rgba(0,90,200,.45);outline-offset:-1px}',
+  '{background:var(--pv-bg,rgba(0,110,220,.20));',
+  'outline:1px solid var(--pv-ln,rgba(0,85,190,.65));outline-offset:-1px}',
   '</style>',
 ].join('');
 
