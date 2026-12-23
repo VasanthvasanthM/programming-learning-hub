@@ -158,7 +158,59 @@
     }
   }
 
+  /**
+   * Size each example preview to the example inside it.
+   *
+   * The HTML and CSS tracks render every example in a sandboxed srcdoc frame
+   * so a reader sees the result and not only the measurements. A frame has no
+   * intrinsic height, and these examples range from a 24px box to a 979px
+   * document — 189 of the 237 are taller than any sensible fixed height — so a
+   * single number either clips most of them or leaves most of them in
+   * whitespace.
+   *
+   * The frame carries `sandbox="allow-same-origin"` and NOT `allow-scripts`,
+   * which is what lets this read the content height while still guaranteeing
+   * that nothing inside the frame can execute. The `height` attribute in the
+   * markup stays as the no-JavaScript fallback.
+   */
+  function sizePreviews() {
+    var frames = document.querySelectorAll('[data-preview]');
+
+    function fit(frame) {
+      try {
+        var doc = frame.contentDocument;
+        if (!doc || !doc.body) return;
+        // scrollHeight on the BODY, not the document element: the document
+        // element is floored at the frame's own height, so it would report the
+        // height we are trying to replace.
+        var height = doc.body.scrollHeight;
+        if (height > 0) frame.style.height = height + 'px';
+      } catch (error) {
+        /* a frame that cannot be read keeps its fallback height */
+      }
+    }
+
+    for (var i = 0; i < frames.length; i += 1) {
+      var frame = frames[i];
+      fit(frame);
+      frame.addEventListener('load', function (event) {
+        fit(event.currentTarget);
+      });
+    }
+
+    // Content can rewrap when the column changes width, which changes the
+    // height the frame needs.
+    var pending;
+    window.addEventListener('resize', function () {
+      clearTimeout(pending);
+      pending = setTimeout(function () {
+        for (var k = 0; k < frames.length; k += 1) fit(frames[k]);
+      }, 150);
+    });
+  }
+
   wireCopyButtons();
   paint();
   recordThisPage();
+  sizePreviews();
 })();

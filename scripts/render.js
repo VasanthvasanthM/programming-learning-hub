@@ -84,6 +84,10 @@ const LANG_LABEL = {
   yaml: 'YAML',
   java: 'Java',
   cpp: 'C++',
+  // A k6 script is JavaScript, but it runs in k6's own runtime rather than
+  // Node — `import http from 'k6/http'` resolves nowhere else — so it is
+  // labelled for what it is.
+  k6: 'k6 script',
   text: 'text',
 };
 
@@ -106,10 +110,14 @@ function renderFence(tokens, idx) {
   }
 
   const code = token.content.replace(/\n$/, '');
+  // highlight.js has no `k6` grammar, and falling through to escapeHtml would
+  // leave k6 the one track with unhighlighted code. A k6 script IS
+  // JavaScript, so it is highlighted as such while keeping its own label.
+  const grammar = lang === 'k6' ? 'javascript' : lang;
   let highlighted;
   try {
-    highlighted = hljs.getLanguage(lang)
-      ? hljs.highlight(code, { language: lang, ignoreIllegals: true }).value
+    highlighted = hljs.getLanguage(grammar)
+      ? hljs.highlight(code, { language: grammar, ignoreIllegals: true }).value
       : escapeHtml(code);
   } catch {
     highlighted = escapeHtml(code);
@@ -122,6 +130,41 @@ function renderFence(tokens, idx) {
     `<figcaption class="code__bar"><span class="code__name">${escapeHtml(label)}</span>`,
     '<button class="code__copy" type="button" data-copy>Copy</button></figcaption>',
     `<pre class="code__body"><code class="hljs language-${escapeHtml(lang)}">${highlighted}</code></pre>`,
+    '</figure>\n',
+    preview(lang, code),
+  ].join('');
+}
+
+/**
+ * Render an HTML example as well as printing it.
+ *
+ * The HTML and CSS tracks measure every example in a real browser and print a
+ * table of computed values. That table is what earns the "code tested" badge
+ * and it is not what a learner came for: a page about the box model showed
+ * `width: 300px` and never showed the box.
+ *
+ * The preview is generated from the SAME fence as the code and the
+ * measurements, so there is one source of truth and the picture cannot drift
+ * from the numbers. It is sandboxed, which costs nothing because these
+ * examples are pure markup and CSS.
+ *
+ * It is deliberately NOT presented as the measured result. The frame is as
+ * wide as the column it sits in, while the measurements are taken at a pinned
+ * 1200px viewport, so anything width-dependent will look different here. The
+ * caption says so rather than letting the two quietly disagree.
+ */
+function preview(lang, code) {
+  if (lang !== 'html') return '';
+  return [
+    '<figure class="preview">',
+    `<iframe class="preview__frame" data-preview sandbox="allow-same-origin"`,
+    ` srcdoc="${escapeHtml(code)}"`,
+    ' title="The example rendered in a frame" loading="lazy"',
+    // 220px is only the no-JavaScript fallback: app.js measures the example
+    // and sets the real height, because these range from 24px to 979px.
+    ' height="220"></iframe>',
+    '<figcaption class="preview__note">Rendered at this column&#39;s width.',
+    ' The measurements below were taken at 1200px.</figcaption>',
     '</figure>\n',
   ].join('');
 }
