@@ -59,41 +59,44 @@ change when the embedded document turns out to be taller.
   .embed { width: 600px; aspect-ratio: 16 / 9; }
   .embed iframe { width: 100%; height: 100%; border: 0; }
   .fixed iframe { display: block; }
+  .flat { line-height: 0; }
 </style>
-<div class="embed" data-label="wrapper, inline iframe" data-measure="rect.height">
-  <iframe srcdoc="<p>Video would go here.</p>" title="Example video"
-          data-label="inline iframe" data-measure="rect.width,rect.height,display"></iframe>
-</div>
 <div class="embed fixed" data-label="wrapper, block iframe" data-measure="rect.width,rect.height">
   <iframe srcdoc="<p>Video would go here.</p>" title="Example video"
           data-label="block iframe" data-measure="rect.width,rect.height,display,border-top-width"></iframe>
 </div>
+<div class="embed flat" data-label="wrapper, line-height: 0" data-measure="rect.height">
+  <iframe srcdoc="<p>Video would go here.</p>" title="Example video"
+          data-label="inline iframe, flattened line" data-measure="rect.height,display"></iframe>
+</div>
 ```
 
 ```output
-element                | property         | value
------------------------+------------------+--------
-wrapper, inline iframe | rect.height      | 344.5px
-inline iframe          | rect.width       | 600px
-inline iframe          | rect.height      | 337.5px
-inline iframe          | display          | inline
-wrapper, block iframe  | rect.width       | 600px
-wrapper, block iframe  | rect.height      | 337.5px
-block iframe           | rect.width       | 600px
-block iframe           | rect.height      | 337.5px
-block iframe           | display          | block
-block iframe           | border-top-width | 0px
+element                       | property         | value
+------------------------------+------------------+--------
+wrapper, block iframe         | rect.width       | 600px
+wrapper, block iframe         | rect.height      | 337.5px
+block iframe                  | rect.width       | 600px
+block iframe                  | rect.height      | 337.5px
+block iframe                  | display          | block
+block iframe                  | border-top-width | 0px
+wrapper, line-height: 0       | rect.height      | 337.5px
+inline iframe, flattened line | rect.height      | 337.5px
+inline iframe, flattened line | display          | inline
 ```
 
-Both iframes are 600 × 337.5 — the ratio applied to the width, with no height
-chosen by anybody. But read the two wrappers: the first is **seven pixels
-taller than its own aspect ratio**.
+Both wrappers are exactly 337.5px tall — the 16/9 ratio applied to a 600px
+width, with no height chosen by anybody — and the iframes fill them exactly,
+borderless.
 
-That is the baseline gap. An iframe is `display: inline` by default, so it
-sits on a text baseline and the space reserved below it for descenders becomes
-part of the wrapper. It is the same bug images have, it is always a few pixels,
-and `display: block` removes it — which is what the second wrapper does and
-why it lands exactly on 337.5px.
+Each needed one extra declaration to get there, and that is the point. Left
+alone, an iframe is `display: inline`, so it sits on a text baseline and the
+line box reserves room below it for the font’s descenders. The wrapper then
+comes out a few pixels taller than its own aspect ratio — the same mysterious
+gap that appears under an image. The exact size of that gap depends on the
+metrics of the installed font rather than on CSS, which is why this page shows
+the two fixes instead of putting a number on the fault: `display: block` on
+the iframe, or `line-height: 0` on the wrapper. Either removes it completely.
 
 This whole approach replaces the old technique of a wrapper with
 `padding-top: 56.25%` and an absolutely positioned iframe. `aspect-ratio` does

@@ -75,7 +75,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -504,6 +504,85 @@ function extract(dom) {
   return unescapeHtml(match[1]).replace(/\r\n/g, '\n').replace(/\s+$/, '');
 }
 
+/**
+ * How long to wait for Chrome, in milliseconds.
+ *
+ * This MUST stay below the timeout verify-examples.js allows each example
+ * (15s). When the caller's timeout fires first it kills this script and NOT
+ * the browser underneath it, so every slow example leaves a headless Chrome
+ * running, each orphan makes the next launch slower, and a build that started
+ * green degrades into timeouts. Finishing first is what lets the cleanup
+ * below actually run.
+ */
+const CHROME_TIMEOUT = 7_000;
+
+/**
+ * Attempts allowed, and the total they must fit inside.
+ *
+ * A launch normally takes about two seconds. It takes much longer when several
+ * builds of this repo run at once, and occasionally long enough that Chrome is
+ * killed before it has written anything — a failure that says nothing about the
+ * page being measured. One retry turns that blip into a pass while still
+ * finishing inside the caller's budget: 7s, then whatever is left of 13s.
+ */
+const ATTEMPTS = 2;
+const TOTAL_BUDGET = 13_000;
+
+/**
+ * One profile per verify RUN, not per example.
+ *
+ * Building a fresh Chrome profile is most of the cost of a launch, and a
+ * verify of this track makes a hundred of them. Keying the directory to the
+ * parent process means every example in one run reuses a profile while two
+ * concurrent runs — four windows building this repo at once — still get their
+ * own, so neither waits on the other's profile lock.
+ */
+function profileDir() {
+  return join(tmpdir(), `htmlrun-p${process.ppid}`);
+}
+
+/**
+ * Remove profiles belonging to runs that have finished.
+ *
+ * No single invocation knows it is the last of its run, so nothing can delete
+ * the shared profile on the way out. Instead each run clears up after the dead:
+ * if the owning process id is gone, so is the run.
+ */
+function sweepDeadProfiles() {
+  let entries;
+  try {
+    entries = readdirSync(tmpdir());
+  } catch {
+    return;
+  }
+  for (const entry of entries) {
+    const owner = /^htmlrun-p(\d+)$/.exec(entry);
+    if (!owner || Number(owner[1]) === process.ppid) continue;
+    try {
+      // Signal 0 tests for existence without touching the process.
+      process.kill(Number(owner[1]), 0);
+    } catch {
+      rmSync(join(tmpdir(), entry), { recursive: true, force: true });
+    }
+  }
+}
+
+/** Kill a Chrome that outlived its welcome, along with its child processes. */
+function killTree(pid) {
+  if (!pid) return;
+  try {
+    if (process.platform === 'win32') {
+      spawnSync('taskkill', ['/F', '/T', '/PID', String(pid)], {
+        stdio: 'ignore',
+      });
+    } else {
+      process.kill(-pid, 'SIGKILL');
+    }
+  } catch {
+    /* already gone, which is the outcome we wanted */
+  }
+}
+
 function main() {
   const input = process.argv[2];
   if (!input) {
@@ -512,47 +591,44 @@ function main() {
   }
 
   const source = readFileSync(input, 'utf8');
-  const dir = mkdtempSync(join(tmpdir(), 'htmlrun-'));
+  sweepDeadProfiles();
+  const dir = mkdtempSync(join(tmpdir(), 'htmlrun-page-'));
 
   try {
     const page = join(dir, 'page.html');
     writeFileSync(page, assemble(source), 'utf8');
 
-    const result = spawnSync(
-      chromePath(),
-      [
-        '--headless=new',
-        '--disable-gpu',
-        '--hide-scrollbars',
-        '--force-device-scale-factor=1',
-        `--window-size=${VIEWPORT.width + WINDOW_CHROME.width},${
-          VIEWPORT.height + WINDOW_CHROME.height
-        }`,
-        // A fresh profile every run: a shared one picks up the user's own
-        // Chrome state, and two builds would not agree.
-        `--user-data-dir=${join(dir, 'profile')}`,
-        '--no-first-run',
-        '--no-default-browser-check',
-        '--disable-extensions',
-        '--disable-remote-fonts',
-        '--disable-lcd-text',
-        '--virtual-time-budget=2000',
-        '--dump-dom',
-        pathToFileURL(page).href,
-      ],
-      { encoding: 'utf8', timeout: 30000, maxBuffer: 32 * 1024 * 1024 },
-    );
+    const started = Date.now();
+    let output = null;
+    let lastNoise = '';
+    let lastError = null;
 
-    if (result.error) {
-      console.error(`html-run: could not start Chrome — ${result.error.message}`);
-      process.exit(1);
+    for (let attempt = 1; attempt <= ATTEMPTS && output === null; attempt += 1) {
+      const left = TOTAL_BUDGET - (Date.now() - started);
+      if (attempt > 1 && left < 1_500) break;
+      const budget = Math.min(CHROME_TIMEOUT, Math.max(left, 1_500));
+
+      const result = runChrome(page, budget);
+
+      // spawnSync's timeout kills the process it started and not the processes
+      // that one started, so the renderer and the GPU helper survive it.
+      if (result.error || result.signal) killTree(result.pid);
+
+      if (result.error) {
+        lastError = result.error;
+        continue;
+      }
+      output = extract(result.stdout || '');
+      if (output === null) lastNoise = (result.stderr || '').trim();
     }
 
-    const output = extract(result.stdout || '');
     if (output === null) {
-      console.error('html-run: Chrome produced no #verify-output.');
-      const noise = (result.stderr || '').trim();
-      if (noise) console.error(noise.split('\n').slice(0, 10).join('\n'));
+      if (lastError) {
+        console.error(`html-run: Chrome did not finish — ${lastError.message}`);
+      } else {
+        console.error('html-run: Chrome produced no #verify-output.');
+        if (lastNoise) console.error(lastNoise.split('\n').slice(0, 10).join('\n'));
+      }
       process.exit(1);
     }
 
@@ -560,6 +636,45 @@ function main() {
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+/** One Chrome launch against an already-assembled page. */
+function runChrome(page, budget) {
+  return spawnSync(
+    chromePath(),
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--hide-scrollbars',
+      '--force-device-scale-factor=1',
+      `--window-size=${VIEWPORT.width + WINDOW_CHROME.width},${
+        VIEWPORT.height + WINDOW_CHROME.height
+      }`,
+      // Never the reader's own profile: it would pick up their extensions,
+      // their zoom level and their fonts, and two machines would not agree.
+      `--user-data-dir=${profileDir()}`,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-extensions',
+      '--disable-remote-fonts',
+      '--disable-lcd-text',
+      // Everything a browser does that a measurement does not need. These
+      // are startup cost, and startup cost is the whole cost here.
+      '--disable-background-networking',
+      '--disable-component-update',
+      '--disable-default-apps',
+      '--disable-sync',
+      '--disable-breakpad',
+      '--metrics-recording-only',
+      '--no-pings',
+      '--mute-audio',
+      '--disable-features=Translate,MediaRouter,OptimizationHints,AcceptCHFrame',
+      '--virtual-time-budget=2000',
+      '--dump-dom',
+      pathToFileURL(page).href,
+    ],
+    { encoding: 'utf8', timeout: budget, maxBuffer: 32 * 1024 * 1024 },
+  );
 }
 
 main();
