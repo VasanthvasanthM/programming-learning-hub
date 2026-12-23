@@ -276,7 +276,21 @@ try {
 const work = mkdtempSync(join(tmpdir(), 'ts-run-'));
 
 try {
-  const { options } = configFor(source);
+  const { options: named } = configFor(source);
+
+  // A ```ts example is RUN, and it is run by Node, which only STRIPS types.
+  // Syntax that TypeScript compiles into real code — parameter properties,
+  // enums, namespaces, decorators — cannot be stripped, so Node refuses the
+  // file outright with ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX. That refusal is a
+  // genuine runtime error, which means the fill script captures it as the
+  // example's output and the page ships a crash under prose describing a
+  // result. `erasableSyntaxOnly` moves the failure to the typecheck step,
+  // where it is TS1294 and the author sees it immediately.
+  //
+  // Only in run mode. A ```ts-errors example is never executed, so the
+  // non-erasable features are still teachable — and several of them deserve
+  // a page of their own.
+  const options = errorsMode ? named : { ...named, erasableSyntaxOnly: true };
   // The filename appears in every diagnostic, so it must be stable, must not
   // be the temporary name verify-examples chose, and should be whatever the
   // page calls the file. See filenameFor.
@@ -336,6 +350,22 @@ try {
     // Only now is it safe to run. Node strips the types; tsc has already
     // done the checking that Node will not do.
     const ran = step(process.execPath, ['--no-warnings', filename], work);
+
+    // Belt and braces for the erasableSyntaxOnly guard above. If a config ever
+    // omits that flag, Node's refusal to strip non-erasable syntax arrives
+    // here as an ordinary SyntaxError — real output, exit 1 — and would be
+    // captured as the example's expected result. It is not a result; it means
+    // the example never ran at all.
+    if (ran.text.includes('ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX')) {
+      bail(
+        'Node refused this example: it uses TypeScript syntax that compiles to ' +
+          'real code (a parameter property, enum, namespace or decorator) and ' +
+          'therefore cannot be type-stripped. Rewrite it with erasable syntax — ' +
+          'an explicit constructor body, a union of literals, a plain object — ' +
+          'or move it to a ```ts-errors block, which is never executed.',
+      );
+    }
+
     let out = normalise(ran.text);
     // The runner's own statement about how the process ended, bracketed so it
     // cannot read as something the example printed. This is what makes "the
