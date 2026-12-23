@@ -230,11 +230,41 @@ Not yet done, and must be before launch:
 
 ---
 
+## 7.5 · The SQL playground, and why it does not count
+
+`/sql/playground/` runs SQLite compiled to WebAssembly: **734 KB raw, 291 KB
+brotli**, which is roughly 30x the whole rest of the site's JavaScript.
+
+It is excluded from the critical-path figures above, and that exclusion is
+load-bearing rather than convenient:
+
+| Decision | Effect |
+| --- | --- |
+| Opted in per page, via front-matter `scripts:` and `styles:` | The other 404 pages reference none of it. Ordinary pages defer 1,350 bytes brotli across 3 files. |
+| Fetched on the first **Run**, not on page load | A reader who arrives for the lessons and never presses the button downloads nothing. Most will not press it. |
+| Content-hashed, served `immutable` for a year | A second visit pays nothing, and an upgrade changes the filename so nobody is served a stale engine. |
+| Runs in a Web Worker | SQLite is synchronous; a runaway query would otherwise freeze the tab. The worker is terminated at 10s. |
+
+`measure-performance.js` reports it on its own line for exactly this reason.
+Folding 291 KB into "deferred JS" would describe a payload no ordinary page
+has ever downloaded — a measurement that flatters nothing and misleads
+everything.
+
+The claim that it works is not taken on trust either. `npm run
+check:playground` serves the built site over HTTP **with the production CSP**,
+drives headless Chrome over the DevTools protocol, presses Run and asserts
+real rows come back. Every failure mode here — a CSP that blocks WASM, a
+404 on the worker, `locateFile` pointing at the unhashed name — is invisible
+to every other check in this repo.
+
+---
+
 ## 8 · Re-measuring
 
 ```bash
 npm run build
 node scripts/measure-performance.js
+npm run check:playground   # needs a browser; proves the WASM path still runs
 ```
 
 Update the table in §2 whenever those numbers move.

@@ -68,9 +68,28 @@ function main() {
     );
   }
 
-  const deferred = Object.entries(manifest).filter(([key]) => key !== 'css/app.css' && key !== 'js/theme.js');
+  // Assets that only ONE page opts into (front matter `scripts:`/`styles:`)
+  // must not be counted as what every page defers. The SQL playground's
+  // vendored SQLite is 734 KB — folding that into the site-wide figure would
+  // make this table report a payload no ordinary page has ever downloaded.
+  const perPage = (key) =>
+    key.startsWith('vendor/') || key.includes('playground') || key.includes('sql-worker');
+
+  const entries = Object.entries(manifest);
+  const deferred = entries.filter(
+    ([key]) => key !== 'css/app.css' && key !== 'js/theme.js' && !perPage(key),
+  );
   const deferredBytes = deferred.reduce((total, [, url]) => total + brotli(read(url)), 0);
   console.log(`  deferred JS           ${deferredBytes} bytes brotli across ${deferred.length} files`);
+
+  const optional = entries.filter(([key]) => perPage(key));
+  if (optional.length) {
+    const optionalBytes = optional.reduce((total, [, url]) => total + brotli(read(url)), 0);
+    console.log(
+      `  per-page, on demand   ${optionalBytes} bytes brotli across ${optional.length} files ` +
+        '(SQL playground only)',
+    );
+  }
 
   const pages = allPages();
   const total = pages.reduce((sum, page) => sum + statSync(page).size, 0);

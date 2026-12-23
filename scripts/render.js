@@ -126,7 +126,21 @@ function renderFence(tokens, idx) {
   ].join('');
 }
 
-const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
+/**
+ * `html: true` because the content uses raw HTML deliberately.
+ *
+ * Every Practice section is a `<details><summary>` block, and the SQL
+ * playground is a widget. With `html: false` markdown-it ESCAPES those rather
+ * than refusing them — so 170 pages shipped a visible literal
+ * "<details><summary>Practice question</summary>" instead of a collapsible
+ * block, and every check passed, because escaped text is valid HTML.
+ *
+ * All markdown here is first-party and reviewed, so there is no untrusted
+ * input to sanitise. What `html: true` does newly permit is an inline script
+ * or event handler, which `script-src 'self'` would block at runtime and
+ * nowhere else — so check-content.js rejects those in a page body.
+ */
+const md = new MarkdownIt({ html: true, linkify: true, typographer: false });
 
 md.renderer.rules.fence = renderFence;
 
@@ -153,11 +167,23 @@ md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
   return self.renderToken(tokens, idx, options);
 };
 
+/**
+ * Replace `{{asset:js/playground.js}}` with the content-hashed URL.
+ *
+ * Markdown cannot call asset(), and the playground's markup needs three
+ * hashed URLs as data attributes. A token keeps the markup in the content file
+ * where it belongs while still resolving through the manifest — so an asset
+ * that is not emitted fails the build rather than 404ing in production.
+ */
+function substituteAssets(html) {
+  return html.replace(/\{\{asset:([^}]+)\}\}/g, (_, logical) => asset(logical.trim()));
+}
+
 /** Render a body, and report the h2s it contained. */
 export function renderMarkdown(body) {
   const env = {};
   const html = md.render(body, env);
-  return { html, headings: env.headings || [] };
+  return { html: substituteAssets(html), headings: env.headings || [] };
 }
 
 // ---------------------------------------------------------------------------
@@ -357,6 +383,11 @@ export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = 
     '    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />',
     '    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />',
     `    <link rel="stylesheet" href="${asset('css/app.css')}" />`,
+    // Per-page stylesheets (front matter `styles:`). The playground's layout
+    // is ~2 KB that the other pages have no use for.
+    ...(page.styles || []).map(
+      (logical) => `    <link rel="stylesheet" href="${asset(logical)}" />`,
+    ),
     // Not deferred: the theme attribute has to be on <html> before first paint,
     // or a dark-theme reader gets a white flash on every navigation. It is the
     // only render-blocking script on the site, which is why it is kept to a
@@ -400,6 +431,11 @@ export function shell({ page, trail, main, rail = '', sidebar = '', bodyClass = 
     '</footer>',
     `<script src="${asset('js/year.js')}" defer></script>`,
     `<script src="${asset('js/app.js')}" defer></script>`,
+    // Per-page scripts (front matter `scripts:`), as modules so they can
+    // import and so they are deferred by default.
+    ...(page.scripts || []).map(
+      (logical) => `<script type="module" src="${asset(logical)}"></script>`,
+    ),
     // Structured data lives at the END of the body, not in the head. A search
     // crawler parses the whole document either way, but a browser does not: 4 KB
     // of JSON-LD in the head is 4 KB the parser must get through before it

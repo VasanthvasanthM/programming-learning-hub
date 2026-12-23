@@ -40,7 +40,13 @@ const pages = builtPages();
 // Read the SOURCE, not the emitted file: the class-usage audit below is
 // about what the stylesheet defines, which minification must not change.
 // Reading src/ also means this check cannot be fooled by a stale asset/.
-const css = readFileSync('src/css/app.css', 'utf8');
+// Every stylesheet, not only app.css: a page may opt into its own via the
+// `styles:` front matter, and a class defined there is still defined.
+const css = readdirSync('src/css')
+  .filter((name) => name.endsWith('.css'))
+  .sort()
+  .map((name) => readFileSync(join('src/css', name), 'utf8'))
+  .join(String.fromCharCode(10));
 
 ok(pages.length > 0, 'no built pages found — run npm run build first');
 
@@ -245,12 +251,43 @@ if (existsSync('_headers')) {
   const headers = readFileSync('_headers', 'utf8');
   ok(/Content-Security-Policy:/.test(headers), '_headers has no CSP');
   ok(!/unsafe-inline/.test(headers), '_headers allows unsafe-inline');
-  ok(!/unsafe-eval/.test(headers), '_headers allows unsafe-eval');
-  const names = [...headers.matchAll(/Content-Security-Policy: (.*)/g)]
-    .flatMap((match) => match[1].split(';').map((part) => part.trim().split(/\s+/)[0]))
-    .filter(Boolean);
-  const dupes = names.filter((name, i) => names.indexOf(name) !== i);
-  ok(dupes.length === 0, `_headers CSP repeats ${[...new Set(dupes)].join(', ')}`);
+
+  // 'wasm-unsafe-eval' is NOT 'unsafe-eval'. It permits compiling WebAssembly
+  // and nothing else — no eval, no new Function — so the SQL playground can
+  // have it while the ban on real unsafe-eval stands. Stripping the narrow
+  // token before testing keeps both facts checkable.
+  ok(
+    !/(^|[^-])unsafe-eval/.test(headers.replace(/'wasm-unsafe-eval'/g, '')),
+    '_headers allows unsafe-eval',
+  );
+
+  // The duplicate-directive check must run PER POLICY. There are two blocks
+  // now — /sql/playground/* and /* — and a directive appearing once in each
+  // is correct, while a directive repeated inside one policy is silently
+  // ignored by the browser rather than merged.
+  for (const match of headers.matchAll(/Content-Security-Policy: (.*)/g)) {
+    const names = match[1]
+      .split(';')
+      .map((part) => part.trim().split(/\s+/)[0])
+      .filter(Boolean);
+    const dupes = names.filter((name, i) => names.indexOf(name) !== i);
+    ok(dupes.length === 0, `one _headers CSP repeats ${[...new Set(dupes)].join(', ')}`);
+  }
+
+  // The widened policy must be scoped. A site-wide 'wasm-unsafe-eval' would
+  // hand 400 pages a permission one page needs.
+  if (/wasm-unsafe-eval/.test(headers)) {
+    const blocks = headers.split(/\n\n+/);
+    const widened = blocks.filter((block) => block.includes('wasm-unsafe-eval'));
+    ok(
+      widened.every((block) => block.startsWith('/sql/playground')),
+      "'wasm-unsafe-eval' is granted outside /sql/playground/",
+    );
+    ok(
+      !blocks.some((block) => block.startsWith('/*') && block.includes('wasm-unsafe-eval')),
+      "the site-wide CSP grants 'wasm-unsafe-eval'",
+    );
+  }
 }
 
 if (existsSync('sitemap.xml')) {

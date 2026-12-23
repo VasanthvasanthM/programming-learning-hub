@@ -58,6 +58,13 @@ const OPTIONAL = Object.freeze([
   // Label for the top nav, when the slug does not capitalise correctly.
   // `javascript` -> "Javascript" is wrong; the language is "JavaScript".
   'nav',
+  // Extra assets for one page only. The playground needs ~700 KB of WASM and
+  // a worker that the other 400 pages must not pay for, so they are opted in
+  // per page rather than emitted site-wide. Values are LOGICAL manifest keys
+  // (`js/playground.js`), and asset() throws on an unknown one — so a typo
+  // fails the build instead of 404ing in production.
+  'scripts',
+  'styles',
 ]);
 
 const ALLOWED = new Set([...REQUIRED, ...OPTIONAL]);
@@ -260,6 +267,16 @@ function validate(page, file) {
 
   if (page.ads !== undefined && !['on', 'off'].includes(page.ads)) {
     fail(file, `ads must be "on" or "off", got "${page.ads}"`);
+  }
+
+  for (const key of ['scripts', 'styles']) {
+    if (page[key] === undefined) continue;
+    if (!Array.isArray(page[key])) fail(file, `${key} must be a list of asset paths`);
+    page[key].forEach((entry, i) => {
+      if (typeof entry !== 'string' || !entry.trim()) {
+        fail(file, `${key}[${i}] must be a non-empty asset path`);
+      }
+    });
   }
 
   if (page.body.length < 400 && page.kind !== 'home') {

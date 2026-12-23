@@ -202,8 +202,41 @@ function csp() {
   return value;
 }
 
+/**
+ * The playground needs one directive the rest of the site must not have.
+ *
+ * Compiling WebAssembly requires 'wasm-unsafe-eval' in script-src, and a
+ * worker needs worker-src. Both are granted on /sql/playground/ ONLY — a
+ * site-wide grant would widen the attack surface of 400 pages to serve one,
+ * and the whole point of having no inline scripts anywhere is to be able to
+ * keep script-src this tight.
+ *
+ * Cloudflare Pages applies the most specific matching rule, so this block must
+ * come BEFORE /* in the file.
+ */
+function playgroundCsp() {
+  const base = csp();
+  const widened = base.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'");
+  if (widened === base) {
+    throw new Error(
+      "Could not widen script-src for the playground: the base CSP no longer " +
+        "contains \"script-src 'self'\" as written. The playground page would " +
+        'then be served a policy that blocks WebAssembly, which fails at ' +
+        'runtime in the browser and nowhere in this build.',
+    );
+  }
+  return `${widened}; worker-src 'self'`;
+}
+
 function headers() {
   return [
+    '/sql/playground/*',
+    `  Content-Security-Policy: ${playgroundCsp()}`,
+    '  X-Content-Type-Options: nosniff',
+    '  Referrer-Policy: strict-origin-when-cross-origin',
+    '  Permissions-Policy: geolocation=(), microphone=(), payment=(), usb=()',
+    '  Cross-Origin-Opener-Policy: same-origin',
+    '',
     '/*',
     `  Content-Security-Policy: ${csp()}`,
     '  X-Content-Type-Options: nosniff',

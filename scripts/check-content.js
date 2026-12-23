@@ -149,6 +149,25 @@ for (const page of pages) {
     `${where}: has a bare http:// link`,
   );
 
+  // Raw HTML in a body is allowed (markdown-it runs with html: true, so that
+  // <details> blocks work). An inline script or an on* handler is not: the
+  // site's CSP is script-src 'self' with no hashes, so either would be
+  // silently blocked in the browser and nowhere in this build.
+  // Fenced blocks and inline code are CONTENT: the JavaScript track teaches
+  // <script> tags and the HTML track teaches onclick, and neither is markup
+  // this page executes. Strip them before looking.
+  const prose = page.body
+    .replace(/^```[\s\S]*?^```/gm, '')
+    .replace(/`[^`]*`/g, '');
+  ok(
+    !/<script[\s>]/i.test(prose),
+    `${where}: body contains an inline <script> outside a code block, which script-src 'self' blocks`,
+  );
+  ok(
+    !/<[a-z][^>]*\son[a-z]+\s*=\s*["']/i.test(prose),
+    `${where}: body has an inline event handler (on...=) outside a code block, which CSP blocks`,
+  );
+
   // Writing for a worldwide readership (BUILD-PLAN §3.4): a date written
   // numerically is read two different ways in two different halves of the
   // world, so the visible ones must be spelled out.

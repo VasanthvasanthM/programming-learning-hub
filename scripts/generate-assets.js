@@ -12,7 +12,7 @@
  */
 
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 
 import { contentHash, hashedName, MANIFEST_PATH, minifyCss, minifyJs } from './assets.js';
 import { deflateSync } from 'node:zlib';
@@ -210,7 +210,10 @@ function buildCodeAssets(written) {
   let minTotal = 0;
 
   const sources = [
-    ['css/app.css', 'src/css/app.css', minifyCss],
+    ...readdirSync('src/css')
+      .filter((name) => name.endsWith('.css'))
+      .sort()
+      .map((name) => [`css/${name}`, join('src/css', name), minifyCss]),
     ...readdirSync('src/js')
       .filter((name) => name.endsWith('.js'))
       .sort()
@@ -242,6 +245,63 @@ function buildCodeAssets(written) {
   return manifest;
 }
 
+/**
+ * Copy sql.js out of node_modules and content-hash it.
+ *
+ * The SQL playground runs SQLite compiled to WASM. Three requirements shape
+ * this, all of them learned the expensive way elsewhere in this estate:
+ *
+ * - SAME ORIGIN. `new Worker(crossOriginURL)` throws in every browser and no
+ *   header fixes it, so a CDN-hosted sql.js cannot be driven from a worker.
+ *   Vendoring keeps script-src, worker-src and connect-src at 'self'.
+ * - PINNED. The version is checked against the string below, so an `npm
+ *   update` cannot change the WASM under the playground unnoticed.
+ * - HASHED. /assets/* is served `immutable` for a year, so an unhashed name
+ *   would mean a year of stale bytes after an upgrade.
+ *
+ * sql-wasm.js looks for its .wasm next to itself BY NAME. Hashing breaks that,
+ * which is why the worker passes an explicit locateFile.
+ */
+const SQLJS_VERSION = '1.17.0';
+
+function buildVendorAssets(written) {
+  const pkg = JSON.parse(readFileSync('node_modules/sql.js/package.json', 'utf8'));
+  if (pkg.version !== SQLJS_VERSION) {
+    throw new Error(
+      `sql.js is ${pkg.version} but this build pins ${SQLJS_VERSION}. The ` +
+        `vendored bytes and the version they were reviewed at must agree: ` +
+        `bump SQLJS_VERSION deliberately, after checking the playground runs.`,
+    );
+  }
+
+  const manifest = {};
+  mkdirSync('assets/vendor', { recursive: true });
+
+  const files = [
+    ['vendor/sql-wasm.js', 'node_modules/sql.js/dist/sql-wasm.js'],
+    ['vendor/sql-wasm.wasm', 'node_modules/sql.js/dist/sql-wasm.wasm'],
+  ];
+
+  let total = 0;
+  for (const [logical, source] of files) {
+    // Read as a Buffer: the .wasm is binary, and a string round trip would
+    // corrupt it.
+    const bytes = readFileSync(source);
+    const emitted = hashedName(logical, contentHash(bytes));
+    writeFileSync(join('assets', emitted), bytes);
+    manifest[logical] = `/assets/${emitted.split(sep).join('/')}`;
+    written.push(`assets/${emitted}`);
+    total += bytes.length;
+  }
+
+  console.log(
+    `  vendored sql.js ${SQLJS_VERSION}: ${files.length} files, ` +
+      `${(total / 1024).toFixed(0)} KB, content-hashed`,
+  );
+
+  return manifest;
+}
+
 function main() {
   mkdirSync('assets/icon', { recursive: true });
 
@@ -261,7 +321,7 @@ function main() {
   writeFileSync('assets/favicon.svg', buildFaviconSvg(), 'utf8');
   written.push('assets/favicon.svg');
 
-  const manifest = buildCodeAssets(written);
+  const manifest = { ...buildCodeAssets(written), ...buildVendorAssets(written) };
   writeFileSync(MANIFEST_PATH, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
   written.push(MANIFEST_PATH);
 
