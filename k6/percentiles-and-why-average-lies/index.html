@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Percentiles, and why the average lies · Learn Hub</title>
+    <meta name="description" content="Why avg describes nobody, what p(95) actually means, why you cannot average two percentiles, and how a page of 40 requests turns a 1% tail into a 33% problem." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Percentiles, and why the average lies" />
+    <meta property="og:description" content="Why avg describes nobody, what p(95) actually means, why you cannot average two percentiles, and how a page of 40 requests turns a 1% tail into a 33% problem." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li class="is-current"><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Percentiles, and why the average lies</span></nav><h1>Percentiles, and why the average lies</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An average collapses a skewed distribution into a number no user experienced. A percentile names a rank — p(95) is the value 95% of requests came in under — which is why thresholds should be set on percentiles, and why two percentiles can never be averaged together.</p></div>
+<div class="prose"><p>Here is one line of a k6 summary, and three statistics on it that tell three
+different stories.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Trend</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/metrics&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: { <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">1</span> } },
+  <span class="hljs-comment">// The default list omits p(99). Ask for the statistics you want.</span>
+  <span class="hljs-attr">summaryTrendStats</span>: [<span class="hljs-string">&#x27;avg&#x27;</span>, <span class="hljs-string">&#x27;min&#x27;</span>, <span class="hljs-string">&#x27;med&#x27;</span>, <span class="hljs-string">&#x27;p(90)&#x27;</span>, <span class="hljs-string">&#x27;p(95)&#x27;</span>, <span class="hljs-string">&#x27;p(99)&#x27;</span>, <span class="hljs-string">&#x27;max&#x27;</span>],
+};
+
+<span class="hljs-comment">// A custom Trend, so the numbers are chosen rather than measured — the</span>
+<span class="hljs-comment">// statistics below are therefore exact and reproducible, which a real</span>
+<span class="hljs-comment">// latency distribution never is.</span>
+<span class="hljs-keyword">const</span> latency = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Trend</span>(<span class="hljs-string">&#x27;fake_latency&#x27;</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-comment">// A plausible shape: most requests hit a cache, some miss, a few hit</span>
+  <span class="hljs-comment">// a cold path or a lock.</span>
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">50</span>; i++) latency.<span class="hljs-title function_">add</span>(<span class="hljs-number">10</span>);
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">30</span>; i++) latency.<span class="hljs-title function_">add</span>(<span class="hljs-number">50</span>);
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">20</span>; i++) latency.<span class="hljs-title function_">add</span>(<span class="hljs-number">800</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    CUSTOM
+    fake_latency.........: avg=180 min=10 med=30 p(90)=800 p(95)=800 p(99)=800 max=800
+
+    EXECUTION
+    iteration_duration...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt; p(99)=&lt;t&gt; max=&lt;t&gt;
+    iterations...........: 1 &lt;rate&gt;/s
+
+    NETWORK
+    data_received........: 0 B &lt;rate&gt;
+    data_sent............: 0 B &lt;rate&gt;</pre></div>
+<p>Read that line slowly, because two of those numbers are impossible.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">every sample was 10, 50, or 800 — nothing else
+
+  avg = 180    no request took 180 ms
+  med = 30     no request took 30 ms either
+  p(90) = 800  one request in five took 800 ms</code></pre></figure>
+<p><strong>The average and the median are both values that never occurred.</strong> The
+average sits between the clusters because that is what averages do to skewed
+data, and the median is interpolated between the 10s and the 50s.</p>
+<p>The one statistic that corresponds to something real here is <code>p(90)</code>, and what
+it says is alarming: a fifth of this traffic took eighty times the fastest
+response, and neither the average nor the median hints at it.</p>
+<h2 id="what-a-percentile-actually-says">What a percentile actually says</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">p(95) = 800 ms
+
+  means: 95% of measured requests completed in 800 ms or less
+  means: 5% took longer
+  does NOT say how much longer — that is what max is for</code></pre></figure>
+<p>A percentile is a <strong>rank</strong>, not a quantity. <code>p(95)</code> names the value at the
+95% position of the sorted samples, and this is the fact that everything else
+in this lesson follows from.</p>
+<p>k6 interpolates between the two ranks that bracket the position, which is
+exactly why <code>med=30</code> appeared above:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">100 samples, sorted. Median position = 0.5 x (100 - 1) = 49.5
+
+  sorted[49] = 10
+  sorted[50] = 50
+  halfway    = 30      &lt;- reported, and never measured</code></pre></figure>
+<p>So a k6 percentile is exact with respect to the samples it holds, and still
+capable of reporting a value no sample had. Both halves of that sentence
+matter when someone asks why the median is not one of the numbers in the data.</p>
+<h2 id="you-cannot-average-two-percentiles">You cannot average two percentiles</h2>
+<p>This is the most commonly broken rule in performance reporting, and it is
+worth seeing with exact numbers.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Trend</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/metrics&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: { <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">1</span> } },
+  <span class="hljs-attr">summaryTrendStats</span>: [<span class="hljs-string">&#x27;p(95)&#x27;</span>],
+};
+
+<span class="hljs-comment">// Two servers behind one load balancer, and their combined traffic.</span>
+<span class="hljs-keyword">const</span> serverA = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Trend</span>(<span class="hljs-string">&#x27;server_a&#x27;</span>);
+<span class="hljs-keyword">const</span> serverB = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Trend</span>(<span class="hljs-string">&#x27;server_b&#x27;</span>);
+<span class="hljs-keyword">const</span> combined = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Trend</span>(<span class="hljs-string">&#x27;both_servers&#x27;</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-comment">// A: mostly fast, with a bad tail.</span>
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">90</span>; i++) {
+    serverA.<span class="hljs-title function_">add</span>(<span class="hljs-number">10</span>);
+    combined.<span class="hljs-title function_">add</span>(<span class="hljs-number">10</span>);
+  }
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">10</span>; i++) {
+    serverA.<span class="hljs-title function_">add</span>(<span class="hljs-number">1000</span>);
+    combined.<span class="hljs-title function_">add</span>(<span class="hljs-number">1000</span>);
+  }
+
+  <span class="hljs-comment">// B: uniformly mediocre, no tail at all.</span>
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">100</span>; i++) {
+    serverB.<span class="hljs-title function_">add</span>(<span class="hljs-number">20</span>);
+    combined.<span class="hljs-title function_">add</span>(<span class="hljs-number">20</span>);
+  }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    CUSTOM
+    both_servers.........: p(95)=69
+    server_a.............: p(95)=1000
+    server_b.............: p(95)=20
+
+    EXECUTION
+    iteration_duration...: p(95)=&lt;t&gt;
+    iterations...........: 1 &lt;rate&gt;/s
+
+    NETWORK
+    data_received........: 0 B &lt;rate&gt;
+    data_sent............: 0 B &lt;rate&gt;</pre></div>
+<p>Now do the arithmetic everybody does:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">p(95) of server A      1000
+p(95) of server B        20
+                       ----
+&quot;average p(95)&quot;         510   &lt;- meaningless
+
+p(95) of the real combined traffic    69</code></pre></figure>
+<p><strong>510 against 69.</strong> Not a rounding difference — a factor of seven, in the
+direction that makes your service look far worse than it is.</p>
+<p>The reason is structural. Averaging the two ranks pretends each server's 95th
+percentile describes the same slice of a shared population, when in fact
+combining the traffic re-sorts all 200 samples and the 95% position lands
+somewhere neither original rank anticipated. A percentile is a property of a
+dataset, so changing the dataset changes it, and no arithmetic on the old
+values can recover the new one.</p>
+<p>The same error in its everyday disguises:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">averaging p95 across servers          wrong, as above
+averaging p95 across one-minute buckets  wrong, same reason
+averaging p95 across a week of daily reports  wrong, and common</code></pre></figure>
+<p>If you need a percentile over combined traffic, you need the <strong>samples</strong>, not
+the percentiles. This is precisely why metrics backends store histograms
+rather than computed percentiles — a histogram can be merged, and a percentile
+cannot.</p>
+<h2 id="why-p-99-matters-more-than-it-looks">Why p(99) matters more than it looks</h2>
+<p>A single request has a 1% chance of landing in the p(99) tail. A <em>page</em> is
+rarely a single request.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Trend</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/metrics&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: { <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">1</span> } },
+  <span class="hljs-attr">summaryTrendStats</span>: [<span class="hljs-string">&#x27;max&#x27;</span>],
+};
+
+<span class="hljs-comment">// The script computes the arithmetic, so the output is a checked claim</span>
+<span class="hljs-comment">// rather than a number quoted in prose.</span>
+<span class="hljs-keyword">const</span> pagesAffected = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Trend</span>(<span class="hljs-string">&#x27;percent_of_pages_hitting_the_p99_tail&#x27;</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> requests <span class="hljs-keyword">of</span> [<span class="hljs-number">1</span>, <span class="hljs-number">10</span>, <span class="hljs-number">40</span>, <span class="hljs-number">100</span>]) {
+    <span class="hljs-comment">// P(at least one request in the slowest 1%) = 1 - 0.99^n</span>
+    pagesAffected.<span class="hljs-title function_">add</span>(<span class="hljs-number">100</span> * (<span class="hljs-number">1</span> - <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">pow</span>(<span class="hljs-number">0.99</span>, requests)));
+  }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    CUSTOM
+    percent_of_pages_hitting_the_p99_tail...: max=63.396766
+
+    EXECUTION
+    iteration_duration......................: max=&lt;t&gt;
+    iterations..............................: 1 &lt;rate&gt;/s
+
+    NETWORK
+    data_received...........................: 0 B &lt;rate&gt;
+    data_sent...............................: 0 B &lt;rate&gt;</pre></div>
+<p>The <code>max</code> there is the figure for a 100-request page, and the shape of the
+whole series is the point:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">requests per page    chance the page contains a p(99) request
+  1                    1.0%
+ 10                    9.6%
+ 40                   33.1%
+100                   63.4%</code></pre></figure>
+<p>A modern page that makes forty requests — API calls, fonts, images, a few
+third-party scripts — contains a p(99) response <strong>a third of the time</strong>. The
+tail you dismissed as &quot;one percent of requests&quot; is a third of your page loads,
+and if any of those requests blocks rendering it is a third of your users.</p>
+<p>This is why p(99) deserves a threshold on anything that fans out, and why
+<code>max</code> is worth reading even though it is a single sample: it tells you how bad
+the worst case is, and a third of your users are meeting something near it.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>The mean and a percentile answer different questions, and the difference is
+not a matter of taste.</p>
+<p>A mean is the value that minimises total squared error against the samples.
+That makes it the right summary when the data clusters around one centre, and
+the wrong one the moment it does not: squaring gives distant points enormous
+influence, so a handful of five-second responses drags the mean away from the
+cluster and lands it in the empty space between modes. <code>avg=180</code> for data made
+of 10s, 50s and 800s is not a bug — it is the mean doing exactly its job on a
+distribution that has no single centre to find.</p>
+<p>A percentile makes no assumption about shape. It sorts and counts, so it is a
+<strong>rank statistic</strong>, and its value is always near an actual observation
+regardless of how the data is distributed. That robustness is the entire
+reason to prefer it: latency distributions are reliably multi-modal — a cache
+hit, a cache miss, a lock, a retry are genuinely different populations sharing
+one metric — and a single centre was never there to summarise.</p>
+<p>Rank is also why percentiles do not compose. Sorting is not a linear
+operation, so there is no function <code>f(p95(A), p95(B))</code> that yields
+<code>p95(A ∪ B)</code>: the answer depends on how many samples each set contributed and
+where they interleave, information the two percentiles have already thrown
+away. Means do compose, given the counts — which is the one thing a mean is
+better at, and the reason monitoring systems store sums and counts alongside
+histograms.</p>
+<p>The compounding arithmetic comes from the same place. If a page issues <code>n</code>
+requests and each independently has probability <code>q</code> of exceeding the p(99)
+threshold, the page escapes the tail only if every one of them does, with
+probability <code>(1 - q)^n</code>. That falls off geometrically, and geometric decay is
+fast: at <code>q = 0.01</code>, forty requests leave only a 67% chance of a clean page.
+The tail is rare per request and common per page, and which of those two
+numbers you quote decides whether anyone takes it seriously.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>Reporting the average.</strong> It describes a user who does not exist.</p>
+<p><strong>Averaging percentiles</strong> across servers, shards, or time buckets. Shown above
+to be out by a factor of seven.</p>
+<p><strong>Thresholding <code>avg</code>.</strong> A handful of ten-second requests cannot move an
+average built from thousands of fast ones, so the gate never fires.</p>
+<p><strong>Reading p(95) without <code>max</code>.</strong> A 5% tail of 600 ms and a 5% tail of 40 s
+look identical at p(95).</p>
+<p><strong>Assuming p(99) is a rare edge case.</strong> On a 40-request page it is a third of
+page loads.</p>
+<p><strong>Forgetting <code>summaryTrendStats</code>.</strong> k6 does not print p(99) by default, so a
+tail problem stays invisible.</p>
+<p><strong>Comparing percentiles between runs of different lengths.</strong> A longer run has
+more chances to catch a slow outlier, so its p(99) is not comparable to a
+short run's.</p>
+<h2 id="practice">Practice</h2>
+<details><summary>Build a summary that makes a tail problem impossible to miss, and gate on the percentile that catches it.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">Trend</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/metrics&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">3</span> },
+  },
+  <span class="hljs-comment">// Ask for the tail. The default list stops at p(95), which is precisely</span>
+  <span class="hljs-comment">// where a tail problem starts being interesting.</span>
+  <span class="hljs-attr">summaryTrendStats</span>: [<span class="hljs-string">&#x27;avg&#x27;</span>, <span class="hljs-string">&#x27;min&#x27;</span>, <span class="hljs-string">&#x27;med&#x27;</span>, <span class="hljs-string">&#x27;p(90)&#x27;</span>, <span class="hljs-string">&#x27;p(95)&#x27;</span>, <span class="hljs-string">&#x27;p(99)&#x27;</span>, <span class="hljs-string">&#x27;max&#x27;</span>],
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// The promise users feel, at a rank rather than at a mean. Deliberately</span>
+    <span class="hljs-comment">// not avg: an average built from thousands of fast requests cannot be</span>
+    <span class="hljs-comment">// moved by a handful of ten-second ones, so a gate on it never fires.</span>
+    <span class="hljs-string">&#x27;http_req_duration{endpoint:list}&#x27;</span>: [<span class="hljs-string">&#x27;p(95)&lt;500&#x27;</span>, <span class="hljs-string">&#x27;p(99)&lt;1000&#x27;</span>],
+
+    <span class="hljs-attr">http_reqs</span>: [<span class="hljs-string">&#x27;count==6&#x27;</span>],
+    <span class="hljs-attr">checks</span>: [<span class="hljs-string">&#x27;rate==1.0&#x27;</span>],
+  },
+};
+
+<span class="hljs-comment">// A known distribution alongside the real measurements, so the summary</span>
+<span class="hljs-comment">// carries a worked example of the shape you are looking for.</span>
+<span class="hljs-keyword">const</span> illustration = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Trend</span>(<span class="hljs-string">&#x27;worked_example&#x27;</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>, { <span class="hljs-attr">tags</span>: { <span class="hljs-attr">endpoint</span>: <span class="hljs-string">&#x27;list&#x27;</span> } });
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;list is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+
+  <span class="hljs-comment">// 99 fast, 1 slow — the canonical &quot;my average looks fine&quot; distribution.</span>
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">let</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">99</span>; i++) illustration.<span class="hljs-title function_">add</span>(<span class="hljs-number">20</span>);
+  illustration.<span class="hljs-title function_">add</span>(<span class="hljs-number">5000</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    checks
+    ✓ &#39;rate==1.0&#39; rate=100.00%
+
+    http_req_duration{endpoint:list}
+    ✓ &#39;p(95)&lt;500&#39; p(95)=&lt;t&gt;
+    ✓ &#39;p(99)&lt;1000&#39; p(99)=&lt;t&gt;
+
+    http_reqs
+    ✓ &#39;count==6&#39; count=6
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 6 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 6 out of 6
+    checks_failed......: 0.00% 0 out of 6
+
+    ✓ list is 200
+
+    CUSTOM
+    worked_example.................: avg=69.8 min=20 med=20 p(90)=20 p(95)=20 p(99)=69.8 max=5000
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt; p(99)=&lt;t&gt; max=&lt;t&gt;
+      { endpoint:list }............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt; p(99)=&lt;t&gt; max=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt; p(99)=&lt;t&gt; max=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 6
+    http_reqs......................: 6 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt; p(99)=&lt;t&gt; max=&lt;t&gt;
+    iterations.....................: 6 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 1.8 kB &lt;rate&gt;
+    data_sent......................: 456 B &lt;rate&gt;</pre></div>
+<p>Look at <code>worked_example</code> in that output rather than at the HTTP numbers.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">99 samples at 20 ms for every one at 5000 ms
+
+  avg    = 69.8    looks like a slightly slow service
+  med    = 20      looks like a fast service
+  p(90)  = 20      still looks fast
+  p(95)  = 20      still looks fast
+  p(99)  = 69.8    a hint, and a misleading one
+  max    = 5000    the only statistic that reports what happened</code></pre></figure>
+<p>Two things in that list are worth more than the rest of this page.</p>
+<p><strong>p(95) reports 20 ms</strong> for a service that regularly takes five seconds. The
+99% of fast samples are enough to push the 95% rank well inside the fast
+cluster, so the gate everyone writes — <code>p(95)&lt;500</code> — passes comfortably.</p>
+<p><strong>p(99) reports 69.8 ms, not 5000.</strong> It did move, but nowhere near the truth,
+and the reason is the interpolation from earlier in this lesson: the 99%
+position lands between the last 20 and the first 5000, so k6 reports a point
+one percent of the way along that gap. A reader who sees <code>p(99)=69.8</code> will
+conclude the worst case is about 70 ms. The worst case is seventy times that.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">always read max           the only statistic that sees a lone outlier
+p(99) is interpolated     it reports a point BETWEEN the cluster and the
+                          outlier, which resembles neither
+p(99) needs volume        at 100 samples it barely moves; at 10,000 the
+                          slowest percent is a population, not an accident
+one slow request is       on a 40-request page, a third of page loads
+  not one slow user       contain one</code></pre></figure>
+<p>One last trap, since the options object above is where it bites: a threshold
+key written twice is <strong>silently discarded</strong>, because a JavaScript object
+cannot hold two identical keys. The second one wins, the first vanishes, and
+neither k6 nor JavaScript says a word. Put several conditions in the array —
+<code>['p(95)&lt;500', 'p(99)&lt;1000']</code> — rather than repeating the key.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What exactly does p(95)=800 mean?</summary><p>95% of the measured requests took 800 ms or less, and 5% took longer. It says nothing about how much longer, which is why p(99) and max are worth reading beside it.</p></details><details class="faq__item"><summary>Why can I not average the p95 of two servers?</summary><p>Because a percentile is a rank within one dataset, not a quantity that adds. The example on this page gives two servers whose p95s average to 510 while the p95 of their combined traffic is 69.</p></details><details class="faq__item"><summary>Is k6&#39;s percentile exact or estimated?</summary><p>Exact for the samples it holds, and linearly interpolated between the two ranks that bracket the position — which is why a median of 30 can appear in a dataset containing only 10s and 50s.</p></details><details class="faq__item"><summary>Which percentile should I threshold?</summary><p>p(95) for a general promise and p(99) if the endpoint is on a path that fans out into many requests. Always read max as well; a p(99) of 200 ms with a max of 40 s is a different service from one with a max of 400 ms.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Percentiles%2C%20and%20why%20the%20average%20lies">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/reading-the-summary/"><span>← Previous</span><strong>Reading the summary</strong></a><a class="pn pn--next" href="/k6/correlating-with-server-metrics/"><span>Next lesson →</span><strong>Correlating with server metrics</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#what-a-percentile-actually-says">What a percentile actually says</a><a class="toc__link" href="#you-cannot-average-two-percentiles">You cannot average two percentiles</a><a class="toc__link" href="#why-p-99-matters-more-than-it-looks">Why p(99) matters more than it looks</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Percentiles, and why the average lies"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#webpage","url":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/","name":"Percentiles, and why the average lies","description":"Why avg describes nobody, what p(95) actually means, why you cannot average two percentiles, and how a page of 40 requests turns a 1% tail into a 33% problem.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Percentiles, and why the average lies","item":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-1","name":"What exactly does p(95)=800 mean?","acceptedAnswer":{"@type":"Answer","text":"95% of the measured requests took 800 ms or less, and 5% took longer. It says nothing about how much longer, which is why p(99) and max are worth reading beside it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-2","name":"Why can I not average the p95 of two servers?","acceptedAnswer":{"@type":"Answer","text":"Because a percentile is a rank within one dataset, not a quantity that adds. The example on this page gives two servers whose p95s average to 510 while the p95 of their combined traffic is 69."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-3","name":"Is k6's percentile exact or estimated?","acceptedAnswer":{"@type":"Answer","text":"Exact for the samples it holds, and linearly interpolated between the two ranks that bracket the position — which is why a median of 30 can appear in a dataset containing only 10s and 50s."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-4","name":"Which percentile should I threshold?","acceptedAnswer":{"@type":"Answer","text":"p(95) for a general promise and p(99) if the endpoint is on a path that fans out into many requests. Always read max as well; a p(99) of 200 ms with a max of 40 s is a different service from one with a max of 400 ms."}}]}]}</script>
+</body>
+</html>

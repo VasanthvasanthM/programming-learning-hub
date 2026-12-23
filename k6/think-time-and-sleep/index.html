@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Think time and sleep · Learn Hub</title>
+    <meta name="description" content="What sleep() actually does to a VU, why a test without it measures your loop rather than your users, and the metric it quietly inflates." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Think time and sleep" />
+    <meta property="og:description" content="What sleep() actually does to a VU, why a test without it measures your loop rather than your users, and the metric it quietly inflates." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li class="is-current"><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Think time and sleep</span></nav><h1>Think time and sleep</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>sleep() pauses one VU for a number of seconds. It models the gap between a real user&#39;s actions, and leaving it out turns a load test into a measurement of how fast your own loop can send requests.</p></div>
+<div class="prose"><p><code>sleep(n)</code> pauses <strong>one VU</strong> for <code>n</code> seconds. That is the whole API, and it is
+the most consequential line most load tests do not contain.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check, sleep } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">browsing</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>,
+      <span class="hljs-attr">vus</span>: <span class="hljs-number">2</span>,
+      <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span>,
+    },
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> list = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(list, { <span class="hljs-string">&#x27;list is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+
+  <span class="hljs-comment">// The user reads the list before clicking anything.</span>
+  <span class="hljs-title function_">sleep</span>(<span class="hljs-number">0.3</span>);
+
+  <span class="hljs-keyword">const</span> one = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users/1`</span>);
+  <span class="hljs-title function_">check</span>(one, { <span class="hljs-string">&#x27;detail is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 8 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 8 out of 8
+    checks_failed......: 0.00% 0 out of 8
+
+    ✓ list is 200
+    ✓ detail is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 8
+    http_reqs......................: 8 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 4 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 2.0 kB &lt;rate&gt;
+    data_sent......................: 616 B &lt;rate&gt;</pre></div>
+<p>Four iterations, eight requests, eight checks — and roughly a second of the
+run spent deliberately doing nothing.</p>
+<h2 id="what-a-test-without-sleep-measures">What a test without sleep measures</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">no sleep     VU: request -&gt; response -&gt; request -&gt; response -&gt; ...
+             gap between a VU&#x27;s requests = your service&#x27;s latency
+
+with sleep   VU: request -&gt; response -&gt; wait 30s -&gt; request -&gt; ...
+             gap between a VU&#x27;s requests = how real people behave</code></pre></figure>
+<p>A VU with no think time is not a user. It is a benchmark harness, and the
+throughput it produces is a fact about your loop rather than about your
+traffic.</p>
+<p>The consequence is a sizing error, and it runs in the direction that hurts:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">50 VUs, no sleep, 100 ms responses   -&gt;   500 requests/second
+50 VUs, 30s think time               -&gt;   about 1.6 requests/second
+
+The same 50 VUs. A factor of 300.</code></pre></figure>
+<p>So &quot;we tested with 50 concurrent users and it held up&quot; means nothing until
+somebody says whether those users were thinking. Fifty hammering VUs may
+represent fifteen thousand real sessions — or your 50-VU test may be
+reproducing the load of fifty people and you have concluded your service
+handles 50 users when it handles far more.</p>
+<h2 id="the-metric-it-inflates">The metric it inflates</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">http_req_duration    the request only.          sleep is NOT in here.
+iteration_duration   the whole function body.   sleep IS in here.</code></pre></figure>
+<p>This catches people on their first realistic script. Add <code>sleep(30)</code> to model
+a reading pause and <code>iteration_duration</code> jumps to thirty-odd seconds, which
+looks like catastrophic latency in a dashboard and is in fact the pause you
+asked for.</p>
+<p>Read <code>http_req_duration</code> for latency. <code>iteration_duration</code> is useful for
+capacity arithmetic — it tells you how long a VU is occupied, which is what
+decides how many VUs a given arrival rate needs — but it is not a user-facing
+number.</p>
+<h2 id="sleep-under-an-arrival-rate-executor">Sleep under an arrival-rate executor</h2>
+<p>Here is the part that is genuinely counterintuitive, and it is the reason the
+previous lesson's distinction matters.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check, sleep } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">steady</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;constant-arrival-rate&#x27;</span>,
+      <span class="hljs-attr">rate</span>: <span class="hljs-number">15</span>,
+      <span class="hljs-attr">timeUnit</span>: <span class="hljs-string">&#x27;1s&#x27;</span>,
+      <span class="hljs-comment">// Off the arrival boundary, so the count is reproducible.</span>
+      <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1.03s&#x27;</span>,
+      <span class="hljs-comment">// Each iteration now occupies a VU for ~0.5s rather than ~0.002s,</span>
+      <span class="hljs-comment">// so sustaining 15/s needs far more VUs. Allocate for that.</span>
+      <span class="hljs-attr">preAllocatedVUs</span>: <span class="hljs-number">20</span>,
+      <span class="hljs-attr">maxVUs</span>: <span class="hljs-number">40</span>,
+    },
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+  <span class="hljs-title function_">sleep</span>(<span class="hljs-number">0.5</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 16 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 16 out of 16
+    checks_failed......: 0.00% 0 out of 16
+
+    ✓ status is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 16
+    http_reqs......................: 16 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 16 &lt;rate&gt;/s
+    vus............................: &lt;vus&gt;
+    vus_max........................: 20 min=20 max=20
+
+    NETWORK
+    data_received..................: 4.7 kB &lt;rate&gt;
+    data_sent......................: 1.2 kB &lt;rate&gt;</pre></div>
+<p><strong>Sixteen iterations — exactly as many as the same scenario without any sleep
+at all.</strong> The half-second pause did not reduce the load by one request.</p>
+<p>That is the defining property of an arrival-rate executor. It starts
+iterations on a schedule, and a sleeping VU is simply a VU that is
+unavailable, so the cost of think time is paid in <strong>VUs consumed</strong>, not in
+throughput lost. Add enough sleep and you will exhaust <code>maxVUs</code> and start
+dropping iterations — but until that point the rate is held exactly.</p>
+<p>Under a VU-based executor the same change behaves completely differently:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">constant-vus + sleep(0.5)     throughput falls by roughly the added time
+constant-arrival-rate + same  throughput unchanged; VU usage rises instead</code></pre></figure>
+<p>Which is why &quot;we added realistic think time and the load dropped&quot; is a
+symptom of a VU-based executor, not of the sleep.</p>
+<h2 id="randomised-think-time">Randomised think time</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check, sleep } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">browsing</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;constant-vus&#x27;</span>,
+      <span class="hljs-attr">vus</span>: <span class="hljs-number">5</span>,
+      <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;10s&#x27;</span>,
+    },
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+
+  <span class="hljs-comment">// Between 1 and 4 seconds, so VUs drift out of step with each other.</span>
+  <span class="hljs-title function_">sleep</span>(<span class="hljs-number">1</span> + <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">random</span>() * <span class="hljs-number">3</span>);
+}</code></pre></figure>
+<p>Identical sleeps are a trap of their own. If every VU waits exactly three
+seconds, every VU wakes at the same instant, and the load arrives as a
+synchronised pulse every three seconds rather than as a steady stream. Real
+users are not synchronised, and a service that copes with a smooth 15/s may
+not cope with 45 requests arriving three times a minute.</p>
+<p>This example has <strong>no output block</strong>, for two reasons that are both worth
+naming: it is duration-based, and it is explicitly random. There is no fixed
+iteration count to publish, and any number printed here would be a fact about
+one run on one machine.</p>
+<p>If you need both realism and reproducibility, seed the randomness yourself
+rather than reaching for <code>Math.random()</code>, which k6 does not let you seed.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>sleep()</code> blocks the VU's own execution and nothing else. Each VU in k6 is an
+independent JavaScript runtime driven by its own goroutine, so one VU parked
+in <code>sleep</code> does not delay any other VU, and the scheduler simply has one fewer
+runnable VU for the duration.</p>
+<p>That single fact explains both behaviours above. A VU-based executor derives
+throughput from the VUs it has — <code>throughput = VUs / iteration_duration</code> — and
+<code>sleep</code> is a term in the denominator, so adding it lowers throughput directly.
+An arrival-rate executor inverts the relationship: throughput is the input,
+and the executor solves for the VUs required, which by Little's law is
+<code>VUs = rate x iteration_duration</code>. <code>sleep</code> is in that product too, so the
+same half-second appears as a demand for more VUs instead of as less load.</p>
+<p>Little's law is the thing worth carrying away, because it also tells you how
+many VUs to pre-allocate without guessing:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">VUs needed = arrival rate x time each iteration occupies a VU
+
+  15/s x 0.5s sleep  -&gt;  about 8 VUs just for the sleeping
+  plus the request time itself, plus headroom for latency spikes</code></pre></figure>
+<p>That is why the example above allocates 20 and permits 40 for a rate of 15.
+Not superstition — arithmetic, with room for the service to slow down without
+the test misreporting its own shortfall as a service fault.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>No sleep at all</strong>, then reporting the VU count as a user count. Off by two
+orders of magnitude.</p>
+<p><strong>Reading <code>iteration_duration</code> as latency.</strong> It contains the think time you
+added on purpose.</p>
+<p><strong>Identical sleeps for every VU.</strong> Produces a synchronised pulse instead of a
+stream.</p>
+<p><strong><code>sleep</code> inside a loop over requests that a real user fires in parallel.</strong> A
+browser requesting twelve assets does not pause between them.</p>
+<p><strong>Expecting sleep to reduce load under an arrival-rate executor.</strong> It consumes
+VUs instead, and silently drops iterations once they run out.</p>
+<p><strong>Think time copied from another team's script.</strong> Thirty seconds suits an
+article; a checkout flow is seconds, and an API client is zero.</p>
+<h2 id="practice">Practice</h2>
+<details><summary>Model a user who lands, reads, searches, reads again, and leaves — and size the VU pool for it deliberately.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check, sleep } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">session</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;constant-arrival-rate&#x27;</span>,
+      <span class="hljs-comment">// 10 sessions start every second, whatever the service is doing.</span>
+      <span class="hljs-attr">rate</span>: <span class="hljs-number">10</span>,
+      <span class="hljs-attr">timeUnit</span>: <span class="hljs-string">&#x27;1s&#x27;</span>,
+      <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1.03s&#x27;</span>,
+      <span class="hljs-comment">// Little&#x27;s law: each iteration holds a VU for ~0.45s of sleep plus</span>
+      <span class="hljs-comment">// request time, so 10/s needs ~5 VUs steady-state. Allocate 15 and</span>
+      <span class="hljs-comment">// permit 30, so a latency spike shows up as slower responses rather</span>
+      <span class="hljs-comment">// than as dropped iterations that look like a service fault.</span>
+      <span class="hljs-attr">preAllocatedVUs</span>: <span class="hljs-number">15</span>,
+      <span class="hljs-attr">maxVUs</span>: <span class="hljs-number">30</span>,
+    },
+  },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-attr">http_req_failed</span>: [<span class="hljs-string">&#x27;rate==0.0&#x27;</span>],
+    <span class="hljs-attr">checks</span>: [<span class="hljs-string">&#x27;rate==1.0&#x27;</span>],
+    <span class="hljs-comment">// Proves the rate asked for was the rate delivered.</span>
+    <span class="hljs-attr">dropped_iterations</span>: [<span class="hljs-string">&#x27;count==0&#x27;</span>],
+    <span class="hljs-comment">// Latency of the REQUESTS, not of the iterations. An iteration here</span>
+    <span class="hljs-comment">// lasts about half a second by design, so a threshold on</span>
+    <span class="hljs-comment">// iteration_duration would be asserting the sleep.</span>
+    <span class="hljs-attr">http_req_duration</span>: [<span class="hljs-string">&#x27;p(95)&lt;500&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-comment">// Land on the listing.</span>
+  <span class="hljs-keyword">const</span> list = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(list, { <span class="hljs-string">&#x27;listing is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+
+  <span class="hljs-comment">// Read it. The longest pause in the session, because reading is.</span>
+  <span class="hljs-title function_">sleep</span>(<span class="hljs-number">0.25</span>);
+
+  <span class="hljs-comment">// Open one result.</span>
+  <span class="hljs-keyword">const</span> detail = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users/2`</span>);
+  <span class="hljs-title function_">check</span>(detail, { <span class="hljs-string">&#x27;detail is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+
+  <span class="hljs-comment">// Read that too, then leave. No trailing sleep: the session ends here,</span>
+  <span class="hljs-comment">// and a pause after the last request only inflates iteration_duration</span>
+  <span class="hljs-comment">// without modelling anything.</span>
+  <span class="hljs-title function_">sleep</span>(<span class="hljs-number">0.2</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    checks
+    ✓ &#39;rate==1.0&#39; rate=100.00%
+
+    dropped_iterations
+    ✓ &#39;count==0&#39; count=0
+
+    http_req_duration
+    ✓ &#39;p(95)&lt;500&#39; p(95)=&lt;t&gt;
+
+    http_req_failed
+    ✓ &#39;rate==0.0&#39; rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 22 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 22 out of 22
+    checks_failed......: 0.00% 0 out of 22
+
+    ✓ listing is 200
+    ✓ detail is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 22
+    http_reqs......................: 22 &lt;rate&gt;/s
+
+    EXECUTION
+    dropped_iterations.............: 0 &lt;rate&gt;/s
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 11 &lt;rate&gt;/s
+    vus............................: &lt;vus&gt;
+    vus_max........................: 15 min=15 max=15
+
+    NETWORK
+    data_received..................: 5.4 kB &lt;rate&gt;
+    data_sent......................: 1.7 kB &lt;rate&gt;</pre></div>
+<p>Eleven sessions, twenty-two requests, twenty-two checks, four green
+thresholds.</p>
+<p>Three decisions in there are the actual answer:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">http_req_duration p(95)&lt;500   the gate on LATENCY
+                              iteration_duration would assert the sleep
+
+preAllocatedVUs from Little&#x27;s law, not from a guess
+                              10/s x ~0.45s ≈ 5, allocate 15, permit 30
+
+no trailing sleep             the session is over; a pause after the last
+                              request models nothing and inflates a metric</code></pre></figure>
+<p>The threshold choice is the one that separates a useful test from a decorative
+one. <code>iteration_duration: ['p(95)&lt;500']</code> would fail this script every single
+time, because 450 ms of the iteration is sleep that you wrote deliberately —
+and the natural next move, raising the threshold until it passes, produces a
+gate that no longer detects anything. Assert the thing the user feels.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is sleep() required?</summary><p>No, and that is the problem. A script without it is valid and runs, but each VU sends requests back to back, which no real user does. The result is a throughput number that no amount of real traffic would ever produce.</p></details><details class="faq__item"><summary>Does sleep() count towards http_req_duration?</summary><p>No. http_req_duration covers the request only. sleep() lands in iteration_duration, which is why that metric looks alarming on a script with realistic think time and should not be read as latency.</p></details><details class="faq__item"><summary>Should I randomise think time?</summary><p>Usually yes, because identical sleeps put every VU in lockstep and produce a synchronised burst that real traffic does not have. The cost is that your iteration counts stop being reproducible.</p></details><details class="faq__item"><summary>Does sleep() reduce the load an arrival-rate executor applies?</summary><p>No. An arrival-rate executor starts iterations on a schedule, so sleep consumes more VUs rather than lowering the rate. Under a VU-based executor it does reduce throughput, roughly in proportion to the time added.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Think%20time%20and%20sleep">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/scenarios-and-executors/"><span>← Previous</span><strong>Scenarios and executors</strong></a><a class="pn pn--next" href="/k6/checks-and-thresholds/"><span>Next lesson →</span><strong>Checks and thresholds</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#what-a-test-without-sleep-measures">What a test without sleep measures</a><a class="toc__link" href="#the-metric-it-inflates">The metric it inflates</a><a class="toc__link" href="#sleep-under-an-arrival-rate-executor">Sleep under an arrival-rate executor</a><a class="toc__link" href="#randomised-think-time">Randomised think time</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Think time and sleep"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#webpage","url":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/","name":"Think time and sleep","description":"What sleep() actually does to a VU, why a test without it measures your loop rather than your users, and the metric it quietly inflates.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Think time and sleep","item":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#faq-1","name":"Is sleep() required?","acceptedAnswer":{"@type":"Answer","text":"No, and that is the problem. A script without it is valid and runs, but each VU sends requests back to back, which no real user does. The result is a throughput number that no amount of real traffic would ever produce."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#faq-2","name":"Does sleep() count towards http_req_duration?","acceptedAnswer":{"@type":"Answer","text":"No. http_req_duration covers the request only. sleep() lands in iteration_duration, which is why that metric looks alarming on a script with realistic think time and should not be read as latency."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#faq-3","name":"Should I randomise think time?","acceptedAnswer":{"@type":"Answer","text":"Usually yes, because identical sleeps put every VU in lockstep and produce a synchronised burst that real traffic does not have. The cost is that your iteration counts stop being reproducible."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/think-time-and-sleep/#faq-4","name":"Does sleep() reduce the load an arrival-rate executor applies?","acceptedAnswer":{"@type":"Answer","text":"No. An arrival-rate executor starts iterations on a schedule, so sleep consumes more VUs rather than lowering the rate. Under a VU-based executor it does reduce throughput, roughly in proportion to the time added."}}]}]}</script>
+</body>
+</html>

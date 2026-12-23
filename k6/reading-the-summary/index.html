@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reading the summary · Learn Hub</title>
+    <meta name="description" content="What every line of the k6 summary means, the timing breakdown the default output hides, and the one metric that is not part of http_req_duration." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/k6/reading-the-summary/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Reading the summary" />
+    <meta property="og:description" content="What every line of the k6 summary means, the timing breakdown the default output hides, and the one metric that is not part of http_req_duration." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/k6/reading-the-summary/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li class="is-current"><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Reading the summary</span></nav><h1>Reading the summary</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>The summary has four sections — checks, HTTP, execution and network. http_req_duration is the headline latency, and it equals sending plus waiting plus receiving. It does not include http_req_blocked, which is where connection-pool starvation hides.</p></div>
+<div class="prose"><p>The summary has four sections, and they answer four different questions.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">checks        did the responses say what I expected?
+HTTP          how fast, and how many failed?
+EXECUTION     how much load did I actually apply?
+NETWORK       how much data moved?</code></pre></figure>
+<p>Here is the whole thing for a trivial script.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span> },
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-attr">ok</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 2 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 2 out of 2
+    checks_failed......: 0.00% 0 out of 2
+
+    ✓ ok
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 2
+    http_reqs......................: 2 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 2 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 590 B &lt;rate&gt;
+    data_sent......................: 152 B &lt;rate&gt;</pre></div>
+<p>Three HTTP metrics. That is what the default summary gives you, and for
+diagnosing anything it is not enough.</p>
+<h2 id="the-breakdown-the-default-output-hides">The breakdown the default output hides</h2>
+<p>The same script, run with one extra flag:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-comment">// k6-flags: --summary-mode=full</span>
+<span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span> },
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-attr">ok</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 2 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 2 out of 2
+    checks_failed......: 0.00% 0 out of 2
+
+    ✓ ok
+
+    HTTP
+    http_req_blocked...............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_connecting............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 2
+    http_req_receiving.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_sending...............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_tls_handshaking.......: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_waiting...............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_reqs......................: 2 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 2 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 590 B &lt;rate&gt;
+    data_sent......................: 152 B &lt;rate&gt;
+
+
+  █ SCENARIO: t
+
+    checks_total.......: 2 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 2 out of 2
+    checks_failed......: 0.00% 0 out of 2
+
+    ✓ ok
+
+    HTTP
+    http_req_blocked...........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_connecting........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_duration..........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed............: 0.00% 0 out of 2
+    http_req_receiving.........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_sending...........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_tls_handshaking...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_waiting...........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_reqs..................: 2 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.................: 2 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..............: 590 B &lt;rate&gt;
+    data_sent..................: 152 B &lt;rate&gt;</pre></div>
+<p>Nine HTTP metrics instead of three, plus a per-scenario repeat of the whole
+set. <strong>Nothing about the test changed</strong> — those metrics were always being
+collected, and the default summary simply does not print them.</p>
+<p>That matters because the hidden ones are the diagnostic ones. <code>http_req_duration</code>
+tells you there is a problem; <code>http_req_waiting</code> and <code>http_req_blocked</code> tell
+you whose problem it is.</p>
+<h2 id="what-each-metric-is">What each metric is</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">http_req_blocked        waiting for a free connection, plus DNS
+http_req_connecting     establishing the TCP connection
+http_req_tls_handshaking  the TLS handshake
+http_req_sending        writing the request
+http_req_waiting        time to first byte — the server thinking
+http_req_receiving      reading the response body
+http_req_duration       sending + waiting + receiving</code></pre></figure>
+<p>The last line is the one to commit to memory, because of what it leaves out.</p>
+<p>Every timing on this site is masked as <code>&lt;t&gt;</code>, because a latency figure from
+the build machine is not a fact about your code. So here are the real averages
+from one unmasked run of the script above, purely to show that the arithmetic
+holds:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">http_req_duration = sending + waiting + receiving
+
+  sending       0s
+  waiting       9.03ms
+  receiving     0.29ms
+                -------
+  duration      9.32ms   &lt;- 9.32ms, exactly
+
+NOT included: blocked (2.00ms), connecting (1.69ms)</code></pre></figure>
+<p>Those six numbers are the one place on this page where you are being asked to
+take a measurement on trust. Reproduce it with
+<code>k6 run --summary-mode=full</code> against anything and the identity will hold
+there too.</p>
+<h2 id="the-metric-that-is-not-in-duration">The metric that is not in duration</h2>
+<p><code>http_req_blocked</code> is time your VU spent waiting for a connection before the
+request was even sent, and it is <strong>excluded from <code>http_req_duration</code></strong>.</p>
+<p>That exclusion is the single most misleading thing in the summary:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">a service under connection-pool starvation
+
+  http_req_duration   12 ms     &quot;the service is fast&quot;
+  http_req_blocked   800 ms     every request queued for a connection
+  iteration_duration 820 ms     what the user actually experienced</code></pre></figure>
+<p>Every latency threshold you are likely to write is on <code>http_req_duration</code>, so
+the gate is green, the dashboard is green, and real users are waiting most of
+a second. The symptom appears only in <code>http_req_blocked</code> — which the default
+summary does not print — or as an unexplained gap between <code>http_req_duration</code>
+and <code>iteration_duration</code>.</p>
+<p>So when latency complaints do not match your test results, compare those two
+numbers before anything else.</p>
+<h2 id="reading-http-req-failed">Reading <code>http_req_failed</code></h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">http_req_failed................: 0.00% 0 out of 2</code></pre></figure>
+<p>This counts responses outside the <strong>expected range</strong>, which defaults to 2xx
+and 3xx. Two consequences people trip over:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">a 404 counts as FAILED by default
+  even when your test is deliberately asking for a missing record
+
+a 500 with a valid JSON error body counts as FAILED
+  even if your check passed, because the check and the metric are
+  independent</code></pre></figure>
+<p><code>http_req_failed</code> is about status codes and transport errors.
+<code>checks_succeeded</code> is about what you asserted. A run can have 100% checks
+passing and a non-zero failure rate, and that combination usually means a
+test that is deliberately requesting error responses — exactly what the
+<a href="/k6/the-practice-api/">practice API</a> page's <code>/error</code> endpoint is for.</p>
+<p>The <code>{ expected_response:true }</code> sub-row you can see in the output above is
+the same mechanism from the other side: it is <code>http_req_duration</code> restricted
+to the requests that succeeded, which is usually the number you want, since
+a fast 500 flatters an average.</p>
+<h2 id="where-to-look-in-order">Where to look, in order</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1  checks_failed        did it do the right thing at all?
+2  http_req_failed      did requests error or return unexpected codes?
+3  dropped_iterations   did the test apply the load you asked for?
+4  http_req_duration    how slow, at the percentiles you care about
+5  http_req_waiting     is the slowness the server&#x27;s?
+6  http_req_blocked     or is it connection contention?
+7  iteration_duration   does it exceed duration by more than your sleeps?</code></pre></figure>
+<p>Steps 1 to 3 come first for a reason: a fast run that did the wrong thing, or
+applied a third of the intended load, has latency numbers that mean nothing at
+all. Check that the experiment happened before reading its result.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Every one of these is a sample stream, not a counter. k6 records each HTTP
+request as a set of durations taken from one Go HTTP trace, and the summary
+prints each stream's statistics at the end — which is why <code>avg</code>, <code>min</code>, <code>med</code>,
+<code>max</code> and the percentiles all appear on one line.</p>
+<p>The split between the phases comes straight from the trace hooks:
+<code>GetConn</code>/<code>GotConn</code> bracket the blocked period, <code>DNSStart</code>/<code>DNSDone</code> and
+<code>ConnectStart</code>/<code>ConnectDone</code> the lookup and connection,
+<code>WroteRequest</code>/<code>GotFirstResponseByte</code> the wait. <code>http_req_duration</code> is then
+defined as the part that is <em>about this request</em> — sending, waiting,
+receiving — while blocking and connecting are costs of the <em>connection</em>,
+which may be shared by many requests or amortised across none.</p>
+<p>That definition is defensible and it is also the trap. From the client's point
+of view the connection wait is latency, because the user is waiting; from the
+metric's point of view it is not part of the request, because the request had
+not started. Both are true, and only one of them is in the number most people
+threshold on.</p>
+<p>The same reasoning explains <code>iteration_duration</code>. It is wall-clock time for
+one pass of the exported function — every request's blocked time, every
+<code>sleep</code>, and all your own JavaScript — which makes it the only metric that
+cannot hide anything, and the only one you cannot interpret without knowing
+what the script does.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>Reading <code>http_req_duration</code> as the user's wait.</strong> It excludes connection
+blocking.</p>
+<p><strong>Thresholding only <code>http_req_duration</code>.</strong> Green while the pool starves.</p>
+<p><strong>Reading <code>avg</code>.</strong> Use percentiles; the next lesson is about why.</p>
+<p><strong>Assuming <code>http_req_failed: 0%</code> means the checks passed.</strong> They are
+independent.</p>
+<p><strong>Treating a 404 as a pass</strong> because the check for it passed. The metric still
+counts it failed.</p>
+<p><strong>Reporting latency from a run with <code>dropped_iterations &gt; 0</code>.</strong> The load you
+measured is not the load you configured.</p>
+<p><strong>Looking for the timing breakdown in the default summary.</strong> It is not
+printed; use <code>--summary-mode=full</code>.</p>
+<h2 id="practice">Practice</h2>
+<details><summary>Produce a summary that shows the full timing breakdown AND proves the duration arithmetic, using thresholds rather than eyeballing.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-comment">// k6-flags: --summary-mode=full</span>
+<span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">3</span> },
+  },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// The headline number.</span>
+    <span class="hljs-attr">http_req_duration</span>: [<span class="hljs-string">&#x27;p(95)&lt;500&#x27;</span>],
+
+    <span class="hljs-comment">// The server&#x27;s own thinking time. On this fixture it is nearly all of</span>
+    <span class="hljs-comment">// the duration, which is what you want to confirm before blaming the</span>
+    <span class="hljs-comment">// network for anything.</span>
+    <span class="hljs-attr">http_req_waiting</span>: [<span class="hljs-string">&#x27;p(95)&lt;500&#x27;</span>],
+
+    <span class="hljs-comment">// Connection blocking. Asserting this is the habit worth forming: it is</span>
+    <span class="hljs-comment">// excluded from http_req_duration, so nothing else you threshold will</span>
+    <span class="hljs-comment">// ever catch a starved connection pool.</span>
+    <span class="hljs-attr">http_req_blocked</span>: [<span class="hljs-string">&#x27;p(95)&lt;500&#x27;</span>],
+
+    <span class="hljs-comment">// The envelope. Must exceed duration, because it contains it — and by</span>
+    <span class="hljs-comment">// how much is exactly the blocked time plus your own code.</span>
+    <span class="hljs-attr">iteration_duration</span>: [<span class="hljs-string">&#x27;p(95)&lt;2000&#x27;</span>],
+
+    <span class="hljs-comment">// Correctness, as always, separately from speed.</span>
+    <span class="hljs-attr">checks</span>: [<span class="hljs-string">&#x27;rate==1.0&#x27;</span>],
+    <span class="hljs-attr">http_req_failed</span>: [<span class="hljs-string">&#x27;rate==0.0&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, {
+    <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-comment">// Checking the body matters: a 200 with an empty body is still a 200,</span>
+    <span class="hljs-comment">// and a latency test against a broken endpoint is a fast lie.</span>
+    <span class="hljs-string">&#x27;body has users&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>().<span class="hljs-property">users</span>.<span class="hljs-property">length</span> &gt; <span class="hljs-number">0</span>,
+  });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    checks
+    ✓ &#39;rate==1.0&#39; rate=100.00%
+
+    http_req_blocked
+    ✓ &#39;p(95)&lt;500&#39; p(95)=&lt;t&gt;
+
+    http_req_duration
+    ✓ &#39;p(95)&lt;500&#39; p(95)=&lt;t&gt;
+
+    http_req_failed
+    ✓ &#39;rate==0.0&#39; rate=0.00%
+
+    http_req_waiting
+    ✓ &#39;p(95)&lt;500&#39; p(95)=&lt;t&gt;
+
+    iteration_duration
+    ✓ &#39;p(95)&lt;2000&#39; p(95)=&lt;t&gt;
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 6 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 6 out of 6
+    checks_failed......: 0.00% 0 out of 6
+
+    ✓ status is 200
+    ✓ body has users
+
+    HTTP
+    http_req_blocked...............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_connecting............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 3
+    http_req_receiving.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_sending...............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_tls_handshaking.......: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_waiting...............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_reqs......................: 3 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 3 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 885 B &lt;rate&gt;
+    data_sent......................: 228 B &lt;rate&gt;
+
+
+  █ SCENARIO: t
+
+    checks_total.......: 6 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 6 out of 6
+    checks_failed......: 0.00% 0 out of 6
+
+    ✓ status is 200
+    ✓ body has users
+
+    HTTP
+    http_req_blocked...........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_connecting........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_duration..........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed............: 0.00% 0 out of 3
+    http_req_receiving.........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_sending...........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_tls_handshaking...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_waiting...........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_reqs..................: 3 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.................: 3 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..............: 885 B &lt;rate&gt;
+    data_sent..................: 228 B &lt;rate&gt;</pre></div>
+<p>Six green thresholds and six passing checks over three iterations, with the
+whole breakdown printed.</p>
+<p>The point of the exercise is the shape of that threshold list rather than any
+individual number:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">http_req_duration    what you promise
+http_req_waiting     whether the server is the reason
+http_req_blocked     whether the CLIENT is the reason
+iteration_duration   what the user actually waits</code></pre></figure>
+<p>Four metrics, four different culprits. A test that thresholds only the first
+can tell you that something is slow and never which of the three it is — and
+on a real service the answer is quite often <code>http_req_blocked</code>, which is to
+say the fault was in the load generator's connection pool and the service was
+fine all along.</p>
+<p>Note also the second check. <code>r.json().length &gt; 0</code> is what stops this being a
+performance test of an endpoint that returns nothing: an empty 200 is fast,
+passes a status check, and satisfies every latency threshold on the page.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which metric is the response time?</summary><p>http_req_duration. It covers sending the request, waiting for the server, and receiving the response — but not the time spent waiting for a free connection, which is http_req_blocked.</p></details><details class="faq__item"><summary>What is http_req_waiting?</summary><p>Time to first byte — the gap between finishing the request and the first byte of the response. On most services it is nearly all of http_req_duration and is the closest thing to the server&#39;s own thinking time.</p></details><details class="faq__item"><summary>Why can I not see http_req_waiting in my summary?</summary><p>The default summary shows only duration, failed and reqs. Run with --summary-mode=full for the whole breakdown, or put a threshold on the metric you want displayed.</p></details><details class="faq__item"><summary>What does http_req_failed actually count?</summary><p>Responses outside the expected range, which defaults to 2xx and 3xx. A 404 is therefore a failure by default, and a connection error always is. It is not the same as a failed check.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Reading%20the%20summary">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/groups-and-tags/"><span>← Previous</span><strong>Groups and tags</strong></a><a class="pn pn--next" href="/k6/percentiles-and-why-average-lies/"><span>Next lesson →</span><strong>Percentiles, and why the average lies</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-breakdown-the-default-output-hides">The breakdown the default output hides</a><a class="toc__link" href="#what-each-metric-is">What each metric is</a><a class="toc__link" href="#the-metric-that-is-not-in-duration">The metric that is not in duration</a><a class="toc__link" href="#reading-http-req-failed">Reading `http_req_failed`</a><a class="toc__link" href="#where-to-look-in-order">Where to look, in order</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Reading the summary"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#webpage","url":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/","name":"Reading the summary","description":"What every line of the k6 summary means, the timing breakdown the default output hides, and the one metric that is not part of http_req_duration.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Reading the summary","item":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#faq-1","name":"Which metric is the response time?","acceptedAnswer":{"@type":"Answer","text":"http_req_duration. It covers sending the request, waiting for the server, and receiving the response — but not the time spent waiting for a free connection, which is http_req_blocked."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#faq-2","name":"What is http_req_waiting?","acceptedAnswer":{"@type":"Answer","text":"Time to first byte — the gap between finishing the request and the first byte of the response. On most services it is nearly all of http_req_duration and is the closest thing to the server's own thinking time."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#faq-3","name":"Why can I not see http_req_waiting in my summary?","acceptedAnswer":{"@type":"Answer","text":"The default summary shows only duration, failed and reqs. Run with --summary-mode=full for the whole breakdown, or put a threshold on the metric you want displayed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/reading-the-summary/#faq-4","name":"What does http_req_failed actually count?","acceptedAnswer":{"@type":"Answer","text":"Responses outside the expected range, which defaults to 2xx and 3xx. A 404 is therefore a failure by default, and a connection error always is. It is not the same as a failed check."}}]}]}</script>
+</body>
+</html>

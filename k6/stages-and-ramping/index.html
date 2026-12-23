@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stages and ramping · Learn Hub</title>
+    <meta name="description" content="Ramping load up and down with stages, why a sudden jump to full load tests something different, and what a ramp reveals that a flat test hides." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/k6/stages-and-ramping/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Stages and ramping" />
+    <meta property="og:description" content="Ramping load up and down with stages, why a sudden jump to full load tests something different, and what a ramp reveals that a flat test hides." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/k6/stages-and-ramping/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li class="is-current"><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Stages and ramping</span></nav><h1>Stages and ramping</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Stages describe a load profile as a list of targets and durations, and k6 moves linearly between them. Ramping matters because the shape of the increase decides whether you are testing steady-state capacity or the ability to absorb a surge.</p></div>
+<div class="prose"><p>Stages turn a flat test into a profile. Each entry says <em>how long</em> and <em>how
+many VUs to reach by the end</em>, and k6 moves linearly between them.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">stages</span>: [
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;30s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">20</span> },  <span class="hljs-comment">// ramp 0 -&gt; 20 over 30s</span>
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1m&#x27;</span>,  <span class="hljs-attr">target</span>: <span class="hljs-number">20</span> },  <span class="hljs-comment">// hold 20 for a minute</span>
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;10s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">0</span> },   <span class="hljs-comment">// ramp down</span>
+  ],
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<p>That is the standard shape of a load test, and the three parts have distinct
+jobs:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">ramp up   find where behaviour changes, and let caches and pools warm
+hold      measure steady state — this is where your numbers come from
+ramp down optional. Reveals connection-cleanup and pool-return bugs.</code></pre></figure>
+<h2 id="why-these-pages-show-no-output">Why these pages show no output</h2>
+<p>Every example on this page is duration-based, and a duration-based test
+performs <strong>as many iterations as fit in the time</strong>. On the machine that built
+this site, three identical runs of a four-second ramp produced 2928, 3335 and
+2816 iterations.</p>
+<p>So there is no fixed output to publish. Every number a page could print would
+be a fact about one machine on one afternoon, and this site does not print
+those. The
+<a href="/k6/virtual-users-and-iterations/">virtual users and iterations</a> lesson has
+the verified, iteration-based examples; this one is about shape.</p>
+<p>That is worth sitting with rather than treating as a documentation quirk:
+<strong>the throughput a ramp produces is an output of the test, not an input.</strong>
+If you need a reproducible number, you have to fix the work rather than the
+time.</p>
+<h2 id="the-shape-changes-what-you-measure">The shape changes what you measure</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-comment">// A spike: straight to 50, hold briefly, straight back down.</span>
+  <span class="hljs-attr">stages</span>: [
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;5s&#x27;</span>,  <span class="hljs-attr">target</span>: <span class="hljs-number">50</span> },
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;20s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">50</span> },
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;5s&#x27;</span>,  <span class="hljs-attr">target</span>: <span class="hljs-number">0</span> },
+  ],
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-comment">// A gradual climb to the same peak over several minutes.</span>
+  <span class="hljs-attr">stages</span>: [
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;2m&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">10</span> },
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;2m&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">25</span> },
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;2m&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">50</span> },
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;2m&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">50</span> },
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;30s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">0</span> },
+  ],
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<p>Same peak, same endpoint, different questions:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">the spike      can the service ABSORB a sudden surge? Tests autoscaling
+               reaction time, cold caches, connection-pool growth, and
+               whatever queues in front of it.
+
+the climb      where does the service DEGRADE? Each step is a steady state
+               you can read a number off, so you find the knee rather than
+               only learning that 50 was too many.</code></pre></figure>
+<p>A service can pass one and fail the other. Autoscaling that takes 90 seconds
+to add capacity handles the gradual climb comfortably and drops requests in
+the first 30 seconds of the spike — and a test that only ever ramps gently
+will never find that.</p>
+<h2 id="the-stage-you-should-almost-always-add">The stage you should almost always add</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">stages</span>: [
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;30s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">20</span> },
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;2m&#x27;</span>,  <span class="hljs-attr">target</span>: <span class="hljs-number">20</span> },
+    <span class="hljs-comment">// Keep going past the target you believe in, to find the edge.</span>
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;30s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">40</span> },
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;2m&#x27;</span>,  <span class="hljs-attr">target</span>: <span class="hljs-number">40</span> },
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;30s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">0</span> },
+  ],
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// Evaluated over the WHOLE run, including the part that is meant to hurt.</span>
+    <span class="hljs-attr">http_req_failed</span>: [<span class="hljs-string">&#x27;rate&lt;0.01&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<p>Testing only the load you expect tells you whether today is survivable. The
+extra steps tell you how much headroom you have, which is the question anyone
+will actually ask after the test.</p>
+<p>Note the threshold caveat in that comment, because it catches people: a
+threshold is evaluated across the entire run by default. If the last stages
+deliberately overload the service, a global <code>http_req_failed</code> threshold will
+fail — and that failure says &quot;the overload stage overloaded it&quot;, which you
+already knew. Scope the threshold to the stage you are making a promise
+about, using tags, which the
+<a href="/k6/groups-and-tags/">groups and tags</a> lesson covers.</p>
+<h2 id="gracefulrampdown">gracefulRampDown</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check, sleep } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">ramping</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;ramping-vus&#x27;</span>,
+      <span class="hljs-attr">startVUs</span>: <span class="hljs-number">0</span>,
+      <span class="hljs-attr">stages</span>: [
+        { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;10s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">10</span> },
+        { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;10s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">0</span> },
+      ],
+      <span class="hljs-comment">// How long a VU being removed may take to finish its current</span>
+      <span class="hljs-comment">// iteration. The default is 30s; set it to 0 and k6 interrupts</span>
+      <span class="hljs-comment">// iterations mid-flight, which shows up as errors you caused.</span>
+      <span class="hljs-attr">gracefulRampDown</span>: <span class="hljs-string">&#x27;10s&#x27;</span>,
+    },
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/slow`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+  <span class="hljs-title function_">sleep</span>(<span class="hljs-number">0.1</span>);
+}</code></pre></figure>
+<p>When a ramp-down removes a VU, that VU may be mid-iteration.
+<code>gracefulRampDown</code> is how long k6 waits for it to finish before cutting it
+off, and the default of 30 seconds is usually right.</p>
+<p>Setting it to zero on a slow endpoint produces interrupted iterations, which
+appear in the summary as dropped requests. Those are <strong>your test's errors,
+not the service's</strong> — one of the easiest ways to report a fault that does not
+exist.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A stage list is a piecewise-linear function from time to VU count, and k6
+samples it continuously: at any instant it computes how many VUs the profile
+calls for and adds or removes them to match.</p>
+<p>That linearity is why <code>target</code> is a destination rather than a rate. <code>{ duration: '30s', target: 20 }</code> starting from zero means &quot;be at 20 in thirty
+seconds&quot;, so k6 adds roughly one VU every one and a half seconds. Two
+consecutive stages with the same target produce a hold, because the function
+is flat across them — there is no separate &quot;hold&quot; primitive and none is
+needed.</p>
+<p>The deeper reason ramping matters is that <strong>load is not a scalar.</strong> A service
+under 50 VUs has a state: caches populated or cold, connection pools grown or
+not, JIT warmed or not, autoscaler reacted or not. How it arrived at 50
+determines which of those are true, so &quot;the service at 50 VUs&quot; is not one
+condition but several, and the ramp is what selects between them.</p>
+<p>This is also why the hold stage is where your numbers come from. During a
+ramp, every measurement is an average across a changing condition — a
+percentile computed over a period in which load tripled describes no
+particular load at all. The flat section is the only part of the run where
+&quot;the service at N VUs&quot; means something, which is why it should be the
+longest.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>No hold stage.</strong> Every measurement is then taken during a transition and
+describes nothing specific.</p>
+<p><strong>Only ever ramping gently.</strong> Misses surge-absorption failures entirely.</p>
+<p><strong>Stopping at the expected load.</strong> You learn that today is fine and nothing
+about headroom.</p>
+<p><strong>A global threshold over a run with a deliberate overload stage.</strong> It fails
+for the reason you designed in.</p>
+<p><strong><code>gracefulRampDown: 0</code> on slow endpoints.</strong> Interrupted iterations get
+reported as service errors.</p>
+<p><strong>Reading a duration-based iteration count as a stable figure.</strong> It varies
+by double digits between identical runs.</p>
+<h2 id="practice">Practice</h2>
+<details><summary>Design a profile that finds the knee of a service's performance curve, and say what each stage is for.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">find_the_knee</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;ramping-vus&#x27;</span>,
+      <span class="hljs-attr">startVUs</span>: <span class="hljs-number">0</span>,
+      <span class="hljs-attr">stages</span>: [
+        <span class="hljs-comment">// Warm: let caches, pools and the JIT settle before measuring.</span>
+        { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;30s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">5</span> },
+
+        <span class="hljs-comment">// Four steady states, each long enough to read a number off.</span>
+        { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1m&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">10</span> },
+        { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1m&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">20</span> },
+        { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1m&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">40</span> },
+        { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1m&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">80</span> },
+
+        <span class="hljs-comment">// Past the believed capacity, deliberately.</span>
+        { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1m&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">160</span> },
+
+        <span class="hljs-comment">// Down gently, so connection cleanup is exercised and any</span>
+        <span class="hljs-comment">// pool-return bug has somewhere to show itself.</span>
+        { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;30s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">0</span> },
+      ],
+      <span class="hljs-attr">gracefulRampDown</span>: <span class="hljs-string">&#x27;30s&#x27;</span>,
+    },
+  },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// Deliberately NOT a latency threshold. The whole point of this run is</span>
+    <span class="hljs-comment">// to find where latency degrades, so a threshold asserting it does not</span>
+    <span class="hljs-comment">// would fail by design and tell you nothing.</span>
+    <span class="hljs-attr">http_req_failed</span>: [<span class="hljs-string">&#x27;rate&lt;0.05&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<p>Seven stages, six and a half minutes, each doing one job:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">30s to 5      warm-up. Not measured — the first requests to a cold service
+              are a different population from the rest.
+4 x 1m holds  the measurement. Doubling each time, so the knee is bracketed
+              rather than stepped past.
+1m to 160     past the believed limit. The most informative minute of the
+              run, and the one people cut.
+30s to 0      ramp-down, which is where pool-return and keep-alive bugs live.</code></pre></figure>
+<p>The doubling is deliberate. Linear steps — 10, 20, 30, 40 — spend most of the
+run below the interesting region, because the knee of a performance curve is
+usually at an order of magnitude rather than at a round number. Doubling
+brackets it in four steps instead of fifteen.</p>
+<p>The absent latency threshold is the judgement call worth defending. A
+capacity-finding run is <em>supposed</em> to degrade; asserting <code>p(95)&lt;200</code> across it
+guarantees a red build that reports the thing you set out to discover. Keep
+the error-rate threshold, which still catches &quot;it fell over&quot; as distinct from
+&quot;it got slower&quot;, and read the latency from the per-stage numbers rather than
+from a pass or a fail.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why ramp up instead of starting at full load?</summary><p>Because they test different things. A ramp finds the point where behaviour changes; a cold start at full load tests whether the service can absorb a surge, which is a separate question with a different answer.</p></details><details class="faq__item"><summary>What does target mean in a stage?</summary><p>The number of VUs to reach by the end of that stage. k6 moves linearly from the current count to the target over the stage&#39;s duration.</p></details><details class="faq__item"><summary>Do I need a ramp-down stage?</summary><p>For a capacity test, usually not. For a soak or a test of connection cleanup, yes — how a service behaves as load falls away is where pool and keep-alive bugs appear.</p></details><details class="faq__item"><summary>Why do these examples have no output block?</summary><p>Duration-based tests do as many iterations as fit in the time, which differs by up to 18% between runs on one machine. There is no fixed output to publish honestly.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Stages%20and%20ramping">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/virtual-users-and-iterations/"><span>← Previous</span><strong>Virtual users and iterations</strong></a><a class="pn pn--next" href="/k6/scenarios-and-executors/"><span>Next lesson →</span><strong>Scenarios and executors</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#why-these-pages-show-no-output">Why these pages show no output</a><a class="toc__link" href="#the-shape-changes-what-you-measure">The shape changes what you measure</a><a class="toc__link" href="#the-stage-you-should-almost-always-add">The stage you should almost always add</a><a class="toc__link" href="#gracefulrampdown">gracefulRampDown</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Stages and ramping"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#webpage","url":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/","name":"Stages and ramping","description":"Ramping load up and down with stages, why a sudden jump to full load tests something different, and what a ramp reveals that a flat test hides.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Stages and ramping","item":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#faq-1","name":"Why ramp up instead of starting at full load?","acceptedAnswer":{"@type":"Answer","text":"Because they test different things. A ramp finds the point where behaviour changes; a cold start at full load tests whether the service can absorb a surge, which is a separate question with a different answer."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#faq-2","name":"What does target mean in a stage?","acceptedAnswer":{"@type":"Answer","text":"The number of VUs to reach by the end of that stage. k6 moves linearly from the current count to the target over the stage's duration."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#faq-3","name":"Do I need a ramp-down stage?","acceptedAnswer":{"@type":"Answer","text":"For a capacity test, usually not. For a soak or a test of connection cleanup, yes — how a service behaves as load falls away is where pool and keep-alive bugs appear."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/stages-and-ramping/#faq-4","name":"Why do these examples have no output block?","acceptedAnswer":{"@type":"Answer","text":"Duration-based tests do as many iterations as fit in the time, which differs by up to 18% between runs on one machine. There is no fixed output to publish honestly."}}]}]}</script>
+</body>
+</html>

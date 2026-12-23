@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Scenarios and executors · Learn Hub</title>
+    <meta name="description" content="The seven executors, the difference between holding VUs constant and holding arrival rate constant, and why the second is what most tests should use." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Scenarios and executors" />
+    <meta property="og:description" content="The seven executors, the difference between holding VUs constant and holding arrival rate constant, and why the second is what most tests should use." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li class="is-current"><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Scenarios and executors</span></nav><h1>Scenarios and executors</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A scenario is a named load pattern with its own executor, and an executor decides what is held constant. VU-based executors fix concurrency and let throughput fall as latency rises; arrival-rate executors fix throughput and add VUs to maintain it.</p></div>
+<div class="prose"><p>A scenario is a named load pattern. An executor is the rule it follows, and
+the choice of executor decides <strong>what is held constant</strong> — which is the most
+consequential decision in a load test and the one most often made by
+accident.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">VU-based                     holds CONCURRENCY constant
+  shared-iterations            N iterations shared across VUs
+  per-vu-iterations            N iterations each
+  constant-vus                 N VUs for a duration
+  ramping-vus                  VU count follows stages
+
+arrival-rate based           holds THROUGHPUT constant
+  constant-arrival-rate        N iterations per unit time
+  ramping-arrival-rate         rate follows stages
+
+externally-controlled        VU count driven by the k6 API at runtime</code></pre></figure>
+<h2 id="naming-a-scenario">Naming a scenario</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">browse</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>,
+      <span class="hljs-attr">vus</span>: <span class="hljs-number">2</span>,
+      <span class="hljs-attr">iterations</span>: <span class="hljs-number">3</span>,
+    },
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 6 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 6 out of 6
+    checks_failed......: 0.00% 0 out of 6
+
+    ✓ status is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 6
+    http_reqs......................: 6 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 6 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 1.8 kB &lt;rate&gt;
+    data_sent......................: 456 B &lt;rate&gt;</pre></div>
+<p>Six iterations, named <code>browse</code>. Naming matters beyond tidiness: the scenario
+name becomes a tag on every metric it produces, so a multi-scenario run can
+be read apart afterwards.</p>
+<h2 id="the-problem-with-vu-based-load">The problem with VU-based load</h2>
+<p>This is the reason arrival-rate executors exist, and it is worth stating
+plainly.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">A VU sends a request and WAITS for the response.
+
+  service answers in  50 ms  -&gt;  one VU produces 20 requests/second
+  service answers in 500 ms  -&gt;  one VU produces  2 requests/second
+
+So as the service degrades, your test applies LESS load — at exactly the
+moment you wanted it to keep pushing.</code></pre></figure>
+<p>A <code>constant-vus</code> test is therefore self-limiting. It cannot overload a
+service that is already struggling, because the struggle throttles the test.
+That makes it a poor model of the real world, where users keep arriving
+whether or not you are answering.</p>
+<h2 id="arrival-rate-holds-throughput-instead">Arrival rate holds throughput instead</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">steady_traffic</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;constant-arrival-rate&#x27;</span>,
+      <span class="hljs-comment">// 20 iterations per second, regardless of response time.</span>
+      <span class="hljs-attr">rate</span>: <span class="hljs-number">20</span>,
+      <span class="hljs-attr">timeUnit</span>: <span class="hljs-string">&#x27;1s&#x27;</span>,
+      <span class="hljs-comment">// Deliberately NOT a whole multiple of the 50 ms arrival interval.</span>
+      <span class="hljs-comment">// See &quot;the boundary iteration&quot; below — at exactly &#x27;1s&#x27; this test</span>
+      <span class="hljs-comment">// returns 20 or 21 iterations depending on the run.</span>
+      <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1.03s&#x27;</span>,
+      <span class="hljs-comment">// VUs k6 may use to maintain that rate. Too few and it cannot.</span>
+      <span class="hljs-attr">preAllocatedVUs</span>: <span class="hljs-number">10</span>,
+    },
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/health`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 21 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 21 out of 21
+    checks_failed......: 0.00% 0 out of 21
+
+    ✓ status is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 21
+    http_reqs......................: 21 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 21 &lt;rate&gt;/s
+    vus............................: &lt;vus&gt;
+    vus_max........................: 10 min=10 max=10
+
+    NETWORK
+    data_received..................: 3.6 kB &lt;rate&gt;
+    data_sent......................: 1.6 kB &lt;rate&gt;</pre></div>
+<p>Twenty-one iterations, not twenty — and that off-by-one is worth explaining
+rather than rounding away. k6 starts an iteration on schedule whether or not
+the previous one finished, and uses as many of the pre-allocated VUs as that
+requires.</p>
+<p><strong>That is a fundamentally different experiment.</strong> The VU count becomes an
+output — &quot;it needed six VUs to sustain 20/s&quot; — and the throughput becomes the
+input. If the service slows, k6 does not slow with it; it consumes more VUs,
+and tells you when it runs out.</p>
+<h2 id="the-boundary-iteration">The boundary iteration</h2>
+<p>A rate of 20 per second is an arrival every 50 ms, and k6 fires the first one
+at <code>t=0</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">rate: 20, timeUnit: &#x27;1s&#x27;  -&gt;  starts at t = 0, 50, 100, ... ms
+
+duration: &#x27;1s&#x27;      last start at t=1000ms, exactly on the boundary
+                    -&gt; 20 or 21 iterations, depending on the run
+duration: &#x27;1.03s&#x27;   last start at t=1000ms, comfortably inside
+                    -&gt; 21 iterations, every time</code></pre></figure>
+<p>At exactly <code>'1s'</code> the final scheduled start lands on the instant the window
+closes, and whether it fires is a coin toss decided by scheduler jitter. Three
+runs of this script at <code>'1s'</code> gave 21, 20 and 20.</p>
+<p>That is why the example above asks for <code>'1.03s'</code>. It is not a trick to make
+the documentation tidy — <strong>the count is only stable when no scheduled start
+coincides with the end of the window</strong>, and <code>1.03s</code> is simply the nearest
+duration for which that is true.</p>
+<p>The practical lesson is for your own thresholds. A gate like
+<code>iterations: ['count==1200']</code> on a sixty-second test at 20/s will go red
+roughly half the time for no reason at all, and nothing in the summary will
+explain why. Assert <code>count&gt;=1200</code> instead, or pick a duration off the
+boundary.</p>
+<h2 id="when-the-rate-cannot-be-met">When the rate cannot be met</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">too_fast</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;constant-arrival-rate&#x27;</span>,
+      <span class="hljs-comment">// 30 per second against an endpoint that takes ~120 ms, with only</span>
+      <span class="hljs-comment">// 2 VUs allocated. Two VUs can manage about 16/s. It will fall short.</span>
+      <span class="hljs-attr">rate</span>: <span class="hljs-number">30</span>,
+      <span class="hljs-attr">timeUnit</span>: <span class="hljs-string">&#x27;1s&#x27;</span>,
+      <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1s&#x27;</span>,
+      <span class="hljs-attr">preAllocatedVUs</span>: <span class="hljs-number">2</span>,
+      <span class="hljs-attr">maxVUs</span>: <span class="hljs-number">2</span>,
+    },
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/slow`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<p>This example carries <strong>no output block</strong>, and the reason is the lesson. Three
+runs on the machine that built this site produced:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">run 1    iterations 13    dropped_iterations 18
+run 2    iterations 14    dropped_iterations 18
+run 3    iterations 14    dropped_iterations 16</code></pre></figure>
+<p>Unlike the boundary problem above, this is not fixable by choosing a tidier
+duration. How many 120 ms requests two VUs finish inside a second depends on
+real latency jitter, so the shortfall is a <strong>measurement of the service</strong>, not
+a property of the script. There is no honest fixed number to print.</p>
+<p>One part of the output is stable, and it is the part you need:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">level=warning msg=&quot;Insufficient VUs, reached 2 active VUs and cannot
+initialize more&quot; executor=constant-arrival-rate scenario=too_fast</code></pre></figure>
+<p>So k6 does tell you. <strong>Dropped iterations</strong> is the metric to watch on any
+arrival-rate test, because a test that silently under-delivers reports
+comfortable latency for a load it never actually applied.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">dropped_iterations &gt; 0   means one of two things:
+  not enough VUs         -&gt; raise preAllocatedVUs / maxVUs
+  the service is too slow -&gt; that IS the finding</code></pre></figure>
+<p>Telling those two apart is the point of <code>maxVUs</code>. With it set low, as here,
+dropping is your configuration's fault. With it set generously, dropping
+means the service genuinely could not keep up — and that is a result worth
+reporting.</p>
+<h2 id="several-scenarios-at-once">Several scenarios at once</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">readers</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>,
+      <span class="hljs-attr">vus</span>: <span class="hljs-number">2</span>,
+      <span class="hljs-attr">iterations</span>: <span class="hljs-number">3</span>,
+      <span class="hljs-attr">exec</span>: <span class="hljs-string">&#x27;browse&#x27;</span>,
+    },
+    <span class="hljs-attr">writers</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>,
+      <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>,
+      <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span>,
+      <span class="hljs-attr">exec</span>: <span class="hljs-string">&#x27;submit&#x27;</span>,
+      <span class="hljs-comment">// Start after the readers, to model a mid-test write burst.</span>
+      <span class="hljs-attr">startTime</span>: <span class="hljs-string">&#x27;1s&#x27;</span>,
+    },
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">browse</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;browse is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">submit</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">post</span>(
+    <span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/login`</span>,
+    <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">username</span>: <span class="hljs-string">&#x27;ada&#x27;</span>, <span class="hljs-attr">password</span>: <span class="hljs-string">&#x27;secret&#x27;</span> }),
+    { <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> } },
+  );
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;submit is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 8 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 8 out of 8
+    checks_failed......: 0.00% 0 out of 8
+
+    ✓ browse is 200
+    ✓ submit is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 8
+    http_reqs......................: 8 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 8 &lt;rate&gt;/s
+    vus............................: &lt;vus&gt;
+    vus_max........................: 3 min=3 max=3
+
+    NETWORK
+    data_received..................: 2.1 kB &lt;rate&gt;
+    data_sent......................: 790 B &lt;rate&gt;</pre></div>
+<p>Eight iterations from two scenarios — six reads and two writes — each running
+a different exported function via <code>exec</code>, with the writers starting a second
+later.</p>
+<p>This is how a realistic traffic mix is expressed. Production is never one
+endpoint at one rate, and a test that pretends otherwise misses the
+interactions: the write that invalidates the cache the reads depend on, the
+report query that holds a connection the checkout needs.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Every executor is answering the same question differently: <strong>when should the
+next iteration start?</strong></p>
+<p>A VU executor answers &quot;when the previous one finished&quot;. That makes the VU a
+closed loop — request, wait, repeat — and the loop's period is the service's
+response time. Throughput is therefore <code>VUs / latency</code>, which means latency
+appears in the denominator of your own load. The test and the service are
+coupled, and the coupling is negative: the worse it performs, the gentler
+your test becomes.</p>
+<p>An arrival-rate executor answers &quot;on a schedule, regardless&quot;. That breaks the
+coupling by decoupling iteration start from iteration completion, which is
+why it needs a pool of VUs rather than a fixed count — an iteration that has
+not finished still occupies a VU, so sustaining a rate against a slowing
+service requires progressively more of them. The pool size becomes the
+measurement.</p>
+<p>This maps onto a real distinction in queueing theory. A closed system has a
+fixed population of clients who each wait for a response before asking again
+— a desktop application with ten users, say. An open system has arrivals
+independent of service time, which is what a public HTTP API is: nobody
+outside stops arriving because you got slow. Modelling an open system with a
+closed-system executor systematically understates the load, and the
+understatement is largest exactly when the service is in trouble.</p>
+<p>That is why the default recommendation is an arrival-rate executor for
+anything public-facing, and a VU executor only when the thing you are
+modelling genuinely has a fixed client population.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong><code>constant-vus</code> for a public API.</strong> Self-limiting; it cannot overload a
+degrading service.</p>
+<p><strong>Ignoring <code>dropped_iterations</code>.</strong> The test under-delivered and the latency
+figures describe a load that never happened.</p>
+<p><strong><code>preAllocatedVUs</code> too low.</strong> The rate is not met and the cause looks like
+the service.</p>
+<p><strong>Confusing <code>rate</code> with VU count.</strong> <code>rate: 20</code> is twenty iterations per
+second, not twenty users.</p>
+<p><strong>One scenario for a multi-endpoint service.</strong> Misses the interactions, which
+are usually the problem.</p>
+<p><strong>Forgetting <code>exec</code>.</strong> Every scenario then runs the default function and the
+mix is not a mix.</p>
+<p><strong>Asserting an exact iteration count on an arrival-rate test.</strong> The boundary
+arrival fires or does not, so the gate flakes about half the time. Use
+<code>count&gt;=</code>.</p>
+<h2 id="practice">Practice</h2>
+<details><summary>Model a service with steady read traffic and a periodic write burst, and prove the rate was actually delivered.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-comment">// Open model: reads arrive at a fixed rate whatever the latency.</span>
+    <span class="hljs-attr">steady_reads</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;constant-arrival-rate&#x27;</span>,
+      <span class="hljs-attr">rate</span>: <span class="hljs-number">15</span>,
+      <span class="hljs-attr">timeUnit</span>: <span class="hljs-string">&#x27;1s&#x27;</span>,
+      <span class="hljs-comment">// Off the arrival boundary, so the iteration count is reproducible.</span>
+      <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1.03s&#x27;</span>,
+      <span class="hljs-attr">preAllocatedVUs</span>: <span class="hljs-number">10</span>,
+      <span class="hljs-comment">// Generous, so a shortfall means the SERVICE could not keep up</span>
+      <span class="hljs-comment">// rather than that the test was under-provisioned.</span>
+      <span class="hljs-attr">maxVUs</span>: <span class="hljs-number">30</span>,
+      <span class="hljs-attr">exec</span>: <span class="hljs-string">&#x27;read&#x27;</span>,
+    },
+    <span class="hljs-comment">// Closed model: a fixed number of batch workers, each doing fixed work.</span>
+    <span class="hljs-attr">write_burst</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>,
+      <span class="hljs-attr">vus</span>: <span class="hljs-number">2</span>,
+      <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span>,
+      <span class="hljs-attr">startTime</span>: <span class="hljs-string">&#x27;1s&#x27;</span>,
+      <span class="hljs-attr">exec</span>: <span class="hljs-string">&#x27;write&#x27;</span>,
+    },
+  },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-attr">http_req_failed</span>: [<span class="hljs-string">&#x27;rate==0.0&#x27;</span>],
+    <span class="hljs-attr">checks</span>: [<span class="hljs-string">&#x27;rate==1.0&#x27;</span>],
+    <span class="hljs-comment">// The gate that matters on an arrival-rate test: the load you asked for</span>
+    <span class="hljs-comment">// is the load that was applied. Without it, a shortfall is invisible.</span>
+    <span class="hljs-attr">dropped_iterations</span>: [<span class="hljs-string">&#x27;count==0&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">read</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;read is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">write</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">post</span>(
+    <span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/login`</span>,
+    <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">username</span>: <span class="hljs-string">&#x27;ada&#x27;</span>, <span class="hljs-attr">password</span>: <span class="hljs-string">&#x27;secret&#x27;</span> }),
+    { <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> } },
+  );
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;write is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    checks
+    ✓ &#39;rate==1.0&#39; rate=100.00%
+
+    dropped_iterations
+    ✓ &#39;count==0&#39; count=0
+
+    http_req_failed
+    ✓ &#39;rate==0.0&#39; rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 20 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 20 out of 20
+    checks_failed......: 0.00% 0 out of 20
+
+    ✓ read is 200
+    ✓ write is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 20
+    http_reqs......................: 20 &lt;rate&gt;/s
+
+    EXECUTION
+    dropped_iterations.............: 0 &lt;rate&gt;/s
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 20 &lt;rate&gt;/s
+    vus............................: &lt;vus&gt;
+    vus_max........................: 12 min=12 max=12
+
+    NETWORK
+    data_received..................: 5.5 kB &lt;rate&gt;
+    data_sent......................: 1.9 kB &lt;rate&gt;</pre></div>
+<p>Twenty iterations — sixteen reads at the requested rate plus four writes —
+with all three thresholds green.</p>
+<p>The <code>dropped_iterations: ['count==0']</code> threshold is the one to copy onto
+every arrival-rate test you write. Without it, a test that delivered 9
+iterations per second instead of 15 still reports excellent latency, because
+the latency it measured was the latency of a load one third lighter than the
+one you specified. Nothing else in the summary flags that; the iteration
+count looks plausible and the percentiles look good.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">two executors, two models, deliberately
+  steady_reads   open   — arrivals independent of service time
+  write_burst    closed — a fixed batch, done when it is done
+
+maxVUs 30 vs preAllocatedVUs 10
+  headroom, so k6 can add VUs if latency rises. A shortfall then means
+  the service, not the configuration.</code></pre></figure>
+<p>The two executors in one run are the realistic part. A background batch job
+competing with user traffic for the same connection pool is one of the most
+common causes of a latency spike that a single-scenario test will never
+reproduce — and <code>startTime</code> is how you make the burst land in the middle of
+the read traffic rather than beside it.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which executor should I use by default?</summary><p>constant-arrival-rate or ramping-arrival-rate for anything modelling real traffic, because real traffic arrives at a rate regardless of how fast you answer. VU executors are right for modelling a fixed number of concurrent clients.</p></details><details class="faq__item"><summary>Why does my VU-based test slow down under load instead of overloading the service?</summary><p>Because a VU waits for its response before sending the next request. As the service slows, each VU sends fewer requests, so the load you apply drops exactly when you wanted it to stay constant.</p></details><details class="faq__item"><summary>What is preAllocatedVUs for?</summary><p>Arrival-rate executors need VUs ready to send requests. preAllocatedVUs reserves them up front; if the rate cannot be met with those, k6 warns and the test under-delivers.</p></details><details class="faq__item"><summary>Can I run several scenarios at once?</summary><p>Yes, and they can start at different times with startTime and target different functions with exec. That is how you model a realistic mix of traffic.</p></details><details class="faq__item"><summary>Why did a rate of 20 per second for 1 second give me 21 iterations?</summary><p>k6 fires the first arrival at t=0, so a 1-second window at 50 ms intervals contains starts at 0 through 1000 ms — 21 of them. The one at exactly 1000 ms sits on the boundary and fires only sometimes, which is why the count alternates between 20 and 21 between runs. Choose a duration that is not a whole multiple of the arrival interval, and never assert an exact iteration count.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Scenarios%20and%20executors">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/stages-and-ramping/"><span>← Previous</span><strong>Stages and ramping</strong></a><a class="pn pn--next" href="/k6/think-time-and-sleep/"><span>Next lesson →</span><strong>Think time and sleep</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#naming-a-scenario">Naming a scenario</a><a class="toc__link" href="#the-problem-with-vu-based-load">The problem with VU-based load</a><a class="toc__link" href="#arrival-rate-holds-throughput-instead">Arrival rate holds throughput instead</a><a class="toc__link" href="#the-boundary-iteration">The boundary iteration</a><a class="toc__link" href="#when-the-rate-cannot-be-met">When the rate cannot be met</a><a class="toc__link" href="#several-scenarios-at-once">Several scenarios at once</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Scenarios and executors"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#webpage","url":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/","name":"Scenarios and executors","description":"The seven executors, the difference between holding VUs constant and holding arrival rate constant, and why the second is what most tests should use.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Scenarios and executors","item":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#faq-1","name":"Which executor should I use by default?","acceptedAnswer":{"@type":"Answer","text":"constant-arrival-rate or ramping-arrival-rate for anything modelling real traffic, because real traffic arrives at a rate regardless of how fast you answer. VU executors are right for modelling a fixed number of concurrent clients."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#faq-2","name":"Why does my VU-based test slow down under load instead of overloading the service?","acceptedAnswer":{"@type":"Answer","text":"Because a VU waits for its response before sending the next request. As the service slows, each VU sends fewer requests, so the load you apply drops exactly when you wanted it to stay constant."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#faq-3","name":"What is preAllocatedVUs for?","acceptedAnswer":{"@type":"Answer","text":"Arrival-rate executors need VUs ready to send requests. preAllocatedVUs reserves them up front; if the rate cannot be met with those, k6 warns and the test under-delivers."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#faq-4","name":"Can I run several scenarios at once?","acceptedAnswer":{"@type":"Answer","text":"Yes, and they can start at different times with startTime and target different functions with exec. That is how you model a realistic mix of traffic."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/scenarios-and-executors/#faq-5","name":"Why did a rate of 20 per second for 1 second give me 21 iterations?","acceptedAnswer":{"@type":"Answer","text":"k6 fires the first arrival at t=0, so a 1-second window at 50 ms intervals contains starts at 0 through 1000 ms — 21 of them. The one at exactly 1000 ms sits on the boundary and fires only sometimes, which is why the count alternates between 20 and 21 between runs. Choose a duration that is not a whole multiple of the arrival interval, and never assert an exact iteration count."}}]}]}</script>
+</body>
+</html>

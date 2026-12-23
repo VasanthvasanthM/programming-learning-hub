@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The four stages of a k6 script · Learn Hub</title>
+    <meta name="description" content="Init, setup, the VU function and teardown — what runs once, what runs per virtual user, and why putting a file read in the wrong place breaks the test." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The four stages of a k6 script" />
+    <meta property="og:description" content="Init, setup, the VU function and teardown — what runs once, what runs per virtual user, and why putting a file read in the wrong place breaks the test." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li class="is-current"><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">The four stages of a k6 script</span></nav><h1>The four stages of a k6 script</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A k6 script has four stages. Init runs once per virtual user, setup once for the whole test, the default function once per iteration, and teardown once at the end. Code in the wrong stage either runs thousands of times or cannot see the data it needs.</p></div>
+<div class="prose"><p>Four stages, each running a different number of times. Getting a line into
+the wrong one is the most common structural bug in a k6 script, and it is
+usually silent.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1. init       once PER VIRTUAL USER    imports, file reads, shared data
+2. setup      once for the whole test  log in, seed data, fetch a token
+3. default    once per ITERATION       the actual requests
+4. teardown   once for the whole test  clean up what the test created</code></pre></figure>
+<h2 id="seeing-it-happen">Seeing it happen</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-comment">// Stage 1: init. Runs once per VU — note the count in the output.</span>
+<span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;init&#x27;</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = { <span class="hljs-attr">vus</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">4</span> };
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">setup</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-comment">// Stage 2: once for the entire test, before any VU starts.</span>
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&#x27;setup&#x27;</span>);
+  <span class="hljs-keyword">return</span> { <span class="hljs-attr">startedBy</span>: <span class="hljs-string">&#x27;setup&#x27;</span> };
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params">data</span>) {
+  <span class="hljs-comment">// Stage 3: once per iteration. `data` is whatever setup returned.</span>
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/health`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;setup data arrived&#x27;</span>: <span class="hljs-function">() =&gt;</span> data.<span class="hljs-property">startedBy</span> === <span class="hljs-string">&#x27;setup&#x27;</span> });
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">teardown</span>(<span class="hljs-params">data</span>) {
+  <span class="hljs-comment">// Stage 4: once, after everything, pass or fail.</span>
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`teardown saw <span class="hljs-subst">${data.startedBy}</span>`</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 4 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 4 out of 4
+    checks_failed......: 0.00% 0 out of 4
+
+    ✓ setup data arrived
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 4
+    http_reqs......................: 4 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 4 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 680 B &lt;rate&gt;
+    data_sent......................: 308 B &lt;rate&gt;
+
+
+
+level=info msg=init source=console
+level=info msg=init source=console
+level=info msg=init source=console
+level=info msg=init source=console
+level=info msg=setup source=console
+level=info msg=init source=console
+level=info msg=&quot;teardown saw setup&quot; source=console
+level=info msg=init source=console</pre></div>
+<p>Read the log lines against the stage table. <code>setup</code> and <code>teardown</code> appear
+once each — and <code>init</code> appears <strong>six times, for a two-VU test</strong>.</p>
+<p>That is the surprise, and the exact number is worth not memorising. k6 builds
+an init context for each VU, and additional ones for running <code>setup</code> and
+<code>teardown</code> and for its own instantiation. The count depends on the execution
+mode, so the lesson is not &quot;init runs N times&quot; but:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">Never assume the module body runs once.</code></pre></figure>
+<p>The top level of the file is not &quot;program start&quot; — it is &quot;context
+construction&quot;, and it happens as often as k6 needs a context.</p>
+<h2 id="why-init-runs-per-vu">Why init runs per VU</h2>
+<p>Each virtual user gets its own JavaScript context, and the module body is how
+that context is built. That is what makes a VU cheap to create and isolated
+from its siblings — and it means anything expensive at the top level is paid
+for once per VU rather than once per test.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = { <span class="hljs-attr">vus</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">3</span> };
+
+<span class="hljs-comment">// Computed in init, so each VU gets its own copy. Fine for something small,</span>
+<span class="hljs-comment">// a problem for anything large or slow.</span>
+<span class="hljs-keyword">const</span> names = [<span class="hljs-string">&#x27;ada&#x27;</span>, <span class="hljs-string">&#x27;bruno&#x27;</span>, <span class="hljs-string">&#x27;chen&#x27;</span>];
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-comment">// __VU is 1-based; the array is 0-based.</span>
+  <span class="hljs-keyword">const</span> name = names[(__VU - <span class="hljs-number">1</span>) % names.<span class="hljs-property">length</span>];
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users/<span class="hljs-subst">${__VU}</span>`</span>);
+  <span class="hljs-title function_">check</span>(res, {
+    <span class="hljs-string">&#x27;found a user&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-string">&#x27;name is a string&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-keyword">typeof</span> r.<span class="hljs-title function_">json</span>(<span class="hljs-string">&#x27;name&#x27;</span>) === <span class="hljs-string">&#x27;string&#x27;</span>,
+    <span class="hljs-string">&#x27;picked a local name&#x27;</span>: <span class="hljs-function">() =&gt;</span> <span class="hljs-keyword">typeof</span> name === <span class="hljs-string">&#x27;string&#x27;</span>,
+  });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 9 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 9 out of 9
+    checks_failed......: 0.00% 0 out of 9
+
+    ✓ found a user
+    ✓ name is a string
+    ✓ picked a local name
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 3
+    http_reqs......................: 3 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 3 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 590 B &lt;rate&gt;
+    data_sent......................: 234 B &lt;rate&gt;</pre></div>
+<p><code>__VU</code> is how a virtual user knows which one it is, and it is 1-based — the
+<code>- 1</code> when indexing an array is a real off-by-one that silently skips the
+first element if you forget it.</p>
+<p>For data too big to copy per VU, k6 has <code>SharedArray</code>, which loads once and
+is shared read-only across every VU. A 50 MB CSV loaded at the top level of a
+100-VU test is 5 GB; the same file in a <code>SharedArray</code> is 50 MB.</p>
+<h2 id="setup-is-the-only-channel-into-the-test">setup is the only channel into the test</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = { <span class="hljs-attr">vus</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">4</span> };
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">setup</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-comment">// Log in once, not once per iteration. This is the canonical use of setup.</span>
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">post</span>(
+    <span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/login`</span>,
+    <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">username</span>: <span class="hljs-string">&#x27;ada&#x27;</span>, <span class="hljs-attr">password</span>: <span class="hljs-string">&#x27;secret&#x27;</span> }),
+    { <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> } },
+  );
+  <span class="hljs-keyword">return</span> { <span class="hljs-attr">token</span>: res.<span class="hljs-title function_">json</span>(<span class="hljs-string">&#x27;token&#x27;</span>), <span class="hljs-attr">status</span>: res.<span class="hljs-property">status</span> };
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params">data</span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>, {
+    <span class="hljs-attr">headers</span>: { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${data.token}</span>`</span> },
+  });
+  <span class="hljs-title function_">check</span>(res, {
+    <span class="hljs-string">&#x27;login succeeded in setup&#x27;</span>: <span class="hljs-function">() =&gt;</span> data.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-string">&#x27;token was passed through&#x27;</span>: <span class="hljs-function">() =&gt;</span> data.<span class="hljs-property">token</span> === <span class="hljs-string">&#x27;test-token-abc123&#x27;</span>,
+    <span class="hljs-string">&#x27;request with token is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+  });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 12 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 12 out of 12
+    checks_failed......: 0.00% 0 out of 12
+
+    ✓ login succeeded in setup
+    ✓ token was passed through
+    ✓ request with token is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 5
+    http_reqs......................: 5 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 4 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 1.4 kB &lt;rate&gt;
+    data_sent......................: 635 B &lt;rate&gt;</pre></div>
+<p>One login, four authenticated iterations. Twelve checks, all passing.</p>
+<p>Two rules about that returned value, both of which bite:</p>
+<p><strong>It must be JSON-serialisable.</strong> k6 serialises it to hand to each VU, so a
+function, a class instance or anything with a circular reference will not
+survive. Plain objects, arrays, strings and numbers only.</p>
+<p><strong>It is a copy, not a reference.</strong> Mutating <code>data</code> inside the default
+function changes nothing for anybody else, including the next iteration of
+the same VU. There is no shared mutable state between VUs in k6, by design.</p>
+<h2 id="where-the-authentication-call-does-not-belong">Where the authentication call does not belong</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = { <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">3</span> };
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-comment">// WRONG: logging in inside the iteration. Every iteration now measures</span>
+  <span class="hljs-comment">// two requests, and half the reported load is your own auth traffic.</span>
+  <span class="hljs-keyword">const</span> login = http.<span class="hljs-title function_">post</span>(
+    <span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/login`</span>,
+    <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">username</span>: <span class="hljs-string">&#x27;ada&#x27;</span>, <span class="hljs-attr">password</span>: <span class="hljs-string">&#x27;secret&#x27;</span> }),
+    { <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> } },
+  );
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>, {
+    <span class="hljs-attr">headers</span>: { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${login.json(<span class="hljs-string">&#x27;token&#x27;</span>)}</span>`</span> },
+  });
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 3 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 3 out of 3
+    checks_failed......: 0.00% 0 out of 3
+
+    ✓ status is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 6
+    http_reqs......................: 6 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 3 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 1.4 kB &lt;rate&gt;
+    data_sent......................: 852 B &lt;rate&gt;</pre></div>
+<p>Three iterations and <strong>six requests</strong>. Half the traffic in this test is
+authentication the real users would not be sending on every action, and the
+latency figures are blended across two very different endpoints.</p>
+<p>Compare that with the <code>setup</code> version above: four iterations, five requests —
+one login plus four real ones. The difference is the whole reason <code>setup</code>
+exists.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>The four stages exist because a load test has four genuinely different kinds
+of work, and conflating them produces a test that measures the wrong thing.</p>
+<p><strong>Init is per-VU because a VU is a JavaScript context.</strong> k6 creates thousands
+of these, and each needs its own module instances, its own closures and its
+own variables. Running the module body is how that context comes into
+existence — so &quot;once per VU&quot; is not a policy, it is what constructing a VU
+means.</p>
+<p><strong>Setup is once because some work is not part of the load.</strong> Creating a test
+user, seeding a database, obtaining a token: the service has to do these, but
+they are not the traffic under test. Running them per iteration would put
+your own fixture work into the measurement, which is the mistake the last
+example shows.</p>
+<p><strong>The default function is the unit of measurement.</strong> k6 counts iterations,
+times them, and reports <code>iteration_duration</code> — so whatever you put in it
+defines what one &quot;unit of user activity&quot; means in your results. Two requests
+in there means one iteration is two requests, and every per-iteration figure
+is about that pair rather than either one.</p>
+<p><strong>Teardown runs regardless of the verdict</strong>, because cleanup that only
+happened on success would leave the worst runs to clean up by hand.</p>
+<p>The file-access restriction follows from all of this. <code>open()</code> works only in
+init, because a file read inside an iteration would appear in the timings as
+if it were the service's latency — and a load test that is secretly measuring
+your disk is worse than no load test.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>Expecting the module body to run once.</strong> It runs once per VU.</p>
+<p><strong>Logging in inside the default function.</strong> Doubles the request count and
+blends the latencies.</p>
+<p><strong>Returning something unserialisable from setup.</strong> Functions and class
+instances do not survive.</p>
+<p><strong>Mutating the setup data expecting it to persist.</strong> Each VU has a copy.</p>
+<p><strong>Forgetting <code>__VU</code> is 1-based.</strong> Indexing an array with it skips element
+zero.</p>
+<p><strong>Loading a large file at the top level.</strong> Multiplied by every VU. Use
+<code>SharedArray</code>.</p>
+<h2 id="practice">Practice</h2>
+<details><summary>Write a script that authenticates once, exercises two endpoints per iteration, and proves the setup data reached every virtual user.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = { <span class="hljs-attr">vus</span>: <span class="hljs-number">3</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">6</span> };
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">setup</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">post</span>(
+    <span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/login`</span>,
+    <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">username</span>: <span class="hljs-string">&#x27;ada&#x27;</span>, <span class="hljs-attr">password</span>: <span class="hljs-string">&#x27;secret&#x27;</span> }),
+    { <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> } },
+  );
+
+  <span class="hljs-comment">// Fail loudly here rather than letting every iteration fail confusingly.</span>
+  <span class="hljs-comment">// An unauthenticated test that reports 401s as &quot;the service is broken&quot; has</span>
+  <span class="hljs-comment">// wasted everybody&#x27;s afternoon before.</span>
+  <span class="hljs-keyword">if</span> (res.<span class="hljs-property">status</span> !== <span class="hljs-number">200</span>) {
+    <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">`setup could not log in: <span class="hljs-subst">${res.status}</span>`</span>);
+  }
+
+  <span class="hljs-keyword">return</span> { <span class="hljs-attr">token</span>: res.<span class="hljs-title function_">json</span>(<span class="hljs-string">&#x27;token&#x27;</span>), <span class="hljs-attr">users</span>: <span class="hljs-number">3</span> };
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params">data</span>) {
+  <span class="hljs-keyword">const</span> headers = { <span class="hljs-title class_">Authorization</span>: <span class="hljs-string">`Bearer <span class="hljs-subst">${data.token}</span>`</span> };
+
+  <span class="hljs-keyword">const</span> list = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>, { headers });
+  <span class="hljs-keyword">const</span> one = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users/<span class="hljs-subst">${(__ITER % data.users) + <span class="hljs-number">1</span>}</span>`</span>, { headers });
+
+  <span class="hljs-title function_">check</span>(list, {
+    <span class="hljs-string">&#x27;list is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-string">&#x27;list has all users&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>(<span class="hljs-string">&#x27;users&#x27;</span>).<span class="hljs-property">length</span> === data.<span class="hljs-property">users</span>,
+  });
+  <span class="hljs-title function_">check</span>(one, {
+    <span class="hljs-string">&#x27;single user is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-string">&#x27;single user has an id&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-keyword">typeof</span> r.<span class="hljs-title function_">json</span>(<span class="hljs-string">&#x27;id&#x27;</span>) === <span class="hljs-string">&#x27;number&#x27;</span>,
+  });
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">teardown</span>(<span class="hljs-params">data</span>) {
+  <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">`teardown: token was <span class="hljs-subst">${data.token.length}</span> characters`</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 24 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 24 out of 24
+    checks_failed......: 0.00% 0 out of 24
+
+    ✓ list is 200
+    ✓ list has all users
+    ✓ single user is 200
+    ✓ single user has an id
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 13
+    http_reqs......................: 13 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 6 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 3.1 kB &lt;rate&gt;
+    data_sent......................: 1.6 kB &lt;rate&gt;
+
+
+
+level=info msg=&quot;teardown: token was 17 characters&quot; source=console</pre></div>
+<p>Six iterations, three VUs, twenty-four checks, and <strong>thirteen requests</strong> —
+one login plus twelve real ones. That arithmetic is the thing to check: if
+<code>http_reqs</code> had been 18, the login would have leaked into the iteration.</p>
+<p>Three details worth copying:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">throw in setup        a failed login stops the test instead of producing
+                      a hundred confusing 401s
+__ITER % data.users   cycles through users deterministically, so the
+                      request mix is reproducible rather than random
+data.users            the count lives in setup&#x27;s return value, so the
+                      script has one source of truth for it</code></pre></figure>
+<p>The <code>throw</code> is the part people leave out. Without it, a setup failure returns
+<code>{token: undefined}</code>, every iteration sends <code>Bearer undefined</code>, and the
+summary reports a service returning 401s — which looks like a finding about
+the service rather than a bug in the test. Failing in setup costs one clear
+error message instead.</p>
+<p><code>__ITER</code> is the iteration counter within a VU, and unlike <code>__VU</code> it is
+0-based. The two differing is an inconsistency worth remembering rather than
+rediscovering.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does my console.log at the top of the file print many times?</summary><p>Because the init stage runs once per virtual user, not once per test. Twenty VUs means twenty executions of the module body.</p></details><details class="faq__item"><summary>How do I share data between setup and the VU function?</summary><p>Return it from setup. Whatever setup returns is passed as the first argument to the default function and to teardown — it is the only supported channel.</p></details><details class="faq__item"><summary>Can I open a file inside the default function?</summary><p>No. File access is only available in the init stage. That restriction is deliberate: a file read per iteration would measure your disk rather than the service.</p></details><details class="faq__item"><summary>Does teardown run if a threshold fails?</summary><p>Yes. It runs after the test regardless of the verdict, which is what makes it usable for cleaning up data the test created.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20The%20four%20stages%20of%20a%20k6%20script">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/installing-and-running-k6/"><span>← Previous</span><strong>Installing and running k6</strong></a><a class="pn pn--next" href="/k6/virtual-users-and-iterations/"><span>Next lesson →</span><strong>Virtual users and iterations</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#seeing-it-happen">Seeing it happen</a><a class="toc__link" href="#why-init-runs-per-vu">Why init runs per VU</a><a class="toc__link" href="#setup-is-the-only-channel-into-the-test">setup is the only channel into the test</a><a class="toc__link" href="#where-the-authentication-call-does-not-belong">Where the authentication call does not belong</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"The four stages of a k6 script"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#webpage","url":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/","name":"The four stages of a k6 script","description":"Init, setup, the VU function and teardown — what runs once, what runs per virtual user, and why putting a file read in the wrong place breaks the test.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"The four stages of a k6 script","item":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#faq-1","name":"Why does my console.log at the top of the file print many times?","acceptedAnswer":{"@type":"Answer","text":"Because the init stage runs once per virtual user, not once per test. Twenty VUs means twenty executions of the module body."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#faq-2","name":"How do I share data between setup and the VU function?","acceptedAnswer":{"@type":"Answer","text":"Return it from setup. Whatever setup returns is passed as the first argument to the default function and to teardown — it is the only supported channel."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#faq-3","name":"Can I open a file inside the default function?","acceptedAnswer":{"@type":"Answer","text":"No. File access is only available in the init stage. That restriction is deliberate: a file read per iteration would measure your disk rather than the service."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/anatomy-of-a-script/#faq-4","name":"Does teardown run if a threshold fails?","acceptedAnswer":{"@type":"Answer","text":"Yes. It runs after the test regardless of the verdict, which is what makes it usable for cleaning up data the test created."}}]}]}</script>
+</body>
+</html>

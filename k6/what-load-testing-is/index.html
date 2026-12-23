@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What load testing actually measures · Learn Hub</title>
+    <meta name="description" content="The four kinds of performance test, what a load test can and cannot tell you, and why the hard part is the traffic model rather than the tool." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/k6/what-load-testing-is/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="What load testing actually measures" />
+    <meta property="og:description" content="The four kinds of performance test, what a load test can and cannot tell you, and why the hard part is the traffic model rather than the tool." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/k6/what-load-testing-is/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li class="is-current"><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">What load testing actually measures</span></nav><h1>What load testing actually measures</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A load test measures how a service behaves under traffic you describe — throughput, latency and error rate at a given concurrency. It cannot tell you what traffic you will actually receive, and that guess is the part that decides whether the result means anything.</p></div>
+<div class="prose"><p>Four tests get called &quot;load testing&quot; and they answer different questions.
+Picking the wrong one is the most common way the exercise wastes a week.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">smoke       1 user, a few iterations    does the script work at all?
+load        expected peak traffic       does the service hold under normal load?
+stress      beyond expected peak        where does it break, and how?
+soak        expected load, for hours    does it degrade — leaks, pools, disks?</code></pre></figure>
+<p>k6 runs all four. The difference is three lines of configuration, not a
+different tool — which is why the interesting decisions are about what you
+point it at rather than how you drive it.</p>
+<h2 id="the-smallest-real-test">The smallest real test</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">iterations</span>: <span class="hljs-number">1</span>,
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, {
+    <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-string">&#x27;returns users&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>(<span class="hljs-string">&#x27;users&#x27;</span>).<span class="hljs-property">length</span> === <span class="hljs-number">3</span>,
+  });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 2 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 2 out of 2
+    checks_failed......: 0.00% 0 out of 2
+
+    ✓ status is 200
+    ✓ returns users
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 1
+    http_reqs......................: 1 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 1 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 295 B &lt;rate&gt;
+    data_sent......................: 76 B &lt;rate&gt;</pre></div>
+<p>One virtual user, one iteration, one request. That is a <strong>smoke test</strong>, and
+it is worth running before any load test — it proves the script, the URL and
+the assertions are right while the result is still small enough to read.</p>
+<p>Note what it already tells you: two checks passed, one request succeeded,
+and some number of bytes moved. What it tells you about performance is
+nothing at all, and it is not supposed to.</p>
+<h2 id="concurrency-is-the-whole-point">Concurrency is the whole point</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">vus</span>: <span class="hljs-number">5</span>,
+  <span class="hljs-attr">iterations</span>: <span class="hljs-number">20</span>,
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 20 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 20 out of 20
+    checks_failed......: 0.00% 0 out of 20
+
+    ✓ status is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 20
+    http_reqs......................: 20 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 20 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 5.9 kB &lt;rate&gt;
+    data_sent......................: 1.5 kB &lt;rate&gt;</pre></div>
+<p>Twenty iterations spread across five virtual users. Each VU runs the default
+function in a loop until the 20 are used up — so this is 20 requests made by
+5 concurrent clients, not 100 requests.</p>
+<p><strong><code>iterations</code> is a total, not a per-VU count.</strong> That is the single most
+common misreading of a k6 configuration, and the summary is where you catch
+it: <code>iterations....: 20</code>, not 100.</p>
+<h2 id="what-the-numbers-mean">What the numbers mean</h2>
+<p>The summary has four groups, and only two of them are about performance:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">checks_*        correctness. Did the responses say what you expected?
+HTTP            http_reqs, http_req_failed, http_req_duration
+EXECUTION       iterations, iteration_duration
+NETWORK         data_sent, data_received</code></pre></figure>
+<p><code>http_req_duration</code> is the one people quote, and the average is the least
+useful number in it. A service where 95 requests take 10 ms and 5 take 4
+seconds has an average around 210 ms — a figure describing no request that
+actually happened. The percentiles are what you report; the
+<a href="/k6/reading-the-summary/">reading the summary</a> lesson is about exactly this.</p>
+<h2 id="what-it-cannot-tell-you">What it cannot tell you</h2>
+<p>A load test measures the traffic <strong>you described</strong>. Three consequences, and
+each has cost somebody a quarter:</p>
+<p><strong>It does not discover your traffic.</strong> 100 requests per second spread evenly
+and 100 arriving in two bursts of 50 are the same number and different tests.
+Real traffic is bursty, correlated and seasonal; a flat rate is a convenient
+assumption, not a measurement.</p>
+<p><strong>It does not find correctness bugs.</strong> A service that returns the wrong user
+at 10,000 requests per second has excellent latency. That is what <code>check()</code>
+is for, and checking only the status code is checking almost nothing.</p>
+<p><strong>A pass is not evidence of speed.</strong> It is evidence that one guess about the
+future was survivable. Change the mix of endpoints, the cache-hit rate or the
+size of the database, and the same total volume can fail.</p>
+<h2 id="where-the-measurement-includes-you">Where the measurement includes you</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = { <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">3</span> };
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> slow = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/slow`</span>);
+  <span class="hljs-keyword">const</span> fast = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/health`</span>);
+  <span class="hljs-title function_">check</span>(slow, { <span class="hljs-string">&#x27;slow endpoint ok&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+  <span class="hljs-title function_">check</span>(fast, { <span class="hljs-string">&#x27;fast endpoint ok&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 6 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 6 out of 6
+    checks_failed......: 0.00% 0 out of 6
+
+    ✓ slow endpoint ok
+    ✓ fast endpoint ok
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 6
+    http_reqs......................: 6 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 3 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 1.1 kB &lt;rate&gt;
+    data_sent......................: 456 B &lt;rate&gt;</pre></div>
+<p>Six requests, two endpoints, one of which sleeps for about 120 ms on purpose.
+The summary reports a single <code>http_req_duration</code> blended across both — which
+is almost never what you want, and is why tags and groups exist.</p>
+<p>It also quietly includes everything between k6 and the server: the loopback
+stack here, and on a real test your network, your DNS, your TLS handshake and
+the load generator's own CPU. <strong>A number from a load test is a number about
+the whole path</strong>, and attributing it to the service is a choice you are making
+rather than something the tool established.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A load test is a sampling experiment. You construct a population of requests,
+apply it at a controlled concurrency, and measure the response distribution —
+and like any sampling experiment, the result is only as good as the
+construction.</p>
+<p>That is why the tool is the easy part. k6 will faithfully apply whatever
+traffic model you describe, and it has no opinion about whether that model
+resembles your users. The expensive mistakes are all in the model: testing one
+endpoint when production hits forty, testing with an empty database when
+production has ten million rows, testing a cache-warm path and concluding the
+cold path is fine.</p>
+<p>The concurrency model matters for the same reason. A virtual user is a loop,
+not a person — it sends a request, waits for the response, and immediately
+sends the next. Real users pause, which is what <code>sleep()</code> approximates and
+why a test without it applies far more pressure per user than its name
+suggests. Neither is wrong; they measure different things, and knowing which
+one you configured is the difference between a result and a number.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>Reading <code>iterations</code> as per-VU.</strong> It is a total across all VUs.</p>
+<p><strong>Quoting the average duration.</strong> It describes no real request on a skewed
+distribution. Quote percentiles.</p>
+<p><strong>Checking only the status code.</strong> A 200 containing the wrong data passes.</p>
+<p><strong>Testing one endpoint.</strong> Production traffic is a mix, and the mix is what
+exhausts a connection pool.</p>
+<p><strong>Load-testing from a laptop and quoting absolute numbers.</strong> Useful for
+comparing two versions, not for capacity planning.</p>
+<p><strong>Treating a pass as proof.</strong> It is one guess about the future, survived.</p>
+<h2 id="practice">Practice</h2>
+<details><summary>Write a smoke test that would catch a server returning 200 with an empty body.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = { <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span> };
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+
+  <span class="hljs-title function_">check</span>(res, {
+    <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-string">&#x27;body is not empty&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">body</span>.<span class="hljs-property">length</span> &gt; <span class="hljs-number">0</span>,
+    <span class="hljs-string">&#x27;parses as JSON&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>() !== <span class="hljs-literal">null</span>,
+    <span class="hljs-string">&#x27;has a users array&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(r.<span class="hljs-title function_">json</span>(<span class="hljs-string">&#x27;users&#x27;</span>)),
+    <span class="hljs-string">&#x27;users are populated&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>(<span class="hljs-string">&#x27;users&#x27;</span>).<span class="hljs-property">length</span> === <span class="hljs-number">3</span>,
+    <span class="hljs-string">&#x27;first user has a name&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-keyword">typeof</span> r.<span class="hljs-title function_">json</span>(<span class="hljs-string">&#x27;users.0.name&#x27;</span>) === <span class="hljs-string">&#x27;string&#x27;</span>,
+  });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 12 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 12 out of 12
+    checks_failed......: 0.00% 0 out of 12
+
+    ✓ status is 200
+    ✓ body is not empty
+    ✓ parses as JSON
+    ✓ has a users array
+    ✓ users are populated
+    ✓ first user has a name
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 2
+    http_reqs......................: 2 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 2 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 590 B &lt;rate&gt;
+    data_sent......................: 152 B &lt;rate&gt;</pre></div>
+<p>Twelve checks from two iterations, all passing — and each one would catch a
+different failure that a status-code check would wave through:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">status is 200          the server is up
+body is not empty      a 200 with nothing in it
+parses as JSON         a 200 serving an HTML error page
+has a users array      the shape changed
+users are populated    the database is empty or the query broke
+first user has a name  the fields are there but null</code></pre></figure>
+<p>That third one is the realistic nightmare. A misconfigured proxy returning
+its own HTML error page with a 200 status is common, and the only check in the
+list that catches it is the one that tries to parse the body.</p>
+<p>The ordering matters too: <code>r.json('users').length</code> would throw if the body
+were not JSON, so the cheap structural checks come first. k6 continues after a
+failed check rather than aborting the iteration, which means a later check can
+still run against a body it cannot handle — the
+<a href="/k6/checks-and-thresholds/">checks and thresholds</a> lesson covers what to do
+about that.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between a load test and a stress test?</summary><p>A load test applies expected traffic and asks whether the service holds. A stress test deliberately exceeds it to find where and how it breaks. Same tool, different question.</p></details><details class="faq__item"><summary>Does a passing load test mean the service is fast?</summary><p>No. It means the service survived one specific guess about its traffic. A different pattern at the same total volume can fail where that one passed.</p></details><details class="faq__item"><summary>Should I load-test from my laptop?</summary><p>For learning and for comparing changes, yes. For an absolute number, no — your laptop&#39;s network, CPU and the test client itself all become part of the measurement.</p></details><details class="faq__item"><summary>How much traffic should I test with?</summary><p>Start from real numbers — peak requests per second from your logs, not a round figure somebody liked. Then test above it, because the point is to find the edge before your users do.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20What%20load%20testing%20actually%20measures">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--next" href="/k6/installing-and-running-k6/"><span>Next lesson →</span><strong>Installing and running k6</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-smallest-real-test">The smallest real test</a><a class="toc__link" href="#concurrency-is-the-whole-point">Concurrency is the whole point</a><a class="toc__link" href="#what-the-numbers-mean">What the numbers mean</a><a class="toc__link" href="#what-it-cannot-tell-you">What it cannot tell you</a><a class="toc__link" href="#where-the-measurement-includes-you">Where the measurement includes you</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"What load testing actually measures"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#webpage","url":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/","name":"What load testing actually measures","description":"The four kinds of performance test, what a load test can and cannot tell you, and why the hard part is the traffic model rather than the tool.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"What load testing actually measures","item":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#faq-1","name":"What is the difference between a load test and a stress test?","acceptedAnswer":{"@type":"Answer","text":"A load test applies expected traffic and asks whether the service holds. A stress test deliberately exceeds it to find where and how it breaks. Same tool, different question."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#faq-2","name":"Does a passing load test mean the service is fast?","acceptedAnswer":{"@type":"Answer","text":"No. It means the service survived one specific guess about its traffic. A different pattern at the same total volume can fail where that one passed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#faq-3","name":"Should I load-test from my laptop?","acceptedAnswer":{"@type":"Answer","text":"For learning and for comparing changes, yes. For an absolute number, no — your laptop's network, CPU and the test client itself all become part of the measurement."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/what-load-testing-is/#faq-4","name":"How much traffic should I test with?","acceptedAnswer":{"@type":"Answer","text":"Start from real numbers — peak requests per second from your logs, not a round figure somebody liked. Then test above it, because the point is to find the edge before your users do."}}]}]}</script>
+</body>
+</html>

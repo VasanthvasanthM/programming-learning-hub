@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>What not to load test · Learn Hub</title>
+    <meta name="description" content="The tests that produce confident numbers about nothing — third-party APIs, your own laptop, a mocked dependency — and how to spot one before you run it." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="What not to load test" />
+    <meta property="og:description" content="The tests that produce confident numbers about nothing — third-party APIs, your own laptop, a mocked dependency — and how to spot one before you run it." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li class="is-current"><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">What not to load test</span></nav><h1>What not to load test</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Do not load test somebody else&#39;s service, an environment that differs from production in a way that matters, or a system whose dependencies are mocked. Each produces numbers that look authoritative and describe something other than your service under real load.</p></div>
+<div class="prose"><p>A load test is cheap to run and expensive to believe. These are the ones whose
+numbers mean something other than they appear to.</p>
+<h2 id="somebody-else-s-service">Somebody else's service</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">DO NOT run a load test against
+  a third-party API you integrate with
+  a public demo endpoint
+  a SaaS vendor&#x27;s staging environment
+  any host you do not operate</code></pre></figure>
+<p>Three separate reasons, each sufficient:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">permission   consuming someone&#x27;s capacity without asking is an attack,
+             regardless of intent, and their abuse detection will agree
+
+measurement  you measure THEIR rate limiter and THEIR shared tenancy,
+             which tells you nothing about your code
+
+cost         many APIs bill per request. A load test is a large bill
+             arriving in somebody else&#x27;s name</code></pre></figure>
+<p>What to do instead is to fake the dependency and test your own handling of
+it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: { <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">4</span> } },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// The integration&#x27;s job is to survive a flaky dependency, so the gate</span>
+    <span class="hljs-comment">// is on YOUR behaviour, not on the dependency&#x27;s success rate.</span>
+    <span class="hljs-attr">checks</span>: [<span class="hljs-string">&#x27;rate==1.0&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-comment">// A local stand-in that fails every fourth request, deterministically.</span>
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/flaky`</span>);
+
+  <span class="hljs-comment">// The check is NOT &quot;the dependency returned 200&quot;. It is &quot;my code</span>
+  <span class="hljs-comment">// classified the response correctly&quot;, which is the thing under test.</span>
+  <span class="hljs-title function_">check</span>(res, {
+    <span class="hljs-string">&#x27;handled&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> || r.<span class="hljs-property">status</span> === <span class="hljs-number">500</span>,
+    <span class="hljs-string">&#x27;error body is parseable&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span>
+      r.<span class="hljs-property">status</span> !== <span class="hljs-number">500</span> || <span class="hljs-keyword">typeof</span> r.<span class="hljs-title function_">json</span>().<span class="hljs-property">error</span> === <span class="hljs-string">&#x27;string&#x27;</span>,
+  });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    checks
+    ✓ &#39;rate==1.0&#39; rate=100.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 8 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 8 out of 8
+    checks_failed......: 0.00% 0 out of 8
+
+    ✓ handled
+    ✓ error body is parseable
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 25.00% 1 out of 4
+    http_reqs......................: 4 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 4 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 708 B &lt;rate&gt;
+    data_sent......................: 304 B &lt;rate&gt;</pre></div>
+<p>Eight checks, all passing, over a dependency that failed a quarter of the
+time. The test asserts that <strong>your</strong> code copes — which is the only part you
+can fix.</p>
+<h2 id="your-own-laptop-as-the-load-generator">Your own laptop as the load generator</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">one developer machine caps out on
+
+  CPU                k6 itself needs it to generate load
+  ephemeral ports    ~16k-28k, and TIME_WAIT holds them after close
+  file descriptors   often 256 or 1024 by default
+  home upload        10-40 Mbit, shared with everything else</code></pre></figure>
+<p>The failure mode is the dangerous one: the test does not crash, it just stops
+scaling, and the flat line looks exactly like your service reaching capacity.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">you report     &quot;the service saturates at 1,200 requests/second&quot;
+reality        your laptop saturates at 1,200 requests/second
+               the service was at 4% CPU</code></pre></figure>
+<p>Two defences. Watch the load generator's own resources during the run — if its
+CPU is above about 80%, every number is suspect. And when <code>http_req_blocked</code>
+starts climbing while the server's own metrics stay flat, suspect your side of
+the wire before theirs, because connection starvation at the client looks
+identical to slowness at the server.</p>
+<h2 id="a-system-whose-dependencies-are-mocked">A system whose dependencies are mocked</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">mocked dependency      answers in 0 ms, infinite concurrency, never locks
+real dependency        a connection pool, a lock, a disk, a neighbour</code></pre></figure>
+<p>Nearly every interesting load-test finding is <strong>contention on a shared
+resource</strong> — a pool, a lock, a disk, a cache stampede. Mocks have none of
+those by construction, so a load test against mocks cannot find any of them.</p>
+<p>It is still worth running once, for one narrow purpose: to confirm the script
+works and the pipeline is wired up. Just do not report its numbers as capacity.</p>
+<h2 id="an-environment-that-differs-in-a-way-that-matters">An environment that differs in a way that matters</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">staging                      production
+  1 app instance               12 behind a load balancer
+  4 GB database, no replicas   managed, with 2 read replicas
+  no CDN                       CDN absorbing 80% of requests
+  empty tables                 40M rows, different query plans</code></pre></figure>
+<p>The last row is the one that bites hardest. An index that is never used on
+10,000 rows is essential at 40 million, and a query plan chosen for an empty
+table is often the opposite of the one chosen for a full one. A staging load
+test can therefore be <em>faster</em> than production at the same load and still be
+hiding the only bug that matters.</p>
+<p>The honest way to report it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">say this        &quot;staging, 1 instance, 10k-row dataset, degraded at 80 VUs&quot;
+not this        &quot;the service handles 80 concurrent users&quot;</code></pre></figure>
+<p>Because the bottleneck moves. If staging is limited by its single app
+instance and production is limited by database connections, the two systems
+fail in different places and no multiplier converts between them.</p>
+<h2 id="things-that-are-not-load-problems">Things that are not load problems</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">a slow query on one record      profile it; load will not teach you more
+a memory leak                   a soak test MIGHT show it, a load test won&#x27;t
+a race condition                concurrency testing, not load testing
+an N+1 query                    visible in one request&#x27;s trace
+a cold start                    measure it directly; it happens once</code></pre></figure>
+<p>Load tests are expensive to set up and noisy to interpret. If a single request
+with a profiler attached would answer the question, that is the cheaper and
+more precise tool — and reaching for load first is how teams end up with a
+beautiful rig and an unexplained latency curve.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Every item here is the same error wearing different clothes: <strong>the system
+under test is not the system you meant to test.</strong></p>
+<p>A load test produces a number regardless. It cannot tell you whether that
+number describes your service, your laptop, a vendor's rate limiter, or a
+query plan chosen for an empty table — all of those produce a plausible
+latency curve with a knee in it, and the curve carries no label saying which
+one it belongs to. The rig's confidence is constant; only its relevance
+varies.</p>
+<p>So the discipline is to state, before running anything, what the test is a
+measurement <em>of</em> — and then to check that every component in the path is
+either the real thing or known not to matter. That is why &quot;the bottleneck
+moves&quot; is the most important sentence in this lesson. A capacity figure is
+only transferable between two environments if the binding constraint is the
+same in both, and that is a claim about architecture which no amount of
+load-generating can establish.</p>
+<p>The corollary is freeing rather than discouraging: a small, honest test of a
+real system beats an elaborate test of an approximate one. Three VUs against
+production-shaped data will tell you more than three thousand against an empty
+database.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>Load testing a third-party API.</strong> Measures their rate limiter, consumes
+their capacity, and may be indistinguishable from an attack.</p>
+<p><strong>Generating load from one laptop.</strong> The generator saturates first and the
+flat line reads as the service's ceiling.</p>
+<p><strong>Reporting staging numbers as production capacity.</strong> The bottleneck is
+usually somewhere else.</p>
+<p><strong>Load testing against mocks</strong> and reporting the throughput. There is no
+contention to find.</p>
+<p><strong>Empty or tiny datasets.</strong> Different query plans, so a different system.</p>
+<p><strong>Using load to find a bug a profiler would show in one request.</strong> Expensive,
+noisy and less precise.</p>
+<p><strong>No statement of what is being measured.</strong> The number arrives anyway, and
+gets quoted for years.</p>
+<h2 id="practice">Practice</h2>
+<details><summary>You are asked to "load test the checkout flow", which calls a payment provider. Say what you would test, what you would refuse, and why.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">Counter</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/metrics&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">checkout</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span> },
+  },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// Correctness of OUR handling, including of the provider&#x27;s failures.</span>
+    <span class="hljs-attr">checks</span>: [<span class="hljs-string">&#x27;rate==1.0&#x27;</span>],
+    <span class="hljs-comment">// Deliberately absent: http_req_failed: [&#x27;rate==0.0&#x27;]. The stand-in</span>
+    <span class="hljs-comment">// fails on purpose, so a global error-rate gate would assert that the</span>
+    <span class="hljs-comment">// dependency never errs — which is the opposite of what we are testing.</span>
+    <span class="hljs-attr">provider_failures_handled</span>: [<span class="hljs-string">&#x27;count&gt;=1&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">const</span> handledFailures = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Counter</span>(<span class="hljs-string">&#x27;provider_failures_handled&#x27;</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-comment">// 1. Our own service, under real load. This part is legitimate.</span>
+  <span class="hljs-keyword">const</span> session = http.<span class="hljs-title function_">post</span>(
+    <span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/login`</span>,
+    <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">username</span>: <span class="hljs-string">&#x27;ada&#x27;</span>, <span class="hljs-attr">password</span>: <span class="hljs-string">&#x27;secret&#x27;</span> }),
+    { <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> } },
+  );
+  <span class="hljs-title function_">check</span>(session, { <span class="hljs-string">&#x27;session established&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+
+  <span class="hljs-comment">// 2. The payment provider, replaced by a local stand-in that fails every</span>
+  <span class="hljs-comment">//    fourth call. We are NOT load testing the provider: we are testing</span>
+  <span class="hljs-comment">//    that our checkout survives the provider misbehaving under load.</span>
+  <span class="hljs-keyword">const</span> payment = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/flaky`</span>);
+
+  <span class="hljs-keyword">const</span> failed = payment.<span class="hljs-property">status</span> === <span class="hljs-number">500</span>;
+  <span class="hljs-keyword">if</span> (failed) handledFailures.<span class="hljs-title function_">add</span>(<span class="hljs-number">1</span>);
+
+  <span class="hljs-title function_">check</span>(payment, {
+    <span class="hljs-comment">// Not &quot;payment succeeded&quot; — that is the provider&#x27;s business.</span>
+    <span class="hljs-string">&#x27;payment call resolved&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> || r.<span class="hljs-property">status</span> === <span class="hljs-number">500</span>,
+    <span class="hljs-string">&#x27;failure is structured&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span>
+      !failed || <span class="hljs-keyword">typeof</span> r.<span class="hljs-title function_">json</span>().<span class="hljs-property">error</span> === <span class="hljs-string">&#x27;string&#x27;</span>,
+  });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    checks
+    ✓ &#39;rate==1.0&#39; rate=100.00%
+
+    provider_failures_handled
+    ✓ &#39;count&gt;=1&#39; count=1
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 12 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 12 out of 12
+    checks_failed......: 0.00% 0 out of 12
+
+    ✓ session established
+    ✓ payment call resolved
+    ✓ failure is structured
+
+    CUSTOM
+    provider_failures_handled......: 1 &lt;rate&gt;/s
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 12.50% 1 out of 8
+    http_reqs......................: 8 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 4 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 1.4 kB &lt;rate&gt;
+    data_sent......................: 972 B &lt;rate&gt;</pre></div>
+<p>Twelve checks passing and one provider failure handled, over four checkout
+attempts — and note <code>http_req_failed</code> sitting at 12.5%, exactly as designed.</p>
+<p>The written half of the answer matters more than the script:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">TEST            our checkout service, at the concurrency we expect,
+                against production-shaped data
+
+FAKE            the payment provider — a local stand-in with their
+                documented latency and error shape
+
+REFUSE          sending load at the provider&#x27;s sandbox or live API.
+                It is their capacity, it is rate limited, it may be
+                billed per call, and it would measure their limiter
+
+ASK FOR         the provider&#x27;s published rate limits and p99, which is
+                the only honest source for those numbers</code></pre></figure>
+<p>Two details in the options block are the real lesson. <code>http_req_failed</code> is
+deliberately <strong>not</strong> gated, because the stand-in fails a quarter of the time by
+design and a global error-rate threshold would turn the intended behaviour
+into a red build. And <code>provider_failures_handled: ['count&gt;=1']</code> asserts that
+the failure path was actually exercised — without it, a stand-in that quietly
+stopped failing would leave every check green while the resilience this test
+exists to prove went untested.</p>
+<p>That is the same idea as asserting counts in
+<a href="/k6/groups-and-tags/">groups and tags</a>, applied to a negative path: it is not
+enough for the bad case to be handled, the test has to prove the bad case
+happened.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Can I load test a third-party API?</summary><p>No. It is someone else&#39;s capacity, you have no permission to consume it, and the result measures their rate limiter rather than your code. Test your integration against a local fake, and test the third party&#39;s limits by reading their documentation.</p></details><details class="faq__item"><summary>Why is load testing from my laptop a problem?</summary><p>Because the load generator becomes the bottleneck. One machine&#39;s CPU, file descriptors, ephemeral ports and home network cap the test well below anything interesting, and you then report your laptop&#39;s limit as your service&#39;s.</p></details><details class="faq__item"><summary>Is it worth load testing against mocks?</summary><p>Only for the script. A mocked dependency answers instantly and never contends for a connection, so the test cannot find the problem that real load actually causes, which is nearly always contention on a shared resource.</p></details><details class="faq__item"><summary>What about load testing a staging environment that is smaller than production?</summary><p>Useful for finding the shape of a problem, useless for capacity numbers. Report it as &quot;staging degraded at N&quot; and never extrapolate to production, because the bottleneck often moves between the two.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20What%20not%20to%20load%20test">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/k6-in-ci/"><span>← Previous</span><strong>k6 in CI</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#somebody-else-s-service">Somebody else&#39;s service</a><a class="toc__link" href="#your-own-laptop-as-the-load-generator">Your own laptop as the load generator</a><a class="toc__link" href="#a-system-whose-dependencies-are-mocked">A system whose dependencies are mocked</a><a class="toc__link" href="#an-environment-that-differs-in-a-way-that-matters">An environment that differs in a way that matters</a><a class="toc__link" href="#things-that-are-not-load-problems">Things that are not load problems</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"What not to load test"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#webpage","url":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/","name":"What not to load test","description":"The tests that produce confident numbers about nothing — third-party APIs, your own laptop, a mocked dependency — and how to spot one before you run it.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"What not to load test","item":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#faq-1","name":"Can I load test a third-party API?","acceptedAnswer":{"@type":"Answer","text":"No. It is someone else's capacity, you have no permission to consume it, and the result measures their rate limiter rather than your code. Test your integration against a local fake, and test the third party's limits by reading their documentation."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#faq-2","name":"Why is load testing from my laptop a problem?","acceptedAnswer":{"@type":"Answer","text":"Because the load generator becomes the bottleneck. One machine's CPU, file descriptors, ephemeral ports and home network cap the test well below anything interesting, and you then report your laptop's limit as your service's."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#faq-3","name":"Is it worth load testing against mocks?","acceptedAnswer":{"@type":"Answer","text":"Only for the script. A mocked dependency answers instantly and never contends for a connection, so the test cannot find the problem that real load actually causes, which is nearly always contention on a shared resource."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/what-not-to-load-test/#faq-4","name":"What about load testing a staging environment that is smaller than production?","acceptedAnswer":{"@type":"Answer","text":"Useful for finding the shape of a problem, useless for capacity numbers. Report it as \"staging degraded at N\" and never extrapolate to production, because the bottleneck often moves between the two."}}]}]}</script>
+</body>
+</html>

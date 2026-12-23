@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The practice API · Learn Hub</title>
+    <meta name="description" content="The small HTTP service every k6 example on this site runs against, its endpoints, and why the examples do not load-test somebody else&#39;s server." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/k6/the-practice-api/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The practice API" />
+    <meta property="og:description" content="The small HTTP service every k6 example on this site runs against, its endpoints, and why the examples do not load-test somebody else&#39;s server." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/k6/the-practice-api/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">The practice API</span></nav><h1>The practice API</h1>
+<p class="meta"><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A tiny local HTTP server with fixed responses, started automatically when these pages are verified. Every k6 example here targets it, so the results are reproducible, work offline, and consume nobody else&#39;s bandwidth.</p></div>
+<div class="prose"><p>Every k6 script on this site runs against a small HTTP server that lives in
+this repository. It is started automatically when the examples are verified,
+on a loopback port, and shut down afterwards.</p>
+<p>Scripts read its address from <code>__ENV.BASE</code>, which is why none of them contain
+a hard-coded port.</p>
+<h2 id="endpoints">Endpoints</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">GET  /health           {&quot;status&quot;:&quot;ok&quot;}
+GET  /users            {&quot;users&quot;:[ ... 3 users ... ]}
+GET  /users/:id        one user, or 404 with {&quot;error&quot;:&quot;not found&quot;}
+GET  /slow             200 after a deliberate ~120 ms delay
+GET  /timed            200 with a Server-Timing header (db, cache, app)
+GET  /flaky            500 on every 4th request, 200 otherwise
+GET  /error            always 500
+POST /login            200 {&quot;token&quot;:&quot;...&quot;} for ada/secret, else 401</code></pre></figure>
+<p>Bodies are fixed rather than generated, so <code>data_received</code> in the summary
+does not move between runs.</p>
+<h2 id="the-first-script">The first script</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>,
+  <span class="hljs-attr">iterations</span>: <span class="hljs-number">3</span>,
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/health`</span>);
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ TOTAL RESULTS
+
+    checks_total.......: 3 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 3 out of 3
+    checks_failed......: 0.00% 0 out of 3
+
+    ✓ status is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 3
+    http_reqs......................: 3 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 3 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 510 B &lt;rate&gt;
+    data_sent......................: 231 B &lt;rate&gt;</pre></div>
+<p>Three iterations, three requests, three checks — and every count in that
+summary is asserted on every build.</p>
+<h2 id="why-not-a-public-endpoint">Why not a public endpoint</h2>
+<p>Three reasons, in order of how much they matter.</p>
+<p><strong>Reproducibility.</strong> A public service's latency, availability and rate limits
+all vary. An example whose output depends on them produces a different
+summary every day, so it could never be compared against a stored result —
+and this site's whole discipline is that a stored result is a claim.</p>
+<p><strong>Offline.</strong> The build checks its own examples. Needing the internet to do
+that makes the check fragile in exactly the situations where you most want
+it to work.</p>
+<p><strong>Courtesy.</strong> Load-testing somebody else's server to illustrate a tutorial is
+rude. <code>httpbin.org</code> and <code>test.k6.io</code> both exist partly for this, and both are
+somebody's bandwidth and somebody's bill. A local target costs nothing and
+teaches the same thing.</p>
+<h2 id="what-is-masked-and-why">What is masked, and why</h2>
+<p>k6 reports latency percentiles and throughput rates. Neither is reproducible
+— two runs of the same script against the same server differ in every one of
+them — so the verifier replaces them before comparing:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">masked        avg= min= med= max= p(90)= p(95)=   shown as &lt;t&gt;
+              requests per second, kB/s            shown as &lt;rate&gt;
+
+asserted      checks_total, checks_succeeded, checks_failed
+exactly       http_reqs, http_req_failed, iterations
+              every check name and its ✓ or ✗
+              every threshold verdict
+              data_sent and data_received in bytes</code></pre></figure>
+<p>The masks are visible in the output on every page, which is the point. A
+number that looks authoritative and is not would be worse than no number —
+and the figures that <em>are</em> printed are facts about the script rather than
+about the machine that ran it.</p>
+<p>Your own numbers will differ in the masked places and should match in the
+rest. If a count differs, something about your setup differs; if a percentile
+differs, that is simply your machine.</p>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why not load-test httpbin or the k6 demo site?</summary><p>Both are somebody&#39;s bandwidth, and their latency and rate limits vary. An example that depends on a public endpoint produces different output on different days, so it could never be checked on every build.</p></details><details class="faq__item"><summary>Can I run these examples myself?</summary><p>Yes. The server is scripts/k6-target.mjs in this site&#39;s repository — run it with node, then point BASE at it. Or point the scripts at any service of your own.</p></details><details class="faq__item"><summary>Why are the timings masked in the output?</summary><p>Because they are not reproducible. Two identical runs differ in every percentile, so the build masks them and compares the counts, the check results and the threshold verdicts exactly.</p></details><details class="faq__item"><summary>Does the flaky endpoint fail randomly?</summary><p>No, every fourth request, deterministically. A random failure rate would make http_req_failed differ between runs and the example unverifiable.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong></p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20The%20practice%20API">Report an error on this page</a></div>
+</main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#endpoints">Endpoints</a><a class="toc__link" href="#the-first-script">The first script</a><a class="toc__link" href="#why-not-a-public-endpoint">Why not a public endpoint</a><a class="toc__link" href="#what-is-masked-and-why">What is masked, and why</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"The practice API"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#webpage","url":"https://programming-learning-hub.pages.dev/k6/the-practice-api/","name":"The practice API","description":"The small HTTP service every k6 example on this site runs against, its endpoints, and why the examples do not load-test somebody else's server.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"The practice API","item":"https://programming-learning-hub.pages.dev/k6/the-practice-api/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#faq-1","name":"Why not load-test httpbin or the k6 demo site?","acceptedAnswer":{"@type":"Answer","text":"Both are somebody's bandwidth, and their latency and rate limits vary. An example that depends on a public endpoint produces different output on different days, so it could never be checked on every build."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#faq-2","name":"Can I run these examples myself?","acceptedAnswer":{"@type":"Answer","text":"Yes. The server is scripts/k6-target.mjs in this site's repository — run it with node, then point BASE at it. Or point the scripts at any service of your own."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#faq-3","name":"Why are the timings masked in the output?","acceptedAnswer":{"@type":"Answer","text":"Because they are not reproducible. Two identical runs differ in every percentile, so the build masks them and compares the counts, the check results and the threshold verdicts exactly."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/the-practice-api/#faq-4","name":"Does the flaky endpoint fail randomly?","acceptedAnswer":{"@type":"Answer","text":"No, every fourth request, deterministically. A random failure rate would make http_req_failed differ between runs and the example unverifiable."}}]}]}</script>
+</body>
+</html>

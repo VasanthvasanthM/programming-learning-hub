@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Groups and tags · Learn Hub</title>
+    <meta name="description" content="Tagging requests so a threshold can apply to one endpoint instead of all of them, and the URL cardinality trap that quietly ruins a dashboard." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/k6/groups-and-tags/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Groups and tags" />
+    <meta property="og:description" content="Tagging requests so a threshold can apply to one endpoint instead of all of them, and the URL cardinality trap that quietly ruins a dashboard." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/k6/groups-and-tags/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li class="is-current"><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Groups and tags</span></nav><h1>Groups and tags</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Tags are key-value labels attached to metrics, and they let a threshold apply to one endpoint rather than to the whole run. Groups label a section of a script, which tags every metric inside it with the group&#39;s name.</p></div>
+<div class="prose"><p>A threshold with no tag applies to every request in the run. That is almost
+never what you mean.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">one p(95) over a mixed workload
+
+  /health      2 ms    x 1000 requests
+  /checkout  900 ms    x   10 requests
+
+  p(95) looks excellent. Checkout is broken.</code></pre></figure>
+<p>Tags are how you say <em>which</em> requests a number is about.</p>
+<h2 id="tagging-a-request">Tagging a request</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span> },
+  },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// Each endpoint gets its own promise, appropriate to that endpoint.</span>
+    <span class="hljs-string">&#x27;http_req_duration{endpoint:list}&#x27;</span>: [<span class="hljs-string">&#x27;p(95)&lt;500&#x27;</span>],
+    <span class="hljs-string">&#x27;http_req_duration{endpoint:detail}&#x27;</span>: [<span class="hljs-string">&#x27;p(95)&lt;500&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> list = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>, {
+    <span class="hljs-attr">tags</span>: { <span class="hljs-attr">endpoint</span>: <span class="hljs-string">&#x27;list&#x27;</span> },
+  });
+  <span class="hljs-title function_">check</span>(list, { <span class="hljs-string">&#x27;list ok&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+
+  <span class="hljs-keyword">const</span> detail = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users/1`</span>, {
+    <span class="hljs-attr">tags</span>: { <span class="hljs-attr">endpoint</span>: <span class="hljs-string">&#x27;detail&#x27;</span> },
+  });
+  <span class="hljs-title function_">check</span>(detail, { <span class="hljs-string">&#x27;detail ok&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    http_req_duration{endpoint:detail}
+    ✓ &#39;p(95)&lt;500&#39; p(95)=&lt;t&gt;
+
+    http_req_duration{endpoint:list}
+    ✓ &#39;p(95)&lt;500&#39; p(95)=&lt;t&gt;
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 4 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 4 out of 4
+    checks_failed......: 0.00% 0 out of 4
+
+    ✓ list ok
+    ✓ detail ok
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { endpoint:detail }..........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { endpoint:list }............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 4
+    http_reqs......................: 4 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 2 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 984 B &lt;rate&gt;
+    data_sent......................: 308 B &lt;rate&gt;</pre></div>
+<p>Two thresholds, each evaluated over its own slice of the traffic. Note what
+else appeared: <code>{ endpoint:detail }</code> and <code>{ endpoint:list }</code> as sub-rows under
+<code>http_req_duration</code>.</p>
+<p>That is worth knowing, because it is the only way to get a per-endpoint
+breakdown out of the default summary: <strong>k6 prints a sub-metric row when
+something references it.</strong> A tag with no threshold on it is recorded and not
+displayed, so if you want to see an endpoint broken out, give it a threshold
+even a generous one.</p>
+<h2 id="scoping-a-threshold-to-one-stage">Scoping a threshold to one stage</h2>
+<p>This is what the <a href="/k6/stages-and-ramping/">stages and ramping</a> lesson
+promised. A run whose last stage deliberately overloads the service cannot
+carry a global error-rate threshold, because the overload stage will fail it
+by design. Tag the traffic instead:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">expected_load</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>,
+      <span class="hljs-attr">vus</span>: <span class="hljs-number">2</span>,
+      <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span>,
+      <span class="hljs-attr">exec</span>: <span class="hljs-string">&#x27;normal&#x27;</span>,
+    },
+    <span class="hljs-attr">overload</span>: {
+      <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>,
+      <span class="hljs-attr">vus</span>: <span class="hljs-number">2</span>,
+      <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span>,
+      <span class="hljs-attr">exec</span>: <span class="hljs-string">&#x27;hammer&#x27;</span>,
+      <span class="hljs-attr">startTime</span>: <span class="hljs-string">&#x27;1s&#x27;</span>,
+    },
+  },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// A promise about the load we actually support...</span>
+    <span class="hljs-string">&#x27;http_req_failed{phase:expected}&#x27;</span>: [<span class="hljs-string">&#x27;rate==0.0&#x27;</span>],
+    <span class="hljs-comment">// ...and none about the phase designed to hurt. Recorded, not asserted.</span>
+    <span class="hljs-string">&#x27;http_req_duration{phase:overload}&#x27;</span>: [<span class="hljs-string">&#x27;p(95)&lt;10000&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">normal</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>, { <span class="hljs-attr">tags</span>: { <span class="hljs-attr">phase</span>: <span class="hljs-string">&#x27;expected&#x27;</span> } });
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;expected ok&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">hammer</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/slow`</span>, { <span class="hljs-attr">tags</span>: { <span class="hljs-attr">phase</span>: <span class="hljs-string">&#x27;overload&#x27;</span> } });
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;overload ran&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    http_req_duration{phase:overload}
+    ✓ &#39;p(95)&lt;10000&#39; p(95)=&lt;t&gt;
+
+    http_req_failed{phase:expected}
+    ✓ &#39;rate==0.0&#39; rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 8 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 8 out of 8
+    checks_failed......: 0.00% 0 out of 8
+
+    ✓ expected ok
+    ✓ overload ran
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { phase:overload }...........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 8
+      { phase:expected }...........: 0.00% 0 out of 4
+    http_reqs......................: 8 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 8 &lt;rate&gt;/s
+    vus............................: &lt;vus&gt;
+    vus_max........................: 4 min=4 max=4
+
+    NETWORK
+    data_received..................: 1.9 kB &lt;rate&gt;
+    data_sent......................: 604 B &lt;rate&gt;</pre></div>
+<p>The error-rate promise is now scoped to the phase you are prepared to make a
+promise about. The overload phase still produces numbers — they are in the
+summary — but it cannot turn the build red for doing its job.</p>
+<h2 id="the-url-cardinality-trap">The URL cardinality trap</h2>
+<p>k6 tags every request with its URL by default. On a parameterised endpoint
+that is a disaster:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">http.get(`/users/${id}`) for 5,000 ids
+
+  default        5,000 distinct `name` tag values
+                 -&gt; 5,000 time series in your output backend
+                 -&gt; a dashboard that is slow and tells you nothing
+
+with a name tag  1 time series, named /users/:id</code></pre></figure>
+<p>The fix is one option:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: { <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">1</span> } },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// All three requests below land in ONE metric, despite three URLs.</span>
+    <span class="hljs-string">&#x27;http_req_duration{name:/users/:id}&#x27;</span>: [<span class="hljs-string">&#x27;p(95)&lt;500&#x27;</span>],
+    <span class="hljs-string">&#x27;http_reqs{name:/users/:id}&#x27;</span>: [<span class="hljs-string">&#x27;count==3&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> id <span class="hljs-keyword">of</span> [<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>]) {
+    <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users/<span class="hljs-subst">${id}</span>`</span>, {
+      <span class="hljs-comment">// `name` is a SYSTEM tag. Setting it replaces the URL k6 would</span>
+      <span class="hljs-comment">// have used, which is exactly the point.</span>
+      <span class="hljs-attr">tags</span>: { <span class="hljs-attr">name</span>: <span class="hljs-string">&#x27;/users/:id&#x27;</span> },
+    });
+    <span class="hljs-title function_">check</span>(res, { <span class="hljs-attr">ok</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+  }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    http_req_duration{name:/users/:id}
+    ✓ &#39;p(95)&lt;500&#39; p(95)=&lt;t&gt;
+
+    http_reqs{name:/users/:id}
+    ✓ &#39;count==3&#39; count=3
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 3 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 3 out of 3
+    checks_failed......: 0.00% 0 out of 3
+
+    ✓ ok
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { name:/users/:id }..........: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 3
+    http_reqs......................: 3 &lt;rate&gt;/s
+      { name:/users/:id }..........: 3 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 1 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 590 B &lt;rate&gt;
+    data_sent......................: 234 B &lt;rate&gt;</pre></div>
+<p><code>count==3</code> is the proof: three different URLs, one metric. The threshold
+counted all three requests under a single <code>name</code>, which is what you want in
+a dashboard and what you do not get by default.</p>
+<p>Use the route template, not a label. <code>/users/:id</code> tells a reader which
+endpoint it is; <code>user detail</code> makes them go and look it up.</p>
+<h2 id="groups">Groups</h2>
+<p><code>group()</code> labels a section of the script, and everything inside it is tagged
+with the group's name.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check, group } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span> },
+  },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// Group names are PATHS separated by ::, so a top-level group `browse`</span>
+    <span class="hljs-comment">// has the path `::browse`. Hence the three colons: one for the tag,</span>
+    <span class="hljs-comment">// two for the separator below an unnamed root.</span>
+    <span class="hljs-string">&#x27;group_duration{group:::browse}&#x27;</span>: [<span class="hljs-string">&#x27;avg&lt;2000&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-title function_">group</span>(<span class="hljs-string">&#x27;browse&#x27;</span>, <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+    <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+    <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;list ok&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+  });
+
+  <span class="hljs-title function_">group</span>(<span class="hljs-string">&#x27;inspect&#x27;</span>, <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+    <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users/1`</span>);
+    <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;detail ok&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+  });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    group_duration{group:::browse}
+    ✓ &#39;avg&lt;2000&#39; avg=&lt;t&gt;
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 4 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 4 out of 4
+    checks_failed......: 0.00% 0 out of 4
+
+    ✓ list ok
+    ✓ detail ok
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 4
+    http_reqs......................: 4 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 2 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 984 B &lt;rate&gt;
+    data_sent......................: 308 B &lt;rate&gt;</pre></div>
+<p>Two things to notice, and the second is the one that disappoints people.</p>
+<p>The threshold worked, so <code>group_duration</code> is real and you can assert on it.
+But look at the <code>TOTAL RESULTS</code> section: <strong>there is no per-group breakdown.</strong>
+The groups ran, their durations were recorded, and the default summary shows
+you nothing about them.</p>
+<p>To see the tree, ask for the fuller summary:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">k6 run --summary-mode=full script.js
+
+  █ SCENARIO: t
+    ↳ GROUP: browse
+    ↳ GROUP: inspect</code></pre></figure>
+<p>That output is not reproduced as a verified block here because this site's k6
+runner uses the default summary mode for every example, so the flag's output
+is shown above as plain text rather than claimed as a checked run.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>A k6 metric is not a single series. It is a name plus a set of tags, and every
+sample carries the tags that were in scope when it was taken. <code>http_req_duration</code>
+is therefore not one thing but a family, and <code>http_req_duration{endpoint:list}</code>
+selects one member of it.</p>
+<p>That is why a threshold key looks the way it does: it is a <strong>selector</strong>, not a
+setting. <code>http_req_duration{endpoint:list}</code> means &quot;the duration samples whose
+<code>endpoint</code> tag is <code>list</code>&quot;, and k6 creates that sub-metric lazily the first time
+something refers to it — which is precisely why a tag you never reference is
+invisible in the summary. Nothing asked for it, so it was never materialised.</p>
+<p>Groups are a convenience built on the same mechanism. <code>group('browse', fn)</code>
+pushes <code>browse</code> onto a path, runs <code>fn</code>, and pops it, tagging every sample taken
+inside with <code>group: '::browse'</code>. There is no separate group machinery — which
+explains both the odd <code>::</code> syntax and the fact that groups give you no
+isolation: a group is a label on samples, not a scope, and a threshold inside
+one still applies globally.</p>
+<p>The cardinality problem falls out of the same design. <code>name</code> is a system tag
+that defaults to the request URL, so a parameterised URL produces a distinct
+tag value per request, and a distinct tag value means a distinct series. The
+storage cost is linear in the number of distinct values, so a UUID in a path
+will generate one series per request and make the metric both expensive and
+meaningless. Overriding <code>name</code> collapses them, and it is the single most
+valuable habit in this lesson.</p>
+<h2 id="a-threshold-that-measures-nothing">A threshold that measures nothing</h2>
+<p>The failure mode that makes all of this worth being careful about: misspell a
+tag and the threshold referencing it <strong>passes</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: { <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">1</span> } },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// Both of these reference endpoint:list, which nothing emits —</span>
+    <span class="hljs-comment">// because the tag below says `endpiont`.</span>
+    <span class="hljs-string">&#x27;http_req_duration{endpoint:list}&#x27;</span>: [<span class="hljs-string">&#x27;p(95)&lt;500&#x27;</span>],
+    <span class="hljs-string">&#x27;http_reqs{endpoint:list}&#x27;</span>: [<span class="hljs-string">&#x27;count&gt;0&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>, {
+    <span class="hljs-attr">tags</span>: { <span class="hljs-attr">endpiont</span>: <span class="hljs-string">&#x27;list&#x27;</span> }, <span class="hljs-comment">// &lt;- the typo</span>
+  });
+  <span class="hljs-title function_">check</span>(res, { <span class="hljs-attr">ok</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    http_req_duration{endpoint:list}
+    ✓ &#39;p(95)&lt;500&#39; p(95)=&lt;t&gt;
+
+    http_reqs{endpoint:list}
+    ✗ &#39;count&gt;0&#39; count=0
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 1 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 1 out of 1
+    checks_failed......: 0.00% 0 out of 1
+
+    ✓ ok
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { endpoint:list }............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 1
+    http_reqs......................: 1 &lt;rate&gt;/s
+      { endpoint:list }............: 0 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 1 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 295 B &lt;rate&gt;
+    data_sent......................: 76 B &lt;rate&gt;
+
+
+
+level=error msg=&quot;thresholds on metrics &#39;http_reqs{endpoint:list}&#39; have been crossed&quot;</pre></div>
+<p>Read those two verdicts together, because that combination is the whole point:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">✓ &#x27;p(95)&lt;500&#x27;   the latency gate PASSED
+✗ &#x27;count&gt;0&#x27;     count=0 — there were no samples to measure</code></pre></figure>
+<p>The sub-metric is empty, so the percentile is computed over nothing, and
+nothing is comfortably under 500. k6 does not warn you that a threshold key
+matched no samples — there is no such warning, because a tag value that does
+not exist yet is indistinguishable from one that simply has not been seen.</p>
+<p>So a latency gate can sit in your CI pipeline, green on every run, measuring
+the empty set. The <code>count</code> threshold is what turns that from a silent lie into
+a red build, and it is the reason the practice solution below asserts counts
+alongside every latency promise.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>No tags at all</strong>, then reading one <code>p(95)</code> across a mixed workload. It
+describes no endpoint in the run.</p>
+<p><strong>Parameterised URLs without a <code>name</code> tag.</strong> One time series per id.</p>
+<p><strong>Expecting a tag to appear in the summary.</strong> It materialises only when
+something references it — give it a threshold.</p>
+<p><strong>Expecting <code>group()</code> to scope a threshold.</strong> It does not; it only labels
+samples.</p>
+<p><strong>Tagging with high-cardinality values</strong> such as a user id or a timestamp.
+Same explosion, different column.</p>
+<p><strong>Forgetting the <code>::</code> in a group threshold key.</strong> <code>group:browse</code> matches
+nothing, and a threshold that matches nothing passes silently.</p>
+<h2 id="practice">Practice</h2>
+<details><summary>Tag a two-endpoint script so each endpoint carries the promise that suits it, and prove the tags actually matched.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">2</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span> },
+  },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// A cheap read: hold it to a tight number.</span>
+    <span class="hljs-string">&#x27;http_req_duration{endpoint:list}&#x27;</span>: [<span class="hljs-string">&#x27;p(95)&lt;300&#x27;</span>],
+
+    <span class="hljs-comment">// A known-slow endpoint: a realistic promise, not an aspirational one.</span>
+    <span class="hljs-comment">// The fixture sleeps 120 ms, so 500 is honest and 100 would be a lie</span>
+    <span class="hljs-comment">// that fails every run and gets raised until it means nothing.</span>
+    <span class="hljs-string">&#x27;http_req_duration{endpoint:slow}&#x27;</span>: [<span class="hljs-string">&#x27;p(95)&lt;500&#x27;</span>],
+
+    <span class="hljs-comment">// The guard that makes the rest trustworthy. If a tag is misspelled the</span>
+    <span class="hljs-comment">// sub-metric is empty, and an empty threshold PASSES — so assert the</span>
+    <span class="hljs-comment">// counts and the tags cannot silently stop matching.</span>
+    <span class="hljs-string">&#x27;http_reqs{endpoint:list}&#x27;</span>: [<span class="hljs-string">&#x27;count==4&#x27;</span>],
+    <span class="hljs-string">&#x27;http_reqs{endpoint:slow}&#x27;</span>: [<span class="hljs-string">&#x27;count==4&#x27;</span>],
+
+    <span class="hljs-comment">// Correctness still applies across everything.</span>
+    <span class="hljs-attr">http_req_failed</span>: [<span class="hljs-string">&#x27;rate==0.0&#x27;</span>],
+    <span class="hljs-attr">checks</span>: [<span class="hljs-string">&#x27;rate==1.0&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> list = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>, {
+    <span class="hljs-attr">tags</span>: { <span class="hljs-attr">endpoint</span>: <span class="hljs-string">&#x27;list&#x27;</span> },
+  });
+  <span class="hljs-title function_">check</span>(list, { <span class="hljs-string">&#x27;list is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+
+  <span class="hljs-keyword">const</span> slow = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/slow`</span>, {
+    <span class="hljs-attr">tags</span>: { <span class="hljs-attr">endpoint</span>: <span class="hljs-string">&#x27;slow&#x27;</span> },
+  });
+  <span class="hljs-title function_">check</span>(slow, { <span class="hljs-string">&#x27;slow is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    checks
+    ✓ &#39;rate==1.0&#39; rate=100.00%
+
+    http_req_duration{endpoint:list}
+    ✓ &#39;p(95)&lt;300&#39; p(95)=&lt;t&gt;
+
+    http_req_duration{endpoint:slow}
+    ✓ &#39;p(95)&lt;500&#39; p(95)=&lt;t&gt;
+
+    http_req_failed
+    ✓ &#39;rate==0.0&#39; rate=0.00%
+
+    http_reqs{endpoint:list}
+    ✓ &#39;count==4&#39; count=4
+
+    http_reqs{endpoint:slow}
+    ✓ &#39;count==4&#39; count=4
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 8 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 8 out of 8
+    checks_failed......: 0.00% 0 out of 8
+
+    ✓ list is 200
+    ✓ slow is 200
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { endpoint:list }............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { endpoint:slow }............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 8
+    http_reqs......................: 8 &lt;rate&gt;/s
+      { endpoint:list }............: 4 &lt;rate&gt;/s
+      { endpoint:slow }............: 4 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 4 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 1.9 kB &lt;rate&gt;
+    data_sent......................: 604 B &lt;rate&gt;</pre></div>
+<p>Six green thresholds over four iterations, with each endpoint judged by its
+own standard.</p>
+<p>The <code>http_reqs{...}: ['count==4']</code> pair is the part worth stealing, and the
+reason is a genuine failure mode rather than a style preference:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">a threshold over an EMPTY sub-metric passes
+
+  tags: { endpiont: &#x27;list&#x27; }          &lt;- typo
+  &#x27;http_req_duration{endpoint:list}&#x27;  &lt;- matches nothing
+  -&gt; no samples -&gt; nothing to breach -&gt; green
+
+Your latency gate is now permanently green and permanently blind.</code></pre></figure>
+<p>That is the tag equivalent of a test that asserts nothing, and it is
+invisible in a passing build — the threshold is listed, it has a tick beside
+it, and it is measuring the empty set. Asserting the count turns a silent
+mismatch into a red build, which is the only reason to trust the other
+thresholds at all.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why would I tag a request?</summary><p>So a threshold can name it. Without tags, every threshold applies to every request, and a fast endpoint&#39;s numbers mask a slow one&#39;s. A p(95) over a mixed workload describes none of the endpoints in it.</p></details><details class="faq__item"><summary>What is the URL cardinality problem?</summary><p>k6 tags each request with its URL by default, so /users/1 and /users/2 become different metrics. A few thousand ids become a few thousand time series, which is slow to store and useless to read. Pass an explicit name tag so they collapse into one.</p></details><details class="faq__item"><summary>Do groups break out in the terminal summary?</summary><p>Not in the default summary. Run with --summary-mode=full for a per-scenario, per-group tree, or put a threshold on group_duration with the group tag.</p></details><details class="faq__item"><summary>What is the double colon in group:::browse?</summary><p>Group names are paths, and the separator is ::. A top-level group named browse has the full path ::browse, so the threshold key reads group:::browse — one colon for the tag, two for the empty root.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Groups%20and%20tags">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/checks-and-thresholds/"><span>← Previous</span><strong>Checks and thresholds</strong></a><a class="pn pn--next" href="/k6/reading-the-summary/"><span>Next lesson →</span><strong>Reading the summary</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#tagging-a-request">Tagging a request</a><a class="toc__link" href="#scoping-a-threshold-to-one-stage">Scoping a threshold to one stage</a><a class="toc__link" href="#the-url-cardinality-trap">The URL cardinality trap</a><a class="toc__link" href="#groups">Groups</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#a-threshold-that-measures-nothing">A threshold that measures nothing</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Groups and tags"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#webpage","url":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/","name":"Groups and tags","description":"Tagging requests so a threshold can apply to one endpoint instead of all of them, and the URL cardinality trap that quietly ruins a dashboard.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Groups and tags","item":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#faq-1","name":"Why would I tag a request?","acceptedAnswer":{"@type":"Answer","text":"So a threshold can name it. Without tags, every threshold applies to every request, and a fast endpoint's numbers mask a slow one's. A p(95) over a mixed workload describes none of the endpoints in it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#faq-2","name":"What is the URL cardinality problem?","acceptedAnswer":{"@type":"Answer","text":"k6 tags each request with its URL by default, so /users/1 and /users/2 become different metrics. A few thousand ids become a few thousand time series, which is slow to store and useless to read. Pass an explicit name tag so they collapse into one."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#faq-3","name":"Do groups break out in the terminal summary?","acceptedAnswer":{"@type":"Answer","text":"Not in the default summary. Run with --summary-mode=full for a per-scenario, per-group tree, or put a threshold on group_duration with the group tag."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/groups-and-tags/#faq-4","name":"What is the double colon in group:::browse?","acceptedAnswer":{"@type":"Answer","text":"Group names are paths, and the separator is ::. A top-level group named browse has the full path ::browse, so the threshold key reads group:::browse — one colon for the tag, two for the empty root."}}]}]}</script>
+</body>
+</html>

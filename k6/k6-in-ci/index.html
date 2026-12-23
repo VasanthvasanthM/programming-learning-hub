@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>k6 in CI · Learn Hub</title>
+    <meta name="description" content="Why a failing check does not fail your build, which tests belong on a pull request, and why latency thresholds on a shared runner produce flaky pipelines." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/k6/k6-in-ci/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="k6 in CI" />
+    <meta property="og:description" content="Why a failing check does not fail your build, which tests belong on a pull request, and why latency thresholds on a shared runner produce flaky pipelines." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/k6/k6-in-ci/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li class="is-current"><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">k6 in CI</span></nav><h1>k6 in CI</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Only thresholds set k6&#39;s exit code — a failing check exits 0 and a failing threshold exits 99. So every assertion you want CI to enforce must be backed by a threshold, and latency thresholds belong on dedicated hardware rather than a shared runner.</p></div>
+<div class="prose"><p>Start with the fact that decides everything else about running k6 in a
+pipeline.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">failed THRESHOLD   -&gt;  k6 exits 99
+failed CHECK       -&gt;  k6 exits 0</code></pre></figure>
+<p>Both of those were measured, and the second one is the trap. <strong>A check that
+fails does not fail your build.</strong> It prints a cross, the summary shows
+<code>checks_succeeded: 50.00%</code>, and the pipeline goes green.</p>
+<h2 id="the-gate-is-the-threshold">The gate is the threshold</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: { <span class="hljs-attr">t</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span> } },
+  <span class="hljs-comment">// Without this, the failing check below exits 0 and CI is happy.</span>
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-attr">checks</span>: [<span class="hljs-string">&#x27;rate==1.0&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(res, {
+    <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-comment">// Fails on purpose: the API returns {users:[...]}, not an array.</span>
+    <span class="hljs-string">&#x27;body is an array&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(r.<span class="hljs-title function_">json</span>()),
+  });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    checks
+    ✗ &#39;rate==1.0&#39; rate=50.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 4 &lt;rate&gt;/s
+    checks_succeeded...: 50.00% 2 out of 4
+    checks_failed......: 50.00% 2 out of 4
+
+    ✓ status is 200
+    ✗ body is an array
+      ↳  0% — ✓ 0 / ✗ 2
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 2
+    http_reqs......................: 2 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 2 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 590 B &lt;rate&gt;
+    data_sent......................: 152 B &lt;rate&gt;
+
+
+
+level=error msg=&quot;thresholds on metrics &#39;checks&#39; have been crossed&quot;</pre></div>
+<p>The threshold is what turned a failing assertion into a failing run. Remove
+the <code>thresholds</code> block and everything else about that output stays the same —
+the cross, the 50%, the counts — while the exit code becomes 0.</p>
+<p>So the rule for CI is short: <strong>every check you care about needs
+<code>checks: ['rate==1.0']</code> behind it</strong>, or the check is documentation rather than
+a gate.</p>
+<h2 id="what-belongs-on-a-pull-request">What belongs on a pull request</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">on every PR        a SMOKE test
+                     1 VU, a few iterations, correctness thresholds only
+                     runs in seconds, catches 90% of what breaks
+
+nightly / on merge  the real load test
+                     on dedicated hardware, latency thresholds included
+
+before a launch     the capacity run, by hand, watched by a person</code></pre></figure>
+<p>The smoke test is the one people skip and the one that earns its place. What
+breaks week to week is rarely the service's capacity — it is the test script:
+an endpoint that was renamed, a login flow that changed shape, a response that
+is now wrapped in an envelope. A one-VU run catches all of that in about two
+seconds.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">smoke</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">3</span> },
+  },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// Correctness only. Nothing here depends on how loaded the CI runner is.</span>
+    <span class="hljs-attr">checks</span>: [<span class="hljs-string">&#x27;rate==1.0&#x27;</span>],
+    <span class="hljs-attr">http_req_failed</span>: [<span class="hljs-string">&#x27;rate==0.0&#x27;</span>],
+    <span class="hljs-comment">// A ceiling so generous it only fires if something is badly wrong —</span>
+    <span class="hljs-comment">// a timeout, a hung dependency — rather than if the runner is busy.</span>
+    <span class="hljs-attr">http_req_duration</span>: [<span class="hljs-string">&#x27;p(95)&lt;5000&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> list = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(list, {
+    <span class="hljs-string">&#x27;list is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-string">&#x27;list has users&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>().<span class="hljs-property">users</span>.<span class="hljs-property">length</span> === <span class="hljs-number">3</span>,
+  });
+
+  <span class="hljs-keyword">const</span> login = http.<span class="hljs-title function_">post</span>(
+    <span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/login`</span>,
+    <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">username</span>: <span class="hljs-string">&#x27;ada&#x27;</span>, <span class="hljs-attr">password</span>: <span class="hljs-string">&#x27;secret&#x27;</span> }),
+    { <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> } },
+  );
+  <span class="hljs-title function_">check</span>(login, {
+    <span class="hljs-string">&#x27;login is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-string">&#x27;login returns a token&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> !!r.<span class="hljs-title function_">json</span>().<span class="hljs-property">token</span>,
+  });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    checks
+    ✓ &#39;rate==1.0&#39; rate=100.00%
+
+    http_req_duration
+    ✓ &#39;p(95)&lt;5000&#39; p(95)=&lt;t&gt;
+
+    http_req_failed
+    ✓ &#39;rate==0.0&#39; rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 12 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 12 out of 12
+    checks_failed......: 0.00% 0 out of 12
+
+    ✓ list is 200
+    ✓ list has users
+    ✓ login is 200
+    ✓ login returns a token
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 6
+    http_reqs......................: 6 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 3 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 1.4 kB &lt;rate&gt;
+    data_sent......................: 729 B &lt;rate&gt;</pre></div>
+<p>Twelve checks across three iterations and six requests, in a run that costs a
+couple of seconds — and every one of them is about whether the API still
+behaves as the script believes.</p>
+<h2 id="why-latency-thresholds-flake-in-ci">Why latency thresholds flake in CI</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">a shared CI runner has
+
+  unpredictable CPU        other jobs on the same host
+  unpredictable network    shared egress, variable DNS
+  cold everything          new container, empty caches, cold JIT
+  no fixed baseline        today&#x27;s runner is not yesterday&#x27;s</code></pre></figure>
+<p>A <code>p(95)&lt;200</code> gate on that hardware fails for reasons unrelated to your
+change. It then gets raised to 500, then to 1000, and once a threshold has
+been raised twice to stop it flaking it is no longer measuring anything — it
+has become a timeout check wearing a performance gate's clothes.</p>
+<p>Two honest options:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">dedicated runner       fixed hardware, nothing else on it, same every time
+                       -&gt; latency thresholds mean something
+
+shared runner          correctness thresholds only
+                       -&gt; record latency as an artifact, do not gate on it</code></pre></figure>
+<p>Recording without gating is underrated. Write the summary to a file, keep it,
+and let the trend be read by a person looking at a graph — a 20% regression is
+obvious over thirty runs and invisible in any single pass/fail.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">k6 run --out json=results.json --summary-export=summary.json script.js</code></pre></figure>
+<h2 id="a-pipeline-that-does-the-right-thing">A pipeline that does the right thing</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">YAML</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-yaml"><span class="hljs-comment"># .github/workflows/smoke.yml</span>
+<span class="hljs-attr">name:</span> <span class="hljs-string">API</span> <span class="hljs-string">smoke</span> <span class="hljs-string">test</span>
+<span class="hljs-attr">on:</span> [<span class="hljs-string">pull_request</span>]
+
+<span class="hljs-attr">jobs:</span>
+  <span class="hljs-attr">smoke:</span>
+    <span class="hljs-attr">runs-on:</span> <span class="hljs-string">ubuntu-latest</span>
+    <span class="hljs-attr">steps:</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/checkout@v4</span>
+
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Install</span> <span class="hljs-string">k6</span>
+        <span class="hljs-attr">run:</span> <span class="hljs-string">|
+          curl -fsSL https://dl.k6.io/key.gpg \
+            | sudo gpg --dearmor -o /usr/share/keyrings/k6.gpg
+          echo &quot;deb [signed-by=/usr/share/keyrings/k6.gpg] https://dl.k6.io/deb stable main&quot; \
+            | sudo tee /etc/apt/sources.list.d/k6.list
+          sudo apt-get update &amp;&amp; sudo apt-get install -y k6
+</span>
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Smoke</span> <span class="hljs-string">test</span>
+        <span class="hljs-comment"># BASE_URL comes from the environment, never from the script.</span>
+        <span class="hljs-comment"># A hard-coded host is how a CI job ends up load-testing production.</span>
+        <span class="hljs-attr">env:</span>
+          <span class="hljs-attr">BASE:</span> <span class="hljs-string">${{</span> <span class="hljs-string">vars.STAGING_URL</span> <span class="hljs-string">}}</span>
+          <span class="hljs-attr">API_TOKEN:</span> <span class="hljs-string">${{</span> <span class="hljs-string">secrets.API_TOKEN</span> <span class="hljs-string">}}</span>
+        <span class="hljs-comment"># No `|| true`. The exit code IS the result.</span>
+        <span class="hljs-attr">run:</span> <span class="hljs-string">k6</span> <span class="hljs-string">run</span> <span class="hljs-string">--quiet</span> <span class="hljs-string">--no-color</span> <span class="hljs-string">smoke.js</span>
+
+      <span class="hljs-bullet">-</span> <span class="hljs-attr">name:</span> <span class="hljs-string">Keep</span> <span class="hljs-string">the</span> <span class="hljs-string">numbers</span>
+        <span class="hljs-attr">if:</span> <span class="hljs-string">always()</span>
+        <span class="hljs-attr">uses:</span> <span class="hljs-string">actions/upload-artifact@v4</span>
+        <span class="hljs-attr">with:</span>
+          <span class="hljs-attr">name:</span> <span class="hljs-string">k6-summary</span>
+          <span class="hljs-attr">path:</span> <span class="hljs-string">summary.json</span></code></pre></figure>
+<p>Four details in there matter more than the YAML around them:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">BASE from the environment    a hard-coded URL eventually points at prod
+secrets via secrets:         never in the script, never in the repo
+no `|| true`                 that one idiom disables the entire gate
+if: always() on the upload   you want the artifact most when it failed</code></pre></figure>
+<h2 id="why-it-works">Why it works</h2>
+<p>k6's exit code is derived from threshold evaluation and nothing else, which
+looks arbitrary until you consider what a check is. A check records an
+observation about one response; it is a counter increment with a label, and
+k6 has no way to know whether a 404 on one request out of a million is a
+catastrophe or the point of the test. A threshold, by contrast, is a statement
+about the whole run that you wrote deliberately, which makes it the only thing
+in the system that carries intent.</p>
+<p>So the separation is principled: <strong>checks describe, thresholds decide.</strong> The
+cost is that the separation is invisible — a failing check looks exactly like
+a problem in the terminal, and the person reading the log has no reason to
+suspect the pipeline disagreed. That is why <code>checks: ['rate==1.0']</code> belongs in
+almost every options block you write, and why its absence is worth treating as
+a bug rather than a preference.</p>
+<p>The flakiness argument has the same shape. A threshold is a claim that must be
+reproducible to be useful, and reproducibility is a property of the
+environment rather than of the assertion. On shared hardware a latency claim
+is not reproducible, so it cannot be a gate — not because the number is
+uninteresting, but because a gate that fires at random trains everybody to
+ignore it, and an ignored gate is worse than no gate at all.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<p><strong>Relying on checks to fail the build.</strong> They exit 0.</p>
+<p><strong><code>|| true</code> or <code>continue-on-error</code></strong> on the k6 step. The gate is now
+decorative.</p>
+<p><strong>Latency thresholds on a shared runner.</strong> Flaky, then raised, then
+meaningless.</p>
+<p><strong>The full load test on every pull request.</strong> Slow, noisy, and it teaches
+people to merge through red.</p>
+<p><strong>A hard-coded base URL.</strong> Sooner or later that is production.</p>
+<p><strong>No artifact.</strong> The run that failed is the one whose numbers you wanted.</p>
+<p><strong>Thresholds that were raised to stop them flaking.</strong> Nobody remembers they
+were raised; the gate looks real and is not.</p>
+<h2 id="practice">Practice</h2>
+<details><summary>Write the smoke test you would actually put on a pull request, and make every assertion enforceable.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
+<span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">Counter</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/metrics&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">smoke</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;per-vu-iterations&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">2</span> },
+  },
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-comment">// The gate. Without this the checks below are decorative.</span>
+    <span class="hljs-attr">checks</span>: [<span class="hljs-string">&#x27;rate==1.0&#x27;</span>],
+    <span class="hljs-attr">http_req_failed</span>: [<span class="hljs-string">&#x27;rate==0.0&#x27;</span>],
+
+    <span class="hljs-comment">// Generous on purpose: this must not flake on a busy shared runner.</span>
+    <span class="hljs-comment">// It catches a hang, not a regression.</span>
+    <span class="hljs-attr">http_req_duration</span>: [<span class="hljs-string">&#x27;p(95)&lt;5000&#x27;</span>],
+
+    <span class="hljs-comment">// Proves the script did the work it claims. A smoke test that silently</span>
+    <span class="hljs-comment">// skipped its second request would otherwise pass every gate above.</span>
+    <span class="hljs-attr">endpoints_exercised</span>: [<span class="hljs-string">&#x27;count==6&#x27;</span>],
+  },
+};
+
+<span class="hljs-keyword">const</span> exercised = <span class="hljs-keyword">new</span> <span class="hljs-title class_">Counter</span>(<span class="hljs-string">&#x27;endpoints_exercised&#x27;</span>);
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params"></span>) {
+  <span class="hljs-comment">// 1. The read path, including the SHAPE of the response — the thing that</span>
+  <span class="hljs-comment">//    actually changes when somebody refactors a serialiser.</span>
+  <span class="hljs-keyword">const</span> list = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users`</span>);
+  <span class="hljs-title function_">check</span>(list, {
+    <span class="hljs-string">&#x27;list is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-string">&#x27;list is enveloped&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-title class_">Array</span>.<span class="hljs-title function_">isArray</span>(r.<span class="hljs-title function_">json</span>().<span class="hljs-property">users</span>),
+    <span class="hljs-string">&#x27;list has 3 users&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-title function_">json</span>().<span class="hljs-property">users</span>.<span class="hljs-property">length</span> === <span class="hljs-number">3</span>,
+  });
+  exercised.<span class="hljs-title function_">add</span>(<span class="hljs-number">1</span>);
+
+  <span class="hljs-comment">// 2. A single record, to catch route changes that the collection hides.</span>
+  <span class="hljs-keyword">const</span> one = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/users/1`</span>);
+  <span class="hljs-title function_">check</span>(one, {
+    <span class="hljs-string">&#x27;detail is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-string">&#x27;detail has a name&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> <span class="hljs-keyword">typeof</span> r.<span class="hljs-title function_">json</span>().<span class="hljs-property">name</span> === <span class="hljs-string">&#x27;string&#x27;</span>,
+  });
+  exercised.<span class="hljs-title function_">add</span>(<span class="hljs-number">1</span>);
+
+  <span class="hljs-comment">// 3. The auth path. Most API breakages are here, and a smoke test that</span>
+  <span class="hljs-comment">//    only reads will never see them.</span>
+  <span class="hljs-keyword">const</span> login = http.<span class="hljs-title function_">post</span>(
+    <span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/login`</span>,
+    <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>({ <span class="hljs-attr">username</span>: <span class="hljs-string">&#x27;ada&#x27;</span>, <span class="hljs-attr">password</span>: <span class="hljs-string">&#x27;secret&#x27;</span> }),
+    { <span class="hljs-attr">headers</span>: { <span class="hljs-string">&#x27;Content-Type&#x27;</span>: <span class="hljs-string">&#x27;application/json&#x27;</span> } },
+  );
+  <span class="hljs-title function_">check</span>(login, {
+    <span class="hljs-string">&#x27;login is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+    <span class="hljs-string">&#x27;login returns a token&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> !!r.<span class="hljs-title function_">json</span>().<span class="hljs-property">token</span>,
+  });
+  exercised.<span class="hljs-title function_">add</span>(<span class="hljs-number">1</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>█ THRESHOLDS
+
+    checks
+    ✓ &#39;rate==1.0&#39; rate=100.00%
+
+    endpoints_exercised
+    ✓ &#39;count==6&#39; count=6
+
+    http_req_duration
+    ✓ &#39;p(95)&lt;5000&#39; p(95)=&lt;t&gt;
+
+    http_req_failed
+    ✓ &#39;rate==0.0&#39; rate=0.00%
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 14 &lt;rate&gt;/s
+    checks_succeeded...: 100.00% 14 out of 14
+    checks_failed......: 0.00% 0 out of 14
+
+    ✓ list is 200
+    ✓ list is enveloped
+    ✓ list has 3 users
+    ✓ detail is 200
+    ✓ detail has a name
+    ✓ login is 200
+    ✓ login returns a token
+
+    CUSTOM
+    endpoints_exercised............: 6 &lt;rate&gt;/s
+
+    HTTP
+    http_req_duration..............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+      { expected_response:true }...: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    http_req_failed................: 0.00% 0 out of 6
+    http_reqs......................: 6 &lt;rate&gt;/s
+
+    EXECUTION
+    iteration_duration.............: avg=&lt;t&gt; min=&lt;t&gt; med=&lt;t&gt; max=&lt;t&gt; p(90)=&lt;t&gt; p(95)=&lt;t&gt;
+    iterations.....................: 2 &lt;rate&gt;/s
+
+    NETWORK
+    data_received..................: 1.4 kB &lt;rate&gt;
+    data_sent......................: 642 B &lt;rate&gt;</pre></div>
+<p>Fourteen checks and six endpoint visits in a run that takes about as long as
+the checkout step before it.</p>
+<p>Three choices in there are the answer to the exercise:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">checks: [&#x27;rate==1.0&#x27;]        the only reason any check above is enforced
+http_req_duration p(95)&lt;5000 a hang detector, not a performance gate
+endpoints_exercised count==6 proof the script ran all of itself</code></pre></figure>
+<p>The last one deserves the most thought, because it defends against the failure
+nobody tests for: a smoke test that <strong>stops doing anything</strong> still passes. Wrap
+the login call in a condition that silently becomes false, and <code>checks</code> stays
+at <code>rate==1.0</code> over the two checks that remain, <code>http_req_failed</code> stays at
+zero, and the pipeline is green over a test that no longer tests the auth path.</p>
+<p>Counting the work is how a test asserts its own completeness, and it is the
+same instinct as the <code>count</code> thresholds in the
+<a href="/k6/groups-and-tags/">groups and tags</a> lesson: assert that the samples
+arrived, not only that they looked good.</p>
+</details></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does a failing check fail the build?</summary><p>No. k6 exits 0 when checks fail and 99 when a threshold fails. A check is an observation; a threshold is the gate. Back every check with a checks rate threshold or CI will go green over a broken API.</p></details><details class="faq__item"><summary>What should run on every pull request?</summary><p>A smoke test — one VU, a handful of iterations, thresholds on correctness only. It finishes in seconds and catches the thing that actually breaks, which is the script rather than the service.</p></details><details class="faq__item"><summary>Why not run the full load test on every PR?</summary><p>Shared CI runners have unpredictable CPU and network, so latency varies between runs for reasons that have nothing to do with your code. The gate flakes, and people learn to ignore it.</p></details><details class="faq__item"><summary>How do I fail the build on a specific condition?</summary><p>Put it in thresholds. Anything else — console output, a failing check, a non-zero custom metric — leaves the exit code at 0.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20k6%20in%20CI">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/correlating-with-server-metrics/"><span>← Previous</span><strong>Correlating with server metrics</strong></a><a class="pn pn--next" href="/k6/what-not-to-load-test/"><span>Next lesson →</span><strong>What not to load test</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-gate-is-the-threshold">The gate is the threshold</a><a class="toc__link" href="#what-belongs-on-a-pull-request">What belongs on a pull request</a><a class="toc__link" href="#why-latency-thresholds-flake-in-ci">Why latency thresholds flake in CI</a><a class="toc__link" href="#a-pipeline-that-does-the-right-thing">A pipeline that does the right thing</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"k6 in CI"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#webpage","url":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/","name":"k6 in CI","description":"Why a failing check does not fail your build, which tests belong on a pull request, and why latency thresholds on a shared runner produce flaky pipelines.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"k6 in CI","item":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#faq-1","name":"Does a failing check fail the build?","acceptedAnswer":{"@type":"Answer","text":"No. k6 exits 0 when checks fail and 99 when a threshold fails. A check is an observation; a threshold is the gate. Back every check with a checks rate threshold or CI will go green over a broken API."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#faq-2","name":"What should run on every pull request?","acceptedAnswer":{"@type":"Answer","text":"A smoke test — one VU, a handful of iterations, thresholds on correctness only. It finishes in seconds and catches the thing that actually breaks, which is the script rather than the service."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#faq-3","name":"Why not run the full load test on every PR?","acceptedAnswer":{"@type":"Answer","text":"Shared CI runners have unpredictable CPU and network, so latency varies between runs for reasons that have nothing to do with your code. The gate flakes, and people learn to ignore it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/k6-in-ci/#faq-4","name":"How do I fail the build on a specific condition?","acceptedAnswer":{"@type":"Answer","text":"Put it in thresholds. Anything else — console output, a failing check, a non-zero custom metric — leaves the exit code at 0."}}]}]}</script>
+</body>
+</html>
