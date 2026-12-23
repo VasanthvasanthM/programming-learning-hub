@@ -170,8 +170,12 @@ output "names" {
 ''')
 
 print("$ terraform init")
-print("\n".join(l for l in tf("init").split("\n")
-                if l.startswith("- ") or "Initializing modules" in l))
+# terraform lists the module calls in an arbitrary order, so sort them --
+# otherwise this output differs between runs.
+init = tf("init").split("\n")
+print("Initializing modules...")
+for line in sorted(l for l in init if " in modules/" in l):
+    print(line)
 
 tf("apply", "-auto-approve")
 
@@ -198,9 +202,8 @@ print("'worker' took the default replicas = 1 because it passed none.")
 ```output
 $ terraform init
 Initializing modules...
-- worker in modules/service
 - api in modules/service
-- terraform.io/builtin/terraform is built in to Terraform
+- worker in modules/service
 
 $ terraform state list
   module.api.terraform_data.this
