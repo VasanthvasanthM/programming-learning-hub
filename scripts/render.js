@@ -153,18 +153,59 @@ function renderFence(tokens, idx) {
  * 1200px viewport, so anything width-dependent will look different here. The
  * caption says so rather than letting the two quietly disagree.
  */
+/**
+ * The stylesheet the preview adds to an example before rendering it.
+ *
+ * Two jobs, and neither may change a single measured value.
+ *
+ * 1. **Match the measurement.** scripts/html-run.js pins font-family,
+ *    font-size and line-height before the author's styles so the numbers are
+ *    the same on every machine. Without the same pinning here the preview
+ *    renders in the browser's default serif at a different size, so the
+ *    picture and the table would disagree about text.
+ *
+ * 2. **Make empty boxes visible.** These examples were written to be
+ *    measured, so most of them are bare `<div>`s with a width and a height and
+ *    no paint at all: 126 of the 237 render as an entirely blank frame.
+ *    `:empty` tints exactly the leaf boxes and leaves wrappers and anything
+ *    carrying text alone, and `:where()` drops the specificity to zero so any
+ *    rule the example writes wins. `background` and `outline` are the only two
+ *    properties used, because neither takes part in layout — the geometry the
+ *    table reports is untouched.
+ */
+const PREVIEW_STYLE = [
+  '<style>',
+  'html{font-family:Arial,"Helvetica Neue",Helvetica,sans-serif;font-size:16px;line-height:1.5}',
+  ':where(div:empty,span:empty,section:empty,article:empty,aside:empty,p:empty,li:empty,td:empty,th:empty)',
+  '{background:rgba(0,120,255,.14);outline:1px solid rgba(0,90,200,.45);outline-offset:-1px}',
+  '</style>',
+].join('');
+
+/** Put the preview stylesheet in front of the example's own rules. */
+function withPreviewStyle(code) {
+  if (/<head[\s>]/i.test(code)) {
+    return code.replace(/<head([^>]*)>/i, (match) => `${match}${PREVIEW_STYLE}`);
+  }
+  if (/<html[\s>]/i.test(code)) {
+    return code.replace(/<html([^>]*)>/i, (match) => `${match}${PREVIEW_STYLE}`);
+  }
+  return PREVIEW_STYLE + code;
+}
+
 function preview(lang, code) {
   if (lang !== 'html') return '';
   return [
     '<figure class="preview">',
     `<iframe class="preview__frame" data-preview sandbox="allow-same-origin"`,
-    ` srcdoc="${escapeHtml(code)}"`,
+    ` srcdoc="${escapeHtml(withPreviewStyle(code))}"`,
     ' title="The example rendered in a frame" loading="lazy"',
     // 220px is only the no-JavaScript fallback: app.js measures the example
     // and sets the real height, because these range from 24px to 979px.
     ' height="220"></iframe>',
-    '<figcaption class="preview__note">Rendered at this column&#39;s width.',
-    ' The measurements below were taken at 1200px.</figcaption>',
+    '<figcaption class="preview__note">The example rendered here, at this',
+    ' column&#39;s width. Boxes with no styling of their own are tinted so the',
+    ' geometry is visible; the measurements below were taken at 1200px.',
+    '</figcaption>',
     '</figure>\n',
   ].join('');
 }
