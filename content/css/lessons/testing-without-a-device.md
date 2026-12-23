@@ -169,7 +169,8 @@ This is a stated accessibility requirement rather than a nicety.
 reload. Every transition and animation should either stop or become
 instantaneous, and anything that still slides across the screen is a bug for
 readers who get motion sickness from it. The gate is
-`@media (prefers-reduced-motion: reduce)`.
+`@media (prefers-reduced-motion: reduce)`, and it is measured in
+[keyframe animations](/css/animations/).
 
 Neither can be measured by this runner, and saying so is more useful than
 pretending otherwise: a build check that silently does not test the thing is

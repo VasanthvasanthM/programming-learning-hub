@@ -106,7 +106,8 @@ beyond width:
   way to ask "is this a touch device" — a question `max-width` only
   approximates, and wrongly, since a touchscreen laptop is wide *and* coarse.
 - **`prefers-reduced-motion`** is a stated accessibility preference and the
-  only correct gate for an animation.
+  only correct gate for an animation. It appears again in
+  [keyframe animations](/css/animations/).
 - **`prefers-color-scheme`** is how a dark theme follows the system.
 - **`print`** is a different medium entirely, and a stylesheet that has never
   been printed usually prints badly.
