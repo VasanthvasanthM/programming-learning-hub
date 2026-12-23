@@ -80,7 +80,15 @@ def main():
     for path in setups:
         with open(path, encoding="utf-8") as handle:
             for statement in statements(handle.read()):
-                connection.execute(statement)
+                try:
+                    connection.execute(statement)
+                except sqlite3.Error as error:
+                    # A broken setup must fail loudly and on its own terms. An
+                    # uncaught exception here puts a Python traceback into the
+                    # page's expected-output block, which then VERIFIES -- the
+                    # traceback becomes the documented result of the example.
+                    print(f"Setup error in {path}: {error}", file=sys.stderr)
+                    raise SystemExit(2)
 
     with open(target, encoding="utf-8") as handle:
         sql = handle.read()
