@@ -44,6 +44,50 @@ your playbook behaves well is the `state:` value you pass to them.
 works, and the full name is clearer in a repository someone else will read. Both
 appear in real playbooks.
 
+### Looking a module up, instead of guessing
+
+Nobody remembers every option. `ansible-doc` is the command that answers it, and
+it works offline against the version you actually have installed.
+
+| Command | Does |
+| --- | --- |
+| `ansible-doc package` | Full documentation and examples |
+| `ansible-doc -s package` | Just the options, as a YAML snippet to paste |
+| `ansible-doc -l` | List every module available |
+| `ansible-doc -l \| grep -i user` | Find the module for a job |
+| `ansible-doc -t lookup file` | Documentation for a lookup, filter or other plugin type |
+
+```bash
+$ ansible-doc -s ansible.builtin.file
+- name: Manage files and file properties
+  ansible.builtin.file:
+      path:                  # (required) Path to the file being managed.
+      state:                 # absent, directory, file, hard, link, touch
+      owner:                 # Name of the user that should own the file.
+      group:                 # Name of the group that should own the file.
+      mode:                  # The permissions the file should have.
+      recurse:               # Recursively set the attributes of directories.
+      src:                   # Path of the file to link to.
+
+$ ansible-doc -l | grep -i "^ansible.builtin.s"
+ansible.builtin.script           Runs a local script on a remote node
+ansible.builtin.service          Manage services
+ansible.builtin.service_facts    Return service state information
+ansible.builtin.set_fact         Set host variable(s) and fact(s)
+ansible.builtin.setup            Gathers facts about remote hosts
+ansible.builtin.shell            Execute shell commands on targets
+ansible.builtin.slurp            Slurps a file from remote nodes
+ansible.builtin.stat             Retrieve file or filesystem status
+```
+
+**`-s` is the one you will use daily.** It prints the options as a skeleton you can
+paste straight into a playbook, which is faster than scrolling the full page and
+means you cannot mistype an option name.
+
+**`ansible-doc -l | grep` is how you find out a module exists.** Before writing a
+`command` task, search for a module that already does the job — as the rest of this
+page shows, a real module gets you idempotence and check mode for free.
+
 ### `package` — software
 
 ```yaml

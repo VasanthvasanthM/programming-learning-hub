@@ -243,6 +243,50 @@ left in it overrides every `group_vars` file in the repository, and no amount of
 reading the variable files will reveal why. When a value is inexplicable, check the
 command line before you check the files.
 
+## Variables that are secrets — `ansible-vault`
+
+Some variables are passwords. `ansible-vault` encrypts them so they can live in the
+repository with everything else, and they sit on the same precedence ladder as any
+other variable — a vault-encrypted `group_vars/web.yml` is still `group_vars`.
+
+| Command | Does |
+| --- | --- |
+| `ansible-vault create secrets.yml` | Make a new encrypted file |
+| `ansible-vault edit secrets.yml` | Decrypt, open your editor, re-encrypt |
+| `ansible-vault view secrets.yml` | Print it without editing |
+| `ansible-vault encrypt vars.yml` | Encrypt a file you already have |
+| `ansible-vault decrypt vars.yml` | Turn it back into plain text |
+| `ansible-vault rekey secrets.yml` | Change the password |
+| `ansible-vault encrypt_string 'value' --name 'db_password'` | Encrypt one value, to paste into a normal file |
+
+```bash
+$ ansible-vault encrypt_string 'hunter2-not-a-real-password' --name 'db_password'
+db_password: !vault |
+          $ANSIBLE_VAULT;1.1;AES256
+          39353464636431623664383164323362623862323966383637353963346233
+          6162373464363164373738363633393864383739316635390a386433393635
+          3764386132373862663164623161366335383564653332313737643135390a
+Encryption successful
+
+$ ansible-playbook site.yml --ask-vault-pass
+Vault password:
+
+$ ansible-playbook site.yml --vault-password-file ~/.vault_pass
+```
+
+**`encrypt_string` is the form worth knowing.** It encrypts a single value rather
+than a whole file, so `group_vars/web.yml` stays readable with only the password
+line encrypted. A fully encrypted file means every change shows as an opaque diff
+and nobody can review it.
+
+**`--vault-password-file` is how this works unattended.** The file holds the
+password, so a scheduled run needs no prompt — which also means that file is now
+the secret, and it belongs outside the repository with restrictive permissions.
+
+**Vault encrypts values, not access.** Anyone who can run the playbook can read
+every secret in it, because the playbook has to decrypt them to use them. It
+protects the repository, not the machine.
+
 ## Real-world scenarios
 
 **"I changed `group_vars/web.yml` and nothing happened."**

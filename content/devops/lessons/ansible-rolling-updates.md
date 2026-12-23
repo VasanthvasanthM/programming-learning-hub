@@ -265,6 +265,82 @@ faster, and means you lose the guarantee that task 3 has finished everywhere bef
 task 4 starts anywhere. For a rolling deploy with a drain and a health check, that
 guarantee is the point, so keep the default `linear`.
 
+## The commands — running and resuming a rollout
+
+| Command | Does |
+| --- | --- |
+| `-f 50` / `--forks 50` | Override the fork count for this run |
+| `--limit web-7:web-8:web-9:web-10` | Run against only the named hosts |
+| `--limit @retry_hosts.txt` | Run against a list of hosts from a file |
+| `-e app_version=2.1.0` | Pass the release being deployed |
+| `--list-hosts` | Confirm the selection before you start |
+| `--tags deploy` | Run only the deploy tasks, skipping setup |
+| `--check --diff` | Rehearse the rollout without changing anything |
+
+### Starting a deploy
+
+```bash
+$ ansible-playbook deploy.yml -e app_version=2.1.0 --limit web --list-hosts
+playbook: deploy.yml
+
+  play #1 (web): Deploy shop-api	TAGS: []
+    pattern: ['web']
+    hosts (10):
+      web-1
+      web-2
+      web-3
+      web-4
+      web-5
+      web-6
+      web-7
+      web-8
+      web-9
+      web-10
+
+$ ansible-playbook deploy.yml -e app_version=2.1.0 -f 20
+```
+
+**`--list-hosts` before a deploy is worth the two seconds.** It is the same check
+from the inventory page, and on a rollout the cost of a wrong pattern is higher
+than anywhere else.
+
+### Resuming after an abort
+
+The split fleet measured above leaves you with hosts in three states, and the way
+back is `--limit`:
+
+```bash
+$ ansible-playbook deploy.yml -e app_version=2.1.0 \
+    --limit 'web-7:web-8:web-9:web-10'
+
+$ cat > /tmp/remaining.txt <<'HOSTS'
+web-7
+web-8
+web-9
+web-10
+HOSTS
+$ ansible-playbook deploy.yml -e app_version=2.1.0 --limit @/tmp/remaining.txt
+```
+
+**`--limit @file` reads a host list from a file**, which is the practical form once
+the list is longer than a few names. Ansible can also write that file for you:
+setting `retry_files_enabled = True` in `ansible.cfg` makes a failed run save the
+failed hosts to a `.retry` file next to the playbook.
+
+**Resuming is not the same as rolling back.** `--limit` on the untouched hosts
+finishes a rollout you still believe in. If the release was the problem, what you
+need is the same playbook with the previous version, against the hosts that already
+changed:
+
+```bash
+$ ansible-playbook deploy.yml -e app_version=2.0.9 \
+    --limit 'web-1:web-2:web-3:web-4:web-6'
+```
+
+**That command is the one to have written down before you need it.** Working it out
+during an incident, from a recap you are reading for the first time, is how a
+ten-minute rollback becomes an hour.
+
 ## Real-world scenarios
 
 **"A bad release went to every server."**

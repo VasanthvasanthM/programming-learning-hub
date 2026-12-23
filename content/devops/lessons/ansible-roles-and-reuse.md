@@ -237,6 +237,86 @@ are convenient and they hide execution order, which is why many teams avoid them
 and call roles explicitly in the playbook instead. If somebody cannot work out why
 `common_base` ran, `meta/main.yml` is where to look.
 
+## The commands — `ansible-galaxy`
+
+`ansible-galaxy` creates roles and installs ones other people wrote. It is the
+only Ansible command you will use that is not `ansible` or `ansible-playbook`.
+
+| Command | Does |
+| --- | --- |
+| `ansible-galaxy init <name>` | Create the whole directory layout, empty |
+| `ansible-galaxy install -r requirements.yml` | Install the roles a project needs |
+| `ansible-galaxy install -r requirements.yml -p roles/` | Install them into a chosen directory |
+| `ansible-galaxy list` | Show what is installed, with versions |
+| `ansible-galaxy remove <name>` | Remove an installed role |
+| `ansible-galaxy collection install <name>` | Install a collection rather than a role |
+
+### Starting a role
+
+```bash
+$ ansible-galaxy init shop_api
+- Role shop_api was created successfully
+
+$ find shop_api -type f | sort
+shop_api/README.md
+shop_api/defaults/main.yml
+shop_api/files/.gitkeep
+shop_api/handlers/main.yml
+shop_api/meta/main.yml
+shop_api/tasks/main.yml
+shop_api/templates/.gitkeep
+shop_api/tests/inventory
+shop_api/tests/test.yml
+shop_api/vars/main.yml
+```
+
+**`init` gets the layout right so you do not have to remember it.** Delete the
+directories you are not using — an empty `vars/main.yml` is harmless, but a role
+with seven empty folders is harder to read than one with three real ones.
+
+### Installing other people's roles
+
+```yaml
+# requirements.yml
+roles:
+  - name: geerlingguy.postgresql
+    version: 3.5.2
+
+  - src: https://github.com/example/ansible-role-shop-api
+    scm: git
+    version: v2.1.0
+    name: shop_api
+
+collections:
+  - name: community.general
+    version: 9.4.0
+```
+
+```bash
+$ ansible-galaxy install -r requirements.yml -p roles/
+Starting galaxy role install process
+- downloading role 'postgresql', owned by geerlingguy
+- downloading role from https://github.com/geerlingguy/ansible-role-postgresql/archive/3.5.2.tar.gz
+- extracting geerlingguy.postgresql to /home/bhargav/shop/roles/geerlingguy.postgresql
+- geerlingguy.postgresql (3.5.2) was installed successfully
+
+$ ansible-galaxy list -p roles/
+# /home/bhargav/shop/roles
+- geerlingguy.postgresql, 3.5.2
+- shop_api, v2.1.0
+```
+
+**Pin a `version:` on every entry.** Without it `ansible-galaxy` installs whatever
+is newest, which is the same irreproducibility problem as a floating library
+version: two machines set up a month apart get different roles, and nothing in
+your repository records which.
+
+**Add `roles/` to your ignore file and commit `requirements.yml` instead.** The
+requirements file is the source of truth; the downloaded roles are build output.
+
+**`-p roles/` keeps them next to the playbook** rather than in a shared home
+directory, so two projects on one machine cannot disagree about a role version.
+
 ## Real-world scenarios
 
 **"Nobody can override a variable in our role."**

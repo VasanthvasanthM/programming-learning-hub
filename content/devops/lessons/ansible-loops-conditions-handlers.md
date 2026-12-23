@@ -333,6 +333,53 @@ services exist. This is how roles expose a restart without naming their internal
 `Applied 3 migrations` or `Nothing to apply`, and testing the output means the
 handler fires only when something really changed.
 
+## The commands for handlers and conditions
+
+| Command | Does |
+| --- | --- |
+| `--force-handlers` | Run queued handlers even though the play failed |
+| `--tags` / `--skip-tags` | Filter tasks; handlers still fire from what ran |
+| `-v` | Show each task's result, including why `when` skipped it |
+| `--check` | See which tasks would change, so which handlers would fire |
+| `--start-at-task 'name'` | Skip ahead, which also skips the notifications before it |
+
+```bash
+$ ansible-playbook site.yml --force-handlers
+
+TASK [Write shop-api.conf] *****************************************************
+changed: [web-1]
+
+TASK [Ensure it is running] ****************************************************
+fatal: [web-1]: FAILED! => {"msg": "Unable to start service shop-api"}
+
+RUNNING HANDLER [Reload nginx] *************************************************
+changed: [web-1]
+
+PLAY RECAP *********************************************************************
+web-1   : ok=2    changed=2    unreachable=0    failed=1
+```
+
+**Note the handler ran *after* the failure.** That is the whole point of the flag,
+and the recap still reports `failed=1` — forcing handlers does not pretend the play
+succeeded, it just stops the machine being left with new config and an old process.
+
+**`--force-handlers` on the command line and `force_handlers: true` in the play do
+the same thing.** Put it in the play for anything that configures a running
+service, and keep the flag for the one-off case where you are re-running somebody
+else's playbook.
+
+**`-v` is how you see why a `when` skipped something:**
+
+```bash
+$ ansible-playbook site.yml -v
+
+TASK [Install the Debian-only package] ******************************************
+skipping: [db-1] => {"changed": false, "false_condition": "ansible_distribution == 'Ubuntu'", "skip_reason": "Conditional result was False"}
+```
+
+**`false_condition` names the exact expression that failed.** On a task with three
+conditions in a list, that tells you which one — which is otherwise guesswork.
+
 ## Real-world scenarios
 
 **"The config file changed but the service was never reloaded."**

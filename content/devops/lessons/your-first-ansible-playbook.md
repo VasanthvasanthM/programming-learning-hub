@@ -315,6 +315,91 @@ an arbitrary command, so it declines to guess. This is another reason a playbook
 full of `command` tasks is hard to work with: check mode cannot tell you much
 about it.
 
+## Controlling what runs
+
+A playbook grows, and eventually you want to run part of it. Tags are how.
+
+```yaml
+    - name: Install nginx
+      ansible.builtin.package:
+        name: nginx
+        state: present
+      tags: [packages]
+
+    - name: Write the nginx site configuration
+      ansible.builtin.template:
+        src: shop-api.conf.j2
+        dest: /etc/nginx/conf.d/shop-api.conf
+      tags: [config, nginx]
+
+    - name: Deploy the application
+      ansible.builtin.unarchive:
+        src: "shop-api-{{ app_version }}.tar.gz"
+        dest: /srv/shop-api
+      tags: [deploy]
+```
+
+| Command | Does |
+| --- | --- |
+| `--tags config` | Run **only** tasks tagged `config` |
+| `--tags config,deploy` | Run tasks with either tag |
+| `--skip-tags packages` | Run everything **except** that tag |
+| `--list-tags` | Print the tags in the playbook, run nothing |
+| `--list-tasks` | Print the task list, run nothing |
+| `--syntax-check` | Parse the playbook and stop |
+| `--start-at-task 'name'` | Skip ahead to a named task |
+| `--step` | Confirm each task interactively |
+
+```bash
+$ ansible-playbook site.yml --list-tags
+playbook: site.yml
+
+  play #1 (web): Configure the web servers	TAGS: []
+      TASK TAGS: [config, deploy, nginx, packages]
+
+$ ansible-playbook site.yml --list-tasks
+playbook: site.yml
+
+  play #1 (web): Configure the web servers	TAGS: []
+    tasks:
+      Install nginx	TAGS: [packages]
+      Write the nginx site configuration	TAGS: [config, nginx]
+      Deploy the application	TAGS: [deploy]
+
+$ ansible-playbook site.yml --tags config --check --diff
+```
+
+**`--list-tags` and `--list-tasks` run nothing**, which makes them safe on a
+playbook you have just inherited. They are the fastest way to find out what a
+playbook does without reading it.
+
+**`--tags` is also how a deploy becomes quick.** A full `site.yml` might take ten
+minutes; `--tags deploy` takes thirty seconds, because it skips the package and
+configuration work that has not changed.
+
+**Two tags are special.** `always` runs even when you filter with `--tags`, and
+`never` runs only when you ask for it explicitly:
+
+```yaml
+    - name: Check we are on the right host
+      ansible.builtin.assert:
+        that: ansible_distribution == 'Ubuntu'
+      tags: [always]
+
+    - name: Wipe and rebuild the database
+      ansible.builtin.command: /srv/shop-api/bin/reset-db
+      tags: [never, destructive]
+```
+
+**`tags: [never, destructive]` is the safe way to keep a dangerous task in a
+playbook.** It cannot run by accident — only `--tags destructive` will reach it.
+
+**`--start-at-task` is for resuming after a failure**, and it is a debugging tool
+rather than a deploy tool: it skips everything before the named task, including
+work that task might depend on. `--step` prompts before each task and is genuinely
+useful the first time you run somebody else's playbook against a machine you care
+about.
+
 ## Real-world scenarios
 
 **"Every run says `changed` on the same tasks."**
