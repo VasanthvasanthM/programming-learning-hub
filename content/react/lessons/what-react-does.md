@@ -1,6 +1,6 @@
 ---
 title: What React actually does
-description: A component is a function returning a description of the UI, not HTML. What React compares, what it changes, and why that explains almost every bug.
+description: A component is a function that returns a description of the screen, not HTML. What React compares, what it changes, and which values render as nothing.
 kind: lesson
 track: react
 block: A · Rendering
@@ -9,22 +9,24 @@ runtime: react
 version: React 19.3.1
 tested: yes
 reviewed: 2026-12-24
-answer: A component is a function that returns a description of what the screen should contain. React calls it, compares the description with the previous one, and changes only the real DOM nodes that differ. It never runs your function "in place" on the page.
+answer: A component is a function that returns a description of the screen. React calls it, compares the new description with the old one, and changes only the DOM nodes that differ. Your function never touches the page itself.
 faq:
   - question: Is JSX the same as HTML?
-    answer: No. JSX is syntax for function calls that build plain objects. The objects describe elements; nothing is HTML until React or the server renderer turns the description into markup.
+    answer: No. JSX is shorthand for function calls that build plain objects. Those objects describe elements. Nothing is HTML until React turns the description into markup.
   - question: What is a React element?
-    answer: A plain object with a type, props and children. You can print one. It holds no DOM node and nothing has been rendered when it exists.
+    answer: A plain object with a type, props and children. You can print it. It holds no DOM node, and nothing has been drawn when it exists.
   - question: Does React re-render the whole page when state changes?
-    answer: It re-calls the components below the change and compares the result, then updates only the DOM nodes that actually differ. Re-render means "the function ran again", not "the page was rebuilt".
+    answer: No. It calls the components below the change, compares the result, and updates only the DOM nodes that differ. Re-render means the function ran again.
   - question: Why must a component be a pure function of its props?
-    answer: Because React decides when and how often to call it, may call it twice in development, and may discard the result. A component that mutates something outside itself cannot be called safely.
+    answer: React decides when to call it, calls it twice in development, and may throw the result away. So it must give the same answer every time for the same input.
   - question: What does the server renderer do differently?
-    answer: It produces an HTML string once and never updates it. No hooks that need a DOM, no events, no effects — which is why it is enough for most of what a component is.
+    answer: It builds one HTML string and stops. No events, no effects. That is still enough to show props, composition and lists, which is most of what a component does.
 ---
 
-A component is a function. It takes data and returns a **description** of what
-should be on screen. It does not touch the page, and it does not return HTML.
+A component is a function. You give it data, it returns a **description** of
+what the screen should look like.
+
+It does not touch the page. It does not return HTML.
 
 ```react element.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -54,14 +56,15 @@ is it a DOM node? false
 rendered: <p class="hello">Hello, Ada.</p>
 ```
 
-Four facts in one example. The thing JSX produced is an ordinary object, its
-`type` is the `Greeting` function itself, its `props` are the data, and it is
-not a DOM node. Rendering is a separate step that happened on the last line.
+So the thing JSX gives you is a plain object. Its `type` is the function. Its
+`props` are the data. It is not a DOM node.
+
+Turning it into markup is a separate step. That happened on the last line.
 
 ## JSX is a function call
 
-The transform is mechanical. `<p className="x">text</p>` becomes a call that
-returns `{ type: 'p', props: { className: 'x', children: 'text' } }`.
+`<p className="x">text</p>` becomes a call that returns
+`{ type: 'p', props: { className: 'x', children: 'text' } }`.
 
 ```react calls.tsx
 import { createElement } from 'react';
@@ -94,11 +97,15 @@ by hand: <ul class="list"><li>one</li><li>two</li></ul>
 identical: true
 ```
 
-This matters more than it looks. Because JSX is an expression that evaluates to
-a value, everything you can do with a value you can do with it: put one in a
-variable, return it from a function, pass it as a prop, keep an array of them.
-There is no template language with its own rules about loops and conditionals,
-because there is no template.
+This is why there is no template syntax to learn. JSX is an expression, so you
+can do anything with it that you can do with a value:
+
+- put one in a variable
+- return one from a function
+- pass one as a prop
+- keep an array of them
+
+Conditionals and loops are just JavaScript:
 
 ```react expressions.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -130,9 +137,9 @@ console.log(renderToStaticMarkup(page));
 <div><a href="/login">Sign in</a><ul><li>ALPHA</li><li>BETA</li><li>GAMMA</li></ul><p>That is a lot of items.</p></div>
 ```
 
-## What gets rendered, and what does not
+## What renders as nothing
 
-Some values render as nothing. Knowing which saves an afternoon.
+Some values disappear. Some do not. This one catches everybody.
 
 ```react falsy.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -163,16 +170,16 @@ emptyArray   -> "<p></p>"
 Received NaN for the `children` attribute. If this is expected, cast the value to a string.
 ```
 
-`false`, `null`, `undefined` and an empty array render as nothing. **`0` and
-`NaN` render as themselves**, which is the bug behind every page that
-mysteriously displays a bare `0`.
+`false`, `null`, `undefined` and an empty array render as nothing.
 
-Note the last line of that output. It is not part of the table — it is React
-warning, through `console.error`, that `NaN` was passed as a child. React
-objects to `NaN` and says nothing at all about `0`, which is the more common
-mistake by a wide margin. The warning appears after the table rather than
-beside the row that caused it because warnings go to stderr and the printed
-lines go to stdout.
+**`0` and `NaN` render as themselves.** That is the bug behind every page
+showing a mystery `0`.
+
+(The last line of that output is React complaining about `NaN` through
+`console.error`. It says nothing about `0`, which is the far commoner
+mistake.)
+
+Here is the bug:
 
 ```react zero.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -195,63 +202,51 @@ wrong: <div>0</div>
 right: <div></div>
 ```
 
-Two outputs that differ, from code that reads almost identically. The first
-puts a stray `0` on the page.
+`items.length` is `0`. `&&` returns the left side when it is falsy. And `0`
+renders.
+
+Fix it by comparing, so the left side is a real `false`:
+
+```text
+{items.length && <span>…</span>}       0 appears on the page
+{items.length > 0 && <span>…</span>}   nothing appears
+```
 
 ## Why it works
 
-React's model is **describe, compare, patch**, and every part of its design
-follows from choosing that over "mutate the page directly".
+React's job is: describe, compare, change.
 
 When data changes, React calls your component again and gets a new
-description. It then compares that description with the previous one, element
-by element, and issues the smallest set of real DOM operations that make the
-page match. The expensive thing — touching the DOM — is the only thing it
-tries to avoid; calling your function is cheap, so it does that freely.
+description. It compares that with the old one. Then it changes only the DOM
+nodes that actually differ.
 
-Two consequences explain most of what people find surprising.
+Touching the DOM is the slow part, so React avoids it. Calling your function
+is cheap, so React does it freely.
 
-**Your component must be a pure function of its props and state.** Not a style
-rule: React decides when to call it, calls it twice in development to shake
-out mistakes, and may throw the result away. A component that appends to an
-array outside itself, or writes to the DOM directly, produces a different
-answer on the second call and the comparison becomes meaningless.
+Two things follow from that.
+
+**Your component must be predictable.** Same props, same output, every time.
+React decides when to call it and calls it twice in development. A component
+that changes something outside itself gives a different answer each time.
 
 **"Re-render" means the function ran again.** It does not mean the page was
-rebuilt, and it does not necessarily mean the DOM changed at all. A component
-can re-render a hundred times and produce byte-identical descriptions, in
-which case React changes nothing. That is why "reduce re-renders" is bad
-advice on its own, and why the performance block starts by asking what a
-re-render actually costs.
-
-The server renderer is the same model with the comparison removed. It builds
-one description, turns it into a string, and stops — which is why it can do
-props, composition and lists perfectly well while having nothing to say about
-events or effects.
+rebuilt. If the new description matches the old one, React changes nothing at
+all.
 
 ## Common mistakes
 
-**Thinking JSX is HTML.** It is not, and the differences bite: `className`
-rather than `class`, `htmlFor` rather than `for`, camelCase event props, and
-`style` taking an object rather than a string.
-
-**Using `&&` with a number on the left.** `items.length && <X/>` renders `0`
-when the list is empty. Compare explicitly: `items.length > 0 && <X/>`.
-
-**Expecting a component to re-run because you changed something.** React
-re-renders in response to state and props, not to a mutated variable. Changing
-a value that is not state changes nothing on screen.
-
-**Doing work in the component body.** The body runs on every render, possibly
-twice in development. Fetching, subscribing or writing to anything outside
-belongs in an effect or an event handler.
-
-**Assuming a re-render is a problem.** Most are free. Measure before
-optimising, which the performance block does with real render counts.
+- **Thinking JSX is HTML.** It is `className`, not `class`. It is `htmlFor`,
+  not `for`. `style` takes an object.
+- **Using `&&` with a number on the left.** `items.length && <X/>` prints `0`.
+  Write `items.length > 0 && <X/>`.
+- **Expecting a changed variable to update the screen.** Only state and props
+  cause a re-render.
+- **Doing work in the component body.** It runs on every render, twice in
+  development. Fetching belongs in an effect or an event handler.
 
 ## Practice
 
-<details><summary>Three components, one of which puts something unexpected on the page. Which, and why?</summary>
+<details><summary>Three components. One puts something unexpected on the page. Which?</summary>
 
 ```react quiz.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -283,20 +278,21 @@ Total:   <span></span>
 Summary: <span></span>
 ```
 
-`Badge` renders a bare `0`. `items.length` is `0`, which is falsy, so `&&`
-returns it — and `0` is one of the two values React renders rather than
-skipping.
+`Badge` prints a bare `0`.
 
-`Total` is correct, and it is worth seeing why it escapes. `cart.total` is
-also `0`, but a ternary returns the *right-hand* branch when the test is
-falsy, and that branch is `null`, which renders as nothing. The `&&` and the
-ternary behave differently for exactly the same falsy value.
+`items.length` is `0`, which is falsy, so `&&` hands back the `0` — and `0` is
+one of the two values React actually renders.
 
-`Summary` is the fix: compare to get a real boolean, so the left operand of
-`&&` is `false` rather than `0`.
+`Total` is fine, and it is worth seeing why. `cart.total` is also `0`. But a
+ternary returns its *right* branch when the test is falsy, and that branch is
+`null`. `null` renders as nothing.
 
-The general rule is to make the left-hand side of `&&` a boolean, always. The
-narrower rule — "watch out for `.length`" — misses `0` arriving from a price,
-a count, an index or an id.
+So `&&` and `?:` behave differently for the very same falsy value.
+
+`Summary` is the fix: compare first, so `&&` gets a real `false`.
+
+The rule: make the left side of `&&` a boolean, always. "Watch out for
+`.length`" is too narrow — `0` also arrives as a price, a count, an index or
+an id.
 
 </details>

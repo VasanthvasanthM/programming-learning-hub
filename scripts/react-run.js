@@ -3,13 +3,14 @@
  *
  *   node scripts/react-run.js <file.tsx>             # server render, in Node
  *   node scripts/react-run.js --browser <file.tsx>   # real DOM, headless Chrome
+ *   node scripts/react-run.js --errors <file.tsx>    # compile only, diagnostics
  *
  * This is a SEPARATE track from TypeScript with its own runner, its own fences
  * and its own content directory. It shares only the compiler: JSX is
  * transpiled with `tsc --jsx react-jsx` rather than by adding Babel, so one
  * toolchain serves both tracks and the JSX is typechecked as a side effect.
  *
- * TWO MODES, AND THE DEFAULT IS NOT A BROWSER
+ * THREE MODES, AND THE DEFAULT IS NOT A BROWSER
  *
  *   ```react         renderToStaticMarkup in Node. Deterministic HTML string,
  *                    no browser, fast. Covers props, composition, conditional
@@ -17,6 +18,12 @@
  *
  *   ```react-dom     headless Chrome, for the things a string cannot show:
  *                    hooks, events, effects and StrictMode.
+ *
+ *   ```react-errors  compile only. Output = the DIAGNOSTICS, verbatim, for a
+ *                    component that is wrong in a way only the checker sees —
+ *                    a missing prop, a prop of the wrong type, a readonly
+ *                    array being pushed to. A clean compile is a FAILURE here,
+ *                    exactly as in ts-run.js.
  *
  * Server rendering is the default because it is honest and cheap. A browser is
  * used only where the behaviour genuinely requires one.
@@ -196,7 +203,7 @@ function normalise(text) {
  * JSX is checked by the same compiler, and a page showing output for a
  * component with a type error is a page lying about its own code.
  */
-function compile(work, source, filename, module) {
+function compile(work, source, filename, module, diagnosticsAreOutput = false) {
   writeFileSync(join(work, filename), source, 'utf8');
   writeFileSync(
     join(work, 'tsconfig.json'),
@@ -206,13 +213,41 @@ function compile(work, source, filename, module) {
   linkModules(work);
 
   const checked = step(process.execPath, [TSC, '-p', '.', '--pretty', 'false'], work);
+
+  if (diagnosticsAreOutput) {
+    // ```react-errors: the page claims this component is REJECTED, so a clean
+    // compile means the example demonstrates nothing — the same guard ts-run.js
+    // applies, for the same reason.
+    if (checked.code === 0) {
+      bail(
+        'this ```react-errors example compiled cleanly. It was supposed to be ' +
+          'rejected, so it demonstrates nothing. Fix the example, or move it ' +
+          'to a ```react block.',
+      );
+    }
+    const diagnostics = normalise(checked.text);
+    if (!diagnostics) bail(`tsc exited ${checked.code} but printed no diagnostics`);
+    return { diagnostics };
+  }
+
   if (checked.code !== 0) {
     bail(
       `this React example does not typecheck, so its output would be a lie. ` +
         `Diagnostics:\n${normalise(checked.text)}`,
     );
   }
-  return join(work, 'out', filename.replace(/\.tsx$/, '.js'));
+
+  const built = join(work, 'out', filename.replace(/\.tsx$/, '.js'));
+  // tsc emits nothing when the file has no top-level statements to emit, and a
+  // missing artefact must never reach `node` as the string "undefined" — that
+  // crashes INSIDE the example's own process, where the react-run: prefix
+  // cannot reach, and the fill script captures the stack trace as the page's
+  // expected output. This exact mistake put a MODULE_NOT_FOUND into four
+  // output blocks before the guard existed.
+  if (!existsSync(built)) {
+    bail(`tsc reported success but emitted no ${filename.replace(/\.tsx$/, '.js')}`);
+  }
+  return { built };
 }
 
 // ---------------------------------------------------------------------------
@@ -222,7 +257,7 @@ function compile(work, source, filename, module) {
 function renderOnServer(work, source) {
   // esnext, so the emitted file is ESM whatever any package.json says, and
   // the example's own `import` statements run as written.
-  const built = compile(work, source, 'example.tsx', 'esnext');
+  const { built } = compile(work, source, 'example.tsx', 'esnext');
   // Node decides module format from the extension plus the nearest
   // package.json, so the emitted .js must be declared a module.
   writeFileSync(join(work, 'out', 'package.json'), JSON.stringify({ type: 'module' }), 'utf8');
@@ -426,7 +461,7 @@ function renderInBrowser(work, source) {
   }
 
   // CommonJS, so the shim's require() resolves the example's imports.
-  const bundle = compile(work, source, 'example.tsx', 'commonjs');
+  const { built: bundle } = compile(work, source, 'example.tsx', 'commonjs');
   const page = buildPage(work, bundle);
 
   sweepDeadProfiles();
@@ -469,13 +504,27 @@ function renderInBrowser(work, source) {
   return normalise(text);
 }
 
+/**
+ * Mode 3 — compile only, and the DIAGNOSTICS are the output.
+ *
+ * A React component can be wrong in ways only the checker sees: a missing
+ * prop, a prop of the wrong type, a readonly array being pushed to. Those
+ * pages need the real diagnostic for the same reason the TypeScript track
+ * does, and the component is never rendered.
+ */
+function typecheckOnly(work, source) {
+  const { diagnostics } = compile(work, source, 'example.tsx', 'esnext', true);
+  return diagnostics;
+}
+
 // ---------------------------------------------------------------------------
 
 const args = process.argv.slice(2);
 const browser = args[0] === '--browser';
-const target = browser ? args[1] : args[0];
+const errorsMode = args[0] === '--errors';
+const target = browser || errorsMode ? args[1] : args[0];
 
-if (!target) bail('usage: node scripts/react-run.js [--browser] <file.tsx>');
+if (!target) bail('usage: node scripts/react-run.js [--browser|--errors] <file.tsx>');
 if (!existsSync(target)) bail(`${target} does not exist`);
 if (!existsSync(TSC)) bail('typescript is not installed. Run npm install.');
 
@@ -488,7 +537,11 @@ try {
 
 const work = mkdtempSync(join(tmpdir(), 'react-run-'));
 try {
-  const out = browser ? renderInBrowser(work, source) : renderOnServer(work, source);
+  const out = errorsMode
+    ? typecheckOnly(work, source)
+    : browser
+      ? renderInBrowser(work, source)
+      : renderOnServer(work, source);
   process.stdout.write(`${out}\n`);
 } catch (error) {
   bail(error && error.message ? error.message : String(error));

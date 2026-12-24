@@ -30,6 +30,7 @@ const RUNNER = resolve('scripts/react-run.js');
 const MODES = {
   react: [],
   'react-dom': ['--browser'],
+  'react-errors': ['--errors'],
 };
 
 /** Every fenced block, with its language, tags and byte offsets. */
@@ -101,6 +102,21 @@ function main() {
     if (/^react-run: /m.test(actual)) {
       errors.push(
         `${file}:${line} [${code.lang}] -> ${actual.split('\n').slice(0, 5).join('\n      ')}`,
+      );
+      continue;
+    }
+
+    // A module-resolution failure is never a React example's real output: the
+    // harness controls resolution entirely, so this can only mean the harness
+    // is broken. It is called out separately because such a crash happens
+    // inside the EXAMPLE's process, where the react-run: prefix cannot reach —
+    // a refactor that passed `undefined` to node once wrote
+    // "Cannot find module 'undefined'" into four pages as their expected
+    // output, and every one of them would have verified green forever.
+    if (/Cannot find module|MODULE_NOT_FOUND|ERR_MODULE_NOT_FOUND/.test(actual)) {
+      errors.push(
+        `${file}:${line} [${code.lang}] -> module resolution failed, which is a ` +
+          `broken harness rather than a result:\n      ${actual.split('\n')[0]}`,
       );
       continue;
     }
