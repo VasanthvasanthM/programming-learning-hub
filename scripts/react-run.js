@@ -373,9 +373,25 @@ window.addEventListener('error', function (event) {
       ? React.createElement(Component)
       : React.createElement(React.StrictMode, null, React.createElement(Component));
 
+    // Optional: selectors whose VALUE should be reported as well as the
+    // container's text. Form controls keep their text in the DOM node rather
+    // than as child text, so a page about inputs would otherwise assert a
+    // line that shows none of what it is discussing.
+    var reads = example.reads || [];
+    function describe(label) {
+      var text = host.textContent.trim();
+      if (!reads.length) return label + ': ' + text;
+      var values = [];
+      for (var r = 0; r < reads.length; r++) {
+        var el = document.querySelector(reads[r]);
+        values.push(reads[r] + '=' + (el ? JSON.stringify(el.value) : 'gone'));
+      }
+      return label + ': ' + text + ' | ' + values.join(' ');
+    }
+
     var lines = [];
     flushSync(function () { root.render(wrapped); });
-    lines.push('mount: ' + host.textContent.trim());
+    lines.push(describe('mount'));
 
     var clicks = example.clicks || [];
     for (var i = 0; i < clicks.length; i++) {
@@ -387,7 +403,7 @@ window.addEventListener('error', function (event) {
       (function (el) {
         flushSync(function () { el.click(); });
       })(target);
-      lines.push('click ' + clicks[i] + ': ' + host.textContent.trim());
+      lines.push(describe('click ' + clicks[i]));
     }
 
     if (__log.length) {
