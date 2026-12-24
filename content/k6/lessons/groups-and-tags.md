@@ -9,20 +9,20 @@ runtime: k6
 version: k6 2.4.0
 tested: yes
 reviewed: 2026-12-23
-answer: Tags are key-value labels attached to metrics, and they let a threshold apply to one endpoint rather than to the whole run. Groups label a section of a script, which tags every metric inside it with the group's name.
+answer: Tags are labels attached to metrics, and they let a threshold apply to one endpoint instead of the whole run. Groups label a section of a script, which tags every metric inside it with the group's name.
 faq:
   - question: Why would I tag a request?
-    answer: So a threshold can name it. Without tags, every threshold applies to every request, and a fast endpoint's numbers mask a slow one's. A p(95) over a mixed workload describes none of the endpoints in it.
+    answer: So a threshold can name it. Without tags, every threshold covers every request, and a fast endpoint's numbers hide a slow one's. A p(95) over a mixed workload describes none of the endpoints in it.
   - question: What is the URL cardinality problem?
-    answer: k6 tags each request with its URL by default, so /users/1 and /users/2 become different metrics. A few thousand ids become a few thousand time series, which is slow to store and useless to read. Pass an explicit name tag so they collapse into one.
+    answer: k6 tags each request with its URL, so /users/1 and /users/2 become different metrics. A few thousand ids become a few thousand time series. Pass an explicit name tag so they collapse into one.
   - question: Do groups break out in the terminal summary?
-    answer: Not in the default summary. Run with --summary-mode=full for a per-scenario, per-group tree, or put a threshold on group_duration with the group tag.
+    answer: Not in the default summary. Run with --summary-mode=full for a per-group tree, or put a threshold on group_duration with the group tag.
   - question: What is the double colon in group:::browse?
-    answer: Group names are paths, and the separator is ::. A top-level group named browse has the full path ::browse, so the threshold key reads group:::browse — one colon for the tag, two for the empty root.
+    answer: Group names are paths and the separator is two colons. A top-level group named browse has the path ::browse, so the key reads group:::browse — one colon for the tag, two for the separator.
 ---
 
-A threshold with no tag applies to every request in the run. That is almost
-never what you mean.
+A threshold with no tag covers every request in the run. That is almost never
+what you mean.
 
 ```text
 one p(95) over a mixed workload
@@ -33,7 +33,7 @@ one p(95) over a mixed workload
   p(95) looks excellent. Checkout is broken.
 ```
 
-Tags are how you say *which* requests a number is about.
+Tags are how you say **which** requests a number is about.
 
 ## Tagging a request
 
@@ -101,22 +101,23 @@ export default function () {
     data_sent......................: 308 B <rate>
 ```
 
-Two thresholds, each evaluated over its own slice of the traffic. Note what
-else appeared: `{ endpoint:detail }` and `{ endpoint:list }` as sub-rows under
-`http_req_duration`.
+Two thresholds, each covering its own slice of the traffic.
 
-That is worth knowing, because it is the only way to get a per-endpoint
-breakdown out of the default summary: **k6 prints a sub-metric row when
-something references it.** A tag with no threshold on it is recorded and not
-displayed, so if you want to see an endpoint broken out, give it a threshold
-even a generous one.
+Notice what else appeared: `{ endpoint:detail }` and `{ endpoint:list }` as
+sub-rows under `http_req_duration`.
+
+That is the only way to get a per-endpoint breakdown out of the default
+summary. **k6 prints a sub-metric row when something refers to it.** A tag with
+no threshold is recorded but not shown — so if you want an endpoint broken out,
+give it a threshold, even a generous one.
 
 ## Scoping a threshold to one stage
 
-This is what the [stages and ramping](/k6/stages-and-ramping/) lesson
-promised. A run whose last stage deliberately overloads the service cannot
-carry a global error-rate threshold, because the overload stage will fail it
-by design. Tag the traffic instead:
+This is what [stages and ramping](/k6/stages-and-ramping/) promised.
+
+A run whose last stage deliberately overloads the service cannot carry a global
+error-rate threshold, because the overload stage will fail it by design. Tag the
+traffic instead:
 
 ```k6
 import http from 'k6/http';
@@ -195,14 +196,14 @@ export function hammer() {
     data_sent......................: 604 B <rate>
 ```
 
-The error-rate promise is now scoped to the phase you are prepared to make a
-promise about. The overload phase still produces numbers — they are in the
-summary — but it cannot turn the build red for doing its job.
+The error-rate promise now covers only the phase you are willing to promise
+about. The overload phase still produces numbers — they are in the summary —
+but it cannot turn the build red for doing its job.
 
 ## The URL cardinality trap
 
-k6 tags every request with its URL by default. On a parameterised endpoint
-that is a disaster:
+k6 tags every request with its URL by default. On a parameterised endpoint that
+is a disaster:
 
 ```text
 http.get(`/users/${id}`) for 5,000 ids
@@ -276,17 +277,15 @@ export default function () {
     data_sent......................: 234 B <rate>
 ```
 
-`count==3` is the proof: three different URLs, one metric. The threshold
-counted all three requests under a single `name`, which is what you want in
-a dashboard and what you do not get by default.
+`count==3` is the proof: three different URLs, one metric.
 
-Use the route template, not a label. `/users/:id` tells a reader which
-endpoint it is; `user detail` makes them go and look it up.
+Use the route template, not a label. `/users/:id` tells a reader which endpoint
+it is. `user detail` makes them go and look it up.
 
 ## Groups
 
-`group()` labels a section of the script, and everything inside it is tagged
-with the group's name.
+`group()` labels a section of the script. Everything inside gets tagged with the
+group's name.
 
 ```k6
 import http from 'k6/http';
@@ -348,12 +347,13 @@ export default function () {
     data_sent......................: 308 B <rate>
 ```
 
-Two things to notice, and the second is the one that disappoints people.
+Two things to notice, and the second disappoints people.
 
 The threshold worked, so `group_duration` is real and you can assert on it.
-But look at the `TOTAL RESULTS` section: **there is no per-group breakdown.**
-The groups ran, their durations were recorded, and the default summary shows
-you nothing about them.
+
+But look at `TOTAL RESULTS`: **there is no per-group breakdown.** The groups
+ran, their durations were recorded, and the default summary shows you nothing
+about them.
 
 To see the tree, ask for the fuller summary:
 
@@ -365,42 +365,13 @@ k6 run --summary-mode=full script.js
     ↳ GROUP: inspect
 ```
 
-That output is not reproduced as a verified block here because this site's k6
-runner uses the default summary mode for every example, so the flag's output
-is shown above as plain text rather than claimed as a checked run.
-
-## Why it works
-
-A k6 metric is not a single series. It is a name plus a set of tags, and every
-sample carries the tags that were in scope when it was taken. `http_req_duration`
-is therefore not one thing but a family, and `http_req_duration{endpoint:list}`
-selects one member of it.
-
-That is why a threshold key looks the way it does: it is a **selector**, not a
-setting. `http_req_duration{endpoint:list}` means "the duration samples whose
-`endpoint` tag is `list`", and k6 creates that sub-metric lazily the first time
-something refers to it — which is precisely why a tag you never reference is
-invisible in the summary. Nothing asked for it, so it was never materialised.
-
-Groups are a convenience built on the same mechanism. `group('browse', fn)`
-pushes `browse` onto a path, runs `fn`, and pops it, tagging every sample taken
-inside with `group: '::browse'`. There is no separate group machinery — which
-explains both the odd `::` syntax and the fact that groups give you no
-isolation: a group is a label on samples, not a scope, and a threshold inside
-one still applies globally.
-
-The cardinality problem falls out of the same design. `name` is a system tag
-that defaults to the request URL, so a parameterised URL produces a distinct
-tag value per request, and a distinct tag value means a distinct series. The
-storage cost is linear in the number of distinct values, so a UUID in a path
-will generate one series per request and make the metric both expensive and
-meaningless. Overriding `name` collapses them, and it is the single most
-valuable habit in this lesson.
+That output is shown as plain text rather than a verified block, because this
+site's k6 runner uses the default summary mode for every example.
 
 ## A threshold that measures nothing
 
-The failure mode that makes all of this worth being careful about: misspell a
-tag and the threshold referencing it **passes**.
+The failure that makes all of this worth being careful about: misspell a tag and
+the threshold referring to it **passes**.
 
 ```k6
 import http from 'k6/http';
@@ -463,7 +434,7 @@ export default function () {
 level=error msg="thresholds on metrics 'http_reqs{endpoint:list}' have been crossed"
 ```
 
-Read those two verdicts together, because that combination is the whole point:
+Read those two verdicts together:
 
 ```text
 ✓ 'p(95)<500'   the latency gate PASSED
@@ -471,33 +442,52 @@ Read those two verdicts together, because that combination is the whole point:
 ```
 
 The sub-metric is empty, so the percentile is computed over nothing, and
-nothing is comfortably under 500. k6 does not warn you that a threshold key
-matched no samples — there is no such warning, because a tag value that does
-not exist yet is indistinguishable from one that simply has not been seen.
+nothing is comfortably under 500.
 
-So a latency gate can sit in your CI pipeline, green on every run, measuring
-the empty set. The `count` threshold is what turns that from a silent lie into
-a red build, and it is the reason the practice solution below asserts counts
-alongside every latency promise.
+**k6 does not warn you that a threshold key matched no samples.** There is no
+such warning, because a tag value that does not exist yet is indistinguishable
+from one that has not been seen.
+
+So a latency gate can sit in your pipeline, green on every run, measuring the
+empty set. The `count` threshold is what turns that from a silent lie into a red
+build.
+
+## Why it works
+
+A k6 metric is not one series. It is a name plus a set of tags, and every sample
+carries the tags that were in scope when it was taken.
+
+So `http_req_duration` is not one thing but a family, and
+`http_req_duration{endpoint:list}` selects one member of it.
+
+That is why a threshold key looks the way it does. It is a **selector**, not a
+setting. k6 creates that sub-metric the first time something refers to it —
+which is exactly why a tag you never reference is invisible in the summary.
+Nothing asked for it, so it was never created.
+
+Groups are built on the same mechanism. `group('browse', fn)` pushes `browse`
+onto a path, runs `fn`, and pops it, tagging every sample taken inside with
+`group: '::browse'`. There is no separate group machinery — which explains both
+the odd `::` syntax and the fact that groups give you no isolation. **A group is
+a label on samples, not a scope**, and a threshold inside one still applies
+globally.
+
+The cardinality problem falls out of the same design. `name` is a system tag
+that defaults to the request URL, so a parameterised URL produces a distinct tag
+value per request, and a distinct value means a distinct series. Storage cost
+grows with the number of distinct values, so a UUID in a path creates one series
+per request.
 
 ## Common mistakes
 
-**No tags at all**, then reading one `p(95)` across a mixed workload. It
-describes no endpoint in the run.
-
-**Parameterised URLs without a `name` tag.** One time series per id.
-
-**Expecting a tag to appear in the summary.** It materialises only when
-something references it — give it a threshold.
-
-**Expecting `group()` to scope a threshold.** It does not; it only labels
-samples.
-
-**Tagging with high-cardinality values** such as a user id or a timestamp.
-Same explosion, different column.
-
-**Forgetting the `::` in a group threshold key.** `group:browse` matches
-nothing, and a threshold that matches nothing passes silently.
+- **No tags at all**, then reading one `p(95)` across a mixed workload.
+- **Parameterised URLs without a `name` tag.** One time series per id.
+- **Expecting a tag to appear in the summary.** It shows up only when something
+  refers to it. Give it a threshold.
+- **Expecting `group()` to scope a threshold.** It only labels samples.
+- **Tagging with high-cardinality values** such as a user id or a timestamp.
+- **Forgetting the `::` in a group threshold key.** `group:browse` matches
+  nothing, and a threshold that matches nothing passes silently.
 
 ## Practice
 
@@ -595,11 +585,10 @@ export default function () {
     data_sent......................: 604 B <rate>
 ```
 
-Six green thresholds over four iterations, with each endpoint judged by its
-own standard.
+Six green thresholds over four iterations, each endpoint judged by its own
+standard.
 
-The `http_reqs{...}: ['count==4']` pair is the part worth stealing, and the
-reason is a genuine failure mode rather than a style preference:
+The `http_reqs{...}: ['count==4']` pair is the part worth stealing:
 
 ```text
 a threshold over an EMPTY sub-metric passes
@@ -611,10 +600,11 @@ a threshold over an EMPTY sub-metric passes
 Your latency gate is now permanently green and permanently blind.
 ```
 
-That is the tag equivalent of a test that asserts nothing, and it is
-invisible in a passing build — the threshold is listed, it has a tick beside
-it, and it is measuring the empty set. Asserting the count turns a silent
-mismatch into a red build, which is the only reason to trust the other
-thresholds at all.
+That is the tag version of a test that asserts nothing, and it is invisible in a
+passing build. The threshold is listed, it has a tick beside it, and it is
+measuring the empty set.
+
+Asserting the count turns a silent mismatch into a red build, which is the only
+reason to trust the other thresholds at all.
 
 </details>

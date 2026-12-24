@@ -1,6 +1,6 @@
 ---
 title: Think time and sleep
-description: What sleep() actually does to a VU, why a test without it measures your loop rather than your users, and the metric it quietly inflates.
+description: What sleep() does, why a test without it measures your own loop instead of your users, and the one metric that it makes look much worse than it is.
 kind: lesson
 track: k6
 block: B · The load model
@@ -9,20 +9,24 @@ runtime: k6
 version: k6 2.4.0
 tested: yes
 reviewed: 2026-12-23
-answer: sleep() pauses one VU for a number of seconds. It models the gap between a real user's actions, and leaving it out turns a load test into a measurement of how fast your own loop can send requests.
+answer: sleep(n) pauses one virtual user for n seconds. It stands in for the time a real person spends reading or typing. Without it, each VU fires requests back to back, which no real user does.
 faq:
   - question: Is sleep() required?
-    answer: No, and that is the problem. A script without it is valid and runs, but each VU sends requests back to back, which no real user does. The result is a throughput number that no amount of real traffic would ever produce.
+    answer: No, and that is the problem. A script without it still runs, but each VU sends requests back to back. The throughput you measure is then much higher than real traffic would ever produce.
   - question: Does sleep() count towards http_req_duration?
-    answer: No. http_req_duration covers the request only. sleep() lands in iteration_duration, which is why that metric looks alarming on a script with realistic think time and should not be read as latency.
+    answer: No. http_req_duration covers the request only. sleep() goes into iteration_duration, so that metric looks alarming on a realistic script even when nothing is wrong.
   - question: Should I randomise think time?
-    answer: Usually yes, because identical sleeps put every VU in lockstep and produce a synchronised burst that real traffic does not have. The cost is that your iteration counts stop being reproducible.
+    answer: Usually yes. If every VU sleeps the same amount, they all wake at the same moment and the load arrives in pulses. Real users are not in step with each other.
   - question: Does sleep() reduce the load an arrival-rate executor applies?
-    answer: No. An arrival-rate executor starts iterations on a schedule, so sleep consumes more VUs rather than lowering the rate. Under a VU-based executor it does reduce throughput, roughly in proportion to the time added.
+    answer: No. It uses up more VUs instead, and the request rate stays the same. Under a VU-based executor it does reduce the load.
 ---
 
-`sleep(n)` pauses **one VU** for `n` seconds. That is the whole API, and it is
-the most consequential line most load tests do not contain.
+`sleep(n)` pauses **one virtual user** for `n` seconds.
+
+That is the whole feature. Use it to stand in for the time a real person
+spends reading a page or filling in a form.
+
+## Example
 
 ```k6
 import http from 'k6/http';
@@ -75,59 +79,46 @@ export default function () {
     data_sent......................: 616 B <rate>
 ```
 
-Four iterations, eight requests, eight checks — and roughly a second of the
-run spent deliberately doing nothing.
+4 iterations. 8 requests. 8 checks.
 
-## What a test without sleep measures
+## Why sleep matters
 
-```text
-no sleep     VU: request -> response -> request -> response -> ...
-             gap between a VU's requests = your service's latency
-
-with sleep   VU: request -> response -> wait 30s -> request -> ...
-             gap between a VU's requests = how real people behave
-```
-
-A VU with no think time is not a user. It is a benchmark harness, and the
-throughput it produces is a fact about your loop rather than about your
-traffic.
-
-The consequence is a sizing error, and it runs in the direction that hurts:
+A VU with no sleep sends its next request the moment the last one answers.
+Nobody browses like that.
 
 ```text
-50 VUs, no sleep, 100 ms responses   ->   500 requests/second
-50 VUs, 30s think time               ->   about 1.6 requests/second
-
-The same 50 VUs. A factor of 300.
+no sleep     request -> response -> request -> response -> ...
+with sleep   request -> response -> wait 30s -> request -> ...
 ```
 
-So "we tested with 50 concurrent users and it held up" means nothing until
-somebody says whether those users were thinking. Fifty hammering VUs may
-represent fifteen thousand real sessions — or your 50-VU test may be
-reproducing the load of fifty people and you have concluded your service
-handles 50 users when it handles far more.
+Leaving sleep out changes the numbers a lot:
+
+| Setup | Requests per second |
+| --- | --- |
+| 50 VUs, no sleep, 100 ms responses | about 500 |
+| 50 VUs, 30 second think time | about 1.6 |
+
+Same 50 VUs. **300 times the load.**
+
+So "we tested 50 users and it was fine" means nothing on its own. You have to
+say whether those users were thinking.
 
 ## The metric it inflates
 
 ```text
-http_req_duration    the request only.          sleep is NOT in here.
-iteration_duration   the whole function body.   sleep IS in here.
+http_req_duration    the request only.        sleep is NOT counted here.
+iteration_duration   the whole function.      sleep IS counted here.
 ```
 
-This catches people on their first realistic script. Add `sleep(30)` to model
-a reading pause and `iteration_duration` jumps to thirty-odd seconds, which
-looks like catastrophic latency in a dashboard and is in fact the pause you
-asked for.
+Add `sleep(30)` and `iteration_duration` jumps to about 30 seconds. That looks
+like a broken service. It is just your own pause.
 
-Read `http_req_duration` for latency. `iteration_duration` is useful for
-capacity arithmetic — it tells you how long a VU is occupied, which is what
-decides how many VUs a given arrival rate needs — but it is not a user-facing
-number.
+**Read `http_req_duration` for latency.** Use `iteration_duration` to work out
+how long a VU is busy, not how fast the site feels.
 
-## Sleep under an arrival-rate executor
+## Sleep with an arrival-rate executor
 
-Here is the part that is genuinely counterintuitive, and it is the reason the
-previous lesson's distinction matters.
+This part surprises people.
 
 ```k6
 import http from 'k6/http';
@@ -182,24 +173,19 @@ export default function () {
     data_sent......................: 1.2 kB <rate>
 ```
 
-**Sixteen iterations — exactly as many as the same scenario without any sleep
-at all.** The half-second pause did not reduce the load by one request.
+16 iterations — the same as without any sleep.
 
-That is the defining property of an arrival-rate executor. It starts
-iterations on a schedule, and a sleeping VU is simply a VU that is
-unavailable, so the cost of think time is paid in **VUs consumed**, not in
-throughput lost. Add enough sleep and you will exhaust `maxVUs` and start
-dropping iterations — but until that point the rate is held exactly.
+The half second did not reduce the load at all. An arrival-rate executor
+starts iterations on a clock, so a sleeping VU is just a busy VU. The sleep
+costs you **VUs, not requests**.
 
-Under a VU-based executor the same change behaves completely differently:
+| Executor | Effect of adding sleep |
+| --- | --- |
+| `constant-vus` | fewer requests per second |
+| `constant-arrival-rate` | same rate, more VUs used |
 
-```text
-constant-vus + sleep(0.5)     throughput falls by roughly the added time
-constant-arrival-rate + same  throughput unchanged; VU usage rises instead
-```
-
-Which is why "we added realistic think time and the load dropped" is a
-symptom of a VU-based executor, not of the sleep.
+So if someone says "we added think time and the load dropped", they are using
+a VU-based executor.
 
 ## Randomised think time
 
@@ -226,72 +212,54 @@ export default function () {
 }
 ```
 
-Identical sleeps are a trap of their own. If every VU waits exactly three
-seconds, every VU wakes at the same instant, and the load arrives as a
-synchronised pulse every three seconds rather than as a steady stream. Real
-users are not synchronised, and a service that copes with a smooth 15/s may
-not cope with 45 requests arriving three times a minute.
+If every VU sleeps exactly 3 seconds, they all wake together. Your load then
+arrives in bursts instead of a steady stream.
 
-This example has **no output block**, for two reasons that are both worth
-naming: it is duration-based, and it is explicitly random. There is no fixed
-iteration count to publish, and any number printed here would be a fact about
-one run on one machine.
+A service that handles a smooth 15 requests per second may fall over when 45
+arrive at once.
 
-If you need both realism and reproducibility, seed the randomness yourself
-rather than reaching for `Math.random()`, which k6 does not let you seed.
+> **No output block here.** This test is time-based and random, so the
+> iteration count changes every run. There is no fixed number to show you.
 
 ## Why it works
 
-`sleep()` blocks the VU's own execution and nothing else. Each VU in k6 is an
-independent JavaScript runtime driven by its own goroutine, so one VU parked
-in `sleep` does not delay any other VU, and the scheduler simply has one fewer
-runnable VU for the duration.
+`sleep()` pauses one VU and nothing else. Other VUs keep going.
 
-That single fact explains both behaviours above. A VU-based executor derives
-throughput from the VUs it has — `throughput = VUs / iteration_duration` — and
-`sleep` is a term in the denominator, so adding it lowers throughput directly.
-An arrival-rate executor inverts the relationship: throughput is the input,
-and the executor solves for the VUs required, which by Little's law is
-`VUs = rate x iteration_duration`. `sleep` is in that product too, so the
-same half-second appears as a demand for more VUs instead of as less load.
-
-Little's law is the thing worth carrying away, because it also tells you how
-many VUs to pre-allocate without guessing:
+Everything above follows from one formula:
 
 ```text
-VUs needed = arrival rate x time each iteration occupies a VU
-
-  15/s x 0.5s sleep  ->  about 8 VUs just for the sleeping
-  plus the request time itself, plus headroom for latency spikes
+VUs needed = arrival rate x how long one iteration takes
 ```
 
-That is why the example above allocates 20 and permits 40 for a rate of 15.
-Not superstition — arithmetic, with room for the service to slow down without
-the test misreporting its own shortfall as a service fault.
+Read it left to right and you get the VU-based case. You have a fixed number
+of VUs, so a longer iteration means fewer requests per second.
+
+Read it right to left and you get the arrival-rate case. The rate is fixed, so
+a longer iteration means more VUs.
+
+It also tells you what to pre-allocate:
+
+```text
+15 requests/second x 0.5s sleep = about 8 VUs, just for the sleeping
+```
+
+Add the request time, then add some headroom. That is why the example above
+allocates 20 and allows up to 40.
 
 ## Common mistakes
 
-**No sleep at all**, then reporting the VU count as a user count. Off by two
-orders of magnitude.
-
-**Reading `iteration_duration` as latency.** It contains the think time you
-added on purpose.
-
-**Identical sleeps for every VU.** Produces a synchronised pulse instead of a
-stream.
-
-**`sleep` inside a loop over requests that a real user fires in parallel.** A
-browser requesting twelve assets does not pause between them.
-
-**Expecting sleep to reduce load under an arrival-rate executor.** It consumes
-VUs instead, and silently drops iterations once they run out.
-
-**Think time copied from another team's script.** Thirty seconds suits an
-article; a checkout flow is seconds, and an API client is zero.
+- **No sleep at all**, then calling the VU count a user count.
+- **Reading `iteration_duration` as latency.** It includes your sleep.
+- **The same sleep for every VU.** Creates bursts.
+- **Sleeping between assets a browser fetches in parallel.** It does not pause
+  between images.
+- **Expecting sleep to lower an arrival rate.** It uses VUs instead.
+- **Copying think time from another team.** 30 seconds suits an article. A
+  checkout is a few seconds. An API client is zero.
 
 ## Practice
 
-<details><summary>Model a user who lands, reads, searches, reads again, and leaves — and size the VU pool for it deliberately.</summary>
+<details><summary>Model a user who lands, reads, opens a result, reads again, and leaves.</summary>
 
 ```k6
 import http from 'k6/http';
@@ -387,26 +355,16 @@ export default function () {
     data_sent......................: 1.7 kB <rate>
 ```
 
-Eleven sessions, twenty-two requests, twenty-two checks, four green
-thresholds.
+11 sessions, 22 requests, 22 checks, 4 green thresholds.
 
-Three decisions in there are the actual answer:
+Three choices make this work:
 
-```text
-http_req_duration p(95)<500   the gate on LATENCY
-                              iteration_duration would assert the sleep
-
-preAllocatedVUs from Little's law, not from a guess
-                              10/s x ~0.45s ≈ 5, allocate 15, permit 30
-
-no trailing sleep             the session is over; a pause after the last
-                              request models nothing and inflates a metric
-```
-
-The threshold choice is the one that separates a useful test from a decorative
-one. `iteration_duration: ['p(95)<500']` would fail this script every single
-time, because 450 ms of the iteration is sleep that you wrote deliberately —
-and the natural next move, raising the threshold until it passes, produces a
-gate that no longer detects anything. Assert the thing the user feels.
+- **Gate on `http_req_duration`, not `iteration_duration`.** Half of each
+  iteration is sleep you wrote on purpose, so gating on it would fail every
+  run.
+- **Size the VU pool from the formula.** 10/s x 0.45s is about 5, so 15
+  allocated and 30 allowed gives room to spare.
+- **No sleep after the last request.** The session is over. A pause there
+  only inflates a metric.
 
 </details>

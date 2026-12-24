@@ -9,52 +9,54 @@ runtime: k6
 version: k6 2.4.0
 tested: yes
 reviewed: 2026-12-24
-answer: A load test measures the outside of a service, so it can establish that latency rose but never which resource caused it. Correlation means capturing server-side signals over the same window and tagging the run so the two sets of numbers can be lined up.
+answer: A load test measures a service from outside, so it can show that latency rose but never which resource caused it. Correlation means capturing server-side signals over the same window and tagging the run so the two sets of numbers line up.
 faq:
   - question: Why is the k6 summary not enough on its own?
-    answer: It is measured entirely from the client. It can tell you that p(95) tripled at 400 requests per second, but not whether the cause was CPU, a connection pool, garbage collection, or a slow query — all of which look identical from outside.
+    answer: It is measured entirely from the client. It can show that p(95) tripled at 400 requests per second, but not whether the cause was CPU, a connection pool, garbage collection or a slow query. All four look identical from outside.
   - question: What should I capture on the server during a load test?
-    answer: Utilisation, saturation and errors for each resource — CPU, memory and GC, connection pool in use versus maximum, database query time, and queue depth. Queue depth and pool saturation are the two that most often explain a latency curve.
+    answer: Utilisation, saturation and errors for each resource — CPU, memory and GC, connection pool in use versus maximum, query time, and queue depth. Queue depth and pool saturation explain most latency curves.
   - question: How do I line up k6's numbers with the server's?
-    answer: Tag the run and keep the clocks honest. Pass --tag testid=... so every metric carries it, record the start and end timestamps, and make sure both sides are in UTC.
+    answer: Tag the run and keep the clocks honest. Pass --tag testid=... so every metric carries it, record the start and end timestamps, and keep both sides on UTC.
   - question: Can k6 see inside the server at all?
-    answer: Only what the server tells it. A Server-Timing response header is the standard way to report an internal breakdown, and k6 can parse it into custom metrics — which this lesson does.
+    answer: Only what the server tells it. A Server-Timing response header is the standard way to report an internal breakdown, and k6 can parse it into custom metrics.
 ---
 
 Everything in the k6 summary is measured from **outside** the service. That is
-the point of a load test and also its hard limit.
+the point of a load test, and also its hard limit.
 
 ```text
-what k6 can establish      p(95) tripled when load reached 400/s
-what k6 cannot establish   why
-
-  CPU saturation           looks like: latency rises with load
-  connection pool full     looks like: latency rises with load
-  GC pauses                looks like: latency rises with load
-  a slow query             looks like: latency rises with load
-  a noisy neighbour        looks like: latency rises with load
+what k6 can show      p(95) tripled when load reached 400/s
+what k6 cannot show   why
 ```
 
-All five produce the same curve. Picking between them requires numbers from
-the other side of the wire.
+Five different causes produce the same curve:
+
+- CPU saturation
+- connection pool full
+- GC pauses
+- a slow query
+- a noisy neighbour
+
+All five look like "latency rises with load". Telling them apart needs numbers
+from the other side of the wire.
 
 ## What to capture
 
-```text
-per resource, three things:
+For each resource, three things:
 
-  utilisation   how busy      CPU %, pool in-use / max
-  saturation    how backed up queue depth, run queue, pending acquires
-  errors        how broken    timeouts, rejections, restarts
-```
+| Signal | Meaning | Examples |
+| --- | --- | --- |
+| Utilisation | how busy | CPU %, pool in-use / max |
+| Saturation | how backed up | queue depth, pending acquires |
+| Errors | how broken | timeouts, rejections, restarts |
 
-Saturation is the one people skip and the one that usually holds the answer.
-Utilisation saturates at 100% and then stops telling you anything — a CPU at
-100% looks the same whether the backlog is two requests or two thousand —
-whereas queue depth keeps climbing and is roughly proportional to the latency
-you are measuring.
+**Saturation is the one people skip and the one that usually holds the answer.**
 
-The specific signals worth having on an HTTP service:
+Utilisation stops telling you anything at 100%. A CPU at 100% looks the same
+whether the backlog is two requests or two thousand. Queue depth keeps climbing,
+and it tracks the latency you are measuring.
+
+Worth having on any HTTP service:
 
 ```text
 CPU per core, not averaged     one saturated core is invisible in an average
@@ -71,24 +73,23 @@ A test you cannot locate afterwards is a test you cannot correlate.
 
 ```text
 k6 run --tag testid=checkout-2026-12-24-01 script.js
-
-  every metric k6 emits now carries that tag
-  your server dashboards can be filtered to the same window
-  the run is quotable in a ticket six months later
 ```
 
-Two practical rules go with it. Keep both sides on **UTC**, because a test run
-across a timezone boundary that is off by an hour correlates against nothing.
-And record the start and end timestamps of the run itself, since the
-interesting part of a server graph is usually the thirty seconds *after* the
-load stops — that is where queue drain, pool return and GC catch-up show
-themselves.
+Every metric k6 emits now carries that tag, your dashboards can be filtered to
+the same window, and the run is quotable in a ticket six months later.
+
+Two rules go with it:
+
+- **Keep both sides on UTC.** A run that crosses a timezone boundary and is off
+  by an hour correlates against nothing.
+- **Record the start and end timestamps.** The interesting part of a server
+  graph is often the thirty seconds *after* the load stops, where queue drain,
+  pool return and GC catch-up show themselves.
 
 ## Pulling the server's own timings into k6
 
-The one way a load test can see inside the service is if the service says so.
-`Server-Timing` is the standard header for that, and k6 can parse it into
-custom metrics.
+The one way a load test can see inside a service is if the service says so.
+`Server-Timing` is the standard header for that, and k6 can parse it.
 
 ```k6
 import http from 'k6/http';
@@ -154,78 +155,73 @@ export default function () {
 ```
 
 The server reported 53.2 ms in the database, 1.8 ms in cache and 12.4 ms in
-application code, and those are now k6 metrics — thresholdable, tagged, and in
-the same summary as `http_req_duration`.
+application code. Those are now k6 metrics — thresholdable, taggable, and in the
+same summary as `http_req_duration`.
 
-That changes the kind of statement you can make. Instead of "the endpoint got
-slower", you can say "the endpoint got slower and 80% of it was the database",
-from the load generator alone, with no access to the server's dashboards.
+That changes what you can say. Instead of "the endpoint got slower", you can say
+"the endpoint got slower and 80% of it was the database" — from the load
+generator alone, with no access to the server's dashboards.
 
 ```text
 http_req_duration      what the client waited
   = network + queueing + server_db + server_cache + server_app + ...
-
-Subtract what the server admits to and the remainder is yours:
-  time in transit, time queued, and time the server did not account for.
 ```
 
-That remainder is worth watching. A growing gap between `http_req_duration`
-and the sum of the `Server-Timing` phases means time is going somewhere the
-server is not measuring — most often waiting in an accept queue or for a
-worker — and that is a class of problem no amount of application profiling
-will find, because by the server's own clock it was fast.
+Subtract what the server admits to, and the remainder is yours: time in
+transit, time queued, and time the server did not account for.
+
+**Watch that remainder.** Say the gap between `http_req_duration` and the sum of
+the phases keeps growing. Time is going somewhere the server is not measuring —
+usually an accept queue, or a wait for a worker.
+
+Application profiling will never find it. By the server's own clock, it was
+fast.
 
 ## Why it works
 
-The reason a load test cannot attribute latency is structural rather than a
-missing feature. A request's duration is a single scalar that sums every
-queue, hop and computation it passed through, and summing destroys the
-decomposition: there are infinitely many breakdowns consistent with "400 ms",
-and nothing in the response distinguishes them.
+A load test cannot attribute latency, and that is structural rather than a
+missing feature.
 
-Correlation recovers the decomposition by adding independent observations of
-the same interval. If CPU saturated at the same moment latency rose, CPU is a
-candidate; if it did not, CPU is eliminated. This is weaker than tracing — it
-is association, not causation, and a load test can rarely do better — but
-elimination is most of the value, because it rules out the four explanations
-somebody will otherwise spend a week on.
+A request's duration is a single number that sums every queue, hop and
+computation it passed through. Summing destroys the breakdown. There are
+infinitely many ways to make up "400 ms", and nothing in the response
+distinguishes them.
 
-`Server-Timing` is the exception that gets closer to real attribution,
-because the server is reporting its own internal spans rather than leaving you
-to infer them. It is the same idea as distributed tracing, reduced to
-something that fits in a response header, and its great virtue is that the
-client can read it — which means your load generator, your browser's developer
-tools and your synthetic monitors all see the same breakdown without being
-wired into your observability stack.
+Correlation recovers the breakdown by adding independent observations of the
+same interval. If CPU saturated when latency rose, CPU is a candidate. If it did
+not, CPU is eliminated.
+
+That is weaker than tracing — it is association, not causation — but
+**elimination is most of the value**, because it rules out the four explanations
+somebody would otherwise spend a week on.
+
+`Server-Timing` gets closer to real attribution, because the server reports its
+own internal spans rather than leaving you to infer them. It is the same idea as
+distributed tracing, shrunk to fit in a response header. Its great virtue is that
+the client can read it, so your load generator, your browser's developer tools
+and your synthetic monitors all see the same breakdown.
 
 The arithmetic above is also why the *residual* matters more than the reported
 phases. Anything the server measures, it can fix. The dangerous latency is the
-part that appears in neither the application's spans nor its logs, because
-from inside the process it never happened.
+part that appears in neither the spans nor the logs, because from inside the
+process it never happened.
 
 ## Common mistakes
 
-**Reporting a load test with no server-side data.** It establishes that there
-is a problem and nothing about where.
-
-**Averaging CPU across cores.** One pegged core disappears.
-
-**Watching utilisation and not saturation.** Utilisation stops being
-informative at 100%, which is exactly when you need it.
-
-**Stopping the capture when the test stops.** Queue drain and GC catch-up
-happen afterwards.
-
-**Mismatched clocks or timezones.** Correlation against the wrong hour finds
-nothing and looks like a clean bill of health.
-
-**No run identifier.** The test cannot be found again, compared, or cited.
-
-**Trusting `Server-Timing` as the whole story.** It covers what the server
-instrumented; the gap to `http_req_duration` is the interesting part.
-
-**Putting `count` on a Trend threshold.** Not a supported aggregation — k6
-refuses to start. Count with a `Counter`.
+- **Reporting a load test with no server-side data.** It shows there is a
+  problem and nothing about where.
+- **Averaging CPU across cores.** One pegged core disappears.
+- **Watching utilisation and not saturation.** Utilisation stops being
+  informative at 100%, which is exactly when you need it.
+- **Stopping the capture when the test stops.** Queue drain and GC catch-up
+  happen afterwards.
+- **Mismatched clocks or timezones.** Correlating against the wrong hour finds
+  nothing and looks like a clean bill of health.
+- **No run identifier.** The test cannot be found again, compared, or cited.
+- **Trusting `Server-Timing` as the whole story.** It covers what the server
+  instrumented; the gap is the interesting part.
+- **Putting `count` on a Trend threshold.** Not a supported aggregation — k6
+  refuses to start. Count with a `Counter`.
 
 ## Practice
 
@@ -347,12 +343,13 @@ export default function () {
     data_sent......................: 304 B <rate>
 ```
 
-Four requests, eight checks, and a summary that carries the client's latency
-and the server's self-report side by side.
+Four requests, eight checks, and a summary carrying the client's latency and the
+server's self-report side by side.
 
-The `server_timing_phases` counter is the part worth copying, and the reason
-it is a `Counter` rather than another condition on a `Trend` is a hard k6
-rule that is easy to discover the slow way:
+The `server_timing_phases` counter is the part worth copying.
+
+It has to be a `Counter`, not another condition on a `Trend`. That is a hard k6
+rule, and an easy one to discover the slow way:
 
 ```text
 thresholds: { server_db_ms: ['p(95)<200', 'count==4'] }
@@ -363,26 +360,23 @@ level=error msg="invalid threshold \"count==4\" applied on metric
   avg, min, max, med, p"
 ```
 
-A trend holds a distribution, so it offers distribution statistics and
-nothing else — there is no `count` on it. To assert that samples *arrived* at
-all you need a counter beside it, which is exactly what `server_timing_phases`
-is for. It is a startup error rather than a silent pass, which is the one
-piece of good news: k6 refuses to run instead of giving you a green gate over
-an unsupported condition.
+A Trend holds a distribution, so it offers distribution statistics and nothing
+else. There is no `count` on it. To assert that samples *arrived* at all, you
+need a counter beside it.
 
-```text
-what this run can now say
+The good news is that it is a startup error rather than a silent pass. k6 refuses
+to run instead of giving you a green gate over an unsupported condition.
 
-  p(95) rose          and server_db_ms rose with it   -> the database
-  p(95) rose          and all three phases flat       -> queueing, or the
-                                                         network, or a
-                                                         resource the server
-                                                         does not instrument
-```
+What this run can now say:
 
-That second row is the valuable one. A load test that reports only
-`http_req_duration` cannot distinguish those two cases, and they lead to
-completely different work: one is a query to optimise, the other is a pool to
-resize or a queue to find.
+| Observation | Conclusion |
+| --- | --- |
+| p(95) rose, `server_db_ms` rose with it | the database |
+| p(95) rose, all three phases flat | queueing, the network, or a resource the server does not instrument |
+
+That second row is the valuable one. A load test reporting only
+`http_req_duration` cannot tell those two apart, and they lead to completely
+different work: one is a query to optimise, the other is a pool to resize or a
+queue to find.
 
 </details>

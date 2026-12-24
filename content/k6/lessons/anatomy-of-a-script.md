@@ -12,25 +12,26 @@ reviewed: 2026-12-23
 answer: A k6 script has four stages. Init runs once per virtual user, setup once for the whole test, the default function once per iteration, and teardown once at the end. Code in the wrong stage either runs thousands of times or cannot see the data it needs.
 faq:
   - question: Why does my console.log at the top of the file print many times?
-    answer: Because the init stage runs once per virtual user, not once per test. Twenty VUs means twenty executions of the module body.
+    answer: Because init runs once per virtual user, not once per test. Twenty VUs means the module body runs at least twenty times.
   - question: How do I share data between setup and the VU function?
-    answer: Return it from setup. Whatever setup returns is passed as the first argument to the default function and to teardown — it is the only supported channel.
+    answer: Return it from setup. Whatever setup returns arrives as the first argument to the default function and to teardown. That is the only supported channel.
   - question: Can I open a file inside the default function?
-    answer: No. File access is only available in the init stage. That restriction is deliberate: a file read per iteration would measure your disk rather than the service.
+    answer: No. File access only works in init. That is deliberate — a file read per iteration would measure your disk instead of the service.
   - question: Does teardown run if a threshold fails?
-    answer: Yes. It runs after the test regardless of the verdict, which is what makes it usable for cleaning up data the test created.
+    answer: Yes. It runs after the test whatever the verdict, which is what makes it safe to use for cleaning up data the test created.
 ---
 
-Four stages, each running a different number of times. Getting a line into
-the wrong one is the most common structural bug in a k6 script, and it is
-usually silent.
+A k6 script has four stages. Each one runs a different number of times.
 
-```text
-1. init       once PER VIRTUAL USER    imports, file reads, shared data
-2. setup      once for the whole test  log in, seed data, fetch a token
-3. default    once per ITERATION       the actual requests
-4. teardown   once for the whole test  clean up what the test created
-```
+| Stage | Runs | Use it for |
+| --- | --- | --- |
+| `init` (the file body) | once **per virtual user** | imports, file reads, shared data |
+| `setup()` | once for the whole test | log in, seed data, fetch a token |
+| `default()` | once **per iteration** | the actual requests |
+| `teardown()` | once for the whole test | clean up what the test created |
+
+Putting a line in the wrong stage is the most common structural bug in a k6
+script. It usually fails silently.
 
 ## Seeing it happen
 
@@ -96,27 +97,28 @@ level=info msg="teardown saw setup" source=console
 level=info msg=init source=console
 ```
 
-Read the log lines against the stage table. `setup` and `teardown` appear
-once each — and `init` appears **six times, for a two-VU test**.
+Count the log lines. `setup` and `teardown` appear once each.
 
-That is the surprise, and the exact number is worth not memorising. k6 builds
-an init context for each VU, and additional ones for running `setup` and
-`teardown` and for its own instantiation. The count depends on the execution
-mode, so the lesson is not "init runs N times" but:
+`init` appears **six times — for a two-VU test.**
 
-```text
-Never assume the module body runs once.
-```
+Do not memorise that number. k6 builds an init context for each VU, plus more
+for running `setup` and `teardown` and for starting up. The count depends on
+how the test runs.
 
-The top level of the file is not "program start" — it is "context
-construction", and it happens as often as k6 needs a context.
+The rule to remember:
+
+> **Never assume the top of the file runs once.**
+
+The file body is not "program start". It is "build a context", and k6 builds
+as many as it needs.
 
 ## Why init runs per VU
 
-Each virtual user gets its own JavaScript context, and the module body is how
-that context is built. That is what makes a VU cheap to create and isolated
-from its siblings — and it means anything expensive at the top level is paid
-for once per VU rather than once per test.
+Every virtual user gets its own JavaScript context. Running the module body is
+how that context gets built.
+
+That is what makes a VU cheap to create and isolated from the others. It also
+means anything expensive at the top of the file is paid for **once per VU**.
 
 ```k6
 import http from 'k6/http';
@@ -166,15 +168,18 @@ export default function () {
     data_sent......................: 234 B <rate>
 ```
 
-`__VU` is how a virtual user knows which one it is, and it is 1-based — the
-`- 1` when indexing an array is a real off-by-one that silently skips the
-first element if you forget it.
+`__VU` tells a virtual user which one it is. **It starts at 1, not 0.** Forget
+the `- 1` when indexing an array and you silently skip the first element.
 
-For data too big to copy per VU, k6 has `SharedArray`, which loads once and
-is shared read-only across every VU. A 50 MB CSV loaded at the top level of a
-100-VU test is 5 GB; the same file in a `SharedArray` is 50 MB.
+For data too big to copy per VU, use `SharedArray`. It loads once and is
+shared read-only:
 
-## setup is the only channel into the test
+```text
+50 MB CSV at the top level, 100 VUs   ->  5 GB
+the same file in a SharedArray        ->  50 MB
+```
+
+## setup is the only way in
 
 ```k6
 import http from 'k6/http';
@@ -230,19 +235,19 @@ export default function (data) {
     data_sent......................: 635 B <rate>
 ```
 
-One login, four authenticated iterations. Twelve checks, all passing.
+One login, four authenticated iterations.
 
-Two rules about that returned value, both of which bite:
+Two rules about what `setup` returns, and both of them bite:
 
-**It must be JSON-serialisable.** k6 serialises it to hand to each VU, so a
-function, a class instance or anything with a circular reference will not
-survive. Plain objects, arrays, strings and numbers only.
+**It must be JSON-serialisable.** k6 serialises it to hand to each VU. A
+function, a class instance or a circular reference will not survive. Use plain
+objects, arrays, strings and numbers.
 
-**It is a copy, not a reference.** Mutating `data` inside the default
-function changes nothing for anybody else, including the next iteration of
-the same VU. There is no shared mutable state between VUs in k6, by design.
+**Each VU gets a copy, not a reference.** Changing `data` inside the default
+function changes nothing for anyone else — not even the next iteration of the
+same VU. k6 has no shared mutable state between VUs, by design.
 
-## Where the authentication call does not belong
+## Where the login does not belong
 
 ```k6
 import http from 'k6/http';
@@ -289,66 +294,59 @@ export default function () {
     data_sent......................: 852 B <rate>
 ```
 
-Three iterations and **six requests**. Half the traffic in this test is
-authentication the real users would not be sending on every action, and the
-latency figures are blended across two very different endpoints.
+Three iterations, **six requests**.
 
-Compare that with the `setup` version above: four iterations, five requests —
-one login plus four real ones. The difference is the whole reason `setup`
-exists.
+Half the traffic in this test is logging in. Real users do not re-authenticate
+on every click, and the latency figures now blend two very different
+endpoints.
+
+Compare the `setup` version above: four iterations, five requests. One login
+plus four real ones. That difference is the whole reason `setup` exists.
 
 ## Why it works
 
-The four stages exist because a load test has four genuinely different kinds
-of work, and conflating them produces a test that measures the wrong thing.
+A load test has four genuinely different kinds of work. Mixing them up gives
+you a test that measures the wrong thing.
 
-**Init is per-VU because a VU is a JavaScript context.** k6 creates thousands
-of these, and each needs its own module instances, its own closures and its
-own variables. Running the module body is how that context comes into
-existence — so "once per VU" is not a policy, it is what constructing a VU
-means.
+**Init is per-VU because a VU *is* a JavaScript context.** k6 makes thousands
+of them, and each needs its own variables and closures. Running the module
+body is how one comes into existence. So "once per VU" is not a rule k6 chose;
+it is what building a VU means.
 
 **Setup is once because some work is not part of the load.** Creating a test
-user, seeding a database, obtaining a token: the service has to do these, but
-they are not the traffic under test. Running them per iteration would put
-your own fixture work into the measurement, which is the mistake the last
-example shows.
+user or fetching a token is something the service does, but it is not the
+traffic you are testing. Doing it per iteration puts your own setup work into
+the measurement.
 
-**The default function is the unit of measurement.** k6 counts iterations,
-times them, and reports `iteration_duration` — so whatever you put in it
-defines what one "unit of user activity" means in your results. Two requests
-in there means one iteration is two requests, and every per-iteration figure
-is about that pair rather than either one.
+**The default function is the unit of measurement.** k6 counts iterations and
+times them. So whatever you put in it defines what "one unit of user activity"
+means in your results. Two requests in there means every per-iteration number
+is about that pair, not about either request.
 
-**Teardown runs regardless of the verdict**, because cleanup that only
-happened on success would leave the worst runs to clean up by hand.
+**Teardown runs win or lose**, because cleanup that only happened on success
+would leave the worst runs to be tidied up by hand.
 
-The file-access restriction follows from all of this. `open()` works only in
-init, because a file read inside an iteration would appear in the timings as
-if it were the service's latency — and a load test that is secretly measuring
-your disk is worse than no load test.
+The file-access rule follows from all of this. `open()` works only in init,
+because a file read inside an iteration would show up in the timings as if it
+were the service being slow. A load test that is secretly measuring your disk
+is worse than no load test.
 
 ## Common mistakes
 
-**Expecting the module body to run once.** It runs once per VU.
-
-**Logging in inside the default function.** Doubles the request count and
-blends the latencies.
-
-**Returning something unserialisable from setup.** Functions and class
-instances do not survive.
-
-**Mutating the setup data expecting it to persist.** Each VU has a copy.
-
-**Forgetting `__VU` is 1-based.** Indexing an array with it skips element
-zero.
-
-**Loading a large file at the top level.** Multiplied by every VU. Use
-`SharedArray`.
+- **Expecting the file body to run once.** It runs once per VU, at least.
+- **Logging in inside the default function.** Doubles the requests and blends
+  the latencies.
+- **Returning a function or class from setup.** It will not survive
+  serialisation.
+- **Changing the setup data expecting it to stick.** Every VU has its own copy.
+- **Forgetting `__VU` starts at 1.** Indexing an array with it skips element
+  zero.
+- **Loading a big file at the top level.** Multiplied by every VU. Use
+  `SharedArray`.
 
 ## Practice
 
-<details><summary>Write a script that authenticates once, exercises two endpoints per iteration, and proves the setup data reached every virtual user.</summary>
+<details><summary>Authenticate once, hit two endpoints per iteration, and prove the setup data reached every virtual user.</summary>
 
 ```k6
 import http from 'k6/http';
@@ -425,29 +423,25 @@ export function teardown(data) {
 level=info msg="teardown: token was 17 characters" source=console
 ```
 
-Six iterations, three VUs, twenty-four checks, and **thirteen requests** —
-one login plus twelve real ones. That arithmetic is the thing to check: if
-`http_reqs` had been 18, the login would have leaked into the iteration.
+Six iterations, three VUs, twenty-four checks, **thirteen requests**.
+
+Check that arithmetic: one login plus twelve real requests. If `http_reqs` had
+said 18, the login would have leaked into the iteration.
 
 Three details worth copying:
 
-```text
-throw in setup        a failed login stops the test instead of producing
-                      a hundred confusing 401s
-__ITER % data.users   cycles through users deterministically, so the
-                      request mix is reproducible rather than random
-data.users            the count lives in setup's return value, so the
-                      script has one source of truth for it
-```
+| Detail | Why |
+| --- | --- |
+| `throw` in setup | a failed login stops the test instead of producing a hundred confusing 401s |
+| `__ITER % data.users` | cycles through users predictably, so the request mix is reproducible |
+| `data.users` | the count lives in setup's return value, so there is one source of truth |
 
-The `throw` is the part people leave out. Without it, a setup failure returns
-`{token: undefined}`, every iteration sends `Bearer undefined`, and the
-summary reports a service returning 401s — which looks like a finding about
-the service rather than a bug in the test. Failing in setup costs one clear
-error message instead.
+The `throw` is the part people leave out. Without it, setup returns
+`{token: undefined}`, every iteration sends `Bearer undefined`, and the summary
+shows a service returning 401s. That looks like a finding about the service
+rather than a bug in your test.
 
-`__ITER` is the iteration counter within a VU, and unlike `__VU` it is
-0-based. The two differing is an inconsistency worth remembering rather than
-rediscovering.
+One more inconsistency to remember: `__ITER` counts iterations within a VU and
+**starts at 0**, while `__VU` starts at 1.
 
 </details>

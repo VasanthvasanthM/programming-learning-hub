@@ -9,29 +9,29 @@ runtime: k6
 version: k6 2.4.0
 tested: yes
 reviewed: 2026-12-24
-answer: Only thresholds set k6's exit code — a failing check exits 0 and a failing threshold exits 99. So every assertion you want CI to enforce must be backed by a threshold, and latency thresholds belong on dedicated hardware rather than a shared runner.
+answer: Only thresholds set k6's exit code — a failing check exits 0 and a failing threshold exits 99. So every assertion you want CI to enforce needs a threshold behind it, and latency thresholds belong on dedicated hardware.
 faq:
   - question: Does a failing check fail the build?
-    answer: No. k6 exits 0 when checks fail and 99 when a threshold fails. A check is an observation; a threshold is the gate. Back every check with a checks rate threshold or CI will go green over a broken API.
+    answer: No. k6 exits 0 when checks fail and 99 when a threshold fails. A check is an observation; a threshold is the gate. Back every check with a checks rate threshold or CI goes green over a broken API.
   - question: What should run on every pull request?
-    answer: A smoke test — one VU, a handful of iterations, thresholds on correctness only. It finishes in seconds and catches the thing that actually breaks, which is the script rather than the service.
+    answer: A smoke test — one VU, a handful of iterations, correctness thresholds only. It finishes in seconds and catches the thing that actually breaks, which is usually the script rather than the service.
   - question: Why not run the full load test on every PR?
-    answer: Shared CI runners have unpredictable CPU and network, so latency varies between runs for reasons that have nothing to do with your code. The gate flakes, and people learn to ignore it.
+    answer: Shared CI runners have unpredictable CPU and network, so latency varies for reasons unrelated to your code. The gate flakes, and people learn to ignore it.
   - question: How do I fail the build on a specific condition?
     answer: Put it in thresholds. Anything else — console output, a failing check, a non-zero custom metric — leaves the exit code at 0.
 ---
 
-Start with the fact that decides everything else about running k6 in a
-pipeline.
+Start with the fact that decides everything else.
 
-```text
-failed THRESHOLD   ->  k6 exits 99
-failed CHECK       ->  k6 exits 0
-```
+| What failed | Exit code |
+| --- | --- |
+| a **threshold** | **99** |
+| a **check** | **0** |
 
-Both of those were measured, and the second one is the trap. **A check that
-fails does not fail your build.** It prints a cross, the summary shows
-`checks_succeeded: 50.00%`, and the pipeline goes green.
+Both were measured, and the second is the trap.
+
+**A failing check does not fail your build.** It prints a cross, the summary
+shows `checks_succeeded: 50.00%`, and the pipeline goes green.
 
 ## The gate is the threshold
 
@@ -93,32 +93,27 @@ export default function () {
 level=error msg="thresholds on metrics 'checks' have been crossed"
 ```
 
-The threshold is what turned a failing assertion into a failing run. Remove
-the `thresholds` block and everything else about that output stays the same —
-the cross, the 50%, the counts — while the exit code becomes 0.
+The threshold is what turned a failing assertion into a failing run.
 
-So the rule for CI is short: **every check you care about needs
-`checks: ['rate==1.0']` behind it**, or the check is documentation rather than
-a gate.
+Remove the `thresholds` block and everything else stays identical — the cross,
+the 50%, the counts — while the exit code becomes 0.
+
+> **Every check you care about needs `checks: ['rate==1.0']` behind it**, or the
+> check is documentation rather than a gate.
 
 ## What belongs on a pull request
 
-```text
-on every PR        a SMOKE test
-                     1 VU, a few iterations, correctness thresholds only
-                     runs in seconds, catches 90% of what breaks
+| When | What | Why |
+| --- | --- | --- |
+| Every PR | a **smoke test** — 1 VU, a few iterations, correctness gates only | seconds to run, catches most breakage |
+| Nightly or on merge | the real load test, on dedicated hardware | latency thresholds mean something there |
+| Before a launch | the capacity run, by hand, watched by a person | |
 
-nightly / on merge  the real load test
-                     on dedicated hardware, latency thresholds included
+The smoke test is the one people skip and the one that earns its place.
 
-before a launch     the capacity run, by hand, watched by a person
-```
-
-The smoke test is the one people skip and the one that earns its place. What
-breaks week to week is rarely the service's capacity — it is the test script:
-an endpoint that was renamed, a login flow that changed shape, a response that
-is now wrapped in an envelope. A one-VU run catches all of that in about two
-seconds.
+What breaks week to week is rarely capacity. It is the script: a renamed
+endpoint, a changed login flow, a response now wrapped in an envelope. A one-VU
+run catches all of that in about two seconds.
 
 ```k6
 import http from 'k6/http';
@@ -196,39 +191,34 @@ export default function () {
     data_sent......................: 729 B <rate>
 ```
 
-Twelve checks across three iterations and six requests, in a run that costs a
-couple of seconds — and every one of them is about whether the API still
+Twelve checks across three iterations and six requests, in a run that costs about
+as long as the checkout step before it. Every one asks whether the API still
 behaves as the script believes.
 
 ## Why latency thresholds flake in CI
 
-```text
-a shared CI runner has
+A shared CI runner has:
 
-  unpredictable CPU        other jobs on the same host
-  unpredictable network    shared egress, variable DNS
-  cold everything          new container, empty caches, cold JIT
-  no fixed baseline        today's runner is not yesterday's
-```
+- unpredictable CPU — other jobs on the same host
+- unpredictable network — shared egress, variable DNS
+- cold everything — new container, empty caches, cold JIT
+- no fixed baseline — today's runner is not yesterday's
 
-A `p(95)<200` gate on that hardware fails for reasons unrelated to your
-change. It then gets raised to 500, then to 1000, and once a threshold has
-been raised twice to stop it flaking it is no longer measuring anything — it
-has become a timeout check wearing a performance gate's clothes.
+A `p(95)<200` gate on that hardware fails for reasons unrelated to your change.
+It gets raised to 500, then to 1000. Once a threshold has been raised twice to
+stop it flaking, it is no longer measuring anything. It has become a timeout
+check wearing a performance gate's clothes.
 
 Two honest options:
 
-```text
-dedicated runner       fixed hardware, nothing else on it, same every time
-                       -> latency thresholds mean something
+| Runner | What to gate on |
+| --- | --- |
+| Dedicated, nothing else on it | latency thresholds mean something |
+| Shared | correctness only — record latency, do not gate on it |
 
-shared runner          correctness thresholds only
-                       -> record latency as an artifact, do not gate on it
-```
-
-Recording without gating is underrated. Write the summary to a file, keep it,
-and let the trend be read by a person looking at a graph — a 20% regression is
-obvious over thirty runs and invisible in any single pass/fail.
+Recording without gating is underrated. Write the summary to a file, keep it, and
+let a person read the trend. A 20% regression is obvious over thirty runs and
+invisible in any single pass or fail.
 
 ```text
 k6 run --out json=results.json --summary-export=summary.json script.js
@@ -272,58 +262,56 @@ jobs:
           path: summary.json
 ```
 
-Four details in there matter more than the YAML around them:
+Four details matter more than the YAML around them:
 
-```text
-BASE from the environment    a hard-coded URL eventually points at prod
-secrets via secrets:         never in the script, never in the repo
-no `|| true`                 that one idiom disables the entire gate
-if: always() on the upload   you want the artifact most when it failed
-```
+| Detail | Why |
+| --- | --- |
+| `BASE` from the environment | a hard-coded URL eventually points at production |
+| secrets via `secrets:` | never in the script, never in the repo |
+| no `\|\| true` | that one idiom disables the entire gate |
+| `if: always()` on the upload | you want the artifact most when it failed |
 
 ## Why it works
 
-k6's exit code is derived from threshold evaluation and nothing else, which
-looks arbitrary until you consider what a check is. A check records an
-observation about one response; it is a counter increment with a label, and
-k6 has no way to know whether a 404 on one request out of a million is a
-catastrophe or the point of the test. A threshold, by contrast, is a statement
-about the whole run that you wrote deliberately, which makes it the only thing
-in the system that carries intent.
+k6's exit code comes from threshold evaluation and nothing else. That looks
+arbitrary until you consider what a check is.
 
-So the separation is principled: **checks describe, thresholds decide.** The
-cost is that the separation is invisible — a failing check looks exactly like
-a problem in the terminal, and the person reading the log has no reason to
-suspect the pipeline disagreed. That is why `checks: ['rate==1.0']` belongs in
-almost every options block you write, and why its absence is worth treating as
-a bug rather than a preference.
+A check records one observation about one response. It is a counter increment
+with a label, and k6 has no way to know whether a 404 on one request in a million
+is a catastrophe or the point of the test.
 
-The flakiness argument has the same shape. A threshold is a claim that must be
-reproducible to be useful, and reproducibility is a property of the
-environment rather than of the assertion. On shared hardware a latency claim
-is not reproducible, so it cannot be a gate — not because the number is
-uninteresting, but because a gate that fires at random trains everybody to
-ignore it, and an ignored gate is worse than no gate at all.
+A threshold is a statement about the whole run that you wrote deliberately. That
+makes it the only thing in the system carrying **intent**.
+
+So the separation is principled: **checks describe, thresholds decide.**
+
+The cost is that the separation is invisible. A failing check looks exactly like
+a problem in the terminal, and nobody reading the log suspects the pipeline
+disagreed.
+
+That is why `checks: ['rate==1.0']` belongs in almost every options block. Its
+absence is a bug, not a preference.
+
+The flakiness argument has the same shape. A threshold has to be reproducible to
+be useful, and reproducibility belongs to the environment rather than to the
+assertion.
+
+On shared hardware a latency claim is not reproducible, so it cannot be a gate.
+Not because the number is uninteresting — because a gate that fires at random
+trains everyone to ignore it.
 
 ## Common mistakes
 
-**Relying on checks to fail the build.** They exit 0.
-
-**`|| true` or `continue-on-error`** on the k6 step. The gate is now
-decorative.
-
-**Latency thresholds on a shared runner.** Flaky, then raised, then
-meaningless.
-
-**The full load test on every pull request.** Slow, noisy, and it teaches
-people to merge through red.
-
-**A hard-coded base URL.** Sooner or later that is production.
-
-**No artifact.** The run that failed is the one whose numbers you wanted.
-
-**Thresholds that were raised to stop them flaking.** Nobody remembers they
-were raised; the gate looks real and is not.
+- **Relying on checks to fail the build.** They exit 0.
+- **`|| true` or `continue-on-error`** on the k6 step. The gate is now
+  decorative.
+- **Latency thresholds on a shared runner.** Flaky, then raised, then
+  meaningless.
+- **The full load test on every pull request.** Slow, noisy, and it teaches
+  people to merge through red.
+- **A hard-coded base URL.** Sooner or later that is production.
+- **No artifact.** The run that failed is the one whose numbers you wanted.
+- **Thresholds raised to stop them flaking.** Nobody remembers they were raised.
 
 ## Practice
 
@@ -437,26 +425,28 @@ export default function () {
     data_sent......................: 642 B <rate>
 ```
 
-Fourteen checks and six endpoint visits in a run that takes about as long as
-the checkout step before it.
+Fourteen checks and six endpoint visits, in a run that takes about as long as the
+checkout step.
 
-Three choices in there are the answer to the exercise:
+Three choices are the answer to the exercise:
 
-```text
-checks: ['rate==1.0']        the only reason any check above is enforced
-http_req_duration p(95)<5000 a hang detector, not a performance gate
-endpoints_exercised count==6 proof the script ran all of itself
-```
+| Line | Job |
+| --- | --- |
+| `checks: ['rate==1.0']` | the only reason any check above is enforced |
+| `http_req_duration: p(95)<5000` | a hang detector, not a performance gate |
+| `endpoints_exercised: count==6` | proof the script ran all of itself |
 
-The last one deserves the most thought, because it defends against the failure
-nobody tests for: a smoke test that **stops doing anything** still passes. Wrap
-the login call in a condition that silently becomes false, and `checks` stays
-at `rate==1.0` over the two checks that remain, `http_req_failed` stays at
-zero, and the pipeline is green over a test that no longer tests the auth path.
+The last one deserves the most thought, because it defends against a failure
+nobody tests for: **a smoke test that stops doing anything still passes.**
 
-Counting the work is how a test asserts its own completeness, and it is the
-same instinct as the `count` thresholds in the
-[groups and tags](/k6/groups-and-tags/) lesson: assert that the samples
-arrived, not only that they looked good.
+Wrap the login call in a condition that quietly becomes false. Now `checks` stays
+at `rate==1.0` over the two checks that remain. `http_req_failed` stays at zero.
+
+The pipeline is green over a test that no longer tests the auth path.
+
+Counting the work is how a test asserts its own completeness. It is the same
+instinct as the `count` thresholds in
+[groups and tags](/k6/groups-and-tags/): assert that the samples arrived, not
+only that they looked good.
 
 </details>

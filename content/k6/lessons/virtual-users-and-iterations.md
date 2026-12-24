@@ -9,16 +9,16 @@ runtime: k6
 version: k6 2.4.0
 tested: yes
 reviewed: 2026-12-23
-answer: A virtual user is a loop that runs your default function repeatedly, as fast as the responses allow. The iterations option is a total shared across all VUs, not a count each one performs — misreading that is the most common configuration error in k6.
+answer: A virtual user is a loop that runs your default function over and over, as fast as the responses allow. The iterations option is a total shared by all VUs, not a count each one does. Misreading that is the most common k6 config error.
 faq:
   - question: Is a virtual user the same as a real user?
-    answer: No. A VU sends a request, waits for the response, and immediately sends the next with no pause. A real user reads the page first, which is what sleep approximates.
+    answer: No. A VU sends a request, waits, then immediately sends the next one with no pause. A real user reads the page first, which is what sleep() stands in for.
   - question: Why did my 10-VU, 100-iteration test send 100 requests and not 1000?
-    answer: Because iterations is a total. Ten VUs share the 100 iterations, ten each. Use iterations per VU only if your executor supports it — per-vu-iterations does.
+    answer: Because iterations is a total. Ten VUs share the 100, ten each. Use the per-vu-iterations executor if you want each VU to do a set number.
   - question: How many VUs should I use?
-    answer: Work back from throughput, not from user count. One VU with a 100 ms response time produces roughly 10 requests per second, so the VU count you need depends on how fast the service answers.
+    answer: Work back from throughput, not user count. One VU against a 100 ms endpoint produces about 10 requests per second, so the VU count depends on how fast the service answers.
   - question: Should I use iterations or duration?
-    answer: Iterations when you want a fixed, comparable amount of work. Duration when you want a fixed amount of time, which is what most real load tests want and what makes the result machine-dependent.
+    answer: Iterations when you want a fixed amount of work you can compare between runs. Duration when you want a fixed amount of time, which is what most real load tests want.
 ---
 
 A virtual user is not a person. It is a loop:
@@ -29,9 +29,10 @@ while (work remains) {
 }
 ```
 
-No pause, no thinking time, no reading the page. A VU sends a request, waits
-for the response, and immediately sends the next one — which is why a test
-with ten VUs applies far more pressure than ten people would.
+No pause. No thinking time. No reading the page.
+
+A VU sends a request, waits for the response, and immediately sends the next.
+That is why ten VUs push much harder than ten people would.
 
 ## iterations is a total
 
@@ -74,23 +75,16 @@ export default function () {
     data_sent......................: 924 B <rate>
 ```
 
-Twelve iterations, not forty-eight. Four VUs **share** the twelve, three
-each.
+Twelve iterations. **Not forty-eight.**
 
-This is the error to inoculate yourself against. Reading `vus: 4,
-iterations: 12` as "each of four users does twelve things" gives you a mental
-model of 48 requests, and every number in the summary then looks wrong by a
-factor of four.
+Four VUs share the twelve, three each. Reading `vus: 4, iterations: 12` as
+"four users doing twelve things each" gives you a mental model of 48 requests,
+and then every number in the summary looks wrong by a factor of four.
 
-```text
-vus: 4, iterations: 12      12 iterations TOTAL, 3 per VU
-                            the VUs race for them, so the split is not
-                            guaranteed to be even
-```
-
-That last point matters on a slow service: if one VU gets a slow response it
-completes fewer iterations than its siblings, because the total is claimed
-first-come-first-served rather than divided up front.
+The VUs also **race** for those twelve. The split is not guaranteed to be even.
+On a slow service, a VU that gets a slow response completes fewer iterations
+than its siblings, because iterations are claimed as VUs finish rather than
+divided up front.
 
 ## Per-VU iterations, when you want them
 
@@ -138,16 +132,20 @@ export default function () {
     data_sent......................: 924 B <rate>
 ```
 
-Twelve iterations from three VUs doing four each. Same total, different
-guarantee — `per-vu-iterations` promises every VU completes exactly four,
-where the shared form promises only that twelve happen in all.
+Twelve again, but this time three VUs doing exactly four each.
 
-Use it when each VU represents a distinct dataset or account and every one
-must be exercised the same number of times. The
-[scenarios and executors](/k6/scenarios-and-executors/) lesson covers the
-rest of them.
+Same total, different promise:
 
-## What one VU can actually produce
+| Setting | Guarantee |
+| --- | --- |
+| `vus` + `iterations` | twelve happen in total |
+| `per-vu-iterations` | every VU completes exactly four |
+
+Use it when each VU stands for a different account or dataset and all of them
+must be exercised equally. See
+[scenarios and executors](/k6/scenarios-and-executors/) for the rest.
+
+## What one VU can produce
 
 ```k6
 import http from 'k6/http';
@@ -186,25 +184,26 @@ export default function () {
     data_sent......................: 375 B <rate>
 ```
 
-Five sequential requests against an endpoint that takes about 120 ms each.
-The timings are masked here, as everywhere on this site, but the arithmetic
-is not machine-dependent and is worth doing by hand:
+Five requests, one after another, against an endpoint that takes about 120 ms.
+
+The timings are masked here, but the arithmetic is not machine-specific:
 
 ```text
-one VU, 120 ms per response  ->  about 8 iterations per second
-ten VUs, same endpoint       ->  about 80 per second
-to reach 1000 per second     ->  about 125 VUs
+one VU, 120 ms per response   ->  about 8 requests/second
+ten VUs, same endpoint        ->  about 80/second
+to reach 1000/second          ->  about 125 VUs
 ```
 
-**VU count is not a target, it is a consequence.** You choose the throughput
-you need to test, measure how long the service takes to answer, and the VU
-count falls out of the two. Picking a round number of VUs first and reporting
-the throughput it happened to produce is the wrong way round.
+**VU count is a consequence, not a target.** Pick the throughput you want to
+test, measure how long the service takes to answer, and the VU count falls out
+of the two.
 
-Note also what this means when the service gets slower under load: as
-response time rises, each VU completes fewer iterations, so throughput falls
-while the VU count stays fixed. A test that holds VUs constant does not hold
-*load* constant — which is the reason arrival-rate executors exist.
+There is a catch when the service slows down. As response time rises, each VU
+completes fewer iterations, so throughput falls while the VU count stays the
+same.
+
+> **Holding VUs constant does not hold load constant.** That is why
+> arrival-rate executors exist.
 
 ## Duration instead of iterations
 
@@ -223,79 +222,63 @@ export default function () {
 }
 ```
 
-**This example has no output block, and the reason is the lesson.**
+> **No output block here, and that is the lesson.** A duration-based test does
+> as many iterations as fit in the time. Three runs of this script on the
+> machine that built this page gave 2928, 3335 and 2816 iterations — an 18%
+> spread with nothing changed.
 
-A duration-based test performs as many iterations as fit in the time. Three
-runs of the script above on the machine that built this page produced 2928,
-3335 and 2816 iterations — a spread of 18% between the lowest and highest,
-with nothing changed.
+So there is no honest fixed number to print. Every other example on this page
+pins `iterations`, which is what makes their counts reproducible.
 
-So there is no honest fixed output to publish for it. Every other example on
-this page pins `iterations`, which is what makes their counts reproducible
-and checkable on every build.
+The general rule:
 
-That is not a limitation of this site's tooling. It is a fact about load
-testing worth internalising early:
+| Setting | What is fixed | Good for |
+| --- | --- | --- |
+| `iterations` | the **work** | "did this change help?" |
+| `duration` | the **time** | "what can we sustain?" |
 
-```text
-fixed iterations   a fixed amount of WORK. Comparable between runs and
-                   between machines. Good for "did this change help?"
+Most real load tests use duration, because you want to know what the service
+holds for ten minutes.
 
-fixed duration     a fixed amount of TIME. The work done is an OUTPUT of
-                   the test, not an input. Good for "what can we sustain?"
-```
-
-Most real load tests are duration-based, because what you want to know is
-what the service sustains for ten minutes. Most *comparisons* should be
-iteration-based, because otherwise you are comparing two different amounts of
-work and calling the difference a performance change.
+Most *comparisons* should use iterations, because otherwise you are comparing
+two different amounts of work and calling the difference a performance change.
 
 ## Why it works
 
-k6 schedules VUs as goroutines, not as operating-system processes or threads.
-That is what makes a virtual user cheap enough to have ten thousand of them
-on one machine — each is a lightweight coroutine with its own JavaScript
-context, multiplexed by the Go scheduler over however many cores you have.
+k6 runs VUs as goroutines, not as processes or threads. That is what makes ten
+thousand of them possible on one machine — each is a lightweight coroutine with
+its own JavaScript context, spread across your cores by the Go scheduler.
 
-The consequence is that a VU is a *concurrency* unit, not a *user* unit. It
-models "one connection doing one thing at a time", which is a fair model of a
-browser tab making sequential requests and a poor model of a person, who
-spends most of their session reading.
+So a VU is a **concurrency** unit, not a **user** unit. It models one
+connection doing one thing at a time. That is a fair model of a browser tab and
+a poor model of a person, who spends most of their visit reading.
 
-`iterations` being a total follows from how the work is distributed. k6 keeps
-a shared counter and each VU claims the next iteration when it finishes the
-previous one. That design is deliberately work-stealing: it keeps every VU
-busy when response times vary, which is exactly when a pre-divided allocation
-would leave some VUs idle while others queue. The cost is that the per-VU
-split is not guaranteed — and `per-vu-iterations` exists for the cases where
-that guarantee matters more than the even utilisation.
+`iterations` being a total comes from how the work is handed out. k6 keeps one
+shared counter, and each VU claims the next iteration when it finishes the
+last. That is deliberate: it keeps every VU busy when response times vary,
+where a pre-divided allocation would leave some VUs idle while others queue.
 
-The duration-versus-iterations distinction is the same trade seen from the
-other side. Fixing the work makes the time an output; fixing the time makes
-the work an output. You cannot fix both, and which one you let float decides
-whether the result is a comparison or a capacity measurement.
+The price is that the per-VU split is not guaranteed. `per-vu-iterations`
+exists for when that guarantee matters more than keeping every VU busy.
+
+Duration versus iterations is the same trade from the other side. Fix the work
+and the time becomes an output. Fix the time and the work becomes an output.
+You cannot fix both.
 
 ## Common mistakes
 
-**Reading `iterations` as per-VU.** It is a total. Four VUs and twelve
-iterations is twelve.
-
-**Choosing a VU count first.** Work back from the throughput you need and the
-latency you measured.
-
-**Treating VUs as users.** A VU never pauses. Ten VUs is not ten people.
-
-**Comparing two duration-based runs.** Different amounts of work; the
-difference is not necessarily a regression.
-
-**Assuming constant VUs means constant load.** As latency rises, throughput
-falls at a fixed VU count.
-
-**Expecting an even per-VU split.** Iterations are claimed, not allocated.
+- **Reading `iterations` as per-VU.** It is a total.
+- **Choosing a VU count first.** Work back from throughput and latency.
+- **Treating VUs as users.** A VU never pauses.
+- **Comparing two duration-based runs.** Different amounts of work, so the
+  difference is not necessarily a regression.
+- **Assuming constant VUs means constant load.** Throughput falls as latency
+  rises.
+- **Expecting an even per-VU split.** Iterations are claimed, not allocated.
 
 ## Practice
 
-<details><summary>Measure how much throughput one virtual user produces against a slow endpoint, and use it to size a test.</summary>
+<details><summary>Measure what one virtual user produces against a slow endpoint, and use it to size a test.</summary>
 
 ```k6
 import http from 'k6/http';
@@ -367,29 +350,29 @@ export default function () {
     data_sent......................: 750 B <rate>
 ```
 
-Ten sequential requests, twenty checks, three thresholds passed. The
-per-request latency is masked, but everything you need for the sizing
-calculation is not.
+Ten requests, twenty checks, three thresholds passed.
 
-The `min>0.1` threshold is the interesting one. It asserts a **lower** bound
-on latency, which looks backwards until you see what it catches: a request
-that returned in 2 ms did not reach the endpoint that sleeps for 120 ms. It
-hit a cache, a proxy, a mock, or a URL you mistyped that 404s quickly.
+The `min>0.1` threshold is the unusual one. It sets a **lower** bound on
+latency, which looks backwards until you see what it catches.
 
-```text
-a latency threshold with an upper bound   "is it fast enough?"
-a latency threshold with a lower bound    "did it actually do the work?"
-```
+A request that came back in 2 ms never reached an endpoint that sleeps for
+120 ms. It hit a cache, a proxy, a mock, or a URL you mistyped that 404s
+quickly.
+
+| Threshold direction | Question it answers |
+| --- | --- |
+| upper bound (`p(95)<500`) | is it fast enough? |
+| lower bound (`min>0.1`) | did it actually do the work? |
 
 The second kind is rare and worth knowing. A load test that accidentally
-measures a 404 page produces excellent numbers, and nothing else in the
-summary will tell you — `http_req_failed` counts 4xx as failures by default,
-but a fast 200 from the wrong handler passes everything.
+measures a 404 page produces excellent numbers, and nothing else in the summary
+will tell you. `http_req_failed` counts 4xx as failures, but a fast 200 from
+the wrong handler passes everything.
 
-From here the sizing is arithmetic rather than measurement. If one VU
-completes ten iterations of a ~120 ms endpoint, it sustains roughly 8 per
-second; a target of 400 per second therefore needs about 50 VUs, and you
-would then verify that by running it rather than trusting the multiplication
-— because the service's latency at 50 VUs is unlikely to be its latency at 1.
+The sizing from here is arithmetic. One VU doing ten iterations of a ~120 ms
+endpoint sustains about 8 per second, so 400 per second needs roughly 50 VUs.
+
+Then go and run it, rather than trusting the multiplication. The service's
+latency at 50 VUs is unlikely to match its latency at 1.
 
 </details>

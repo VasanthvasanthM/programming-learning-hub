@@ -9,25 +9,24 @@ runtime: k6
 version: k6 2.4.0
 tested: yes
 reviewed: 2026-12-23
-answer: A check records whether a response was what you expected and never fails the test. A threshold is a pass-fail condition on a metric, and it is the only thing that changes the exit code. You almost always want both, with a threshold on the check rate.
+answer: A check records whether a response was what you expected, and never fails the test. A threshold is a pass-fail condition on a metric, and it is the only thing that changes the exit code. You almost always want both.
 faq:
   - question: Why did my test pass when a check failed?
-    answer: Because checks do not fail tests, by design. A load test is about aggregate behaviour, so one bad response out of ten thousand should not stop the run. Add a threshold on the checks metric to make a failure rate fail the build.
+    answer: Because checks do not fail tests, by design. A load test is about overall behaviour, so one bad response in ten thousand should not stop the run. Add a threshold on the checks metric to make a failure rate fail the build.
   - question: What is the difference from an assertion in a unit test?
-    answer: An assertion aborts. A check records and continues, because aborting on the first bad response would end a load test at the moment it started producing interesting data.
+    answer: An assertion stops. A check records and carries on, because stopping at the first bad response would end a load test just as it started producing useful data.
   - question: Should I use check or fail?
-    answer: check for things you want counted. fail for a precondition that makes the rest of the iteration meaningless, such as a login that did not return a token.
+    answer: Use check for things you want counted. Use fail for a precondition that makes the rest of the iteration pointless, such as a login that returned no token.
   - question: Can a threshold apply to my own metric?
-    answer: Yes. Any metric k6 collects, including custom Counters, Rates, Trends and Gauges, can carry a threshold.
+    answer: Yes. Any metric k6 collects can carry a threshold, including custom Counters, Rates, Trends and Gauges.
 ---
 
-Two mechanisms, constantly confused, doing opposite jobs:
+Two features, constantly confused, doing opposite jobs.
 
-```text
-check       records whether a response was as expected. Never fails the test.
-threshold   a pass-fail condition on a metric. The ONLY thing that sets the
-            exit code.
-```
+| | What it does | Fails the test? |
+| --- | --- | --- |
+| `check()` | records whether a response was as expected | **never** |
+| `thresholds` | a pass-fail condition on a metric | **yes — the only thing that does** |
 
 A test with a hundred failed checks and no thresholds exits 0 and reports
 success. That is not a bug.
@@ -72,13 +71,16 @@ export default function () {
     data_sent......................: 608 B <rate>
 ```
 
-Two of eight checks failed, two requests returned 500, and **k6 exited 0**.
-The summary records the failure in full — the `✗`, the 75% rate, the
-breakdown — and the process still reported success.
+Two of eight checks failed. Two requests returned 500. **k6 exited 0.**
 
-That is deliberate. A load test running for ten minutes should not abort
-because request 400 of 60,000 returned a 500; the failure rate is the result,
-not an interruption. Unit-test instincts are exactly wrong here.
+The summary records the failure in full — the `✗`, the 75% rate, the breakdown
+— and the process still reported success.
+
+That is deliberate. A load test running for ten minutes should not stop because
+request 400 of 60,000 returned a 500. The failure *rate* is the result, not an
+interruption.
+
+Unit-test instincts are exactly wrong here.
 
 ## A threshold is what fails the build
 
@@ -140,29 +142,30 @@ export default function () {
 level=error msg="thresholds on metrics 'checks, http_req_failed' have been crossed"
 ```
 
-Same script, same failures, two `✗` verdicts and exit 99. The thresholds did
-not detect anything the checks had missed — they turned what the checks
-already recorded into a verdict.
+Same script. Same failures. Two `✗` verdicts and exit 99.
 
-**That pairing is the one to internalise.** Checks observe; thresholds
-decide. A script with checks and no thresholds is instrumentation without a
-gate.
+The thresholds did not detect anything the checks had missed. They turned what
+the checks already recorded into a **verdict**.
+
+> **Checks observe. Thresholds decide.** A script with checks and no thresholds
+> is instrumentation without a gate.
 
 ## Threshold syntax
 
 ```text
 metric_name: ['aggregation operator value']
-
-rate<0.01           for Rate metrics: http_req_failed, checks
-rate==1.0           every single one must pass
-p(95)<200           for Trend metrics: http_req_duration, in milliseconds
-avg<100             also Trend, and usually the wrong statistic
-max<1000            Trend. Harsh, and occasionally what you mean.
-count<100           for Counter metrics
 ```
 
-Several conditions on one metric are all evaluated, and any failure fails the
-threshold:
+| Condition | Use it on |
+| --- | --- |
+| `rate<0.01` | Rate metrics: `http_req_failed`, `checks` |
+| `rate==1.0` | every single one must pass |
+| `p(95)<200` | Trend metrics, in milliseconds |
+| `avg<100` | Trend — and usually the wrong statistic |
+| `max<1000` | Trend. Harsh, and occasionally what you mean |
+| `count<100` | Counter metrics |
+
+List two conditions and **both** must hold. It is an AND, not a choice.
 
 ```k6
 import http from 'k6/http';
@@ -223,9 +226,9 @@ export default function () {
 
 Twenty checks, ten requests, both thresholds green, exit 0.
 
-## Checks see the response; thresholds see the metric
+## Checks see the response, thresholds see the metric
 
-This is the distinction that decides which to reach for.
+This is what decides which one to reach for.
 
 ```k6
 import http from 'k6/http';
@@ -273,17 +276,18 @@ export default function () {
     data_sent......................: 312 B <rate>
 ```
 
-Sixteen checks, all passing. A threshold could not express any of these — it
-operates on aggregated numbers, and "is this the right user" is not a number.
+Sixteen checks, all passing.
 
-```text
-check       arbitrary logic about ONE response. Counted, never fatal.
-threshold   a comparison against an AGGREGATE. Fatal, and cannot see a body.
-```
+A threshold could not express any of these. It works on aggregated numbers, and
+"is this the right user" is not a number.
 
-So the division of labour is forced: checks are how you say what correct
-means, and thresholds are how you say how much incorrectness is acceptable.
-Neither substitutes for the other.
+| | Sees | Fatal? |
+| --- | --- | --- |
+| `check` | one response, any logic you like | no |
+| `threshold` | an aggregate number | yes, but cannot see a body |
+
+So the split is forced. **Checks say what correct means. Thresholds say how much
+incorrectness is acceptable.** Neither replaces the other.
 
 ## fail, for a broken precondition
 
@@ -335,56 +339,49 @@ level=error msg="GoError: login failed with 401\n\tat go.k6.io/k6/v2/internal/js
 level=error msg="GoError: login failed with 401\n\tat go.k6.io/k6/v2/internal/js/modules/k6.(*K6).Fail-fm (native)\n\tat default (/path/to/example.js:17:9(35))\n" executor=shared-iterations hint="script exception" scenario=default source=stacktrace
 ```
 
-Three iterations, three failed logins, **zero checks** — because `fail()`
-ended each iteration before the check ran. The summary shows three requests
-rather than six.
+Three iterations, three failed logins, **zero checks** — `fail()` ended each
+iteration before the check ran. Three requests instead of six.
 
-`fail()` is for when continuing would produce noise rather than data. Note
-what it does *not* do: it does not fail the test either. The iteration is
-marked as interrupted and the run continues, so you still need a threshold if
-a broken login should stop the build.
+Use `fail()` when carrying on would produce noise rather than data.
+
+Note what it does **not** do: it does not fail the test either. The iteration is
+marked interrupted and the run continues. You still need a threshold if a broken
+login should stop the build.
 
 ## Why it works
 
-k6 separates these because a load test is a **measurement**, and a
-measurement that aborts on its first anomaly is not a measurement.
+k6 separates these because a load test is a **measurement**, and a measurement
+that stops at its first anomaly is not a measurement.
 
-A unit test asserts a property of a deterministic system: either it holds or
-the code is wrong, so stopping at the first violation loses nothing. A load
-test samples a distribution over a system that is allowed to be imperfect —
-the question is never "did any request fail" but "what fraction failed, and
-is that fraction acceptable". Aborting at the first 500 would discard the
-denominator and leave you with no answer at all.
+A unit test asserts a property of a predictable system: either it holds or the
+code is wrong, so stopping at the first violation loses nothing.
 
-So checks are counters, not assertions. Every call adds to `checks_succeeded`
-or `checks_failed`, and the resulting rate is itself a metric — which is what
-makes `checks: ['rate>0.95']` possible, and is the hinge the whole design
-turns on. The assertion and the gate are deliberately different objects: the
-assertion describes correctness per response, the gate describes tolerance
-across the population.
+A load test samples a system that is allowed to be imperfect. The question is
+never "did any request fail" but "what fraction failed, and is that acceptable".
+Stopping at the first 500 throws away the denominator and leaves you with no
+answer at all.
 
-That also explains why thresholds cannot see a response body. A threshold is
-evaluated against an aggregated time series at the end of the run — by which
-point individual responses are long gone, and only the numbers they
-contributed remain. The body was available exactly once, in the check, which
-is why anything you want to assert about content has to be asserted there and
-converted into a number for the gate.
+So checks are **counters, not assertions**. Every call adds to
+`checks_succeeded` or `checks_failed`, and that rate is itself a metric — which
+is exactly what makes `checks: ['rate>0.95']` possible. That is the hinge the
+whole design turns on.
+
+It also explains why a threshold cannot see a response body. Thresholds are
+evaluated against aggregated numbers at the end of the run, by which point the
+individual responses are long gone. The body was available exactly once, in the
+check. So anything you want to assert about content must be asserted there and
+turned into a number for the gate.
 
 ## Common mistakes
 
-**Checks with no thresholds.** The test reports failures and exits 0.
-
-**Expecting `check` to stop the test.** It never does, by design.
-
-**Checking only the status code.** A 200 with the wrong body passes.
-
-**Using `fail` as an assertion.** It ends the iteration, not the test, and
-still needs a threshold behind it.
-
-**A latency threshold on `avg`.** It hides the tail, which is the part users
-notice.
-
-**Putting content assertions in a threshold.** Thresholds cannot see a body.
+- **Checks with no thresholds.** The test reports failures and exits 0.
+- **Expecting `check` to stop the test.** It never does.
+- **Checking only the status code.** A 200 with the wrong body passes.
+- **Using `fail` as an assertion.** It ends the iteration, not the test, and
+  still needs a threshold behind it.
+- **A latency threshold on `avg`.** It hides the tail, which is what users
+  notice.
+- **Putting content assertions in a threshold.** Thresholds cannot see a body.
 
 ## Practice
 
@@ -458,33 +455,33 @@ export default function () {
 level=error msg="thresholds on metrics 'checks, http_req_failed' have been crossed"
 ```
 
-Twelve iterations against an endpoint that fails every fourth request, so
-three of twelve requests returned 500. Both thresholds are `✗` and k6 exited
-99.
+Twelve iterations against an endpoint that fails every fourth request. Both
+thresholds are `✗` and k6 exited 99.
 
-The useful part is *which* checks failed and by how much:
+The useful part is **which** checks failed:
 
-```text
-status is 200    9 of 12 — the three 500s
-body parses      12 of 12 — the error response is still valid JSON
-reports ok       9 of 12 — the error body has no "status" field
-```
+| Check | Passed | What it tells you |
+| --- | --- | --- |
+| `status is 200` | 9 of 12 | the three 500s |
+| `body parses` | 12 of 12 | the error response is still valid JSON |
+| `reports ok` | 9 of 12 | the error body has no `status` field |
 
-That breakdown is why the checks are split into three rather than written as
-one combined condition. A single `'response is good'` check would have
-reported 75% and told you nothing about whether the problem was the status,
-the parsing, or the content — and those three point at completely different
-faults.
+That breakdown is why the checks are split into three instead of one combined
+condition. A single `'response is good'` check would report 75% and tell you
+nothing about whether the problem was the status, the parsing, or the content —
+and those three point at completely different faults.
 
-Two thresholds rather than one, for the same reason. `checks: rate>0.95`
-failing means responses were wrong; `http_req_failed: rate<0.05` failing
-means requests did not succeed. A service returning 200s with wrong bodies
-fails the first and passes the second, which is a different incident from one
-returning 500s, and a build log should be able to tell you which you have.
+Two thresholds, for the same reason:
 
-Note the 25% failure rate is deterministic here because the practice API
-fails on a counter rather than at random — a genuinely random endpoint would
-make this example's output differ on every run, and it would not be on this
-page.
+- `checks: rate>0.95` failing means **responses were wrong**.
+- `http_req_failed: rate<0.05` failing means **requests did not succeed**.
+
+A service returning 200s with wrong bodies fails the first and passes the
+second. That is a different incident from one returning 500s, and a build log
+should tell you which you have.
+
+One note on why this example can appear here at all: the practice API fails on a
+counter, not at random. A genuinely random endpoint would give different output
+every run, and it would not be on this page.
 
 </details>

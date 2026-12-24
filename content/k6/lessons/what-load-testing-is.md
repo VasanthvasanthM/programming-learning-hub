@@ -1,6 +1,6 @@
 ---
 title: What load testing actually measures
-description: The four kinds of performance test, what a load test can and cannot tell you, and why the hard part is the traffic model rather than the tool.
+description: The four kinds of performance test, what a load test can and cannot tell you, and why the traffic you guess at matters more than the tool you use.
 kind: lesson
 track: k6
 block: A · The idea
@@ -9,31 +9,32 @@ runtime: k6
 version: k6 2.4.0
 tested: yes
 reviewed: 2026-12-23
-answer: A load test measures how a service behaves under traffic you describe — throughput, latency and error rate at a given concurrency. It cannot tell you what traffic you will actually receive, and that guess is the part that decides whether the result means anything.
+answer: A load test measures how a service behaves under traffic you describe — throughput, latency and errors at a given concurrency. It cannot tell you what traffic you will really get, and that guess decides whether the result means anything.
 faq:
   - question: What is the difference between a load test and a stress test?
-    answer: A load test applies expected traffic and asks whether the service holds. A stress test deliberately exceeds it to find where and how it breaks. Same tool, different question.
+    answer: A load test applies the traffic you expect and asks if the service holds. A stress test goes past that on purpose to find where it breaks. Same tool, different question.
   - question: Does a passing load test mean the service is fast?
-    answer: No. It means the service survived one specific guess about its traffic. A different pattern at the same total volume can fail where that one passed.
+    answer: No. It means the service survived one guess about its traffic. A different pattern at the same total volume can still fail.
   - question: Should I load-test from my laptop?
-    answer: For learning and for comparing changes, yes. For an absolute number, no — your laptop's network, CPU and the test client itself all become part of the measurement.
+    answer: For learning and for comparing two versions, yes. For a real capacity number, no. Your network, CPU and the test tool all become part of the measurement.
   - question: How much traffic should I test with?
-    answer: Start from real numbers — peak requests per second from your logs, not a round figure somebody liked. Then test above it, because the point is to find the edge before your users do.
+    answer: Start from your logs, not a round number. Find your real peak requests per second, then test above it. The point is to find the edge before your users do.
 ---
 
-Four tests get called "load testing" and they answer different questions.
-Picking the wrong one is the most common way the exercise wastes a week.
+Four different tests get called "load testing". They answer different
+questions.
 
-```text
-smoke       1 user, a few iterations    does the script work at all?
-load        expected peak traffic       does the service hold under normal load?
-stress      beyond expected peak        where does it break, and how?
-soak        expected load, for hours    does it degrade — leaks, pools, disks?
-```
+| Test | Traffic | Question it answers |
+| --- | --- | --- |
+| Smoke | 1 user, a few runs | Does the script work at all? |
+| Load | Expected peak | Does the service hold up normally? |
+| Stress | More than peak | Where does it break, and how? |
+| Soak | Expected load, for hours | Does it leak or degrade over time? |
 
-k6 runs all four. The difference is three lines of configuration, not a
-different tool — which is why the interesting decisions are about what you
-point it at rather than how you drive it.
+k6 runs all four. The difference is a few lines of config, not a different
+tool.
+
+So the hard part is not k6. It is deciding what traffic to send.
 
 ## The smallest real test
 
@@ -80,15 +81,14 @@ export default function () {
     data_sent......................: 76 B <rate>
 ```
 
-One virtual user, one iteration, one request. That is a **smoke test**, and
-it is worth running before any load test — it proves the script, the URL and
-the assertions are right while the result is still small enough to read.
+One user. One run. One request.
 
-Note what it already tells you: two checks passed, one request succeeded,
-and some number of bytes moved. What it tells you about performance is
-nothing at all, and it is not supposed to.
+That is a **smoke test**. Run it before any load test, to prove your script,
+URL and checks are right while the output is still small enough to read.
 
-## Concurrency is the whole point
+It tells you nothing about performance. It is not meant to.
+
+## Concurrency is the point
 
 ```k6
 import http from 'k6/http';
@@ -129,50 +129,49 @@ export default function () {
     data_sent......................: 1.5 kB <rate>
 ```
 
-Twenty iterations spread across five virtual users. Each VU runs the default
-function in a loop until the 20 are used up — so this is 20 requests made by
-5 concurrent clients, not 100 requests.
+Look at the iteration count: **20, not 100.**
 
-**`iterations` is a total, not a per-VU count.** That is the single most
-common misreading of a k6 configuration, and the summary is where you catch
-it: `iterations....: 20`, not 100.
+`iterations` is a total shared by all VUs. It is not per VU. Five users split
+20 runs between them.
+
+That is the most common misreading of a k6 config, and the summary is where
+you catch it.
 
 ## What the numbers mean
 
-The summary has four groups, and only two of them are about performance:
+The summary has four groups. Only two are about speed.
 
 ```text
-checks_*        correctness. Did the responses say what you expected?
-HTTP            http_reqs, http_req_failed, http_req_duration
-EXECUTION       iterations, iteration_duration
-NETWORK         data_sent, data_received
+checks_*     correctness. Did the response say what you expected?
+HTTP         how many requests, how many failed, how long they took
+EXECUTION    how many iterations, and how long each took
+NETWORK      how much data moved
 ```
 
-`http_req_duration` is the one people quote, and the average is the least
-useful number in it. A service where 95 requests take 10 ms and 5 take 4
-seconds has an average around 210 ms — a figure describing no request that
-actually happened. The percentiles are what you report; the
-[reading the summary](/k6/reading-the-summary/) lesson is about exactly this.
+People quote `http_req_duration`. Inside it, the average is the least useful
+number.
+
+Say 95 requests take 10 ms and 5 take 4 seconds. The average is about 210 ms —
+a number no request actually had. Quote percentiles instead. See
+[reading the summary](/k6/reading-the-summary/).
 
 ## What it cannot tell you
 
-A load test measures the traffic **you described**. Three consequences, and
-each has cost somebody a quarter:
+A load test measures the traffic **you described**. That has three
+consequences.
 
-**It does not discover your traffic.** 100 requests per second spread evenly
-and 100 arriving in two bursts of 50 are the same number and different tests.
-Real traffic is bursty, correlated and seasonal; a flat rate is a convenient
-assumption, not a measurement.
+**It does not discover your real traffic.** 100 requests per second spread
+evenly, and 100 arriving in two bursts of 50, are the same number and a
+different test.
 
-**It does not find correctness bugs.** A service that returns the wrong user
-at 10,000 requests per second has excellent latency. That is what `check()`
-is for, and checking only the status code is checking almost nothing.
+**It does not find wrong answers.** A service returning the wrong user at
+10,000 requests per second has excellent latency. That is what `check()` is
+for.
 
-**A pass is not evidence of speed.** It is evidence that one guess about the
-future was survivable. Change the mix of endpoints, the cache-hit rate or the
-size of the database, and the same total volume can fail.
+**A pass is not proof of speed.** It means one guess about the future was
+survivable.
 
-## Where the measurement includes you
+## The number includes you
 
 ```k6
 import http from 'k6/http';
@@ -213,53 +212,48 @@ export default function () {
     data_sent......................: 456 B <rate>
 ```
 
-Six requests, two endpoints, one of which sleeps for about 120 ms on purpose.
-The summary reports a single `http_req_duration` blended across both — which
-is almost never what you want, and is why tags and groups exist.
+Two endpoints here. One is fast, one sleeps for about 120 ms on purpose.
 
-It also quietly includes everything between k6 and the server: the loopback
-stack here, and on a real test your network, your DNS, your TLS handshake and
-the load generator's own CPU. **A number from a load test is a number about
-the whole path**, and attributing it to the service is a choice you are making
-rather than something the tool established.
+The summary blends them into a single `http_req_duration`. That is almost
+never what you want, and it is why tags and groups exist.
+
+The number also includes everything between k6 and the server: your network,
+DNS, TLS handshake, and the load generator's own CPU.
+
+**A load test measures the whole path.** Blaming the service for the result is
+a choice you are making.
 
 ## Why it works
 
-A load test is a sampling experiment. You construct a population of requests,
-apply it at a controlled concurrency, and measure the response distribution —
-and like any sampling experiment, the result is only as good as the
-construction.
+A load test is a sampling experiment. You build a set of requests, send them
+at a set concurrency, and measure what comes back.
 
-That is why the tool is the easy part. k6 will faithfully apply whatever
-traffic model you describe, and it has no opinion about whether that model
-resembles your users. The expensive mistakes are all in the model: testing one
-endpoint when production hits forty, testing with an empty database when
-production has ten million rows, testing a cache-warm path and concluding the
-cold path is fine.
+Like any sampling experiment, it is only as good as the sample.
+
+That is why the tool is the easy part. k6 will faithfully send whatever you
+describe. It has no opinion on whether that matches your users. The expensive
+mistakes are all in the description:
+
+- Testing one endpoint when production hits forty.
+- Testing an empty database when production has ten million rows.
+- Testing a warm cache and assuming the cold path is fine.
 
 The concurrency model matters for the same reason. A virtual user is a loop,
-not a person — it sends a request, waits for the response, and immediately
-sends the next. Real users pause, which is what `sleep()` approximates and
-why a test without it applies far more pressure per user than its name
-suggests. Neither is wrong; they measure different things, and knowing which
-one you configured is the difference between a result and a number.
+not a person. It sends a request, waits, and immediately sends the next. Real
+people pause. That gap is what `sleep()` fills, and a test without it pushes
+much harder than its user count suggests.
 
 ## Common mistakes
 
-**Reading `iterations` as per-VU.** It is a total across all VUs.
-
-**Quoting the average duration.** It describes no real request on a skewed
-distribution. Quote percentiles.
-
-**Checking only the status code.** A 200 containing the wrong data passes.
-
-**Testing one endpoint.** Production traffic is a mix, and the mix is what
-exhausts a connection pool.
-
-**Load-testing from a laptop and quoting absolute numbers.** Useful for
-comparing two versions, not for capacity planning.
-
-**Treating a pass as proof.** It is one guess about the future, survived.
+- **Reading `iterations` as per-VU.** It is a total across all VUs.
+- **Quoting the average duration.** On skewed data it describes nobody. Quote
+  percentiles.
+- **Checking only the status code.** A 200 with wrong data passes.
+- **Testing one endpoint.** Production is a mix, and the mix is what exhausts
+  a connection pool.
+- **Quoting absolute numbers from a laptop test.** Fine for comparing
+  versions, not for capacity planning.
+- **Treating a pass as proof.** It is one guess, survived.
 
 ## Practice
 
@@ -314,27 +308,27 @@ export default function () {
     data_sent......................: 152 B <rate>
 ```
 
-Twelve checks from two iterations, all passing — and each one would catch a
-different failure that a status-code check would wave through:
+Six checks, two iterations, twelve passes. Each check catches something a
+status check would miss:
 
-```text
-status is 200          the server is up
-body is not empty      a 200 with nothing in it
-parses as JSON         a 200 serving an HTML error page
-has a users array      the shape changed
-users are populated    the database is empty or the query broke
-first user has a name  the fields are there but null
-```
+| Check | What it catches |
+| --- | --- |
+| `status is 200` | the server is down |
+| `body is not empty` | a 200 with nothing in it |
+| `parses as JSON` | a 200 serving an HTML error page |
+| `has a users array` | the response shape changed |
+| `users are populated` | empty database, or a broken query |
+| `first user has a name` | fields present but null |
 
-That third one is the realistic nightmare. A misconfigured proxy returning
-its own HTML error page with a 200 status is common, and the only check in the
-list that catches it is the one that tries to parse the body.
+The third row is the realistic one. A misconfigured proxy returning its own
+HTML error page with a 200 status is common. Only the JSON parse check catches
+it.
 
-The ordering matters too: `r.json('users').length` would throw if the body
-were not JSON, so the cheap structural checks come first. k6 continues after a
-failed check rather than aborting the iteration, which means a later check can
-still run against a body it cannot handle — the
-[checks and thresholds](/k6/checks-and-thresholds/) lesson covers what to do
-about that.
+Order matters too. `r.json('users').length` would throw if the body were not
+JSON, so the cheap structural checks go first.
+
+k6 keeps going after a failed check instead of stopping the iteration. So a
+later check can still run against a body it cannot handle. See
+[checks and thresholds](/k6/checks-and-thresholds/) for what to do about that.
 
 </details>

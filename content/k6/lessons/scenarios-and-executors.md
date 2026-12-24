@@ -9,38 +9,30 @@ runtime: k6
 version: k6 2.4.0
 tested: yes
 reviewed: 2026-12-23
-answer: A scenario is a named load pattern with its own executor, and an executor decides what is held constant. VU-based executors fix concurrency and let throughput fall as latency rises; arrival-rate executors fix throughput and add VUs to maintain it.
+answer: A scenario is a named load pattern with its own executor, and the executor decides what stays constant. VU-based executors fix concurrency and let throughput fall as latency rises. Arrival-rate executors fix throughput and add VUs to keep it.
 faq:
   - question: Which executor should I use by default?
-    answer: constant-arrival-rate or ramping-arrival-rate for anything modelling real traffic, because real traffic arrives at a rate regardless of how fast you answer. VU executors are right for modelling a fixed number of concurrent clients.
+    answer: constant-arrival-rate or ramping-arrival-rate for anything modelling real traffic, because real traffic arrives at a rate whatever your response time. VU executors suit a fixed number of concurrent clients.
   - question: Why does my VU-based test slow down under load instead of overloading the service?
-    answer: Because a VU waits for its response before sending the next request. As the service slows, each VU sends fewer requests, so the load you apply drops exactly when you wanted it to stay constant.
+    answer: Because a VU waits for its response before sending the next request. As the service slows, each VU sends fewer requests, so your load drops exactly when you wanted it to hold.
   - question: What is preAllocatedVUs for?
-    answer: Arrival-rate executors need VUs ready to send requests. preAllocatedVUs reserves them up front; if the rate cannot be met with those, k6 warns and the test under-delivers.
+    answer: Arrival-rate executors need VUs ready to send requests. preAllocatedVUs reserves them up front. If the rate cannot be met with those, k6 warns and the test under-delivers.
   - question: Can I run several scenarios at once?
-    answer: Yes, and they can start at different times with startTime and target different functions with exec. That is how you model a realistic mix of traffic.
+    answer: Yes. They can start at different times with startTime and run different functions with exec. That is how you model a realistic mix of traffic.
   - question: Why did a rate of 20 per second for 1 second give me 21 iterations?
-    answer: k6 fires the first arrival at t=0, so a 1-second window at 50 ms intervals contains starts at 0 through 1000 ms — 21 of them. The one at exactly 1000 ms sits on the boundary and fires only sometimes, which is why the count alternates between 20 and 21 between runs. Choose a duration that is not a whole multiple of the arrival interval, and never assert an exact iteration count.
+    answer: k6 fires the first arrival at t=0, so a 1-second window at 50 ms intervals has starts at 0 through 1000 ms — 21 of them. The one at exactly 1000 ms fires only sometimes, so the count alternates between 20 and 21.
 ---
 
-A scenario is a named load pattern. An executor is the rule it follows, and
-the choice of executor decides **what is held constant** — which is the most
-consequential decision in a load test and the one most often made by
-accident.
+A scenario is a named load pattern. An executor is the rule it follows.
 
-```text
-VU-based                     holds CONCURRENCY constant
-  shared-iterations            N iterations shared across VUs
-  per-vu-iterations            N iterations each
-  constant-vus                 N VUs for a duration
-  ramping-vus                  VU count follows stages
+The executor decides **what stays constant**, which is the most important
+choice in a load test and the one most often made by accident.
 
-arrival-rate based           holds THROUGHPUT constant
-  constant-arrival-rate        N iterations per unit time
-  ramping-arrival-rate         rate follows stages
-
-externally-controlled        VU count driven by the k6 API at runtime
-```
+| Family | What it holds constant | Executors |
+| --- | --- | --- |
+| VU-based | **concurrency** | `shared-iterations`, `per-vu-iterations`, `constant-vus`, `ramping-vus` |
+| Arrival-rate | **throughput** | `constant-arrival-rate`, `ramping-arrival-rate` |
+| External | VU count set at runtime | `externally-controlled` |
 
 ## Naming a scenario
 
@@ -88,29 +80,29 @@ export default function () {
     data_sent......................: 456 B <rate>
 ```
 
-Six iterations, named `browse`. Naming matters beyond tidiness: the scenario
-name becomes a tag on every metric it produces, so a multi-scenario run can
-be read apart afterwards.
+Six iterations, named `browse`.
+
+Naming is more than tidiness. The name becomes a tag on every metric the
+scenario produces, so you can pull a multi-scenario run apart afterwards.
 
 ## The problem with VU-based load
 
-This is the reason arrival-rate executors exist, and it is worth stating
-plainly.
+This is why arrival-rate executors exist.
+
+A VU sends a request and **waits** for the response:
 
 ```text
-A VU sends a request and WAITS for the response.
-
-  service answers in  50 ms  ->  one VU produces 20 requests/second
-  service answers in 500 ms  ->  one VU produces  2 requests/second
-
-So as the service degrades, your test applies LESS load — at exactly the
-moment you wanted it to keep pushing.
+service answers in  50 ms  ->  one VU produces 20 requests/second
+service answers in 500 ms  ->  one VU produces  2 requests/second
 ```
 
-A `constant-vus` test is therefore self-limiting. It cannot overload a
-service that is already struggling, because the struggle throttles the test.
-That makes it a poor model of the real world, where users keep arriving
-whether or not you are answering.
+So as the service gets worse, your test applies **less** load — exactly when
+you wanted it to keep pushing.
+
+A `constant-vus` test is self-limiting. It cannot overload a service that is
+already struggling, because the struggle throttles the test. That makes it a
+poor model of the real world, where users keep arriving whether or not you are
+answering.
 
 ## Arrival rate holds throughput instead
 
@@ -167,20 +159,21 @@ export default function () {
     data_sent......................: 1.6 kB <rate>
 ```
 
-Twenty-one iterations, not twenty — and that off-by-one is worth explaining
-rather than rounding away. k6 starts an iteration on schedule whether or not
-the previous one finished, and uses as many of the pre-allocated VUs as that
-requires.
+Twenty-one iterations, not twenty. The off-by-one is explained in the next
+section.
 
-**That is a fundamentally different experiment.** The VU count becomes an
-output — "it needed six VUs to sustain 20/s" — and the throughput becomes the
-input. If the service slows, k6 does not slow with it; it consumes more VUs,
-and tells you when it runs out.
+k6 starts an iteration on schedule whether or not the previous one finished,
+and uses as many of the pre-allocated VUs as that needs.
+
+**This is a different experiment.** The VU count becomes an output — "it needed
+six VUs to sustain 20/s" — and throughput becomes the input. If the service
+slows, k6 does not slow with it. It uses more VUs, and tells you when it runs
+out.
 
 ## The boundary iteration
 
-A rate of 20 per second is an arrival every 50 ms, and k6 fires the first one
-at `t=0`:
+A rate of 20 per second is one arrival every 50 ms, and k6 fires the first at
+`t=0`:
 
 ```text
 rate: 20, timeUnit: '1s'  ->  starts at t = 0, 50, 100, ... ms
@@ -191,20 +184,17 @@ duration: '1.03s'   last start at t=1000ms, comfortably inside
                     -> 21 iterations, every time
 ```
 
-At exactly `'1s'` the final scheduled start lands on the instant the window
-closes, and whether it fires is a coin toss decided by scheduler jitter. Three
-runs of this script at `'1s'` gave 21, 20 and 20.
+At exactly `'1s'` the final start lands on the instant the window closes, and
+whether it fires is decided by scheduler timing. Three runs at `'1s'` gave 21,
+20 and 20.
 
-That is why the example above asks for `'1.03s'`. It is not a trick to make
-the documentation tidy — **the count is only stable when no scheduled start
-coincides with the end of the window**, and `1.03s` is simply the nearest
-duration for which that is true.
+That is why the example above uses `'1.03s'`. **The count is only stable when
+no scheduled start lands on the end of the window.**
 
-The practical lesson is for your own thresholds. A gate like
-`iterations: ['count==1200']` on a sixty-second test at 20/s will go red
-roughly half the time for no reason at all, and nothing in the summary will
-explain why. Assert `count>=1200` instead, or pick a duration off the
-boundary.
+The practical lesson is about your own thresholds. A gate like
+`iterations: ['count==1200']` on a sixty-second test at 20/s will go red about
+half the time for no reason. Use `count>=1200` instead, or pick a duration off
+the boundary.
 
 ## When the rate cannot be met
 
@@ -234,18 +224,18 @@ export default function () {
 ```
 
 This example carries **no output block**, and the reason is the lesson. Three
-runs on the machine that built this site produced:
+runs gave:
 
-```text
-run 1    iterations 13    dropped_iterations 18
-run 2    iterations 14    dropped_iterations 18
-run 3    iterations 14    dropped_iterations 16
-```
+| Run | Iterations | Dropped |
+| --- | --- | --- |
+| 1 | 13 | 18 |
+| 2 | 14 | 18 |
+| 3 | 14 | 16 |
 
-Unlike the boundary problem above, this is not fixable by choosing a tidier
-duration. How many 120 ms requests two VUs finish inside a second depends on
-real latency jitter, so the shortfall is a **measurement of the service**, not
-a property of the script. There is no honest fixed number to print.
+Unlike the boundary problem above, a tidier duration will not fix this. How
+many 120 ms requests two VUs finish in a second depends on real timing
+jitter, so the shortfall is a **measurement of the service**, not a property of
+the script.
 
 One part of the output is stable, and it is the part you need:
 
@@ -254,20 +244,16 @@ level=warning msg="Insufficient VUs, reached 2 active VUs and cannot
 initialize more" executor=constant-arrival-rate scenario=too_fast
 ```
 
-So k6 does tell you. **Dropped iterations** is the metric to watch on any
-arrival-rate test, because a test that silently under-delivers reports
-comfortable latency for a load it never actually applied.
+So k6 does tell you. **Watch `dropped_iterations` on every arrival-rate test**,
+because a test that quietly under-delivers reports comfortable latency for a
+load it never applied.
 
-```text
-dropped_iterations > 0   means one of two things:
-  not enough VUs         -> raise preAllocatedVUs / maxVUs
-  the service is too slow -> that IS the finding
-```
+Two causes, and `maxVUs` is how you tell them apart:
 
-Telling those two apart is the point of `maxVUs`. With it set low, as here,
-dropping is your configuration's fault. With it set generously, dropping
-means the service genuinely could not keep up — and that is a result worth
-reporting.
+| `dropped_iterations > 0` | Cause |
+| --- | --- |
+| `maxVUs` set low, as here | your configuration |
+| `maxVUs` set generously | the service genuinely could not keep up — **that is the finding** |
 
 ## Several scenarios at once
 
@@ -336,73 +322,66 @@ export function submit() {
     data_sent......................: 790 B <rate>
 ```
 
-Eight iterations from two scenarios — six reads and two writes — each running
-a different exported function via `exec`, with the writers starting a second
-later.
+Eight iterations from two scenarios — six reads and two writes — each running a
+different function via `exec`, with the writers starting a second later.
 
-This is how a realistic traffic mix is expressed. Production is never one
-endpoint at one rate, and a test that pretends otherwise misses the
-interactions: the write that invalidates the cache the reads depend on, the
-report query that holds a connection the checkout needs.
+This is how you express a realistic traffic mix. Production is never one
+endpoint at one rate, and a single-scenario test misses the interactions: the
+write that invalidates the cache the reads depend on, the report query holding
+the connection checkout needs.
 
 ## Why it works
 
-Every executor is answering the same question differently: **when should the
-next iteration start?**
+Every executor answers the same question differently: **when should the next
+iteration start?**
 
-A VU executor answers "when the previous one finished". That makes the VU a
-closed loop — request, wait, repeat — and the loop's period is the service's
-response time. Throughput is therefore `VUs / latency`, which means latency
-appears in the denominator of your own load. The test and the service are
-coupled, and the coupling is negative: the worse it performs, the gentler
-your test becomes.
+A VU executor answers "when the last one finished". That makes the VU a closed
+loop — request, wait, repeat — and the loop's speed is the service's response
+time. So throughput is `VUs / latency`, which puts latency in the denominator
+of your own load. The test and the service are coupled, and badly: the worse it
+performs, the gentler your test becomes.
 
-An arrival-rate executor answers "on a schedule, regardless". That breaks the
-coupling by decoupling iteration start from iteration completion, which is
-why it needs a pool of VUs rather than a fixed count — an iteration that has
-not finished still occupies a VU, so sustaining a rate against a slowing
-service requires progressively more of them. The pool size becomes the
+An arrival-rate executor answers "on schedule, regardless". That breaks the
+coupling, which is why it needs a pool of VUs rather than a fixed count. An
+iteration that has not finished still occupies a VU, so keeping a rate against
+a slowing service needs more and more of them. The pool usage becomes the
 measurement.
 
-This maps onto a real distinction in queueing theory. A closed system has a
-fixed population of clients who each wait for a response before asking again
-— a desktop application with ten users, say. An open system has arrivals
-independent of service time, which is what a public HTTP API is: nobody
-outside stops arriving because you got slow. Modelling an open system with a
-closed-system executor systematically understates the load, and the
-understatement is largest exactly when the service is in trouble.
+This maps onto a real distinction:
 
-That is why the default recommendation is an arrival-rate executor for
-anything public-facing, and a VU executor only when the thing you are
-modelling genuinely has a fixed client population.
+| System | Description | Example |
+| --- | --- | --- |
+| Closed | fixed population, each waits before asking again | a desktop app with ten users |
+| Open | arrivals independent of service time | a public HTTP API |
+
+Nobody outside your system stops arriving because you got slow. Modelling an
+open system with a closed-system executor understates the load, and understates
+it most when the service is in trouble.
+
+Hence the default: an arrival-rate executor for anything public-facing, and a
+VU executor only when the thing you are modelling really does have a fixed
+number of clients.
 
 ## Common mistakes
 
-**`constant-vus` for a public API.** Self-limiting; it cannot overload a
-degrading service.
-
-**Ignoring `dropped_iterations`.** The test under-delivered and the latency
-figures describe a load that never happened.
-
-**`preAllocatedVUs` too low.** The rate is not met and the cause looks like
-the service.
-
-**Confusing `rate` with VU count.** `rate: 20` is twenty iterations per
-second, not twenty users.
-
-**One scenario for a multi-endpoint service.** Misses the interactions, which
-are usually the problem.
-
-**Forgetting `exec`.** Every scenario then runs the default function and the
-mix is not a mix.
-
-**Asserting an exact iteration count on an arrival-rate test.** The boundary
-arrival fires or does not, so the gate flakes about half the time. Use
-`count>=`.
+- **`constant-vus` for a public API.** Self-limiting; it cannot overload a
+  degrading service.
+- **Ignoring `dropped_iterations`.** The latency figures describe a load that
+  never happened.
+- **`preAllocatedVUs` too low.** The rate is missed and the cause looks like
+  the service.
+- **Confusing `rate` with VU count.** `rate: 20` is twenty iterations per
+  second, not twenty users.
+- **One scenario for a multi-endpoint service.** Misses the interactions, which
+  are usually the problem.
+- **Forgetting `exec`.** Every scenario then runs the default function, so the
+  mix is not a mix.
+- **Asserting an exact iteration count on an arrival-rate test.** The boundary
+  arrival makes it flake. Use `count>=`.
 
 ## Practice
 
-<details><summary>Model a service with steady read traffic and a periodic write burst, and prove the rate was actually delivered.</summary>
+<details><summary>Model a service with steady read traffic and a write burst, and prove the rate was actually delivered.</summary>
 
 ```k6
 import http from 'k6/http';
@@ -496,30 +475,28 @@ export function write() {
     data_sent......................: 1.9 kB <rate>
 ```
 
-Twenty iterations — sixteen reads at the requested rate plus four writes —
-with all three thresholds green.
+Twenty iterations — sixteen reads at the requested rate plus four writes — and
+all three thresholds green.
 
-The `dropped_iterations: ['count==0']` threshold is the one to copy onto
-every arrival-rate test you write. Without it, a test that delivered 9
-iterations per second instead of 15 still reports excellent latency, because
-the latency it measured was the latency of a load one third lighter than the
-one you specified. Nothing else in the summary flags that; the iteration
-count looks plausible and the percentiles look good.
+Copy `dropped_iterations: ['count==0']` onto every arrival-rate test you write.
 
-```text
-two executors, two models, deliberately
-  steady_reads   open   — arrivals independent of service time
-  write_burst    closed — a fixed batch, done when it is done
+Without it, a test that delivered 9 iterations per second instead of 15 still
+reports excellent latency — because the latency it measured belonged to a load
+a third lighter than the one you asked for. Nothing else in the summary flags
+that. The iteration count looks plausible and the percentiles look good.
 
-maxVUs 30 vs preAllocatedVUs 10
-  headroom, so k6 can add VUs if latency rises. A shortfall then means
-  the service, not the configuration.
-```
+Two executors in one run is the realistic part:
 
-The two executors in one run are the realistic part. A background batch job
-competing with user traffic for the same connection pool is one of the most
-common causes of a latency spike that a single-scenario test will never
-reproduce — and `startTime` is how you make the burst land in the middle of
-the read traffic rather than beside it.
+| Scenario | Model | Why |
+| --- | --- | --- |
+| `steady_reads` | open | arrivals independent of service time |
+| `write_burst` | closed | a fixed batch, done when it is done |
+
+A background batch job competing with user traffic for the same connection pool
+is a very common cause of latency spikes. A single-scenario test never
+reproduces it.
+
+`startTime` is how you make the burst land in the middle of the read traffic
+rather than beside it.
 
 </details>

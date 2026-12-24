@@ -9,20 +9,20 @@ runtime: k6
 version: k6 2.4.0
 tested: yes
 reviewed: 2026-12-23
-answer: Stages describe a load profile as a list of targets and durations, and k6 moves linearly between them. Ramping matters because the shape of the increase decides whether you are testing steady-state capacity or the ability to absorb a surge.
+answer: Stages describe a load profile as a list of targets and durations, and k6 moves smoothly between them. The shape of the increase decides whether you are testing steady capacity or the ability to absorb a sudden surge.
 faq:
   - question: Why ramp up instead of starting at full load?
-    answer: Because they test different things. A ramp finds the point where behaviour changes; a cold start at full load tests whether the service can absorb a surge, which is a separate question with a different answer.
+    answer: They test different things. A ramp finds the point where behaviour changes. Starting cold at full load tests whether the service can absorb a surge, which is a separate question.
   - question: What does target mean in a stage?
-    answer: The number of VUs to reach by the end of that stage. k6 moves linearly from the current count to the target over the stage's duration.
+    answer: The number of VUs to reach by the end of that stage. k6 moves steadily from the current count to the target over the stage's duration.
   - question: Do I need a ramp-down stage?
-    answer: For a capacity test, usually not. For a soak or a test of connection cleanup, yes — how a service behaves as load falls away is where pool and keep-alive bugs appear.
+    answer: For a capacity test, usually not. For a soak test or to check connection cleanup, yes. How a service behaves as load falls away is where pool and keep-alive bugs appear.
   - question: Why do these examples have no output block?
-    answer: Duration-based tests do as many iterations as fit in the time, which differs by up to 18% between runs on one machine. There is no fixed output to publish honestly.
+    answer: Time-based tests do as many iterations as fit in the time, which varied by 18% between runs on one machine. There is no fixed output to publish honestly.
 ---
 
-Stages turn a flat test into a profile. Each entry says *how long* and *how
-many VUs to reach by the end*, and k6 moves linearly between them.
+Stages turn a flat test into a shape. Each entry says **how long** and **how
+many VUs to reach by the end**. k6 moves steadily between them.
 
 ```k6
 import http from 'k6/http';
@@ -42,32 +42,31 @@ export default function () {
 }
 ```
 
-That is the standard shape of a load test, and the three parts have distinct
-jobs:
+That is the standard shape of a load test. The three parts do different jobs:
 
-```text
-ramp up   find where behaviour changes, and let caches and pools warm
-hold      measure steady state — this is where your numbers come from
-ramp down optional. Reveals connection-cleanup and pool-return bugs.
-```
+| Part | Job |
+| --- | --- |
+| Ramp up | find where behaviour changes, and let caches and pools warm up |
+| Hold | measure steady state — **this is where your numbers come from** |
+| Ramp down | optional. Shows up connection-cleanup and pool-return bugs |
 
 ## Why these pages show no output
 
-Every example on this page is duration-based, and a duration-based test
-performs **as many iterations as fit in the time**. On the machine that built
-this site, three identical runs of a four-second ramp produced 2928, 3335 and
-2816 iterations.
+Every example here is time-based, and a time-based test does **as many
+iterations as fit in the time**.
 
-So there is no fixed output to publish. Every number a page could print would
-be a fact about one machine on one afternoon, and this site does not print
-those. The
-[virtual users and iterations](/k6/virtual-users-and-iterations/) lesson has
-the verified, iteration-based examples; this one is about shape.
+On the machine that built this site, three identical runs of a four-second ramp
+gave 2928, 3335 and 2816 iterations.
 
-That is worth sitting with rather than treating as a documentation quirk:
-**the throughput a ramp produces is an output of the test, not an input.**
-If you need a reproducible number, you have to fix the work rather than the
-time.
+So there is no fixed output to publish. Any number printed here would be a fact
+about one machine on one afternoon. See
+[virtual users and iterations](/k6/virtual-users-and-iterations/) for the
+verified, iteration-based examples.
+
+That is worth sitting with rather than treating as a quirk:
+
+> **The throughput a ramp produces is an output of the test, not an input.**
+> If you need a reproducible number, fix the work rather than the time.
 
 ## The shape changes what you measure
 
@@ -113,20 +112,16 @@ export default function () {
 
 Same peak, same endpoint, different questions:
 
-```text
-the spike      can the service ABSORB a sudden surge? Tests autoscaling
-               reaction time, cold caches, connection-pool growth, and
-               whatever queues in front of it.
+| Shape | Question it answers |
+| --- | --- |
+| The spike | Can the service **absorb** a surge? Tests autoscaling speed, cold caches, pool growth. |
+| The climb | Where does the service **degrade**? Each step is a steady state you can read a number off. |
 
-the climb      where does the service DEGRADE? Each step is a steady state
-               you can read a number off, so you find the knee rather than
-               only learning that 50 was too many.
-```
+A service can pass one and fail the other.
 
-A service can pass one and fail the other. Autoscaling that takes 90 seconds
-to add capacity handles the gradual climb comfortably and drops requests in
-the first 30 seconds of the spike — and a test that only ever ramps gently
-will never find that.
+Autoscaling that takes 90 seconds to add capacity handles the gradual climb
+comfortably and drops requests in the first 30 seconds of the spike. A test
+that only ever ramps gently will never find that.
 
 ## The stage you should almost always add
 
@@ -156,16 +151,16 @@ export default function () {
 ```
 
 Testing only the load you expect tells you whether today is survivable. The
-extra steps tell you how much headroom you have, which is the question anyone
-will actually ask after the test.
+extra steps tell you how much headroom you have, which is what people ask about
+afterwards.
 
-Note the threshold caveat in that comment, because it catches people: a
-threshold is evaluated across the entire run by default. If the last stages
-deliberately overload the service, a global `http_req_failed` threshold will
-fail — and that failure says "the overload stage overloaded it", which you
-already knew. Scope the threshold to the stage you are making a promise
-about, using tags, which the
-[groups and tags](/k6/groups-and-tags/) lesson covers.
+Watch the threshold caveat in that comment. **A threshold covers the entire run
+by default.** If the last stages deliberately overload the service, a global
+`http_req_failed` threshold will fail — and tell you only that the overload
+stage overloaded it.
+
+Scope the threshold to the stage you are actually promising, using tags. See
+[groups and tags](/k6/groups-and-tags/).
 
 ## gracefulRampDown
 
@@ -197,59 +192,54 @@ export default function () {
 }
 ```
 
-When a ramp-down removes a VU, that VU may be mid-iteration.
-`gracefulRampDown` is how long k6 waits for it to finish before cutting it
-off, and the default of 30 seconds is usually right.
+When a ramp-down removes a VU, that VU may be mid-request.
+`gracefulRampDown` is how long k6 waits for it to finish. The default of 30
+seconds is usually right.
 
-Setting it to zero on a slow endpoint produces interrupted iterations, which
-appear in the summary as dropped requests. Those are **your test's errors,
-not the service's** — one of the easiest ways to report a fault that does not
-exist.
+Set it to zero on a slow endpoint and you get interrupted iterations, which
+appear in the summary as dropped requests.
+
+> Those are **your test's errors, not the service's** — one of the easiest ways
+> to report a fault that does not exist.
 
 ## Why it works
 
-A stage list is a piecewise-linear function from time to VU count, and k6
-samples it continuously: at any instant it computes how many VUs the profile
-calls for and adds or removes them to match.
+A stage list is a straight line from one VU count to the next, and k6 follows
+it continuously. At any moment it works out how many VUs the shape calls for
+and adds or removes them to match.
 
-That linearity is why `target` is a destination rather than a rate. `{
-duration: '30s', target: 20 }` starting from zero means "be at 20 in thirty
-seconds", so k6 adds roughly one VU every one and a half seconds. Two
-consecutive stages with the same target produce a hold, because the function
-is flat across them — there is no separate "hold" primitive and none is
-needed.
+That is why `target` is a destination rather than a rate.
+`{ duration: '30s', target: 20 }` starting from zero means "be at 20 in thirty
+seconds", so k6 adds roughly one VU every one and a half seconds.
 
-The deeper reason ramping matters is that **load is not a scalar.** A service
-under 50 VUs has a state: caches populated or cold, connection pools grown or
-not, JIT warmed or not, autoscaler reacted or not. How it arrived at 50
-determines which of those are true, so "the service at 50 VUs" is not one
-condition but several, and the ramp is what selects between them.
+Two stages with the same target produce a hold, because the line is flat
+across them. There is no separate "hold" setting and none is needed.
 
-This is also why the hold stage is where your numbers come from. During a
-ramp, every measurement is an average across a changing condition — a
-percentile computed over a period in which load tripled describes no
-particular load at all. The flat section is the only part of the run where
-"the service at N VUs" means something, which is why it should be the
-longest.
+The deeper reason ramping matters:
+
+> **Load is not a single number.**
+
+A service under 50 VUs has a *state*: caches warm or cold, pools grown or not,
+autoscaler reacted or not. How it got to 50 decides which of those are true. So
+"the service at 50 VUs" is not one condition but several, and the ramp picks
+between them.
+
+That is also why your numbers come from the hold stage. During a ramp, every
+measurement is an average across a changing condition — a percentile taken
+while load tripled describes no particular load at all.
 
 ## Common mistakes
 
-**No hold stage.** Every measurement is then taken during a transition and
-describes nothing specific.
-
-**Only ever ramping gently.** Misses surge-absorption failures entirely.
-
-**Stopping at the expected load.** You learn that today is fine and nothing
-about headroom.
-
-**A global threshold over a run with a deliberate overload stage.** It fails
-for the reason you designed in.
-
-**`gracefulRampDown: 0` on slow endpoints.** Interrupted iterations get
-reported as service errors.
-
-**Reading a duration-based iteration count as a stable figure.** It varies
-by double digits between identical runs.
+- **No hold stage.** Every measurement is taken during a transition.
+- **Only ever ramping gently.** Misses surge-absorption failures.
+- **Stopping at the expected load.** You learn that today is fine and nothing
+  about headroom.
+- **A global threshold over a run with a deliberate overload stage.** It fails
+  for the reason you designed in.
+- **`gracefulRampDown: 0` on slow endpoints.** Interrupted iterations get
+  reported as service errors.
+- **Reading a time-based iteration count as a stable figure.** It varies by
+  double digits between identical runs.
 
 ## Practice
 
@@ -298,28 +288,25 @@ export default function () {
 }
 ```
 
-Seven stages, six and a half minutes, each doing one job:
+Seven stages, six and a half minutes. Each one has a job:
 
-```text
-30s to 5      warm-up. Not measured — the first requests to a cold service
-              are a different population from the rest.
-4 x 1m holds  the measurement. Doubling each time, so the knee is bracketed
-              rather than stepped past.
-1m to 160     past the believed limit. The most informative minute of the
-              run, and the one people cut.
-30s to 0      ramp-down, which is where pool-return and keep-alive bugs live.
-```
+| Stage | Job |
+| --- | --- |
+| 30s to 5 | warm-up. Not measured — the first requests to a cold service are a different population |
+| 4 × 1m holds | the measurement. Doubling each time, so the knee is bracketed rather than stepped past |
+| 1m to 160 | past the believed limit. The most informative minute, and the one people cut |
+| 30s to 0 | ramp-down, where pool-return and keep-alive bugs live |
 
 The doubling is deliberate. Linear steps — 10, 20, 30, 40 — spend most of the
-run below the interesting region, because the knee of a performance curve is
-usually at an order of magnitude rather than at a round number. Doubling
+run below the interesting region, because the knee of a performance curve
+usually sits at an order of magnitude rather than a round number. Doubling
 brackets it in four steps instead of fifteen.
 
-The absent latency threshold is the judgement call worth defending. A
-capacity-finding run is *supposed* to degrade; asserting `p(95)<200` across it
-guarantees a red build that reports the thing you set out to discover. Keep
-the error-rate threshold, which still catches "it fell over" as distinct from
-"it got slower", and read the latency from the per-stage numbers rather than
-from a pass or a fail.
+The missing latency threshold is the judgement call worth defending. A
+capacity-finding run is *supposed* to degrade. Asserting `p(95)<200` across it
+guarantees a red build that reports the very thing you set out to discover.
+
+Keep the error-rate threshold, which still catches "it fell over" as distinct
+from "it got slower", and read the latency from the per-stage numbers instead.
 
 </details>

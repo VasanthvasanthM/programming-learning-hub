@@ -19,22 +19,22 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
 <aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li class="is-current"><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
 <main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Percentiles, and why the average lies</span></nav><h1>Percentiles, and why the average lies</h1>
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
-<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An average collapses a skewed distribution into a number no user experienced. A percentile names a rank — p(95) is the value 95% of requests came in under — which is why thresholds should be set on percentiles, and why two percentiles can never be averaged together.</p></div>
-<div class="prose"><p>Here is one line of a k6 summary, and three statistics on it that tell three
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An average squashes a lopsided distribution into a number no user experienced. A percentile names a rank — p(95) is the value 95% of requests came in under — which is why thresholds belong on percentiles, and why two percentiles can never be averaged together.</p></div>
+<div class="prose"><p>Here is one line of a k6 summary with three statistics on it. They tell three
 different stories.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Trend</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/metrics&#x27;</span>;
 
@@ -68,40 +68,59 @@ different stories.</p>
     NETWORK
     data_received........: 0 B &lt;rate&gt;
     data_sent............: 0 B &lt;rate&gt;</pre></div>
-<p>Read that line slowly, because two of those numbers are impossible.</p>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">every sample was 10, 50, or 800 — nothing else
-
-  avg = 180    no request took 180 ms
-  med = 30     no request took 30 ms either
-  p(90) = 800  one request in five took 800 ms</code></pre></figure>
-<p><strong>The average and the median are both values that never occurred.</strong> The
-average sits between the clusters because that is what averages do to skewed
-data, and the median is interpolated between the 10s and the 50s.</p>
-<p>The one statistic that corresponds to something real here is <code>p(90)</code>, and what
-it says is alarming: a fifth of this traffic took eighty times the fastest
-response, and neither the average nor the median hints at it.</p>
+<p>Read that line slowly, because <strong>two of those numbers are impossible.</strong></p>
+<p>Every sample was 10, 50, or 800. Nothing else.</p>
+<table>
+<thead>
+<tr>
+<th>Statistic</th>
+<th>Value</th>
+<th>Reality</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>avg</code></td>
+<td>180</td>
+<td>no request took 180 ms</td>
+</tr>
+<tr>
+<td><code>med</code></td>
+<td>30</td>
+<td>no request took 30 ms either</td>
+</tr>
+<tr>
+<td><code>p(90)</code></td>
+<td>800</td>
+<td>one request in five took 800 ms</td>
+</tr>
+</tbody>
+</table>
+<p>The average sits between the clusters because that is what averages do to
+lopsided data. The median is interpolated between the 10s and the 50s.</p>
+<p>The only statistic here matching something real is <code>p(90)</code>, and it is alarming:
+a fifth of this traffic took eighty times the fastest response. Neither the
+average nor the median hints at it.</p>
 <h2 id="what-a-percentile-actually-says">What a percentile actually says</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">p(95) = 800 ms
 
   means: 95% of measured requests completed in 800 ms or less
   means: 5% took longer
   does NOT say how much longer — that is what max is for</code></pre></figure>
-<p>A percentile is a <strong>rank</strong>, not a quantity. <code>p(95)</code> names the value at the
-95% position of the sorted samples, and this is the fact that everything else
-in this lesson follows from.</p>
-<p>k6 interpolates between the two ranks that bracket the position, which is
-exactly why <code>med=30</code> appeared above:</p>
+<p>A percentile is a <strong>rank</strong>, not a quantity. Everything else in this lesson
+follows from that.</p>
+<p>k6 interpolates between the two ranks either side of the position, which is why
+<code>med=30</code> appeared above:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">100 samples, sorted. Median position = 0.5 x (100 - 1) = 49.5
 
   sorted[49] = 10
   sorted[50] = 50
   halfway    = 30      &lt;- reported, and never measured</code></pre></figure>
-<p>So a k6 percentile is exact with respect to the samples it holds, and still
-capable of reporting a value no sample had. Both halves of that sentence
-matter when someone asks why the median is not one of the numbers in the data.</p>
+<p>So a k6 percentile is exact for the samples it holds, and can still report a
+value no sample had. Both halves of that matter when someone asks why the median
+is not one of the numbers in the data.</p>
 <h2 id="you-cannot-average-two-percentiles">You cannot average two percentiles</h2>
-<p>This is the most commonly broken rule in performance reporting, and it is
-worth seeing with exact numbers.</p>
+<p>This is the most commonly broken rule in performance reporting.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Trend</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/metrics&#x27;</span>;
 
 <span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
@@ -154,20 +173,18 @@ p(95) of server B        20
 p(95) of the real combined traffic    69</code></pre></figure>
 <p><strong>510 against 69.</strong> Not a rounding difference — a factor of seven, in the
 direction that makes your service look far worse than it is.</p>
-<p>The reason is structural. Averaging the two ranks pretends each server's 95th
-percentile describes the same slice of a shared population, when in fact
-combining the traffic re-sorts all 200 samples and the 95% position lands
-somewhere neither original rank anticipated. A percentile is a property of a
-dataset, so changing the dataset changes it, and no arithmetic on the old
-values can recover the new one.</p>
+<p>Averaging the two ranks pretends each server's 95th percentile describes the
+same slice of one shared population. Combining the traffic re-sorts all 200
+samples, and the 95% position lands somewhere neither original rank anticipated.</p>
 <p>The same error in its everyday disguises:</p>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">averaging p95 across servers          wrong, as above
-averaging p95 across one-minute buckets  wrong, same reason
-averaging p95 across a week of daily reports  wrong, and common</code></pre></figure>
+<ul>
+<li>averaging p95 across servers</li>
+<li>averaging p95 across one-minute buckets</li>
+<li>averaging p95 across a week of daily reports</li>
+</ul>
 <p>If you need a percentile over combined traffic, you need the <strong>samples</strong>, not
-the percentiles. This is precisely why metrics backends store histograms
-rather than computed percentiles — a histogram can be merged, and a percentile
-cannot.</p>
+the percentiles. That is exactly why metrics backends store histograms rather
+than computed percentiles: a histogram can be merged, a percentile cannot.</p>
 <h2 id="why-p-99-matters-more-than-it-looks">Why p(99) matters more than it looks</h2>
 <p>A single request has a 1% chance of landing in the p(99) tail. A <em>page</em> is
 rarely a single request.</p>
@@ -200,65 +217,75 @@ rarely a single request.</p>
     NETWORK
     data_received...........................: 0 B &lt;rate&gt;
     data_sent...............................: 0 B &lt;rate&gt;</pre></div>
-<p>The <code>max</code> there is the figure for a 100-request page, and the shape of the
-whole series is the point:</p>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">requests per page    chance the page contains a p(99) request
-  1                    1.0%
- 10                    9.6%
- 40                   33.1%
-100                   63.4%</code></pre></figure>
-<p>A modern page that makes forty requests — API calls, fonts, images, a few
-third-party scripts — contains a p(99) response <strong>a third of the time</strong>. The
-tail you dismissed as &quot;one percent of requests&quot; is a third of your page loads,
-and if any of those requests blocks rendering it is a third of your users.</p>
-<p>This is why p(99) deserves a threshold on anything that fans out, and why
-<code>max</code> is worth reading even though it is a single sample: it tells you how bad
-the worst case is, and a third of your users are meeting something near it.</p>
+<p>The <code>max</code> there is the figure for a 100-request page. The whole series is the
+point:</p>
+<table>
+<thead>
+<tr>
+<th>Requests per page</th>
+<th>Chance the page contains a p(99) request</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>1.0%</td>
+</tr>
+<tr>
+<td>10</td>
+<td>9.6%</td>
+</tr>
+<tr>
+<td>40</td>
+<td><strong>33.1%</strong></td>
+</tr>
+<tr>
+<td>100</td>
+<td>63.4%</td>
+</tr>
+</tbody>
+</table>
+<p>A modern page making forty requests — API calls, fonts, images, a few
+third-party scripts — contains a p(99) response <strong>a third of the time</strong>.</p>
+<p>The tail you dismissed as &quot;one percent of requests&quot; is a third of your page
+loads. If any of those requests blocks rendering, it is a third of your users.</p>
 <h2 id="why-it-works">Why it works</h2>
-<p>The mean and a percentile answer different questions, and the difference is
-not a matter of taste.</p>
-<p>A mean is the value that minimises total squared error against the samples.
-That makes it the right summary when the data clusters around one centre, and
-the wrong one the moment it does not: squaring gives distant points enormous
-influence, so a handful of five-second responses drags the mean away from the
-cluster and lands it in the empty space between modes. <code>avg=180</code> for data made
-of 10s, 50s and 800s is not a bug — it is the mean doing exactly its job on a
-distribution that has no single centre to find.</p>
-<p>A percentile makes no assumption about shape. It sorts and counts, so it is a
-<strong>rank statistic</strong>, and its value is always near an actual observation
-regardless of how the data is distributed. That robustness is the entire
-reason to prefer it: latency distributions are reliably multi-modal — a cache
-hit, a cache miss, a lock, a retry are genuinely different populations sharing
-one metric — and a single centre was never there to summarise.</p>
-<p>Rank is also why percentiles do not compose. Sorting is not a linear
-operation, so there is no function <code>f(p95(A), p95(B))</code> that yields
-<code>p95(A ∪ B)</code>: the answer depends on how many samples each set contributed and
-where they interleave, information the two percentiles have already thrown
-away. Means do compose, given the counts — which is the one thing a mean is
-better at, and the reason monitoring systems store sums and counts alongside
-histograms.</p>
-<p>The compounding arithmetic comes from the same place. If a page issues <code>n</code>
-requests and each independently has probability <code>q</code> of exceeding the p(99)
-threshold, the page escapes the tail only if every one of them does, with
-probability <code>(1 - q)^n</code>. That falls off geometrically, and geometric decay is
-fast: at <code>q = 0.01</code>, forty requests leave only a 67% chance of a clean page.
-The tail is rare per request and common per page, and which of those two
-numbers you quote decides whether anyone takes it seriously.</p>
+<p>The mean and a percentile answer different questions, and the difference is not
+a matter of taste.</p>
+<p>A mean is the value that minimises total squared error. That makes it the right
+summary when data clusters around one centre, and the wrong one the moment it
+does not. Squaring gives distant points enormous pull, so a handful of
+five-second responses drags the mean out into the empty space between clusters.</p>
+<p><code>avg=180</code> for data made of 10s, 50s and 800s is not a bug. It is the mean doing
+its job on a distribution with no single centre to find.</p>
+<p>A percentile assumes nothing about shape. It sorts and counts, so its value is
+always near an actual observation. That robustness is the whole reason to prefer
+it: latency distributions are reliably multi-modal. A cache hit, a cache miss, a
+lock and a retry are genuinely different populations sharing one metric.</p>
+<p>Rank is also why percentiles do not combine. Sorting is not a linear operation,
+so there is no formula that turns <code>p95(A)</code> and <code>p95(B)</code> into <code>p95(A ∪ B)</code>. The
+answer depends on how many samples each set contributed and where they
+interleave — information the two percentiles have already thrown away.</p>
+<p>Means <em>do</em> combine, given the counts. That is the one thing a mean is better at,
+and why monitoring systems store sums and counts alongside histograms.</p>
+<p>The compounding arithmetic comes from the same place. A page escapes the tail
+only if every one of its <code>n</code> requests does, with probability <code>(1 - q)^n</code>. That
+decays geometrically, and geometric decay is fast.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>Reporting the average.</strong> It describes a user who does not exist.</p>
-<p><strong>Averaging percentiles</strong> across servers, shards, or time buckets. Shown above
-to be out by a factor of seven.</p>
-<p><strong>Thresholding <code>avg</code>.</strong> A handful of ten-second requests cannot move an
-average built from thousands of fast ones, so the gate never fires.</p>
-<p><strong>Reading p(95) without <code>max</code>.</strong> A 5% tail of 600 ms and a 5% tail of 40 s
-look identical at p(95).</p>
-<p><strong>Assuming p(99) is a rare edge case.</strong> On a 40-request page it is a third of
-page loads.</p>
-<p><strong>Forgetting <code>summaryTrendStats</code>.</strong> k6 does not print p(99) by default, so a
-tail problem stays invisible.</p>
-<p><strong>Comparing percentiles between runs of different lengths.</strong> A longer run has
-more chances to catch a slow outlier, so its p(99) is not comparable to a
-short run's.</p>
+<ul>
+<li><strong>Reporting the average.</strong> It describes a user who does not exist.</li>
+<li><strong>Averaging percentiles</strong> across servers, shards, or time buckets. Shown above
+to be out by a factor of seven.</li>
+<li><strong>Thresholding <code>avg</code>.</strong> A handful of ten-second requests cannot move an
+average built from thousands of fast ones, so the gate never fires.</li>
+<li><strong>Reading p(95) without <code>max</code>.</strong> A 5% tail of 600 ms and a 5% tail of 40 s
+look identical at p(95).</li>
+<li><strong>Assuming p(99) is a rare edge case.</strong> On a 40-request page it is a third of
+page loads.</li>
+<li><strong>Forgetting <code>summaryTrendStats</code>.</strong> k6 does not print p(99) by default.</li>
+<li><strong>Comparing percentiles between runs of different lengths.</strong> A longer run has
+more chances to catch an outlier.</li>
+</ul>
 <h2 id="practice">Practice</h2>
 <details><summary>Build a summary that makes a tail problem impossible to miss, and gate on the percentile that catches it.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
@@ -333,24 +360,58 @@ short run's.</p>
     NETWORK
     data_received..................: 1.8 kB &lt;rate&gt;
     data_sent......................: 456 B &lt;rate&gt;</pre></div>
-<p>Look at <code>worked_example</code> in that output rather than at the HTTP numbers.</p>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">99 samples at 20 ms for every one at 5000 ms
-
-  avg    = 69.8    looks like a slightly slow service
-  med    = 20      looks like a fast service
-  p(90)  = 20      still looks fast
-  p(95)  = 20      still looks fast
-  p(99)  = 69.8    a hint, and a misleading one
-  max    = 5000    the only statistic that reports what happened</code></pre></figure>
-<p>Two things in that list are worth more than the rest of this page.</p>
-<p><strong>p(95) reports 20 ms</strong> for a service that regularly takes five seconds. The
-99% of fast samples are enough to push the 95% rank well inside the fast
-cluster, so the gate everyone writes — <code>p(95)&lt;500</code> — passes comfortably.</p>
-<p><strong>p(99) reports 69.8 ms, not 5000.</strong> It did move, but nowhere near the truth,
-and the reason is the interpolation from earlier in this lesson: the 99%
-position lands between the last 20 and the first 5000, so k6 reports a point
-one percent of the way along that gap. A reader who sees <code>p(99)=69.8</code> will
-conclude the worst case is about 70 ms. The worst case is seventy times that.</p>
+<p>Look at <code>worked_example</code>, not the HTTP numbers. For every 99 samples at 20 ms
+there is one at 5000 ms:</p>
+<table>
+<thead>
+<tr>
+<th>Statistic</th>
+<th>Value</th>
+<th>What it suggests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>avg</code></td>
+<td>69.8</td>
+<td>a slightly slow service</td>
+</tr>
+<tr>
+<td><code>med</code></td>
+<td>20</td>
+<td>a fast service</td>
+</tr>
+<tr>
+<td><code>p(90)</code></td>
+<td>20</td>
+<td>still fast</td>
+</tr>
+<tr>
+<td><code>p(95)</code></td>
+<td>20</td>
+<td>still fast</td>
+</tr>
+<tr>
+<td><code>p(99)</code></td>
+<td>69.8</td>
+<td>a hint, and a misleading one</td>
+</tr>
+<tr>
+<td><code>max</code></td>
+<td>5000</td>
+<td><strong>what actually happened</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Two rows matter more than the rest of this page.</p>
+<p><strong><code>p(95)</code> reports 20 ms</strong> for a service that regularly takes five seconds. The
+99% of fast samples push the 95% rank well inside the fast cluster, so the gate
+everyone writes — <code>p(95)&lt;500</code> — passes comfortably.</p>
+<p><strong><code>p(99)</code> reports 69.8 ms, not 5000.</strong> It moved, but nowhere near the truth.
+That is the interpolation from earlier: the 99% position lands between the last
+20 and the first 5000, so k6 reports a point one percent of the way along that
+gap. A reader seeing <code>p(99)=69.8</code> concludes the worst case is about 70 ms. It is
+seventy times that.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">always read max           the only statistic that sees a lone outlier
 p(99) is interpolated     it reports a point BETWEEN the cluster and the
                           outlier, which resembles neither
@@ -358,13 +419,12 @@ p(99) needs volume        at 100 samples it barely moves; at 10,000 the
                           slowest percent is a population, not an accident
 one slow request is       on a 40-request page, a third of page loads
   not one slow user       contain one</code></pre></figure>
-<p>One last trap, since the options object above is where it bites: a threshold
-key written twice is <strong>silently discarded</strong>, because a JavaScript object
-cannot hold two identical keys. The second one wins, the first vanishes, and
-neither k6 nor JavaScript says a word. Put several conditions in the array —
-<code>['p(95)&lt;500', 'p(99)&lt;1000']</code> — rather than repeating the key.</p>
+<p>One last trap, since the options object is where it bites. A threshold key
+written twice is <strong>silently discarded</strong>, because a JavaScript object cannot hold
+two identical keys. The second wins, the first vanishes, and neither k6 nor
+JavaScript says a word. Put several conditions in the array instead.</p>
 </details></div>
-<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What exactly does p(95)=800 mean?</summary><p>95% of the measured requests took 800 ms or less, and 5% took longer. It says nothing about how much longer, which is why p(99) and max are worth reading beside it.</p></details><details class="faq__item"><summary>Why can I not average the p95 of two servers?</summary><p>Because a percentile is a rank within one dataset, not a quantity that adds. The example on this page gives two servers whose p95s average to 510 while the p95 of their combined traffic is 69.</p></details><details class="faq__item"><summary>Is k6&#39;s percentile exact or estimated?</summary><p>Exact for the samples it holds, and linearly interpolated between the two ranks that bracket the position — which is why a median of 30 can appear in a dataset containing only 10s and 50s.</p></details><details class="faq__item"><summary>Which percentile should I threshold?</summary><p>p(95) for a general promise and p(99) if the endpoint is on a path that fans out into many requests. Always read max as well; a p(99) of 200 ms with a max of 40 s is a different service from one with a max of 400 ms.</p></details></section>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What exactly does p(95)=800 mean?</summary><p>95% of the measured requests took 800 ms or less, and 5% took longer. It says nothing about how much longer, which is why p(99) and max are worth reading beside it.</p></details><details class="faq__item"><summary>Why can I not average the p95 of two servers?</summary><p>Because a percentile is a rank within one dataset, not a quantity that adds up. The example on this page has two servers whose p95s average to 510 while the p95 of their combined traffic is 69.</p></details><details class="faq__item"><summary>Is k6&#39;s percentile exact or estimated?</summary><p>Exact for the samples it holds, and interpolated between the two ranks either side of the position. That is why a median of 30 can appear in data containing only 10s and 50s.</p></details><details class="faq__item"><summary>Which percentile should I threshold?</summary><p>p(95) for a general promise, and p(99) if the endpoint sits on a path that fans out into many requests. Always read max as well.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Percentiles%2C%20and%20why%20the%20average%20lies">Report an error on this page</a></div>
 <nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/reading-the-summary/"><span>← Previous</span><strong>Reading the summary</strong></a><a class="pn pn--next" href="/k6/correlating-with-server-metrics/"><span>Next lesson →</span><strong>Correlating with server metrics</strong></a></nav></main>
@@ -379,6 +439,6 @@ neither k6 nor JavaScript says a word. Put several conditions in the array —
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
 <script src="/assets/js/app.a444d18c.js" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Percentiles, and why the average lies"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#webpage","url":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/","name":"Percentiles, and why the average lies","description":"Why avg describes nobody, what p(95) actually means, why you cannot average two percentiles, and how a page of 40 requests turns a 1% tail into a 33% problem.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Percentiles, and why the average lies","item":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-1","name":"What exactly does p(95)=800 mean?","acceptedAnswer":{"@type":"Answer","text":"95% of the measured requests took 800 ms or less, and 5% took longer. It says nothing about how much longer, which is why p(99) and max are worth reading beside it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-2","name":"Why can I not average the p95 of two servers?","acceptedAnswer":{"@type":"Answer","text":"Because a percentile is a rank within one dataset, not a quantity that adds. The example on this page gives two servers whose p95s average to 510 while the p95 of their combined traffic is 69."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-3","name":"Is k6's percentile exact or estimated?","acceptedAnswer":{"@type":"Answer","text":"Exact for the samples it holds, and linearly interpolated between the two ranks that bracket the position — which is why a median of 30 can appear in a dataset containing only 10s and 50s."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-4","name":"Which percentile should I threshold?","acceptedAnswer":{"@type":"Answer","text":"p(95) for a general promise and p(99) if the endpoint is on a path that fans out into many requests. Always read max as well; a p(99) of 200 ms with a max of 40 s is a different service from one with a max of 400 ms."}}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Percentiles, and why the average lies"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#webpage","url":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/","name":"Percentiles, and why the average lies","description":"Why avg describes nobody, what p(95) actually means, why you cannot average two percentiles, and how a page of 40 requests turns a 1% tail into a 33% problem.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Percentiles, and why the average lies","item":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-1","name":"What exactly does p(95)=800 mean?","acceptedAnswer":{"@type":"Answer","text":"95% of the measured requests took 800 ms or less, and 5% took longer. It says nothing about how much longer, which is why p(99) and max are worth reading beside it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-2","name":"Why can I not average the p95 of two servers?","acceptedAnswer":{"@type":"Answer","text":"Because a percentile is a rank within one dataset, not a quantity that adds up. The example on this page has two servers whose p95s average to 510 while the p95 of their combined traffic is 69."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-3","name":"Is k6's percentile exact or estimated?","acceptedAnswer":{"@type":"Answer","text":"Exact for the samples it holds, and interpolated between the two ranks either side of the position. That is why a median of 30 can appear in data containing only 10s and 50s."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/percentiles-and-why-average-lies/#faq-4","name":"Which percentile should I threshold?","acceptedAnswer":{"@type":"Answer","text":"p(95) for a general promise, and p(99) if the endpoint sits on a path that fans out into many requests. Always read max as well."}}]}]}</script>
 </body>
 </html>

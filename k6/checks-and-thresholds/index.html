@@ -19,25 +19,43 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
 <aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li class="is-current"><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
 <main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Checks and thresholds</span></nav><h1>Checks and thresholds</h1>
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
-<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A check records whether a response was what you expected and never fails the test. A threshold is a pass-fail condition on a metric, and it is the only thing that changes the exit code. You almost always want both, with a threshold on the check rate.</p></div>
-<div class="prose"><p>Two mechanisms, constantly confused, doing opposite jobs:</p>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">check       records whether a response was as expected. Never fails the test.
-threshold   a pass-fail condition on a metric. The ONLY thing that sets the
-            exit code.</code></pre></figure>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A check records whether a response was what you expected, and never fails the test. A threshold is a pass-fail condition on a metric, and it is the only thing that changes the exit code. You almost always want both.</p></div>
+<div class="prose"><p>Two features, constantly confused, doing opposite jobs.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>What it does</th>
+<th>Fails the test?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>check()</code></td>
+<td>records whether a response was as expected</td>
+<td><strong>never</strong></td>
+</tr>
+<tr>
+<td><code>thresholds</code></td>
+<td>a pass-fail condition on a metric</td>
+<td><strong>yes — the only thing that does</strong></td>
+</tr>
+</tbody>
+</table>
 <p>A test with a hundred failed checks and no thresholds exits 0 and reports
 success. That is not a bug.</p>
 <h2 id="a-failed-check-does-not-fail-the-test">A failed check does not fail the test</h2>
@@ -73,12 +91,13 @@ success. That is not a bug.</p>
     NETWORK
     data_received..................: 1.4 kB &lt;rate&gt;
     data_sent......................: 608 B &lt;rate&gt;</pre></div>
-<p>Two of eight checks failed, two requests returned 500, and <strong>k6 exited 0</strong>.
-The summary records the failure in full — the <code>✗</code>, the 75% rate, the
-breakdown — and the process still reported success.</p>
-<p>That is deliberate. A load test running for ten minutes should not abort
-because request 400 of 60,000 returned a 500; the failure rate is the result,
-not an interruption. Unit-test instincts are exactly wrong here.</p>
+<p>Two of eight checks failed. Two requests returned 500. <strong>k6 exited 0.</strong></p>
+<p>The summary records the failure in full — the <code>✗</code>, the 75% rate, the breakdown
+— and the process still reported success.</p>
+<p>That is deliberate. A load test running for ten minutes should not stop because
+request 400 of 60,000 returned a 500. The failure <em>rate</em> is the result, not an
+interruption.</p>
+<p>Unit-test instincts are exactly wrong here.</p>
 <h2 id="a-threshold-is-what-fails-the-build">A threshold is what fails the build</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -132,23 +151,50 @@ not an interruption. Unit-test instincts are exactly wrong here.</p>
 
 
 level=error msg=&quot;thresholds on metrics &#39;checks, http_req_failed&#39; have been crossed&quot;</pre></div>
-<p>Same script, same failures, two <code>✗</code> verdicts and exit 99. The thresholds did
-not detect anything the checks had missed — they turned what the checks
-already recorded into a verdict.</p>
-<p><strong>That pairing is the one to internalise.</strong> Checks observe; thresholds
-decide. A script with checks and no thresholds is instrumentation without a
-gate.</p>
+<p>Same script. Same failures. Two <code>✗</code> verdicts and exit 99.</p>
+<p>The thresholds did not detect anything the checks had missed. They turned what
+the checks already recorded into a <strong>verdict</strong>.</p>
+<blockquote>
+<p><strong>Checks observe. Thresholds decide.</strong> A script with checks and no thresholds
+is instrumentation without a gate.</p>
+</blockquote>
 <h2 id="threshold-syntax">Threshold syntax</h2>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">metric_name: [&#x27;aggregation operator value&#x27;]
-
-rate&lt;0.01           for Rate metrics: http_req_failed, checks
-rate==1.0           every single one must pass
-p(95)&lt;200           for Trend metrics: http_req_duration, in milliseconds
-avg&lt;100             also Trend, and usually the wrong statistic
-max&lt;1000            Trend. Harsh, and occasionally what you mean.
-count&lt;100           for Counter metrics</code></pre></figure>
-<p>Several conditions on one metric are all evaluated, and any failure fails the
-threshold:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">metric_name: [&#x27;aggregation operator value&#x27;]</code></pre></figure>
+<table>
+<thead>
+<tr>
+<th>Condition</th>
+<th>Use it on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rate&lt;0.01</code></td>
+<td>Rate metrics: <code>http_req_failed</code>, <code>checks</code></td>
+</tr>
+<tr>
+<td><code>rate==1.0</code></td>
+<td>every single one must pass</td>
+</tr>
+<tr>
+<td><code>p(95)&lt;200</code></td>
+<td>Trend metrics, in milliseconds</td>
+</tr>
+<tr>
+<td><code>avg&lt;100</code></td>
+<td>Trend — and usually the wrong statistic</td>
+</tr>
+<tr>
+<td><code>max&lt;1000</code></td>
+<td>Trend. Harsh, and occasionally what you mean</td>
+</tr>
+<tr>
+<td><code>count&lt;100</code></td>
+<td>Counter metrics</td>
+</tr>
+</tbody>
+</table>
+<p>List two conditions and <strong>both</strong> must hold. It is an AND, not a choice.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -201,8 +247,8 @@ threshold:</p>
     data_received..................: 3.0 kB &lt;rate&gt;
     data_sent......................: 760 B &lt;rate&gt;</pre></div>
 <p>Twenty checks, ten requests, both thresholds green, exit 0.</p>
-<h2 id="checks-see-the-response-thresholds-see-the-metric">Checks see the response; thresholds see the metric</h2>
-<p>This is the distinction that decides which to reach for.</p>
+<h2 id="checks-see-the-response-thresholds-see-the-metric">Checks see the response, thresholds see the metric</h2>
+<p>This is what decides which one to reach for.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -243,13 +289,32 @@ threshold:</p>
     NETWORK
     data_received..................: 788 B &lt;rate&gt;
     data_sent......................: 312 B &lt;rate&gt;</pre></div>
-<p>Sixteen checks, all passing. A threshold could not express any of these — it
-operates on aggregated numbers, and &quot;is this the right user&quot; is not a number.</p>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">check       arbitrary logic about ONE response. Counted, never fatal.
-threshold   a comparison against an AGGREGATE. Fatal, and cannot see a body.</code></pre></figure>
-<p>So the division of labour is forced: checks are how you say what correct
-means, and thresholds are how you say how much incorrectness is acceptable.
-Neither substitutes for the other.</p>
+<p>Sixteen checks, all passing.</p>
+<p>A threshold could not express any of these. It works on aggregated numbers, and
+&quot;is this the right user&quot; is not a number.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Sees</th>
+<th>Fatal?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>check</code></td>
+<td>one response, any logic you like</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>threshold</code></td>
+<td>an aggregate number</td>
+<td>yes, but cannot see a body</td>
+</tr>
+</tbody>
+</table>
+<p>So the split is forced. <strong>Checks say what correct means. Thresholds say how much
+incorrectness is acceptable.</strong> Neither replaces the other.</p>
 <h2 id="fail-for-a-broken-precondition">fail, for a broken precondition</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check, fail } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -293,43 +358,41 @@ Neither substitutes for the other.</p>
 level=error msg=&quot;GoError: login failed with 401\n\tat go.k6.io/k6/v2/internal/js/modules/k6.(*K6).Fail-fm (native)\n\tat default (/path/to/example.js:17:9(35))\n&quot; executor=shared-iterations hint=&quot;script exception&quot; scenario=default source=stacktrace
 level=error msg=&quot;GoError: login failed with 401\n\tat go.k6.io/k6/v2/internal/js/modules/k6.(*K6).Fail-fm (native)\n\tat default (/path/to/example.js:17:9(35))\n&quot; executor=shared-iterations hint=&quot;script exception&quot; scenario=default source=stacktrace
 level=error msg=&quot;GoError: login failed with 401\n\tat go.k6.io/k6/v2/internal/js/modules/k6.(*K6).Fail-fm (native)\n\tat default (/path/to/example.js:17:9(35))\n&quot; executor=shared-iterations hint=&quot;script exception&quot; scenario=default source=stacktrace</pre></div>
-<p>Three iterations, three failed logins, <strong>zero checks</strong> — because <code>fail()</code>
-ended each iteration before the check ran. The summary shows three requests
-rather than six.</p>
-<p><code>fail()</code> is for when continuing would produce noise rather than data. Note
-what it does <em>not</em> do: it does not fail the test either. The iteration is
-marked as interrupted and the run continues, so you still need a threshold if
-a broken login should stop the build.</p>
+<p>Three iterations, three failed logins, <strong>zero checks</strong> — <code>fail()</code> ended each
+iteration before the check ran. Three requests instead of six.</p>
+<p>Use <code>fail()</code> when carrying on would produce noise rather than data.</p>
+<p>Note what it does <strong>not</strong> do: it does not fail the test either. The iteration is
+marked interrupted and the run continues. You still need a threshold if a broken
+login should stop the build.</p>
 <h2 id="why-it-works">Why it works</h2>
-<p>k6 separates these because a load test is a <strong>measurement</strong>, and a
-measurement that aborts on its first anomaly is not a measurement.</p>
-<p>A unit test asserts a property of a deterministic system: either it holds or
-the code is wrong, so stopping at the first violation loses nothing. A load
-test samples a distribution over a system that is allowed to be imperfect —
-the question is never &quot;did any request fail&quot; but &quot;what fraction failed, and
-is that fraction acceptable&quot;. Aborting at the first 500 would discard the
-denominator and leave you with no answer at all.</p>
-<p>So checks are counters, not assertions. Every call adds to <code>checks_succeeded</code>
-or <code>checks_failed</code>, and the resulting rate is itself a metric — which is what
-makes <code>checks: ['rate&gt;0.95']</code> possible, and is the hinge the whole design
-turns on. The assertion and the gate are deliberately different objects: the
-assertion describes correctness per response, the gate describes tolerance
-across the population.</p>
-<p>That also explains why thresholds cannot see a response body. A threshold is
-evaluated against an aggregated time series at the end of the run — by which
-point individual responses are long gone, and only the numbers they
-contributed remain. The body was available exactly once, in the check, which
-is why anything you want to assert about content has to be asserted there and
-converted into a number for the gate.</p>
+<p>k6 separates these because a load test is a <strong>measurement</strong>, and a measurement
+that stops at its first anomaly is not a measurement.</p>
+<p>A unit test asserts a property of a predictable system: either it holds or the
+code is wrong, so stopping at the first violation loses nothing.</p>
+<p>A load test samples a system that is allowed to be imperfect. The question is
+never &quot;did any request fail&quot; but &quot;what fraction failed, and is that acceptable&quot;.
+Stopping at the first 500 throws away the denominator and leaves you with no
+answer at all.</p>
+<p>So checks are <strong>counters, not assertions</strong>. Every call adds to
+<code>checks_succeeded</code> or <code>checks_failed</code>, and that rate is itself a metric — which
+is exactly what makes <code>checks: ['rate&gt;0.95']</code> possible. That is the hinge the
+whole design turns on.</p>
+<p>It also explains why a threshold cannot see a response body. Thresholds are
+evaluated against aggregated numbers at the end of the run, by which point the
+individual responses are long gone. The body was available exactly once, in the
+check. So anything you want to assert about content must be asserted there and
+turned into a number for the gate.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>Checks with no thresholds.</strong> The test reports failures and exits 0.</p>
-<p><strong>Expecting <code>check</code> to stop the test.</strong> It never does, by design.</p>
-<p><strong>Checking only the status code.</strong> A 200 with the wrong body passes.</p>
-<p><strong>Using <code>fail</code> as an assertion.</strong> It ends the iteration, not the test, and
-still needs a threshold behind it.</p>
-<p><strong>A latency threshold on <code>avg</code>.</strong> It hides the tail, which is the part users
-notice.</p>
-<p><strong>Putting content assertions in a threshold.</strong> Thresholds cannot see a body.</p>
+<ul>
+<li><strong>Checks with no thresholds.</strong> The test reports failures and exits 0.</li>
+<li><strong>Expecting <code>check</code> to stop the test.</strong> It never does.</li>
+<li><strong>Checking only the status code.</strong> A 200 with the wrong body passes.</li>
+<li><strong>Using <code>fail</code> as an assertion.</strong> It ends the iteration, not the test, and
+still needs a threshold behind it.</li>
+<li><strong>A latency threshold on <code>avg</code>.</strong> It hides the tail, which is what users
+notice.</li>
+<li><strong>Putting content assertions in a threshold.</strong> Thresholds cannot see a body.</li>
+</ul>
 <h2 id="practice">Practice</h2>
 <details><summary>Write a script where the checks are specific, the thresholds are gates, and a flaky dependency fails the build for the right reason.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
@@ -394,33 +457,56 @@ notice.</p>
 
 
 level=error msg=&quot;thresholds on metrics &#39;checks, http_req_failed&#39; have been crossed&quot;</pre></div>
-<p>Twelve iterations against an endpoint that fails every fourth request, so
-three of twelve requests returned 500. Both thresholds are <code>✗</code> and k6 exited
-99.</p>
-<p>The useful part is <em>which</em> checks failed and by how much:</p>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">status is 200    9 of 12 — the three 500s
-body parses      12 of 12 — the error response is still valid JSON
-reports ok       9 of 12 — the error body has no &quot;status&quot; field</code></pre></figure>
-<p>That breakdown is why the checks are split into three rather than written as
-one combined condition. A single <code>'response is good'</code> check would have
-reported 75% and told you nothing about whether the problem was the status,
-the parsing, or the content — and those three point at completely different
-faults.</p>
-<p>Two thresholds rather than one, for the same reason. <code>checks: rate&gt;0.95</code>
-failing means responses were wrong; <code>http_req_failed: rate&lt;0.05</code> failing
-means requests did not succeed. A service returning 200s with wrong bodies
-fails the first and passes the second, which is a different incident from one
-returning 500s, and a build log should be able to tell you which you have.</p>
-<p>Note the 25% failure rate is deterministic here because the practice API
-fails on a counter rather than at random — a genuinely random endpoint would
-make this example's output differ on every run, and it would not be on this
-page.</p>
+<p>Twelve iterations against an endpoint that fails every fourth request. Both
+thresholds are <code>✗</code> and k6 exited 99.</p>
+<p>The useful part is <strong>which</strong> checks failed:</p>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Passed</th>
+<th>What it tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>status is 200</code></td>
+<td>9 of 12</td>
+<td>the three 500s</td>
+</tr>
+<tr>
+<td><code>body parses</code></td>
+<td>12 of 12</td>
+<td>the error response is still valid JSON</td>
+</tr>
+<tr>
+<td><code>reports ok</code></td>
+<td>9 of 12</td>
+<td>the error body has no <code>status</code> field</td>
+</tr>
+</tbody>
+</table>
+<p>That breakdown is why the checks are split into three instead of one combined
+condition. A single <code>'response is good'</code> check would report 75% and tell you
+nothing about whether the problem was the status, the parsing, or the content —
+and those three point at completely different faults.</p>
+<p>Two thresholds, for the same reason:</p>
+<ul>
+<li><code>checks: rate&gt;0.95</code> failing means <strong>responses were wrong</strong>.</li>
+<li><code>http_req_failed: rate&lt;0.05</code> failing means <strong>requests did not succeed</strong>.</li>
+</ul>
+<p>A service returning 200s with wrong bodies fails the first and passes the
+second. That is a different incident from one returning 500s, and a build log
+should tell you which you have.</p>
+<p>One note on why this example can appear here at all: the practice API fails on a
+counter, not at random. A genuinely random endpoint would give different output
+every run, and it would not be on this page.</p>
 </details></div>
-<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why did my test pass when a check failed?</summary><p>Because checks do not fail tests, by design. A load test is about aggregate behaviour, so one bad response out of ten thousand should not stop the run. Add a threshold on the checks metric to make a failure rate fail the build.</p></details><details class="faq__item"><summary>What is the difference from an assertion in a unit test?</summary><p>An assertion aborts. A check records and continues, because aborting on the first bad response would end a load test at the moment it started producing interesting data.</p></details><details class="faq__item"><summary>Should I use check or fail?</summary><p>check for things you want counted. fail for a precondition that makes the rest of the iteration meaningless, such as a login that did not return a token.</p></details><details class="faq__item"><summary>Can a threshold apply to my own metric?</summary><p>Yes. Any metric k6 collects, including custom Counters, Rates, Trends and Gauges, can carry a threshold.</p></details></section>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why did my test pass when a check failed?</summary><p>Because checks do not fail tests, by design. A load test is about overall behaviour, so one bad response in ten thousand should not stop the run. Add a threshold on the checks metric to make a failure rate fail the build.</p></details><details class="faq__item"><summary>What is the difference from an assertion in a unit test?</summary><p>An assertion stops. A check records and carries on, because stopping at the first bad response would end a load test just as it started producing useful data.</p></details><details class="faq__item"><summary>Should I use check or fail?</summary><p>Use check for things you want counted. Use fail for a precondition that makes the rest of the iteration pointless, such as a login that returned no token.</p></details><details class="faq__item"><summary>Can a threshold apply to my own metric?</summary><p>Yes. Any metric k6 collects can carry a threshold, including custom Counters, Rates, Trends and Gauges.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Checks%20and%20thresholds">Report an error on this page</a></div>
 <nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/think-time-and-sleep/"><span>← Previous</span><strong>Think time and sleep</strong></a><a class="pn pn--next" href="/k6/groups-and-tags/"><span>Next lesson →</span><strong>Groups and tags</strong></a></nav></main>
-<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#a-failed-check-does-not-fail-the-test">A failed check does not fail the test</a><a class="toc__link" href="#a-threshold-is-what-fails-the-build">A threshold is what fails the build</a><a class="toc__link" href="#threshold-syntax">Threshold syntax</a><a class="toc__link" href="#checks-see-the-response-thresholds-see-the-metric">Checks see the response; thresholds see the metric</a><a class="toc__link" href="#fail-for-a-broken-precondition">fail, for a broken precondition</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#a-failed-check-does-not-fail-the-test">A failed check does not fail the test</a><a class="toc__link" href="#a-threshold-is-what-fails-the-build">A threshold is what fails the build</a><a class="toc__link" href="#threshold-syntax">Threshold syntax</a><a class="toc__link" href="#checks-see-the-response-thresholds-see-the-metric">Checks see the response, thresholds see the metric</a><a class="toc__link" href="#fail-for-a-broken-precondition">fail, for a broken precondition</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
 </div>
 <footer class="site-foot">
   <nav class="foot-links" aria-label="Site information">
@@ -431,6 +517,6 @@ page.</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
 <script src="/assets/js/app.a444d18c.js" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Checks and thresholds"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#webpage","url":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/","name":"Checks and thresholds","description":"Why a failed check does not fail the test, what a threshold is for, and the two-line combination that turns assertions into a build gate.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Checks and thresholds","item":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#faq-1","name":"Why did my test pass when a check failed?","acceptedAnswer":{"@type":"Answer","text":"Because checks do not fail tests, by design. A load test is about aggregate behaviour, so one bad response out of ten thousand should not stop the run. Add a threshold on the checks metric to make a failure rate fail the build."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#faq-2","name":"What is the difference from an assertion in a unit test?","acceptedAnswer":{"@type":"Answer","text":"An assertion aborts. A check records and continues, because aborting on the first bad response would end a load test at the moment it started producing interesting data."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#faq-3","name":"Should I use check or fail?","acceptedAnswer":{"@type":"Answer","text":"check for things you want counted. fail for a precondition that makes the rest of the iteration meaningless, such as a login that did not return a token."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#faq-4","name":"Can a threshold apply to my own metric?","acceptedAnswer":{"@type":"Answer","text":"Yes. Any metric k6 collects, including custom Counters, Rates, Trends and Gauges, can carry a threshold."}}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Checks and thresholds"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#webpage","url":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/","name":"Checks and thresholds","description":"Why a failed check does not fail the test, what a threshold is for, and the two-line combination that turns assertions into a build gate.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-23","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Checks and thresholds","item":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#faq-1","name":"Why did my test pass when a check failed?","acceptedAnswer":{"@type":"Answer","text":"Because checks do not fail tests, by design. A load test is about overall behaviour, so one bad response in ten thousand should not stop the run. Add a threshold on the checks metric to make a failure rate fail the build."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#faq-2","name":"What is the difference from an assertion in a unit test?","acceptedAnswer":{"@type":"Answer","text":"An assertion stops. A check records and carries on, because stopping at the first bad response would end a load test just as it started producing useful data."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#faq-3","name":"Should I use check or fail?","acceptedAnswer":{"@type":"Answer","text":"Use check for things you want counted. Use fail for a precondition that makes the rest of the iteration pointless, such as a login that returned no token."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/checks-and-thresholds/#faq-4","name":"Can a threshold apply to my own metric?","acceptedAnswer":{"@type":"Answer","text":"Yes. Any metric k6 collects can carry a threshold, including custom Counters, Rates, Trends and Gauges."}}]}]}</script>
 </body>
 </html>

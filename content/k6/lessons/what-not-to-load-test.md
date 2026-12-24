@@ -12,43 +12,37 @@ reviewed: 2026-12-24
 answer: Do not load test somebody else's service, an environment that differs from production in a way that matters, or a system whose dependencies are mocked. Each produces numbers that look authoritative and describe something other than your service under real load.
 faq:
   - question: Can I load test a third-party API?
-    answer: No. It is someone else's capacity, you have no permission to consume it, and the result measures their rate limiter rather than your code. Test your integration against a local fake, and test the third party's limits by reading their documentation.
+    answer: No. It is someone else's capacity, you have no permission to consume it, and the result measures their rate limiter rather than your code. Test your integration against a local fake instead.
   - question: Why is load testing from my laptop a problem?
-    answer: Because the load generator becomes the bottleneck. One machine's CPU, file descriptors, ephemeral ports and home network cap the test well below anything interesting, and you then report your laptop's limit as your service's.
+    answer: Because the load generator becomes the bottleneck. One machine's CPU, file descriptors, ports and home network cap the test well below anything interesting, and you then report your laptop's limit as your service's.
   - question: Is it worth load testing against mocks?
-    answer: Only for the script. A mocked dependency answers instantly and never contends for a connection, so the test cannot find the problem that real load actually causes, which is nearly always contention on a shared resource.
-  - question: What about load testing a staging environment that is smaller than production?
-    answer: Useful for finding the shape of a problem, useless for capacity numbers. Report it as "staging degraded at N" and never extrapolate to production, because the bottleneck often moves between the two.
+    answer: Only to check the script. A mocked dependency answers instantly and never contends for a connection, so the test cannot find the problem real load causes, which is nearly always contention on a shared resource.
+  - question: What about a staging environment smaller than production?
+    answer: Useful for finding the shape of a problem, useless for capacity numbers. Say "staging degraded at N" and never extrapolate, because the bottleneck often moves between the two.
 ---
 
-A load test is cheap to run and expensive to believe. These are the ones whose
-numbers mean something other than they appear to.
+A load test is cheap to run and expensive to believe.
+
+These are the ones whose numbers mean something other than they appear to.
 
 ## Somebody else's service
 
-```text
-DO NOT run a load test against
-  a third-party API you integrate with
-  a public demo endpoint
-  a SaaS vendor's staging environment
-  any host you do not operate
-```
+Do not point a load test at:
 
-Three separate reasons, each sufficient:
+- a third-party API you integrate with
+- a public demo endpoint
+- a SaaS vendor's staging environment
+- any host you do not operate
 
-```text
-permission   consuming someone's capacity without asking is an attack,
-             regardless of intent, and their abuse detection will agree
+Three reasons, each sufficient on its own:
 
-measurement  you measure THEIR rate limiter and THEIR shared tenancy,
-             which tells you nothing about your code
+| Reason | Detail |
+| --- | --- |
+| Permission | consuming someone's capacity without asking is an attack, whatever your intent, and their abuse detection will agree |
+| Measurement | you measure **their** rate limiter and **their** shared tenancy, which says nothing about your code |
+| Cost | many APIs bill per request. A load test is a large bill in somebody else's name |
 
-cost         many APIs bill per request. A load test is a large bill
-             arriving in somebody else's name
-```
-
-What to do instead is to fake the dependency and test your own handling of
-it:
+Fake the dependency instead, and test your own handling of it:
 
 ```k6
 import http from 'k6/http';
@@ -108,22 +102,22 @@ export default function () {
     data_sent......................: 304 B <rate>
 ```
 
-Eight checks, all passing, over a dependency that failed a quarter of the
-time. The test asserts that **your** code copes — which is the only part you
-can fix.
+Eight checks, all passing, over a dependency that failed a quarter of the time.
+
+The test asserts that **your** code copes — the only part you can fix.
 
 ## Your own laptop as the load generator
 
-```text
-one developer machine caps out on
+One developer machine runs out of:
 
-  CPU                k6 itself needs it to generate load
-  ephemeral ports    ~16k-28k, and TIME_WAIT holds them after close
-  file descriptors   often 256 or 1024 by default
-  home upload        10-40 Mbit, shared with everything else
+```text
+CPU                k6 itself needs it to generate load
+ephemeral ports    ~16k-28k, and TIME_WAIT holds them after close
+file descriptors   often 256 or 1024 by default
+home upload        10-40 Mbit, shared with everything else
 ```
 
-The failure mode is the dangerous one: the test does not crash, it just stops
+The failure mode is the dangerous one. The test does not crash. It just stops
 scaling, and the flat line looks exactly like your service reaching capacity.
 
 ```text
@@ -132,114 +126,112 @@ reality        your laptop saturates at 1,200 requests/second
                the service was at 4% CPU
 ```
 
-Two defences. Watch the load generator's own resources during the run — if its
-CPU is above about 80%, every number is suspect. And when `http_req_blocked`
-starts climbing while the server's own metrics stay flat, suspect your side of
-the wire before theirs, because connection starvation at the client looks
-identical to slowness at the server.
+Two defences:
+
+- **Watch the generator's own CPU.** Above about 80%, every number is suspect.
+- **Watch `http_req_blocked`.** If it climbs while the server's metrics stay
+  flat, suspect your side of the wire. Connection starvation at the client looks
+  identical to slowness at the server.
 
 ## A system whose dependencies are mocked
 
 ```text
-mocked dependency      answers in 0 ms, infinite concurrency, never locks
-real dependency        a connection pool, a lock, a disk, a neighbour
+mocked dependency   answers in 0 ms, infinite concurrency, never locks
+real dependency     a connection pool, a lock, a disk, a neighbour
 ```
 
 Nearly every interesting load-test finding is **contention on a shared
-resource** — a pool, a lock, a disk, a cache stampede. Mocks have none of
-those by construction, so a load test against mocks cannot find any of them.
+resource** — a pool, a lock, a disk, a cache stampede. Mocks have none of those
+by construction, so a load test against mocks cannot find any of them.
 
-It is still worth running once, for one narrow purpose: to confirm the script
-works and the pipeline is wired up. Just do not report its numbers as capacity.
+It is still worth running once, to confirm the script works and the pipeline is
+wired up. Just do not report its numbers as capacity.
 
 ## An environment that differs in a way that matters
 
-```text
-staging                      production
-  1 app instance               12 behind a load balancer
-  4 GB database, no replicas   managed, with 2 read replicas
-  no CDN                       CDN absorbing 80% of requests
-  empty tables                 40M rows, different query plans
-```
+| Staging | Production |
+| --- | --- |
+| 1 app instance | 12 behind a load balancer |
+| 4 GB database, no replicas | managed, with 2 read replicas |
+| no CDN | CDN absorbing 80% of requests |
+| empty tables | **40M rows, different query plans** |
 
-The last row is the one that bites hardest. An index that is never used on
-10,000 rows is essential at 40 million, and a query plan chosen for an empty
-table is often the opposite of the one chosen for a full one. A staging load
-test can therefore be *faster* than production at the same load and still be
-hiding the only bug that matters.
+The last row bites hardest. An index that is never used on 10,000 rows is
+essential at 40 million.
 
-The honest way to report it:
+A query plan chosen for an empty table is often the opposite of the one chosen
+for a full one.
+
+So a staging load test can be *faster* than production at the same load and
+still be hiding the only bug that matters.
+
+How to report it honestly:
 
 ```text
 say this        "staging, 1 instance, 10k-row dataset, degraded at 80 VUs"
 not this        "the service handles 80 concurrent users"
 ```
 
-Because the bottleneck moves. If staging is limited by its single app
-instance and production is limited by database connections, the two systems
-fail in different places and no multiplier converts between them.
+Because **the bottleneck moves.**
+
+Say staging is limited by its single app instance, and production by database
+connections. The two fail in different places. No multiplier converts between
+them.
 
 ## Things that are not load problems
 
-```text
-a slow query on one record      profile it; load will not teach you more
-a memory leak                   a soak test MIGHT show it, a load test won't
-a race condition                concurrency testing, not load testing
-an N+1 query                    visible in one request's trace
-a cold start                    measure it directly; it happens once
-```
+| Problem | Better tool |
+| --- | --- |
+| a slow query on one record | a profiler; load teaches you nothing extra |
+| a memory leak | a soak test might show it, a load test will not |
+| a race condition | concurrency testing, not load testing |
+| an N+1 query | visible in one request's trace |
+| a cold start | measure it directly; it happens once |
 
-Load tests are expensive to set up and noisy to interpret. If a single request
-with a profiler attached would answer the question, that is the cheaper and
-more precise tool — and reaching for load first is how teams end up with a
-beautiful rig and an unexplained latency curve.
+Load tests are expensive to set up and noisy to read. If one request with a
+profiler attached would answer the question, that is the cheaper and more precise
+tool.
 
 ## Why it works
 
-Every item here is the same error wearing different clothes: **the system
-under test is not the system you meant to test.**
+Every item here is the same error wearing different clothes: **the system under
+test is not the system you meant to test.**
 
-A load test produces a number regardless. It cannot tell you whether that
-number describes your service, your laptop, a vendor's rate limiter, or a
-query plan chosen for an empty table — all of those produce a plausible
-latency curve with a knee in it, and the curve carries no label saying which
-one it belongs to. The rig's confidence is constant; only its relevance
-varies.
+A load test produces a number regardless. It cannot tell you whether that number
+describes your service, your laptop, a vendor's rate limiter, or a query plan
+chosen for an empty table. All of those produce a plausible latency curve with a
+knee in it, and the curve carries no label saying which one it belongs to.
+
+The rig's confidence is constant. Only its relevance varies.
 
 So the discipline is to state, before running anything, what the test is a
-measurement *of* — and then to check that every component in the path is
-either the real thing or known not to matter. That is why "the bottleneck
-moves" is the most important sentence in this lesson. A capacity figure is
-only transferable between two environments if the binding constraint is the
-same in both, and that is a claim about architecture which no amount of
-load-generating can establish.
+measurement **of** — then check that every component in the path is either the
+real thing or known not to matter.
 
-The corollary is freeing rather than discouraging: a small, honest test of a
-real system beats an elaborate test of an approximate one. Three VUs against
+That is why "the bottleneck moves" is the most important sentence here. A
+capacity figure only transfers between two environments if the binding
+constraint is the same in both, and that is a claim about architecture which no
+amount of load generating can establish.
+
+The corollary is freeing rather than discouraging. **A small, honest test of a
+real system beats an elaborate test of an approximate one.** Three VUs against
 production-shaped data will tell you more than three thousand against an empty
 database.
 
 ## Common mistakes
 
-**Load testing a third-party API.** Measures their rate limiter, consumes
-their capacity, and may be indistinguishable from an attack.
-
-**Generating load from one laptop.** The generator saturates first and the
-flat line reads as the service's ceiling.
-
-**Reporting staging numbers as production capacity.** The bottleneck is
-usually somewhere else.
-
-**Load testing against mocks** and reporting the throughput. There is no
-contention to find.
-
-**Empty or tiny datasets.** Different query plans, so a different system.
-
-**Using load to find a bug a profiler would show in one request.** Expensive,
-noisy and less precise.
-
-**No statement of what is being measured.** The number arrives anyway, and
-gets quoted for years.
+- **Load testing a third-party API.** Measures their rate limiter, consumes
+  their capacity, and may be indistinguishable from an attack.
+- **Generating load from one laptop.** The generator saturates first and the
+  flat line reads as the service's ceiling.
+- **Reporting staging numbers as production capacity.** The bottleneck is
+  usually somewhere else.
+- **Load testing against mocks** and reporting the throughput. There is no
+  contention to find.
+- **Empty or tiny datasets.** Different query plans, so a different system.
+- **Using load to find a bug a profiler would show in one request.**
+- **No statement of what is being measured.** The number arrives anyway, and
+  gets quoted for years.
 
 ## Practice
 
@@ -331,36 +323,31 @@ export default function () {
 ```
 
 Twelve checks passing and one provider failure handled, over four checkout
-attempts — and note `http_req_failed` sitting at 12.5%, exactly as designed.
+attempts. Note `http_req_failed` at 12.5%, exactly as designed.
 
 The written half of the answer matters more than the script:
 
-```text
-TEST            our checkout service, at the concurrency we expect,
-                against production-shaped data
+| Decision | What |
+| --- | --- |
+| **Test** | our checkout service, at the concurrency we expect, against production-shaped data |
+| **Fake** | the payment provider — a local stand-in with their documented latency and error shape |
+| **Refuse** | sending load at the provider's sandbox or live API. It is their capacity, it is rate limited, it may be billed per call |
+| **Ask for** | the provider's published rate limits and p99 — the only honest source for those numbers |
 
-FAKE            the payment provider — a local stand-in with their
-                documented latency and error shape
+Two details in the options block are the real lesson.
 
-REFUSE          sending load at the provider's sandbox or live API.
-                It is their capacity, it is rate limited, it may be
-                billed per call, and it would measure their limiter
+`http_req_failed` is deliberately **not** gated, because the stand-in fails a
+quarter of the time by design. A global error-rate threshold would turn intended
+behaviour into a red build.
 
-ASK FOR         the provider's published rate limits and p99, which is
-                the only honest source for those numbers
-```
-
-Two details in the options block are the real lesson. `http_req_failed` is
-deliberately **not** gated, because the stand-in fails a quarter of the time by
-design and a global error-rate threshold would turn the intended behaviour
-into a red build. And `provider_failures_handled: ['count>=1']` asserts that
-the failure path was actually exercised — without it, a stand-in that quietly
-stopped failing would leave every check green while the resilience this test
-exists to prove went untested.
+And `provider_failures_handled: ['count>=1']` asserts that the failure path was
+actually exercised. Without it, a stand-in that quietly stopped failing would
+leave every check green while the resilience this test exists to prove went
+untested.
 
 That is the same idea as asserting counts in
-[groups and tags](/k6/groups-and-tags/), applied to a negative path: it is not
-enough for the bad case to be handled, the test has to prove the bad case
+[groups and tags](/k6/groups-and-tags/), applied to a negative path. It is not
+enough for the bad case to be handled — the test has to prove the bad case
 happened.
 
 </details>

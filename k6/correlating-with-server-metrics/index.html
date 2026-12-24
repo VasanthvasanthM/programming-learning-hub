@@ -19,45 +19,68 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b9bd798a.css" />
+    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/k6/" aria-current="page">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
 <aside class="side" aria-label="In this track"><a class="side__track" href="/k6/">Learn k6 load testing</a><p class="side__count" data-progress-for="k6">14 lessons</p><div class="side__bar"><i data-progress-bar="k6"></i></div><h3 class="side__block">A · The idea</h3><ul class="side__list"><li><a href="/k6/what-load-testing-is/" data-lesson="/k6/what-load-testing-is/">What load testing actually measures</a></li><li><a href="/k6/installing-and-running-k6/" data-lesson="/k6/installing-and-running-k6/">Installing and running k6</a></li><li><a href="/k6/anatomy-of-a-script/" data-lesson="/k6/anatomy-of-a-script/">The four stages of a k6 script</a></li></ul><h3 class="side__block">B · The load model</h3><ul class="side__list"><li><a href="/k6/virtual-users-and-iterations/" data-lesson="/k6/virtual-users-and-iterations/">Virtual users and iterations</a></li><li><a href="/k6/stages-and-ramping/" data-lesson="/k6/stages-and-ramping/">Stages and ramping</a></li><li><a href="/k6/scenarios-and-executors/" data-lesson="/k6/scenarios-and-executors/">Scenarios and executors</a></li><li><a href="/k6/think-time-and-sleep/" data-lesson="/k6/think-time-and-sleep/">Think time and sleep</a></li></ul><h3 class="side__block">C · Correctness</h3><ul class="side__list"><li><a href="/k6/checks-and-thresholds/" data-lesson="/k6/checks-and-thresholds/">Checks and thresholds</a></li><li><a href="/k6/groups-and-tags/" data-lesson="/k6/groups-and-tags/">Groups and tags</a></li></ul><h3 class="side__block">D · Reading results</h3><ul class="side__list"><li><a href="/k6/reading-the-summary/" data-lesson="/k6/reading-the-summary/">Reading the summary</a></li><li><a href="/k6/percentiles-and-why-average-lies/" data-lesson="/k6/percentiles-and-why-average-lies/">Percentiles, and why the average lies</a></li><li class="is-current"><a href="/k6/correlating-with-server-metrics/" data-lesson="/k6/correlating-with-server-metrics/">Correlating with server metrics</a></li></ul><h3 class="side__block">E · In practice</h3><ul class="side__list"><li><a href="/k6/k6-in-ci/" data-lesson="/k6/k6-in-ci/">k6 in CI</a></li><li><a href="/k6/what-not-to-load-test/" data-lesson="/k6/what-not-to-load-test/">What not to load test</a></li></ul></aside>
 <main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/k6/">Learn k6 load testing</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Correlating with server metrics</span></nav><h1>Correlating with server metrics</h1>
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
-<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A load test measures the outside of a service, so it can establish that latency rose but never which resource caused it. Correlation means capturing server-side signals over the same window and tagging the run so the two sets of numbers can be lined up.</p></div>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A load test measures a service from outside, so it can show that latency rose but never which resource caused it. Correlation means capturing server-side signals over the same window and tagging the run so the two sets of numbers line up.</p></div>
 <div class="prose"><p>Everything in the k6 summary is measured from <strong>outside</strong> the service. That is
-the point of a load test and also its hard limit.</p>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">what k6 can establish      p(95) tripled when load reached 400/s
-what k6 cannot establish   why
-
-  CPU saturation           looks like: latency rises with load
-  connection pool full     looks like: latency rises with load
-  GC pauses                looks like: latency rises with load
-  a slow query             looks like: latency rises with load
-  a noisy neighbour        looks like: latency rises with load</code></pre></figure>
-<p>All five produce the same curve. Picking between them requires numbers from
-the other side of the wire.</p>
+the point of a load test, and also its hard limit.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">what k6 can show      p(95) tripled when load reached 400/s
+what k6 cannot show   why</code></pre></figure>
+<p>Five different causes produce the same curve:</p>
+<ul>
+<li>CPU saturation</li>
+<li>connection pool full</li>
+<li>GC pauses</li>
+<li>a slow query</li>
+<li>a noisy neighbour</li>
+</ul>
+<p>All five look like &quot;latency rises with load&quot;. Telling them apart needs numbers
+from the other side of the wire.</p>
 <h2 id="what-to-capture">What to capture</h2>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">per resource, three things:
-
-  utilisation   how busy      CPU %, pool in-use / max
-  saturation    how backed up queue depth, run queue, pending acquires
-  errors        how broken    timeouts, rejections, restarts</code></pre></figure>
-<p>Saturation is the one people skip and the one that usually holds the answer.
-Utilisation saturates at 100% and then stops telling you anything — a CPU at
-100% looks the same whether the backlog is two requests or two thousand —
-whereas queue depth keeps climbing and is roughly proportional to the latency
-you are measuring.</p>
-<p>The specific signals worth having on an HTTP service:</p>
+<p>For each resource, three things:</p>
+<table>
+<thead>
+<tr>
+<th>Signal</th>
+<th>Meaning</th>
+<th>Examples</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Utilisation</td>
+<td>how busy</td>
+<td>CPU %, pool in-use / max</td>
+</tr>
+<tr>
+<td>Saturation</td>
+<td>how backed up</td>
+<td>queue depth, pending acquires</td>
+</tr>
+<tr>
+<td>Errors</td>
+<td>how broken</td>
+<td>timeouts, rejections, restarts</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Saturation is the one people skip and the one that usually holds the answer.</strong></p>
+<p>Utilisation stops telling you anything at 100%. A CPU at 100% looks the same
+whether the backlog is two requests or two thousand. Queue depth keeps climbing,
+and it tracks the latency you are measuring.</p>
+<p>Worth having on any HTTP service:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">CPU per core, not averaged     one saturated core is invisible in an average
 memory + GC pause time         a GC pause is a latency spike with no CPU cost
 connection pool in-use/max     the single most common cause of the curve
@@ -66,21 +89,20 @@ queue depth / pending acquires the leading indicator
 thread or worker count         if it is fixed, it is a hidden concurrency cap</code></pre></figure>
 <h2 id="tagging-the-run-so-it-can-be-found">Tagging the run so it can be found</h2>
 <p>A test you cannot locate afterwards is a test you cannot correlate.</p>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">k6 run --tag testid=checkout-2026-12-24-01 script.js
-
-  every metric k6 emits now carries that tag
-  your server dashboards can be filtered to the same window
-  the run is quotable in a ticket six months later</code></pre></figure>
-<p>Two practical rules go with it. Keep both sides on <strong>UTC</strong>, because a test run
-across a timezone boundary that is off by an hour correlates against nothing.
-And record the start and end timestamps of the run itself, since the
-interesting part of a server graph is usually the thirty seconds <em>after</em> the
-load stops — that is where queue drain, pool return and GC catch-up show
-themselves.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">k6 run --tag testid=checkout-2026-12-24-01 script.js</code></pre></figure>
+<p>Every metric k6 emits now carries that tag, your dashboards can be filtered to
+the same window, and the run is quotable in a ticket six months later.</p>
+<p>Two rules go with it:</p>
+<ul>
+<li><strong>Keep both sides on UTC.</strong> A run that crosses a timezone boundary and is off
+by an hour correlates against nothing.</li>
+<li><strong>Record the start and end timestamps.</strong> The interesting part of a server
+graph is often the thirty seconds <em>after</em> the load stops, where queue drain,
+pool return and GC catch-up show themselves.</li>
+</ul>
 <h2 id="pulling-the-server-s-own-timings-into-k6">Pulling the server's own timings into k6</h2>
-<p>The one way a load test can see inside the service is if the service says so.
-<code>Server-Timing</code> is the standard header for that, and k6 can parse it into
-custom metrics.</p>
+<p>The one way a load test can see inside a service is if the service says so.
+<code>Server-Timing</code> is the standard header for that, and k6 can parse it.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 <span class="hljs-keyword">import</span> { <span class="hljs-title class_">Trend</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/metrics&#x27;</span>;
@@ -139,59 +161,59 @@ custom metrics.</p>
     data_received..................: 454 B &lt;rate&gt;
     data_sent......................: 152 B &lt;rate&gt;</pre></div>
 <p>The server reported 53.2 ms in the database, 1.8 ms in cache and 12.4 ms in
-application code, and those are now k6 metrics — thresholdable, tagged, and in
-the same summary as <code>http_req_duration</code>.</p>
-<p>That changes the kind of statement you can make. Instead of &quot;the endpoint got
-slower&quot;, you can say &quot;the endpoint got slower and 80% of it was the database&quot;,
-from the load generator alone, with no access to the server's dashboards.</p>
+application code. Those are now k6 metrics — thresholdable, taggable, and in the
+same summary as <code>http_req_duration</code>.</p>
+<p>That changes what you can say. Instead of &quot;the endpoint got slower&quot;, you can say
+&quot;the endpoint got slower and 80% of it was the database&quot; — from the load
+generator alone, with no access to the server's dashboards.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">http_req_duration      what the client waited
-  = network + queueing + server_db + server_cache + server_app + ...
-
-Subtract what the server admits to and the remainder is yours:
-  time in transit, time queued, and time the server did not account for.</code></pre></figure>
-<p>That remainder is worth watching. A growing gap between <code>http_req_duration</code>
-and the sum of the <code>Server-Timing</code> phases means time is going somewhere the
-server is not measuring — most often waiting in an accept queue or for a
-worker — and that is a class of problem no amount of application profiling
-will find, because by the server's own clock it was fast.</p>
+  = network + queueing + server_db + server_cache + server_app + ...</code></pre></figure>
+<p>Subtract what the server admits to, and the remainder is yours: time in
+transit, time queued, and time the server did not account for.</p>
+<p><strong>Watch that remainder.</strong> Say the gap between <code>http_req_duration</code> and the sum of
+the phases keeps growing. Time is going somewhere the server is not measuring —
+usually an accept queue, or a wait for a worker.</p>
+<p>Application profiling will never find it. By the server's own clock, it was
+fast.</p>
 <h2 id="why-it-works">Why it works</h2>
-<p>The reason a load test cannot attribute latency is structural rather than a
-missing feature. A request's duration is a single scalar that sums every
-queue, hop and computation it passed through, and summing destroys the
-decomposition: there are infinitely many breakdowns consistent with &quot;400 ms&quot;,
-and nothing in the response distinguishes them.</p>
-<p>Correlation recovers the decomposition by adding independent observations of
-the same interval. If CPU saturated at the same moment latency rose, CPU is a
-candidate; if it did not, CPU is eliminated. This is weaker than tracing — it
-is association, not causation, and a load test can rarely do better — but
-elimination is most of the value, because it rules out the four explanations
-somebody will otherwise spend a week on.</p>
-<p><code>Server-Timing</code> is the exception that gets closer to real attribution,
-because the server is reporting its own internal spans rather than leaving you
-to infer them. It is the same idea as distributed tracing, reduced to
-something that fits in a response header, and its great virtue is that the
-client can read it — which means your load generator, your browser's developer
-tools and your synthetic monitors all see the same breakdown without being
-wired into your observability stack.</p>
+<p>A load test cannot attribute latency, and that is structural rather than a
+missing feature.</p>
+<p>A request's duration is a single number that sums every queue, hop and
+computation it passed through. Summing destroys the breakdown. There are
+infinitely many ways to make up &quot;400 ms&quot;, and nothing in the response
+distinguishes them.</p>
+<p>Correlation recovers the breakdown by adding independent observations of the
+same interval. If CPU saturated when latency rose, CPU is a candidate. If it did
+not, CPU is eliminated.</p>
+<p>That is weaker than tracing — it is association, not causation — but
+<strong>elimination is most of the value</strong>, because it rules out the four explanations
+somebody would otherwise spend a week on.</p>
+<p><code>Server-Timing</code> gets closer to real attribution, because the server reports its
+own internal spans rather than leaving you to infer them. It is the same idea as
+distributed tracing, shrunk to fit in a response header. Its great virtue is that
+the client can read it, so your load generator, your browser's developer tools
+and your synthetic monitors all see the same breakdown.</p>
 <p>The arithmetic above is also why the <em>residual</em> matters more than the reported
 phases. Anything the server measures, it can fix. The dangerous latency is the
-part that appears in neither the application's spans nor its logs, because
-from inside the process it never happened.</p>
+part that appears in neither the spans nor the logs, because from inside the
+process it never happened.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>Reporting a load test with no server-side data.</strong> It establishes that there
-is a problem and nothing about where.</p>
-<p><strong>Averaging CPU across cores.</strong> One pegged core disappears.</p>
-<p><strong>Watching utilisation and not saturation.</strong> Utilisation stops being
-informative at 100%, which is exactly when you need it.</p>
-<p><strong>Stopping the capture when the test stops.</strong> Queue drain and GC catch-up
-happen afterwards.</p>
-<p><strong>Mismatched clocks or timezones.</strong> Correlation against the wrong hour finds
-nothing and looks like a clean bill of health.</p>
-<p><strong>No run identifier.</strong> The test cannot be found again, compared, or cited.</p>
-<p><strong>Trusting <code>Server-Timing</code> as the whole story.</strong> It covers what the server
-instrumented; the gap to <code>http_req_duration</code> is the interesting part.</p>
-<p><strong>Putting <code>count</code> on a Trend threshold.</strong> Not a supported aggregation — k6
-refuses to start. Count with a <code>Counter</code>.</p>
+<ul>
+<li><strong>Reporting a load test with no server-side data.</strong> It shows there is a
+problem and nothing about where.</li>
+<li><strong>Averaging CPU across cores.</strong> One pegged core disappears.</li>
+<li><strong>Watching utilisation and not saturation.</strong> Utilisation stops being
+informative at 100%, which is exactly when you need it.</li>
+<li><strong>Stopping the capture when the test stops.</strong> Queue drain and GC catch-up
+happen afterwards.</li>
+<li><strong>Mismatched clocks or timezones.</strong> Correlating against the wrong hour finds
+nothing and looks like a clean bill of health.</li>
+<li><strong>No run identifier.</strong> The test cannot be found again, compared, or cited.</li>
+<li><strong>Trusting <code>Server-Timing</code> as the whole story.</strong> It covers what the server
+instrumented; the gap is the interesting part.</li>
+<li><strong>Putting <code>count</code> on a Trend threshold.</strong> Not a supported aggregation — k6
+refuses to start. Count with a <code>Counter</code>.</li>
+</ul>
 <h2 id="practice">Practice</h2>
 <details><summary>Produce a run that reports both sides of the wire and gates on each, so a regression names its own culprit.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
@@ -304,36 +326,47 @@ refuses to start. Count with a <code>Counter</code>.</p>
     NETWORK
     data_received..................: 908 B &lt;rate&gt;
     data_sent......................: 304 B &lt;rate&gt;</pre></div>
-<p>Four requests, eight checks, and a summary that carries the client's latency
-and the server's self-report side by side.</p>
-<p>The <code>server_timing_phases</code> counter is the part worth copying, and the reason
-it is a <code>Counter</code> rather than another condition on a <code>Trend</code> is a hard k6
-rule that is easy to discover the slow way:</p>
+<p>Four requests, eight checks, and a summary carrying the client's latency and the
+server's self-report side by side.</p>
+<p>The <code>server_timing_phases</code> counter is the part worth copying.</p>
+<p>It has to be a <code>Counter</code>, not another condition on a <code>Trend</code>. That is a hard k6
+rule, and an easy one to discover the slow way:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">thresholds: { server_db_ms: [&#x27;p(95)&lt;200&#x27;, &#x27;count==4&#x27;] }
 
 level=error msg=&quot;invalid threshold \&quot;count==4\&quot; applied on metric
   server_db_ms; reason: unsupported aggregation method count on metric of
   type trend. supported aggregation methods for this metric are:
   avg, min, max, med, p&quot;</code></pre></figure>
-<p>A trend holds a distribution, so it offers distribution statistics and
-nothing else — there is no <code>count</code> on it. To assert that samples <em>arrived</em> at
-all you need a counter beside it, which is exactly what <code>server_timing_phases</code>
-is for. It is a startup error rather than a silent pass, which is the one
-piece of good news: k6 refuses to run instead of giving you a green gate over
-an unsupported condition.</p>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">what this run can now say
-
-  p(95) rose          and server_db_ms rose with it   -&gt; the database
-  p(95) rose          and all three phases flat       -&gt; queueing, or the
-                                                         network, or a
-                                                         resource the server
-                                                         does not instrument</code></pre></figure>
-<p>That second row is the valuable one. A load test that reports only
-<code>http_req_duration</code> cannot distinguish those two cases, and they lead to
-completely different work: one is a query to optimise, the other is a pool to
-resize or a queue to find.</p>
+<p>A Trend holds a distribution, so it offers distribution statistics and nothing
+else. There is no <code>count</code> on it. To assert that samples <em>arrived</em> at all, you
+need a counter beside it.</p>
+<p>The good news is that it is a startup error rather than a silent pass. k6 refuses
+to run instead of giving you a green gate over an unsupported condition.</p>
+<p>What this run can now say:</p>
+<table>
+<thead>
+<tr>
+<th>Observation</th>
+<th>Conclusion</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>p(95) rose, <code>server_db_ms</code> rose with it</td>
+<td>the database</td>
+</tr>
+<tr>
+<td>p(95) rose, all three phases flat</td>
+<td>queueing, the network, or a resource the server does not instrument</td>
+</tr>
+</tbody>
+</table>
+<p>That second row is the valuable one. A load test reporting only
+<code>http_req_duration</code> cannot tell those two apart, and they lead to completely
+different work: one is a query to optimise, the other is a pool to resize or a
+queue to find.</p>
 </details></div>
-<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why is the k6 summary not enough on its own?</summary><p>It is measured entirely from the client. It can tell you that p(95) tripled at 400 requests per second, but not whether the cause was CPU, a connection pool, garbage collection, or a slow query — all of which look identical from outside.</p></details><details class="faq__item"><summary>What should I capture on the server during a load test?</summary><p>Utilisation, saturation and errors for each resource — CPU, memory and GC, connection pool in use versus maximum, database query time, and queue depth. Queue depth and pool saturation are the two that most often explain a latency curve.</p></details><details class="faq__item"><summary>How do I line up k6&#39;s numbers with the server&#39;s?</summary><p>Tag the run and keep the clocks honest. Pass --tag testid=... so every metric carries it, record the start and end timestamps, and make sure both sides are in UTC.</p></details><details class="faq__item"><summary>Can k6 see inside the server at all?</summary><p>Only what the server tells it. A Server-Timing response header is the standard way to report an internal breakdown, and k6 can parse it into custom metrics — which this lesson does.</p></details></section>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why is the k6 summary not enough on its own?</summary><p>It is measured entirely from the client. It can show that p(95) tripled at 400 requests per second, but not whether the cause was CPU, a connection pool, garbage collection or a slow query. All four look identical from outside.</p></details><details class="faq__item"><summary>What should I capture on the server during a load test?</summary><p>Utilisation, saturation and errors for each resource — CPU, memory and GC, connection pool in use versus maximum, query time, and queue depth. Queue depth and pool saturation explain most latency curves.</p></details><details class="faq__item"><summary>How do I line up k6&#39;s numbers with the server&#39;s?</summary><p>Tag the run and keep the clocks honest. Pass --tag testid=... so every metric carries it, record the start and end timestamps, and keep both sides on UTC.</p></details><details class="faq__item"><summary>Can k6 see inside the server at all?</summary><p>Only what the server tells it. A Server-Timing response header is the standard way to report an internal breakdown, and k6 can parse it into custom metrics.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Correlating%20with%20server%20metrics">Report an error on this page</a></div>
 <nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/k6/percentiles-and-why-average-lies/"><span>← Previous</span><strong>Percentiles, and why the average lies</strong></a><a class="pn pn--next" href="/k6/k6-in-ci/"><span>Next lesson →</span><strong>k6 in CI</strong></a></nav></main>
@@ -348,6 +381,6 @@ resize or a queue to find.</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
 <script src="/assets/js/app.a444d18c.js" defer></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Correlating with server metrics"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#webpage","url":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/","name":"Correlating with server metrics","description":"Why a k6 summary shows that a service is slow but never why, what to capture server-side, and how to pull the server's own timings into k6 from a response header.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Correlating with server metrics","item":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#faq-1","name":"Why is the k6 summary not enough on its own?","acceptedAnswer":{"@type":"Answer","text":"It is measured entirely from the client. It can tell you that p(95) tripled at 400 requests per second, but not whether the cause was CPU, a connection pool, garbage collection, or a slow query — all of which look identical from outside."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#faq-2","name":"What should I capture on the server during a load test?","acceptedAnswer":{"@type":"Answer","text":"Utilisation, saturation and errors for each resource — CPU, memory and GC, connection pool in use versus maximum, database query time, and queue depth. Queue depth and pool saturation are the two that most often explain a latency curve."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#faq-3","name":"How do I line up k6's numbers with the server's?","acceptedAnswer":{"@type":"Answer","text":"Tag the run and keep the clocks honest. Pass --tag testid=... so every metric carries it, record the start and end timestamps, and make sure both sides are in UTC."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#faq-4","name":"Can k6 see inside the server at all?","acceptedAnswer":{"@type":"Answer","text":"Only what the server tells it. A Server-Timing response header is the standard way to report an internal breakdown, and k6 can parse it into custom metrics — which this lesson does."}}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Correlating with server metrics"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#webpage","url":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/","name":"Correlating with server metrics","description":"Why a k6 summary shows that a service is slow but never why, what to capture server-side, and how to pull the server's own timings into k6 from a response header.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-24","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn k6 load testing","item":"https://programming-learning-hub.pages.dev/k6/"},{"@type":"ListItem","position":3,"name":"Correlating with server metrics","item":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#faq-1","name":"Why is the k6 summary not enough on its own?","acceptedAnswer":{"@type":"Answer","text":"It is measured entirely from the client. It can show that p(95) tripled at 400 requests per second, but not whether the cause was CPU, a connection pool, garbage collection or a slow query. All four look identical from outside."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#faq-2","name":"What should I capture on the server during a load test?","acceptedAnswer":{"@type":"Answer","text":"Utilisation, saturation and errors for each resource — CPU, memory and GC, connection pool in use versus maximum, query time, and queue depth. Queue depth and pool saturation explain most latency curves."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#faq-3","name":"How do I line up k6's numbers with the server's?","acceptedAnswer":{"@type":"Answer","text":"Tag the run and keep the clocks honest. Pass --tag testid=... so every metric carries it, record the start and end timestamps, and keep both sides on UTC."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/k6/correlating-with-server-metrics/#faq-4","name":"Can k6 see inside the server at all?","acceptedAnswer":{"@type":"Answer","text":"Only what the server tells it. A Server-Timing response header is the standard way to report an internal breakdown, and k6 can parse it into custom metrics."}}]}]}</script>
 </body>
 </html>
