@@ -29,6 +29,11 @@
  * removed line would shift every line number in the diagnostics below it, so
  * the page would claim `App.java:4` for an error on line 5.
  *
+ * A second directive, `// flags: -Xlint:unchecked`, adds javac arguments for
+ * one example; see flagsFor() below. Both are spelled the same way the C++
+ * runner spells them, so an author moving between the two tracks does not have
+ * to remember which is which.
+ *
  * COMPILER ERRORS ARE OUTPUT, NOT FAILURES
  *
  * Most of the Java error pages are about things javac rejects, so a non-zero
@@ -123,6 +128,28 @@ function classNameFor(source) {
 }
 
 /** `package com.example;` → the prefix `java` needs to find the class. */
+/**
+ * `// flags: -Xlint:unchecked` → extra javac arguments for this example.
+ *
+ * Warnings are not enabled by default, because -Xlint on every example would
+ * put notices about unrelated things into the output of pages that are not
+ * about them. The pages that ARE about a warning ask for it, and because the
+ * directive is a comment inside the code block, the reader sees the flags the
+ * output came from rather than having to trust a claim about them.
+ *
+ * The pattern is filtered rather than passed through: a fence is first-party
+ * content, but a spawn argument built from page text should still not be able
+ * to contain a quote, a semicolon or a path separator.
+ */
+function flagsFor(source) {
+  const directive = source.match(/^[ \t]*\/\/[ \t]*flags:[ \t]*(.+)$/m);
+  if (!directive) return [];
+  return directive[1]
+    .trim()
+    .split(/\s+/)
+    .filter((flag) => /^-[\w:,-]+$/.test(flag));
+}
+
 function packageFor(source) {
   const declared = source.match(/^[ \t]*package[ \t]+([A-Za-z_$][\w$.]*)[ \t]*;/m);
   return declared ? declared[1] : '';
@@ -146,6 +173,12 @@ function runStep(command, args, cwd) {
   if (result.error) {
     if (result.error.code === 'ENOENT') {
       bail(`${command} is not on PATH. Install a JDK, or set JAVAC_BIN and JAVA_BIN.`);
+    }
+    // Windows reports a spawnSync timeout as an ETIMEDOUT error rather than as
+    // a signal. Say which it was, so a slow first compile is not mistaken for
+    // an example that loops for ever.
+    if (result.error.code === 'ETIMEDOUT') {
+      bail(`${command} did not finish within ${TIMEOUT_MS / 1000}s`);
     }
     bail(`${command} could not be started: ${result.error.message}`);
   }
@@ -184,7 +217,11 @@ try {
   // -encoding so a source file with an em dash in a string literal compiles
   // the same way on a machine whose default charset is not UTF-8.
   // Relative filename, cwd set: see "byte stability" above.
-  const compiled = runStep(JAVAC, ['-encoding', 'UTF-8', '-d', '.', filename], work);
+  const compiled = runStep(
+    JAVAC,
+    ['-encoding', 'UTF-8', '-d', '.', ...flagsFor(source), filename],
+    work,
+  );
 
   let out = compiled.text;
 
@@ -208,14 +245,16 @@ try {
     // The runner's own statement about how the process ended, bracketed so it
     // cannot be mistaken for something the program printed. It is what makes
     // "this is the exception that reaches the terminal" a checkable claim
-    // rather than output that merely stops.
+    // rather than output that merely stops, and it is the only way a page
+    // can show that a program which printed nothing nevertheless failed.
     if (ran.code !== 0) out += `[exit status ${ran.code}]\n`;
-  } else {
-    // A failed compile never produced a program, so there is nothing to run.
-    // The exit line matters more here than anywhere: it is the difference
-    // between "javac printed a warning" and "javac refused the file".
-    out += `[exit status ${compiled.code}]\n`;
   }
+  // Note what does NOT get a status line: a failed COMPILE. javac always ends
+  // its diagnostics with `N errors`, so the outcome is already stated, by the
+  // compiler, in the words the reader will see in their own terminal. Adding
+  // a status line there would put something on ~25 error pages that the
+  // reader's terminal does not show them, which is the opposite of this
+  // runner's purpose.
 
   process.stdout.write(out);
 } catch (error) {

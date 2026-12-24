@@ -49,10 +49,12 @@
  *     carrying this machine's user directory into the page;
  *   - the standard is pinned (-std=c++20) rather than left to the compiler's
  *     default, which moves between releases;
- *   - the exit status is reported when it is not zero, because a C++ program
- *     that dies from a bad dereference prints NOTHING: without this line, the
- *     page for a null-pointer crash would be claiming empty output and could
- *     not tell a crash from a program that did nothing.
+ *   - the exit status of the PROGRAM is reported when it is not zero, because a
+ *     C++ program that dies from a bad dereference prints NOTHING: without that
+ *     line, the page for a null-pointer crash would be claiming empty output
+ *     and could not tell a crash from a program that did nothing. A failed
+ *     compile gets no such line — g++ has already said `error:` in the words
+ *     the reader sees in their own terminal.
  *
  * What is NOT stable is the author's problem, not the runner's: addresses,
  * std::hash values, unordered_map iteration order, uninitialised reads and
@@ -145,6 +147,13 @@ function runStep(command, args, cwd) {
     if (result.error.code === 'ENOENT') {
       bail(`${command} is not on PATH. Install a C++ toolchain, or set CXX_BIN.`);
     }
+    // Windows reports a spawnSync timeout as an ETIMEDOUT error rather than as
+    // a signal, and the first compile after installing a toolchain really can
+    // take seconds while the virus scanner reads it. Say which it was, so this
+    // is not mistaken for an example that loops for ever.
+    if (result.error.code === 'ETIMEDOUT') {
+      bail(`${command} did not finish within ${TIMEOUT_MS / 1000}s`);
+    }
     bail(`${command} could not be started: ${result.error.message}`);
   }
   if (result.signal) {
@@ -187,11 +196,11 @@ try {
     const ran = runStep(join(work, binary), [], work);
     out += ran.text;
     if (ran.code !== 0) out += `[exit status ${statusText(ran.code)}]\n`;
-  } else {
-    // A failed compile produced no program, so there is nothing to run. The
-    // exit line is the difference between "g++ warned" and "g++ refused".
-    out += `[exit status ${statusText(compiled.code)}]\n`;
   }
+  // Note what does NOT get a status line: a failed COMPILE. g++ has already
+  // said `error:` in the words the reader will see in their own terminal, so
+  // a status line there would add something to every error page that their
+  // terminal does not show them.
 
   process.stdout.write(out);
 } catch (error) {
