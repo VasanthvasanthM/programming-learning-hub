@@ -23,28 +23,28 @@ faq:
     answer: Because each agent block gets its own workspace on a possibly different machine. Files do not travel between agents. Use stash and unstash for small files, or an artifact repository for anything large.
 ---
 
-Every build runs somewhere. `agent` is how you say where, and labels are how
-Jenkins decides which machine qualifies.
+Every build runs somewhere. `agent` says where.
 
-Get this wrong in one direction and your build runs on a machine without the tools
-it needs. Get it wrong in the other direction and your build waits in the queue
-forever, with no error message at all. The second one is the reason this page
-exists.
+Get it wrong one way and your build runs on a machine without the right tools.
+
+Get it wrong the other way and your build waits in the queue **forever**, with no
+error at all.
+
+That second one is why this page exists.
 
 ## The forms of `agent`
 
 | Form | Where the build runs |
 | --- | --- |
 | `agent any` | Any agent with a free executor |
-| `agent { label 'linux' }` | Any agent carrying the `linux` label |
-| `agent none` | Nowhere — each stage must pick its own |
-| `agent { docker { image 'node:20' } }` | In a container, on any agent that can run one |
-| `agent { dockerfile true }` | In a container built from your repository's Dockerfile |
+| `agent { label 'linux' }` | Any agent with the `linux` label |
+| `agent none` | Nowhere — each stage picks its own |
+| `agent { docker { image 'node:20' } }` | In a container |
+| `agent { dockerfile true }` | In a container built from your Dockerfile |
 
-## Labels, and the expressions that select them
+## Labels
 
-A label is just a word you attach to an agent in its configuration. An agent can
-carry as many as you like:
+A label is just a word you attach to an agent. An agent can carry many.
 
 ```text
 build-1    linux  docker  fast
@@ -55,7 +55,7 @@ win-1      windows  fast
 gpu-1      linux  docker  gpu  slow
 ```
 
-A label expression is boolean algebra over those words:
+A label expression combines those words:
 
 | Operator | Means | Example |
 | --- | --- | --- |
@@ -77,19 +77,18 @@ pipeline {
 }
 ```
 
-**Read that expression as a requirement list**, because that is what it is: this
-build needs Linux, needs Docker, and must not land on the slow machine.
+Read that as a shopping list: needs Linux, needs Docker, must not be the slow
+machine.
 
-## Why it works — and why it hangs
+## Why it works
 
-Here is the part that trips everyone. Jenkins does not check whether your label
-expression *can* be satisfied. It evaluates the expression against each agent, and
-if none match, it puts the build in the queue and waits — on the entirely
-reasonable assumption that a suitable agent might connect later.
+Here is the part that trips everyone.
 
-So a typo in a label produces no error. It produces silence.
+**Jenkins never checks whether your expression can be satisfied.** It compares the
+expression against each agent. If none match, it queues the build and waits.
 
-Let's evaluate real expressions against that agent pool:
+Why? Because a suitable agent might connect later. That is a reasonable
+assumption, and it means a typo produces no error. It produces silence.
 
 ```python
 import re
@@ -176,23 +175,31 @@ each requirement you add removes agents:
   linux && docker && fast && gpu     -> 0 agent(s)
 ```
 
-**Three of those eight expressions match nothing.** Two are genuine
-impossibilities — there is no fast GPU machine and no Windows agent with Docker —
-and one is a plain typo, `dcoker`. All three behave identically: the build is
-accepted, queued, and never runs.
+**Three of the eight match nothing.**
 
-**The typo is the important one**, because it is the one you will actually write.
-Jenkins has no list of valid labels to check against; a label is just a word, and
-`dcoker` is as valid a word as `docker`. The only thing that distinguishes them is
-whether an agent happens to carry it.
+Two are genuinely impossible — no fast GPU machine, no Windows agent with Docker.
 
-**The narrowing at the end is worth internalising too.** `linux` matches four
-agents, `linux && docker` matches three, adding `fast` drops it to two, and one
-more requirement takes it to zero. Each `&&` is a filter, and you can run out of
-machines faster than you expect — especially on a Monday when somebody has taken
-an agent offline for maintenance.
+The third is a typo: `dcoker`.
 
-### Finding out what a stuck build is waiting for
+All three behave identically. The build is accepted, queued, and never runs.
+
+**The typo matters most, because it is the one you will write.** Jenkins has no
+list of valid labels. A label is just a word. `dcoker` is as valid a word as
+`docker` — the only difference is whether an agent carries it.
+
+### Each `&&` removes agents
+
+| Expression | Agents left |
+| --- | --- |
+| `linux` | 4 |
+| `linux && docker` | 3 |
+| `linux && docker && fast` | 2 |
+| `linux && docker && fast && gpu` | **0** |
+
+You run out of machines faster than you expect — especially on a Monday when
+somebody has taken an agent down for maintenance.
+
+## Finding out why a build is stuck
 
 ```bash
 $ curl -s -u bhargav:$TOKEN "$JENKINS_URL/queue/api/json?pretty=true" \
@@ -201,11 +208,12 @@ $ curl -s -u bhargav:$TOKEN "$JENKINS_URL/queue/api/json?pretty=true" \
       "name" : "shop-api/main",
 ```
 
-**That message is the answer every time.** Jenkins knows exactly why the build is
-waiting and says so — in the queue tooltip in the web interface, and in
-`/queue/api/json` from the command line. It just does not shout about it.
+**That message is the answer every time.** Jenkins knows exactly why it is waiting
+and says so. It just does not shout about it.
 
-Check your labels before you guess:
+You can also hover the queued item in the web page.
+
+Check which labels actually exist:
 
 ```bash
 $ curl -s -u bhargav:$TOKEN \
@@ -215,7 +223,7 @@ $ curl -s -u bhargav:$TOKEN \
 ## Per-stage agents
 
 Most pipelines need one machine. Some need several — a Linux build, a Windows
-build, a signing step on a specific box. That is what `agent none` is for:
+test, a signing step on a specific box.
 
 ```groovy
 pipeline {
@@ -241,25 +249,26 @@ pipeline {
 }
 ```
 
-**`agent none` is not "no agent ever".** It means the pipeline itself does not
-claim an executor while it waits. Without it, a pipeline whose stages each pick
-their own agent would hold a pipeline-level executor idle for the entire run — one
-wasted slot per build, which on a small Jenkins is most of your capacity.
+**`agent none` does not mean "no agent ever".** It means the pipeline itself does
+not hold an executor while it waits.
 
-**`stash` and `unstash` are how files cross machines.** This is the other half of
-the surprise: each `agent` block gets its own workspace on its own machine, so
-`dist/` built on Linux simply does not exist on the Windows agent. Nothing warns
-you; the next step just cannot find the files.
+Without it, a pipeline whose stages each pick their own agent wastes one executor
+for the whole run. On a small Jenkins that is most of your capacity.
+
+**Files do not travel between agents.** Each `agent` block gets its own workspace,
+on its own machine. The `dist/` folder built on Linux simply does not exist on the
+Windows agent.
+
+Nothing warns you. The next step just cannot find the files.
 
 | For | Use |
 | --- | --- |
-| Small files between stages, same build | `stash` / `unstash` |
+| Small files between stages | `stash` / `unstash` |
 | Anything large, or needed after the build | `archiveArtifacts` |
-| Build outputs other jobs consume | An artifact repository or registry |
+| Outputs other jobs consume | An artifact repository |
 
-**`stash` is not for large files.** It copies through the controller, so stashing
-a few hundred megabytes puts that traffic and that disk usage on the one machine
-you least want to load.
+**Do not `stash` large files.** It copies through the controller, putting that
+traffic and disk usage on the one machine you least want to load.
 
 ## Container agents
 
@@ -280,41 +289,41 @@ you least want to load.
 
 | Setting | What it does |
 | --- | --- |
-| `image` | Which image to run the steps in |
+| `image` | Which image to run in |
 | `args` | Extra `docker run` arguments, usually a cache mount |
-| `reuseNode true` | Run the container on the **same** agent and workspace as the stage before |
-| `label` | Restrict which agents may host the container |
+| `reuseNode true` | Use the **same** agent and workspace as the stage before |
+| `label` | Which agents may host the container |
 
-**`reuseNode true` is the one to remember.** Without it, the container stage can
-land on a different agent with a fresh workspace, and your checked-out source is
-not there. With it, the container mounts the existing workspace and the build
-continues where it left off.
+**Remember `reuseNode true`.** Without it, the container stage can land on a
+different agent with an empty workspace — and your checked-out source is not
+there.
 
-**A container agent still needs an agent underneath it.** `agent { docker { ... } }`
-means "on some machine that can run containers" — so those machines still need a
-label, and the container does not rescue you from a label expression that matches
-nothing.
+**A container agent still needs an agent underneath.** So those machines still need
+labels. A container does not rescue you from an expression that matches nothing.
 
 ## The workspace
 
-The workspace is a directory on the agent where your build runs — something like
-`/var/lib/jenkins/workspace/shop-api_main`. Two things about it surprise people:
+The workspace is a folder on the agent where your build runs. Something like
+`/var/lib/jenkins/workspace/shop-api_main`.
+
+Two things surprise people:
 
 **It is reused.** The next build of the same job on the same agent gets the same
-directory, with whatever the last build left in it. That is deliberate — it makes
-incremental builds and warm caches possible — but it means a build can pass
+folder, with whatever the last build left in it.
+
+That is deliberate — it makes warm caches possible. It also means a build can pass
 because of a file that is no longer in the repository.
 
-**It is per job and per agent.** The same job on a different agent has a
-different, possibly empty workspace. This is why "it works on build-2 and fails on
+**It is per job and per agent.** The same job on a different agent gets a
+different, possibly empty folder. That is why "it works on build-2 and fails on
 build-3" happens.
 
 | Step | What it does |
 | --- | --- |
 | `deleteDir()` | Empty the current workspace |
-| `cleanWs()` | The same, from the Workspace Cleanup plugin, with options |
-| `dir('subdir') { }` | Run the enclosed steps in a subdirectory |
-| `ws('/tmp/other') { }` | Run them in a completely different directory |
+| `cleanWs()` | The same, with more options |
+| `dir('subdir') { }` | Run the steps inside a subfolder |
+| `ws('/tmp/other') { }` | Run them somewhere else entirely |
 
 ```groovy
         stage('Build') {
@@ -326,100 +335,88 @@ build-3" happens.
         }
 ```
 
-**Do not reach for `deleteDir()` by default.** It throws away every cache and
-makes each build slower. Add it when you have an actual contamination problem, or
-in `post { cleanup { } }` to free disk after the build rather than before it.
+**Do not use `deleteDir()` by default.** It throws away every cache and makes every
+build slower.
+
+Add it when you have a real contamination problem, or in `post { cleanup { } }` to
+free disk **after** the build.
 
 ## Real-world scenarios
 
-**"My build has been queued for an hour and there is no error."**
+**"My build has been queued for an hour with no error."**
 
-A label expression matching no agent. Check `/queue/api/json` or hover the queued
-item — Jenkins names the exact label it cannot satisfy. Then check the typo first;
-it is usually a typo.
+A label expression matching no agent. Check `/queue/api/json`. Look for a typo
+first — it is usually a typo.
 
-**"It worked until we took an agent down for maintenance."**
+**"It worked until we took an agent down."**
 
-Your expression was satisfied by exactly one agent. The narrowing measured above
-is why: three requirements on a six-agent pool often leaves one machine, and one
-machine is not redundancy.
+Your expression was satisfied by exactly one agent. Three requirements on a
+six-agent pool often leaves one machine, and one machine is not redundancy.
 
 **"The build runs on Windows and the `sh` step fails."**
 
-`agent any` picked it. Every pipeline with `sh` steps needs a label expression
-that can only match machines with a shell.
+`agent any` picked it. Any pipeline with `sh` steps needs a label.
 
 **"Files from the build stage are missing in the test stage."**
 
-Different `agent` blocks, different workspaces, possibly different machines. Use
-`stash` and `unstash`, or give both stages the same agent.
+Different agents, different workspaces. Use `stash` and `unstash`.
 
 **"This test passes on one agent and fails on another."**
 
-The workspaces differ. One has a leftover file, a cached dependency, or a
-different tool version. Reproduce it with `deleteDir()` before the checkout — if it
-then fails everywhere, the build was depending on leftovers.
+The workspaces differ — a leftover file, a cached dependency, a different tool
+version. Reproduce with `deleteDir()` before the checkout.
 
 **"Our container stage cannot find the source code."**
 
-`reuseNode true` is missing, so the container ran on a different agent with a
-fresh workspace. Add it, and the container mounts the workspace that already has
-your checkout.
+`reuseNode true` is missing.
 
 ## Common mistakes
 
-**Assuming a bad label is an error.** It is a queue entry, forever.
-
-**`agent any` with more than one kind of machine.** It will pick wrong eventually.
-
-**Narrowing with `&&` until one agent qualifies.** That is a single point of
-failure wearing a label expression.
-
-**Expecting files to follow the build across agents.** They do not — `stash` them.
-
-**`stash` for large artifacts.** It routes through the controller.
-
-**Forgetting `reuseNode true` on a container stage.** Fresh workspace, missing
-source.
-
-**`deleteDir()` everywhere.** It makes every build slower to fix a problem you
-probably do not have.
+- Assuming a bad label is an error. It is a queue entry, forever.
+- `agent any` with more than one kind of machine.
+- Narrowing with `&&` until one agent qualifies. That is a single point of failure.
+- Expecting files to follow the build across agents.
+- `stash` for large files. It routes through the controller.
+- Forgetting `reuseNode true` on a container stage.
+- `deleteDir()` everywhere. It slows every build to fix a problem you may not have.
 
 ## Practice
 
-A pipeline uses `agent { label 'linux && docker && gpu' }`. It ran fine for
-months, then one morning every build sits in the queue. Nobody changed the
-Jenkinsfile. What happened, and how do you confirm it in one command?
+A pipeline uses `agent { label 'linux && docker && gpu' }`.
 
-**An agent went away.** The Jenkinsfile did not change, so the expression did not
-change — what changed is the set of agents that satisfies it. Check that
-expression against the pool above and you will find it matches exactly one
-machine, `gpu-1`, because `gpu` is the only label in that pool that a single
-agent carries. The moment `gpu-1` goes offline, reboots, loses its Docker daemon,
-or has a label edited by mistake, the expression matches nothing and every build
-queues silently.
+It ran fine for months. One morning every build sits in the queue. Nobody touched
+the Jenkinsfile.
 
-**Confirm it from the queue, not the logs**, because there are no logs — the build
-never started:
+What happened?
+
+**An agent went away.**
+
+The expression did not change. What changed is the set of agents that satisfies it.
+
+Check it against the pool above: it matches exactly **one** machine, `gpu-1`,
+because `gpu` is the only label a single agent carries.
+
+The moment `gpu-1` goes offline, reboots, loses its Docker daemon, or has a label
+edited by mistake, the expression matches nothing — and every build queues
+silently.
+
+**Confirm from the queue, not the logs.** There are no logs. The build never
+started:
 
 ```bash
 $ curl -s -u bhargav:$TOKEN "$JENKINS_URL/queue/api/json" | grep '"why"'
 ```
 
-Jenkins will say it has no nodes with that label.
+**Bringing the agent back is not the fix.** It restores service, and leaves you one
+machine away from the same outage tomorrow.
 
-**The real fix is not to bring the agent back.** That restores service, but the
-pipeline is still one machine away from the same outage tomorrow.
+Notice you also cannot fix this by relaxing the expression. Drop `docker` and
+`linux && gpu` is still the same one machine. `gpu` is the scarce label, and no
+rewriting conjures a second graphics card.
 
-And notice that here you cannot fix it by relaxing the expression. Dropping
-`docker` still leaves `linux && gpu`, which is the same one machine — `gpu` is the
-scarce label, and no amount of rewriting conjures a second graphics card. That is
-the honest answer to give: this pipeline needs a second GPU agent, or it needs to
-accept that GPU builds stop when that machine does.
+The honest answer: this pipeline needs a second GPU agent, or it needs to accept
+that GPU builds stop when that machine does.
 
-The general lesson is worth more than the specific fix. **A label expression that
-only one machine can satisfy is a single point of failure, and no part of Jenkins
-will warn you about it** — not when you write it, not when it is one agent away
-from unsatisfiable, and not when it finally matches nothing. Checking how many
-agents each of your expressions matches, the way the model above does, is a
-five-minute exercise that finds these before they find you.
+**The general lesson:** an expression only one machine can satisfy is a single
+point of failure, and **nothing in Jenkins will warn you about it**. Not when you
+write it. Not when it finally matches nothing.

@@ -23,33 +23,36 @@ faq:
     answer: In a file called Jenkinsfile at the root of your repository. Keeping the pipeline in the repository means it is reviewed, versioned and branched with the code, which is the single biggest improvement over clicking jobs together in the interface.
 ---
 
-Jenkins is a build server you run on your own machines. You give it a repository
-and a file describing the steps, and it runs those steps whenever the code
-changes.
+Jenkins is a build server that runs on your own machines.
 
-That "your own machines" part is the whole reason it still exists. Hosted services
-like GitHub Actions are easier, so when a team chooses Jenkins it is almost always
-for one of these reasons:
+You give it a repository and a file of steps. It runs those steps whenever the
+code changes.
 
-- The build needs **hardware** — a specific device, a graphics card, a phone farm.
-- The build needs a **licensed tool** that is tied to a machine.
-- The build must reach a **private network** that is not open to the internet.
-- The code or data **is not allowed to leave** the company's own servers.
+## Why pick Jenkins?
 
-If none of those apply to you, a hosted service will be less work. If one of them
-does, Jenkins is the usual answer, and this block teaches the parts you will touch
-every day.
+Hosted services like GitHub Actions are easier. Teams choose Jenkins when they
+have to own the machine:
+
+- The build needs **hardware** — a device, a graphics card, a phone farm.
+- The build needs a **licensed tool** tied to one machine.
+- The build must reach a **private network**.
+- The code **is not allowed to leave** the company's servers.
+
+If none of those apply, use a hosted service. It is less work.
 
 ## The three pieces
 
 | Piece | What it is | What it does |
 | --- | --- | --- |
-| **Controller** | The Jenkins server itself | Stores jobs, credentials and build history; serves the web interface; decides what runs where |
-| **Agent** | Another machine, connected to the controller | Runs the actual build steps |
+| **Controller** | The Jenkins server | Stores jobs, credentials and history. Serves the web page. |
+| **Agent** | Another machine | Runs the build steps |
 | **Executor** | One build slot on an agent | Runs **one** build at a time |
 
-The easiest way to picture it: the controller is the manager, agents are the
-workers, and executors are how many jobs each worker can hold at once.
+Think of it as a workplace:
+
+- The controller is the manager.
+- Agents are the workers.
+- Executors are how many jobs each worker can hold.
 
 ```text
                     ┌──────────────┐
@@ -66,21 +69,21 @@ workers, and executors are how many jobs each worker can hold at once.
 ```
 
 **A build never "runs on Jenkins".** It runs on an executor, on an agent. The
-controller only decided which one.
+controller only chose which one.
 
-## The commands you will actually use
+## The commands
 
-Jenkins is mostly a web interface, but the command line is faster for the things
-you repeat. Everything below goes through `jenkins-cli.jar`, which you download
-from your own Jenkins at `/jnlpJars/jenkins-cli.jar`.
+Jenkins is mostly a web page. The command line is faster for things you repeat.
+
+Download the tool from your own Jenkins at `/jnlpJars/jenkins-cli.jar`.
 
 | Command | What it does |
 | --- | --- |
-| `who-am-i` | Check that your authentication works |
+| `who-am-i` | Check your login works |
 | `list-jobs` | List the jobs you can see |
-| `build JOB -f -v` | Start a build, wait for it, print the log |
+| `build JOB -f -v` | Start a build, wait, print the log |
 | `console JOB` | Print the last build's log |
-| `declarative-linter` | Check a Jenkinsfile before you commit it |
+| `declarative-linter` | Check a Jenkinsfile before committing |
 | `safe-restart` | Restart once running builds finish |
 | `groovy =` | Run a Groovy script on the controller |
 
@@ -97,11 +100,13 @@ Authorities:
   developers
 ```
 
-**Use an API token, not your password.** You generate one in your user page under
-*Configure* → *API Token*. A token can be revoked on its own, and it is the only
-form that works when the login uses single sign-on.
+**Use an API token, not your password.** Create one in your user page under
+*Configure* → *API Token*.
 
-### Running a build and watching it
+A token can be revoked on its own. And it is the only thing that works with single
+sign-on.
+
+### Running a build
 
 ```bash
 $ java -jar jenkins-cli.jar -s "$JENKINS_URL" -auth bhargav:$TOKEN \
@@ -119,18 +124,19 @@ Finished: SUCCESS
 Completed shop-api/main #184 : SUCCESS
 ```
 
-| Option | Why you want it |
+| Option | Why |
 | --- | --- |
-| `-f` | **Wait** for the build to finish, and exit non-zero if it fails |
-| `-v` | Stream the console log as it happens |
+| `-f` | **Wait** for the build, and fail if it fails |
+| `-v` | Show the log as it happens |
 | `-p KEY=VALUE` | Pass a build parameter |
-| `-s URL` | Which Jenkins (or set `JENKINS_URL`) |
+| `-s URL` | Which Jenkins |
 
-**Without `-f`, the command returns immediately and always succeeds**, because all
-it did was put the build in the queue. That is the mistake to avoid when you call
-Jenkins from a script: `-f` is what makes the exit code mean anything.
+**Never leave out `-f` in a script.**
 
-### Checking a Jenkinsfile before you commit
+Without it, the command just queues the build and exits. It always succeeds, even
+when the build fails.
+
+### Checking a Jenkinsfile
 
 ```bash
 $ java -jar jenkins-cli.jar -s "$JENKINS_URL" -auth bhargav:$TOKEN \
@@ -141,19 +147,19 @@ WorkflowScript: 7: Expected a stage @ line 7, column 9.
            ^
 ```
 
-This is worth wiring into your editor. A Jenkinsfile mistake otherwise costs you a
-commit, a push, and a failed build to discover.
+Wire this into your editor. Otherwise a typo costs you a commit, a push, and a
+failed build to find.
 
-## Why it works — executors are what you are really buying
+## Why it works
 
-Here is the question every team gets wrong at least once: *builds are slow, should
-we buy a bigger machine?* Usually no. Builds are not slow, they are **waiting**.
+Every team asks this once: *builds are slow, should we buy a bigger machine?*
 
-A build that takes 9 minutes but sits in the queue for 20 feels like a 29-minute
-build. Adding CPU does nothing for the 20. Adding executors does.
+Usually no. Builds are not slow. They are **waiting**.
 
-Let's measure it. Fourteen builds arrive through one busy hour, each takes 9
-minutes, and we try five different executor counts:
+A 9-minute build that waits 20 minutes feels like a 29-minute build. More CPU does
+nothing for the 20. More executors do.
+
+Here are 14 builds arriving through one busy hour:
 
 ```python
 # Fourteen builds arrive during one busy hour, at these minutes past the hour.
@@ -214,124 +220,118 @@ executors  avg wait  worst wait  all done  what the team feels
    8 -> 16 executors saves   0.0 minutes of average wait
 ```
 
-**Read the last four lines.** The first executor you add saves half an hour of
-average wait. The second pair saves 8.6 minutes. **Everything after four
-executors saves exactly nothing** — not "a little", nothing, because by then the
-queue is already empty every time a build arrives.
+Read the last four lines.
 
-That is the shape of every executor decision, and the saturation point is far
-lower than people guess. Fourteen builds an hour were fully served by four
-executors. Past that point the only way to make builds faster is to make the
-build itself faster: cache dependencies, run tests in parallel, stop rebuilding
-what did not change.
+| Change | Saves |
+| --- | --- |
+| 1 → 2 executors | **30.5 minutes** of average wait |
+| 2 → 4 executors | 8.6 minutes |
+| 4 → 8 executors | **nothing** |
+| 8 → 16 executors | **nothing** |
 
-**Notice also what never improves.** "All done" barely moves from 65 minutes to
-61 — because with 14 builds arriving over 52 minutes and the last one needing 9
-minutes of its own, the hour was always going to end around then. Extra executors
-fix *waiting*, not *total throughput time*. If someone promises you a faster
-nightly by adding executors, that is the number to ask them about.
+**Everything past four executors saves exactly zero.** Not "a little". Zero.
 
-**The practical rule:** start with roughly 2 executors per CPU core on an agent,
-watch the queue in Jenkins under *Build Executor Status*, and add executors only
-while builds are visibly waiting. If the queue is usually empty and builds are
-still slow, the problem is inside the build.
+By then the queue is already empty whenever a build arrives.
+
+**The saturation point is lower than people guess.** Fourteen builds an hour were
+fully served by four executors.
+
+After that, the only way to speed things up is to make the build itself faster —
+cache dependencies, run tests in parallel, stop rebuilding what did not change.
+
+### What never improves
+
+Look at "all done". It barely moves: 65 minutes down to 61.
+
+The last build arrives at minute 52 and takes 9 minutes. The hour was always going
+to end around then.
+
+**Extra executors fix waiting, not total time.** If somebody promises a faster
+nightly by adding executors, that is the number to ask about.
+
+**A practical starting point:** about 2 executors per CPU core. Then watch *Build
+Executor Status* and add more only while builds are visibly queuing.
 
 ## Where builds should run
 
-**Set the controller to 0 executors.** This is the first thing to change on a new
-Jenkins, and the reason is worth understanding:
+**Set the controller to 0 executors.** Do this first on any new Jenkins.
 
-- A build running on the controller can **read the controller's disk** — which is
-  where every credential, every job configuration and every build history lives.
-- A build that eats all the memory takes **the web interface** down with it.
+Why:
+
+- A build on the controller can **read the controller's disk** — where every
+  credential and job config lives.
+- A build that eats all the memory takes **the web page** down with it.
 - A build that fills the disk takes **Jenkins** down with it.
 
-Agents exist so that a badly behaved build only damages a machine you can throw
-away. On a controller with 0 executors, `agent any` simply cannot pick it.
+Agents exist so a bad build only damages a machine you can throw away.
 
 | Where | Use it for |
 | --- | --- |
-| Controller, 0 executors | Nothing. This is the goal. |
-| A long-lived agent | Normal builds that benefit from a warm cache |
-| A container agent | Builds that need a clean, exact environment |
-| An on-demand cloud agent | Bursty load you do not want to pay for all day |
+| Controller, 0 executors | Nothing. That is the goal. |
+| A long-lived agent | Normal builds that want a warm cache |
+| A container agent | Builds needing a clean, exact environment |
+| An on-demand cloud agent | Busy periods you do not want to pay for all day |
 
 ## Real-world scenarios
 
-**"Our builds got slow after we hired three people."**
+**"Builds got slow after we hired three people."**
 
-Your build did not change; the arrival rate did. Check *Build Executor Status* for
-queue length. If builds are waiting, add executors — as measured above, that is
-the cheap fix. If nothing waits, the build itself got slower.
+The build did not change. The arrival rate did. Check the queue length — if builds
+are waiting, add executors.
 
-**"Jenkins becomes unresponsive during the nightly build."**
+**"Jenkins freezes during the nightly build."**
 
-The nightly is running on the controller. Give the controller 0 executors and move
-it to an agent. The web interface and the build are competing for the same memory.
+The nightly is running on the controller. Give the controller 0 executors.
 
 **"Our script calls Jenkins and always reports success."**
 
-The `build` command was used without `-f`. It queued the build and exited. Add
-`-f` so the command waits and the exit code reflects the result.
+No `-f`. It queued the build and exited.
 
-**"One team's builds block everyone else's."**
+**"One team's builds block everyone else."**
 
-All builds are competing for one pool. Either add executors, or label the agents
-and give that team its own, which is page
-[Agents, labels and workspaces](/devops/jenkins-agents-and-labels/).
+Everyone shares one pool. Add executors, or label the agents and give that team
+its own — see [Agents, labels and workspaces](/devops/jenkins-agents-and-labels/).
 
 **"We have 16 executors and builds still take half an hour."**
 
-Then the wait is near zero and the build is genuinely 30 minutes. More executors
-cannot help. Look at what the build spends its time on — dependency installs are
-usually the top of the list.
+Then the wait is zero and the build really is 30 minutes. More executors cannot
+help. Look at the dependency install first.
 
 **"Should we run Jenkins in a container?"**
 
-Yes, for the controller, as long as the home directory is on a volume that
-survives restarts. Everything Jenkins knows — jobs, credentials, history — lives in
-that directory, so losing it loses the server.
+Yes, as long as the home directory is on a volume that survives restarts. Lose
+that directory and you lose the whole server.
 
 ## Common mistakes
 
-**Leaving executors on the controller.** Every build then has access to every
-credential, and one runaway build takes down the interface.
-
-**Buying a bigger machine when builds are queuing.** Measure wait separately from
-runtime; they have different fixes.
-
-**Using your password instead of an API token.** Tokens can be revoked
-individually and work with single sign-on.
-
-**Calling `build` without `-f` from a script.** The exit code means nothing.
-
-**Clicking jobs together in the interface.** Put the pipeline in a `Jenkinsfile`
-so it is reviewed and branched with the code.
-
-**Installing plugins casually.** Each one is a thing that can break your next
-upgrade.
-
-**Keeping Jenkins home on a container's writable layer.** A restart loses the
-whole server.
+- Leaving executors on the controller. Every build can read every credential.
+- Buying a bigger machine when builds are queuing. Measure wait separately.
+- Using your password instead of an API token.
+- Calling `build` without `-f` from a script. The exit code means nothing.
+- Clicking jobs together in the web page instead of writing a `Jenkinsfile`.
+- Installing plugins casually. Each one can break your next upgrade.
+- Keeping Jenkins home inside the container. A restart loses everything.
 
 ## Practice
 
-Your Jenkins has one agent with 2 executors. Builds take 9 minutes. The team
-complains that builds "take half an hour". You check *Build Executor Status* and
-see 5 builds queued. What is actually wrong, and what do you change?
+Your Jenkins has one agent with 2 executors. Builds take 9 minutes.
 
-**The build is 9 minutes; the wait is the other 20.** Five builds queued against 2
-executors means the next build to arrive sits behind roughly two and a half build
-cycles before it even starts. The team is reporting the total — wait plus runtime
-— and they are right that it is half an hour. They are just wrong about which part
-is the build.
+The team says builds "take half an hour". You check and see 5 builds queued.
 
-**Add executors, not CPU.** In the measurement above, the same workload at 2
-executors waited 8.6 minutes on average and at 4 executors waited **zero** — the
-queue drains between arrivals instead of growing through the hour. That is a
-number in a text field on the agent's configuration page, not a purchase.
+What is wrong?
 
-**Then stop and measure again.** If the queue is empty afterwards and builds are
-still 9 minutes, you have hit the point where more executors do nothing — and the
-next improvement has to come from the build itself. Caching the dependency install
-is almost always the largest single win, and it costs nothing to try.
+**The build is 9 minutes. The wait is the other 20.**
+
+Five builds queued against 2 executors means the next build sits through about two
+and a half build cycles before it even starts.
+
+The team is right about the total. They are wrong about which part is the build.
+
+**Add executors, not CPU.** In the measurement above, the same workload waited 8.6
+minutes at 2 executors and **zero** at 4.
+
+That is a number in a text field on the agent's config page. Not a purchase.
+
+**Then measure again.** If the queue is empty and builds are still 9 minutes, you
+have hit the point where executors stop helping. Caching the dependency install is
+usually the next biggest win.
