@@ -1,6 +1,6 @@
 ---
 title: Native nesting and @layer
-description: CSS nesting is in every browser now, and it is not quite the preprocessor version. What & resolves to, the specificity it really carries, and how layers fit.
+description: Nesting works in every browser now, and it is not quite the preprocessor version. What & resolves to, the weight it carries, and how layers fit.
 kind: lesson
 track: css
 block: A · Selectors and the cascade
@@ -9,34 +9,38 @@ runtime: css
 version: Chrome 159
 tested: yes
 reviewed: 2026-12-21
-answer: Native nesting lets a rule contain another rule, with & standing for the outer selector. It behaves like a preprocessor until specificity is counted: & is defined as :is() over the parent rule's selector list, so an id in the outer selector raises every rule nested inside it.
+answer: Native nesting lets one rule sit inside another, with & standing for the outer selector. It behaves like a preprocessor until weight is counted: & means :is() over the whole outer selector list, so an id out there raises every rule nested inside.
 faq:
   - question: Is native nesting the same as Sass nesting?
-    answer: Close, with two differences that matter. & cannot be concatenated into a new name like &__title, and & carries the specificity of the most specific selector in the parent rule's list.
+    answer: Close, with two differences that bite. & cannot be glued into a new name like &__title, and & carries the weight of the strongest selector in the outer rule's list.
   - question: Do I still need & in front of a nested selector?
-    answer: No, not since the relaxed syntax shipped. A nested rule starting with an element name works now, though writing & makes the relationship obvious to a reader.
+    answer: No. A nested rule can start with an element name now. Writing & anyway makes the relationship obvious to whoever reads it next.
   - question: How deep should nesting go?
-    answer: One level, two at most. Nesting produces descendant selectors, and three levels deep is how a stylesheet accumulates the specificity nobody can override later.
+    answer: One level, two at the most. Nesting makes descendant selectors, and three levels deep is how a stylesheet ends up with weight nobody can override.
   - question: Should a reset go inside a layer?
-    answer: Yes. Unlayered CSS is the strongest layer, so a reset left outside one overrides the components it was meant to sit beneath.
+    answer: Yes. Unlayered CSS is the strongest layer, so a reset left outside one overrides the components it was meant to sit under.
 ---
 
-Nesting arrived in every browser in 2023 and changed how a stylesheet is
-organised. It is mostly what you expect from a preprocessor, with one real
-difference.
+Nesting lets a rule contain another rule. It is mostly what you expect from a
+preprocessor, with one real difference.
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
   .card {
+    padding: 16px;
+    background-color: #eef1f5;
     color: rgb(50, 50, 50);
     & p { color: rgb(0, 0, 200); }
-    & > h3 { color: rgb(0, 150, 0); }
+    & > h3 { margin: 0 0 10px; color: rgb(0, 150, 0); }
     &:hover { color: rgb(200, 0, 0); }
   }
+  blockquote { margin: 0; padding: 10px; background-color: #ffffff; }
 </style>
 <div class="card" data-measure="color">
-  <h3 data-label="direct child h3" data-measure="color">Title</h3>
-  <blockquote><p data-label="nested p" data-measure="color">Body</p></blockquote>
+  <h3 data-label="direct child h3" data-measure="color">Title, green</h3>
+  Card text, grey
+  <blockquote><p data-label="nested p" data-measure="color">Paragraph, blue, two levels down</p></blockquote>
 </div>
 ```
 
@@ -49,24 +53,29 @@ nested p        | color    | rgb(0, 0, 200)
 ```
 
 `&` stands for the outer selector, so `& p` becomes `.card p` and `& > h3`
-becomes `.card > h3`. The nested paragraph is blue even though it is two levels
-down, because a descendant combinator was produced — nesting does not add
-scoping, it adds combinators.
+becomes `.card > h3`.
 
-## The specificity difference
+The paragraph is blue even though it sits two levels down, because `& p`
+produced a descendant selector. Nesting does not create scoping — it creates
+combinators.
 
-The surprise is not where most articles put it. A nested *selector list* does
-not raise its own branches:
+## Where the weight comes from
+
+Not where most articles put it. A nested *list* does not raise its own
+branches:
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  .widget { padding: 16px; background-color: #eef1f5; }
+  .widget p { margin: 0; font-size: 18px; font-weight: 700; }
   .widget {
     & p, & #title { color: rgb(0, 0, 200); }
   }
   .widget p { color: rgb(0, 150, 0); }
 </style>
 <div class="widget">
-  <p data-label="p matched through a nested list" data-measure="color">Which colour?</p>
+  <p data-label="p matched through a nested list" data-measure="color">Green wins</p>
 </div>
 ```
 
@@ -76,22 +85,23 @@ element                         | property | value
 p matched through a nested list | color    | rgb(0, 150, 0)
 ```
 
-Green wins. The `& p` branch counts 0-1-1, the same as `.widget p`, so the tie
-goes to document order and the later rule takes it. The `#title` in the other
-branch changed nothing.
+The `& p` branch counts 0-1-1, exactly like `.widget p`, so the tie goes to
+whichever came last. The `#title` in the other branch changed nothing.
 
-What *does* carry specificity is `&` itself, which takes the weight of the most
-specific selector in the **parent** rule's list:
+What *does* carry weight is `&` itself. It takes the strongest selector in the
+**outer** rule's list:
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  .thing { padding: 16px; background-color: #eef1f5; font-size: 18px; font-weight: 700; }
   .thing, #heavy {
     & em { color: rgb(0, 0, 200); }
   }
   .thing em { color: rgb(0, 150, 0); }
 </style>
 <div class="thing">
-  <em data-label="em, parent list contains an id" data-measure="color">Which colour?</em>
+  <em data-label="em, parent list contains an id" data-measure="color">Blue, and nothing here has an id</em>
 </div>
 ```
 
@@ -101,26 +111,28 @@ element                        | property | value
 em, parent list contains an id | color    | rgb(0, 0, 200)
 ```
 
-Blue, and nothing in the markup has an id at all. `&` stands for
-`:is(.thing, #heavy)`, which takes its most specific argument — so `& em`
-counts 1-0-1 and beats `.thing em` at 0-1-1, even though the element matched
-through the `.thing` half.
+Blue wins, and there is no id anywhere in the markup. `&` stands for
+`:is(.thing, #heavy)`, which takes its strongest argument — so `& em` counts
+1-0-1 and beats `.thing em` at 0-1-1, even though the element matched through
+the `.thing` half.
 
-That is the rule worth carrying: **an id anywhere in a rule's own selector
-list raises the specificity of everything nested inside it.** Keep ids out of
-the outer selector, not out of the nested one.
+**An id anywhere in the outer list raises everything nested inside it.** Keep
+ids out of the outer selector, not out of the nested one.
 
-## & is a selector, not a string
+## & is a selector, not a piece of text
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
   .block {
+    padding: 16px;
+    background-color: #eef1f5;
     color: rgb(50, 50, 50);
-    & .block-title { color: rgb(0, 150, 0); }
+    & .block-title { margin: 0; color: rgb(0, 150, 0); }
   }
 </style>
 <div class="block">
-  <h3 class="block-title" data-label="written in full" data-measure="color">Title</h3>
+  <h3 class="block-title" data-label="written in full" data-measure="color">The class name is written out in full</h3>
 </div>
 ```
 
@@ -130,17 +142,20 @@ element         | property | value
 written in full | color    | rgb(0, 150, 0)
 ```
 
-This works because the class is written out. What does **not** work is
-`&-title` or `&__title`: native `&` is a reference to a selector, not text
-that can be glued to another word. A preprocessor rewrote your source before
-the browser saw it; nesting happens in the browser, where no such rewriting
-step exists. Naming conventions that build class names by concatenation have
-to be written in full.
+This works because the class name is written out. `&-title` and `&__title` do
+**not** work: `&` points at a selector, it is not text you can glue a word
+onto.
+
+A preprocessor rewrote your source before the browser ever saw it. Nesting
+happens in the browser, where there is no such step, so naming schemes built
+by joining strings have to be spelled out.
 
 ## Nesting and layers together
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  .note { padding: 16px; background-color: #eef1f5; font-size: 18px; font-weight: 700; }
   @layer base, components;
   @layer base {
     p { color: rgb(200, 0, 0); margin: 0; }
@@ -152,7 +167,7 @@ to be written in full.
   }
 </style>
 <div class="note">
-  <p data-measure="color,margin-top">Note text</p>
+  <p data-measure="color,margin-top">The components layer wins</p>
 </div>
 ```
 
@@ -163,71 +178,72 @@ p       | color      | rgb(0, 150, 0)
 p       | margin-top | 0px
 ```
 
-The `components` layer wins because it is declared later, and nesting inside a
-layer behaves exactly as nesting outside one — the two features are
-independent. This is the combination worth adopting: layers decide *priority*,
-nesting decides *shape*, and neither has to be expressed through specificity
-any more.
+`components` wins because it is declared after `base`, and nesting inside a
+layer behaves exactly like nesting outside one. The two features do not
+interact.
+
+That is the combination worth adopting: layers decide *priority*, nesting
+decides *shape*, and neither has to be faked with specificity any more.
 
 ## Why it works
 
-Native nesting is implemented as a rewrite at parse time: the browser turns a
-nested rule into an ordinary one by substituting the parent selector for `&`.
-Everything else about the cascade is unchanged, which is why nesting cannot
-create scoping and cannot create a new class name.
+The browser turns a nested rule into an ordinary one at parse time, by putting
+the outer selector where `&` is. Everything else about the cascade is
+unchanged — which is why nesting cannot create scoping and cannot invent a
+class name.
 
-The one place the rewrite is not a plain substitution is `&`, and the reason
-is that it has to be. A parent rule may select several things at once —
-`.thing, #heavy` — and the nested rule becomes a *single* rule, which can only
-have one specificity. The specification resolves this by defining `&` as
-`:is(<the parent list>)`, taking the most specific branch. Any other choice
-would require one rule to have two specificities at the same time.
+The one place it is more than a swap is `&`, and it has to be. An outer rule
+can select several things at once — `.thing, #heavy` — but the nested rule
+becomes a *single* rule, and a rule can only have one weight. The
+specification settles it by defining `&` as `:is(<the outer list>)`, which
+takes the strongest branch. Anything else would need one rule to have two
+weights at once.
 
-Note which direction that works in. It is the *parent* list that is collapsed,
-not the nested one, which is the opposite of what is usually claimed. The
-practical rule is therefore to keep ids out of the outer selector, and to
-notice that this is another instance of the same lesson as `:where()`:
-specificity is now something you choose, through `:is()`, `:where()` and
-`@layer`, rather than something you accumulate by accident.
+Notice which way round that goes: the *outer* list is collapsed, not the
+nested one. That is the opposite of what is usually claimed.
 
-The depth advice is about the same thing. Every level of nesting adds a
-combinator and usually a class, so a three-deep nest produces
-`.a .b .c .target` at 0-3-1 — a selector nothing but another long selector can
-override. Keeping to one level, and reaching for a layer when something needs
-to win, keeps a stylesheet's specificity flat and therefore predictable.
+The depth advice is the same idea. Every level adds a combinator and usually a
+class, so three levels deep produces `.a .b .c .target` at 0-3-1 — a selector
+nothing but another long selector can beat. Stay at one level and reach for a
+layer when something needs to win.
 
 ## Common mistakes
 
 **Writing `&__title` or `&-title`.** Native `&` cannot be concatenated. Write
 the full class name.
 
-**An id in the outer selector of a nested rule.** `&` takes the weight of the
-most specific branch of the parent list, so every rule nested inside inherits
-that id's specificity — including the ones that matched through a class.
+**An id in the outer selector.** Everything nested inside picks up that id's
+weight, including rules that matched through a class.
 
-**Nesting three or four levels deep.** It produces exactly the long, unbeatable
-selectors that `@layer` exists to make unnecessary.
+**Nesting three or four levels deep.** It produces exactly the long,
+unbeatable selectors that `@layer` exists to make unnecessary.
 
 **Leaving a reset unlayered.** Unlayered CSS is the strongest layer, so the
-reset wins against the components it was meant to support.
+reset beats the components it was meant to support.
 
 ## Practice
 
-**What does `&` resolve to inside a media query inside a rule?** Predict
-whether the nesting survives.
+**What does `&` mean inside a media query inside a rule?** Guess whether the
+nesting survives.
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
   .panel {
+    padding: 16px;
+    background-color: #eef1f5;
+    font-size: 18px;
     color: rgb(50, 50, 50);
     @media (min-width: 600px) {
       & { color: rgb(0, 150, 0); }
       & p { color: rgb(0, 0, 200); }
     }
   }
+  .panel p { margin: 10px 0 0; }
 </style>
 <div class="panel" data-measure="color">
-  <p data-measure="color">At a 1200px viewport</p>
+  The panel itself
+  <p data-measure="color">A paragraph inside it</p>
 </div>
 ```
 
@@ -238,8 +254,9 @@ div.panel | color    | rgb(0, 150, 0)
 p         | color    | rgb(0, 0, 200)
 ```
 
-The media query nests inside the rule and `&` still refers to `.panel`, so at
-this 1200px viewport both nested declarations apply. This is the shape worth
-adopting: the breakpoint lives beside the thing it modifies instead of in a
-separate block at the bottom of the file, where it is far easier to forget
-when the component changes.
+The media query nests inside the rule and `&` still means `.panel`, so at this
+1200px viewport both nested declarations apply.
+
+This is the shape worth copying: the breakpoint lives next to the thing it
+changes, instead of in a block at the bottom of the file that everyone forgets
+to update.

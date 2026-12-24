@@ -48,6 +48,16 @@ function blocks(markdown) {
 
 const dir = mkdtempSync(join(tmpdir(), 'htmlfill-'));
 
+/**
+ * Run one example.
+ *
+ * The runner's FAILURES must never become a page's claimed output. A Chrome
+ * timeout printed "html-run: Chrome did not finish" into an ```output block
+ * once, and verify-examples then re-ran the same failure and called it a
+ * match — a page that claimed a crash, verified forever. So a non-zero exit,
+ * a spawn error, empty output, or anything the runner prefixed with
+ * "html-run:" is reported as a failure and the block is LEFT ALONE.
+ */
 function runHtml(code) {
   const target = join(dir, 'example.html');
   writeFileSync(target, code, 'utf8');
@@ -55,7 +65,10 @@ function runHtml(code) {
     encoding: 'utf8',
     timeout: 60000,
   });
-  return `${result.stdout || ''}${result.stderr || ''}`.replace(/\s+$/, '');
+  const text = `${result.stdout || ''}${result.stderr || ''}`.replace(/\s+$/, '');
+  const failed =
+    result.error != null || result.status !== 0 || text === '' || /^html-run:/m.test(text);
+  return { text, failed };
 }
 
 /** Results that are almost certainly an authoring mistake, not a measurement. */
@@ -83,7 +96,16 @@ function fillFile(file) {
     if (block.lang !== 'html') continue;
     if (!next || next.lang !== 'output') continue;
 
-    const actual = runHtml(block.code);
+    const { text: actual, failed } = runHtml(block.code);
+
+    // A failed run is not a measurement. Leave whatever the page claims in
+    // place, so the next verify-examples run compares against the real claim
+    // rather than against the crash.
+    if (failed) {
+      const firstLine = actual.split(/\r?\n/)[0] || 'no output at all';
+      suspicious.push(`${file}: the runner failed, block left unchanged — ${firstLine}`);
+      continue;
+    }
 
     for (const [needle, why] of SUSPECT) {
       if (actual.includes(needle)) suspicious.push(`${file}: ${why}`);

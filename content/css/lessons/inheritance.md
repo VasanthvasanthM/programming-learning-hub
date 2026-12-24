@@ -1,6 +1,6 @@
 ---
 title: Inheritance, and the properties that do not
-description: Some properties pass down to children and most do not. Which are which, what inherit, initial, unset and revert each do, and why a border never inherits.
+description: Text properties pass down to children, box properties do not. What inherit, initial, unset and revert each do, and why a border never inherits.
 kind: lesson
 track: css
 block: A · Selectors and the cascade
@@ -9,24 +9,25 @@ runtime: css
 version: Chrome 159
 tested: yes
 reviewed: 2026-12-21
-answer: Properties about text — colour, font, line height, text alignment — inherit from parent to child. Properties about boxes — margin, padding, border, width, background — do not, because a box's size is its own. Four keywords let you override either behaviour on any property.
+answer: Properties about text — colour, font, line height, text alignment — pass from a parent to its children. Properties about boxes — margin, padding, border, width, background — do not, because a box belongs to one element. Four keywords let you override either behaviour on any property.
 faq:
   - question: Which properties inherit?
-    answer: Broadly, the ones describing text and the ones describing how a reader interacts, such as cursor and visibility. Box properties never do. When unsure, measure it on a child with no rules.
+    answer: Broadly the ones that describe text, plus a few about interaction such as cursor and visibility. Box properties never do. When in doubt, measure one on a child with no rules.
   - question: What is the difference between unset and revert?
-    answer: unset goes to inherited or initial depending on the property. revert goes back to what the previous origin said, which for an author stylesheet means the browser's default.
-  - question: Why does a form control not inherit the page font?
+    answer: unset means inherited or initial, depending on the property. revert goes back to what the previous origin said, which from an author stylesheet means the browser default.
+  - question: Why does a form control ignore the page font?
     answer: Because the browser's own stylesheet sets a font on it, and an explicit value always beats an inherited one. font: inherit puts it back.
   - question: Can I make every property inherit?
-    answer: all: inherit does exactly that, and it is almost never what you want — it inherits background, border and padding too, which breaks the box.
+    answer: all: inherit does exactly that, and it is almost never what you want — background, border and padding come with it and the box falls apart.
 ---
 
-Inheritance is the reason you can set a font once on `<body>` and have the
-whole page use it. It applies to some properties and not others, and the split
-is not arbitrary.
+Inheritance is why you can set a font once on `<body>` and the whole page
+follows. It applies to some properties and not others, and the split makes
+sense once you see it.
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
   .parent {
     color: rgb(0, 100, 150);
     font-style: italic;
@@ -36,9 +37,11 @@ is not arbitrary.
     padding: 20px;
     background-color: rgb(240, 240, 240);
   }
+  .parent p { margin: 0; }
 </style>
 <div class="parent">
-  <p data-label="child with no rules at all" data-measure="color,font-style,line-height,text-align,border-top-width,padding-top,background-color">Inherited or not?</p>
+  Text in the parent
+  <p data-label="child with no rules at all" data-measure="color,font-style,line-height,text-align,border-top-width,padding-top,background-color">The child has no rules of its own</p>
 </div>
 ```
 
@@ -54,16 +57,20 @@ child with no rules at all | padding-top      | 0px
 child with no rules at all | background-color | rgba(0, 0, 0, 0)
 ```
 
-Four of the parent's seven declarations reached the child and three did not.
-Colour, font style, line height and text alignment came through; the border,
-the padding and the background did not. The pattern is the useful part:
-**properties about text inherit, properties about the box do not.**
+Look at the picture first: the child is italic, the same teal, right-aligned
+and spaced out just like its parent — but it draws no border of its own, adds
+no padding, and has no background. The grey behind it belongs to the parent.
+
+Four of the parent's declarations reached it and three did not. The rule is
+easy to remember: **text properties inherit, box properties do not.**
 
 ## The four keywords
 
 ```html index.html
 <style>
-  .parent { color: rgb(0, 100, 150); }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  .parent { padding: 16px; background-color: #eef1f5; font-size: 20px; color: rgb(0, 100, 150); }
+  .parent a { margin-right: 14px; }
   a.reset-colour { color: inherit; }
   a.to-initial { color: initial; }
   a.to-unset { color: unset; }
@@ -86,34 +93,34 @@ color: unset   | color    | rgb(0, 100, 150)
 color: revert  | color    | rgb(0, 0, 238)
 ```
 
-Four different answers from four keywords on the same property:
+Four links, four different colours, one property:
 
-- **`inherit`** takes the parent's computed value, whatever it is.
-- **`initial`** takes the property's own specified default — for `color` that
-  is black, and notably *not* "what the browser's stylesheet says".
-- **`unset`** behaves as `inherit` for an inherited property and as `initial`
-  for a non-inherited one. For `color` it is `inherit`.
-- **`revert`** rolls back to what the previous origin said, which for an author
-  stylesheet means the browser's default — so the link goes back to being
-  link-blue.
+- **`inherit`** takes the parent value, whatever it is.
+- **`initial`** takes the property's own default — for `color` that is black,
+  and *not* "whatever the browser stylesheet says".
+- **`unset`** means `inherit` on an inherited property and `initial` on the
+  rest. Here it acts as `inherit`.
+- **`revert`** rolls back to the previous origin, which from your stylesheet
+  means the browser default — so that link goes back to link-blue.
 
-`revert` is the one worth remembering, because it is the only one that means
-"undo my rule" rather than "replace it with a fixed value".
+`revert` is the one worth remembering. It is the only one that means "undo my
+rule" instead of "replace it with a fixed value".
 
-## A non-inherited property behaves differently under unset
+## unset on a box property is not zero
 
 ```html index.html
 <style>
-  .parent { border-top: 7px solid rgb(0, 0, 0); }
-  .child { border-top: 10px solid rgb(0, 0, 0); }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  .parent { padding: 14px; background-color: #eef1f5; border-top: 7px solid rgb(0, 0, 0); }
+  .child { margin: 0 0 10px; padding: 8px; background-color: #ffffff; border-top: 10px solid rgb(0, 0, 0); }
   .unset-border { border-top-width: unset; }
   .inherit-border { border-top-width: inherit; }
   .no-style { border-top-style: none; border-top-width: unset; }
 </style>
 <div class="parent">
-  <p class="child unset-border" data-label="unset, with a border style" data-measure="border-top-width">one</p>
-  <p class="child inherit-border" data-label="inherit" data-measure="border-top-width">two</p>
-  <p class="child no-style" data-label="unset, with border-style: none" data-measure="border-top-width">three</p>
+  <p class="child unset-border" data-label="unset, with a border style" data-measure="border-top-width">unset</p>
+  <p class="child inherit-border" data-label="inherit" data-measure="border-top-width">inherit</p>
+  <p class="child no-style" data-label="unset, with border-style: none" data-measure="border-top-width">unset, no border-style</p>
 </div>
 ```
 
@@ -125,31 +132,31 @@ inherit                        | border-top-width | 7px
 unset, with border-style: none | border-top-width | 0px
 ```
 
-Three results from one property, and the first is the one nobody predicts.
-`unset` on a border width gave **3px**, not zero: borders do not inherit, so
-`unset` means `initial`, and the initial value of `border-width` is the keyword
-`medium`, which computes to 3px. Zero was never the default.
+Three results from one property, and the first surprises everybody. `unset`
+on a border width gave **3px**, not zero. Borders do not inherit, so `unset`
+means `initial`, and the initial value of `border-width` is the keyword
+`medium` — which is 3px. Zero was never the default.
 
-`inherit` forced the parent's 7px through a property that would never have
-taken it on its own — any property can be made to inherit; the default
-behaviour is simply what happens when you say nothing.
+`inherit` pushed the parent's 7px through a property that would never have
+taken it by itself. Any property can be made to inherit; the usual behaviour
+is just what happens when you say nothing.
 
-The third row is where the familiar zero comes from. `border-width` computes
-to `0px` whenever `border-style` is `none`, which is the real default, so a
-border you never declared has no width because it has no style. That is a
-different mechanism from the initial value, and confusing the two is why
-`border-width: medium` looks like it does nothing.
+The last row is where the familiar zero comes from: a border width computes to
+`0px` whenever `border-style` is `none`. A border you never declared has no
+width because it has no style — a different mechanism entirely.
 
-## Inheritance passes the computed value, not the declaration
+## What inherits is the computed value
 
 ```html index.html
 <style>
-  .outer { font-size: 20px; line-height: 1.5; }
-  .middle { font-size: 40px; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  .outer { padding: 12px; background-color: #e8eef6; font-size: 20px; line-height: 1.5; }
+  .middle { padding: 10px; background-color: #ffffff; font-size: 40px; }
 </style>
 <div class="outer" data-label="outer, 20px" data-measure="font-size,line-height">
+  Outer text at 20px
   <div class="middle" data-label="middle, 40px" data-measure="font-size,line-height">
-    Text
+    Inner text at 40px
   </div>
 </div>
 ```
@@ -163,76 +170,78 @@ middle, 40px | font-size   | 40px
 middle, 40px | line-height | 60px
 ```
 
-This is the single most useful fact about `line-height`. The outer element has
-`line-height: 1.5`, and the child's line height is `60px` — 1.5 × its own
-40px — not 30px. A **unitless** line height inherits the *number* and each
-element multiplies by its own font size. Had the parent said `line-height:
-30px`, the child would have inherited 30px literally and its 40px text would
-have overlapped.
+This is the most useful fact about `line-height`. The parent says
+`line-height: 1.5`, and the child's line height is 1.5 × **its own** 40px, not
+the parent's 30px.
+
+A **unitless** line height inherits as a number, and each element multiplies
+by its own font size. Had the parent written `line-height: 30px`, the child
+would have inherited 30px exactly and its 40px text would have collided.
 
 ## Why it works
 
-Inheritance exists because text is a hierarchy and boxes are not.
+Text is a hierarchy. Boxes are not.
 
-A paragraph inside a section inside an article is, as far as a reader is
-concerned, one continuous piece of prose. The font, the colour, the line
-spacing and the alignment are properties of *that prose*, so they have to flow
-down through every element that happens to wrap part of it. Writing
-`color: inherit` on every `<em>`, `<strong>` and `<span>` in a document would
-be absurd, which is exactly what not inheriting would require.
+A paragraph inside a section inside an article is, to a reader, one continuous
+piece of prose. The font, colour, spacing and alignment belong to *the prose*,
+so they have to flow down through every element that wraps a part of it. The
+alternative is writing `color: inherit` on every `<em>` and `<span>` you ever
+use.
 
-A box is the opposite. If `padding: 20px` inherited, every nested element
-would add another 20px and a four-level component would be indented 80px from
-each edge. Worse, `width: 300px` would make every descendant 300px wide. The
-properties that describe a box describe *that* box, and inheriting them would
-make nesting unusable. This is the whole reason the split exists, and why you
-can predict it reliably: ask whether the property describes the text flowing
-through the element or the frame around it.
+A box is the opposite. If `padding: 20px` inherited, four levels of nesting
+would indent 80px from each edge, and `width: 300px` would make every
+descendant 300px wide. Box properties describe *that* box.
 
-Two consequences follow that explain most of the surprises.
+So the test is simple: does the property describe the text flowing through the
+element, or the frame around it?
 
-First, inheritance is the **last** step of the cascade, not part of it. A
-property only inherits when no declaration applies to the element at all. This
-is why a `<button>` does not take the page font even though `font-family` is
-an inherited property: the browser's own stylesheet sets a font on it, and an
-explicit value — from any origin — beats an inherited one. `font: inherit`
-wins the fight by making the inheritance explicit.
+Two consequences explain most of the surprises.
 
-Second, what is inherited is the **computed value**, after relative units have
-been resolved — with the deliberate exception of a unitless `line-height`,
-which stays a number precisely so that nested text at different sizes still
-gets proportional spacing. That exception is the reason to write
-`line-height: 1.5` and essentially never `line-height: 24px`.
+**Inheritance is the last step, not part of the cascade.** A property only
+inherits when no declaration applies at all. That is why a `<button>` ignores
+your page font: the browser's stylesheet sets a font on it, and an explicit
+value beats an inherited one. `font: inherit` settles it.
+
+**What travels is the computed value**, after relative units are resolved —
+with the deliberate exception of a unitless `line-height`, which stays a
+number so nested text at different sizes still gets proportional spacing. That
+exception is why you write `line-height: 1.5` and almost never
+`line-height: 24px`.
 
 ## Common mistakes
 
 **Expecting padding or border to inherit.** They never do. A nested component
-needs its own rule, which is the behaviour that makes nesting possible at all.
+needs its own rule, and that is what makes nesting workable.
 
-**Using `line-height` with a unit on a container.** Every descendant inherits
-that exact length regardless of its own font size, and large text overlaps.
+**Putting a unit on a container's `line-height`.** Every descendant inherits
+that exact length, whatever size its own text is, and big text overlaps.
 
-**Using `initial` to mean "back to normal".** `initial` is the property's
-specification default, not the browser's. `color: initial` is black, and
-`display: initial` is `inline` — even on a `<div>`.
+**Using `initial` to mean "back to normal".** `initial` is the specification
+default, not the browser's. `color: initial` is black, and `display: initial`
+is `inline` — even on a `<div>`.
 
-**Setting `all: inherit` to fix a scoping problem.** It inherits background,
-border, padding and width too.
+**Reaching for `all: inherit`.** Background, border, padding and width come
+along with it.
 
 ## Practice
 
 **Does a child inherit `font-size: 80%` as a percentage or as a length?**
-Predict it before reading — the answer is why percentages compound.
+Guess first — the answer is why percentages compound.
 
 ```html index.html
 <style>
-  .a { font-size: 20px; }
-  .b { font-size: 80%; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  div { padding: 10px; }
+  .a { font-size: 20px; background-color: #d7e3f4; }
+  .b { background-color: #e9eff8; font-size: 80%; }
 </style>
 <div class="a" data-label="20px" data-measure="font-size">
+  20px
   <div class="b" data-label="80% of 20px" data-measure="font-size">
+    80% of that
     <div class="b" data-label="80% again" data-measure="font-size">
-      <div data-label="child of that, no rule" data-measure="font-size">Text</div>
+      80% again
+      <div data-label="child of that, no rule" data-measure="font-size">no rule at all</div>
     </div>
   </div>
 </div>
@@ -247,8 +256,9 @@ element                | property  | value
 child of that, no rule | font-size | 12.8px
 ```
 
-Each `80%` resolved against its own parent and the result compounds: 20, then
-16, then 12.8. The innermost element has no rule at all and inherits 12.8px as
-a **length**, not as another 80%, because what inherits is the computed value.
-Percentages are resolved where they are written, which is why three nested
-components each shrinking the text by a fifth end up with text nobody can read.
+Each `80%` resolves against its own parent, so the sizes compound: 20, then
+16, then 12.8. The innermost box has no rule and inherits 12.8px as a
+**length**, not as another 80%.
+
+Percentages are worked out where they are written. That is why three nested
+components, each shrinking text by a fifth, end up with text nobody can read.

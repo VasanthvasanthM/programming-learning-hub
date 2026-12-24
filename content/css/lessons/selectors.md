@@ -1,6 +1,6 @@
 ---
-title: Selectors, and what they actually match
-description: Every selector is a question about an element and its ancestors. The combinators, the ones that read right to left, and why :where costs nothing.
+title: Selectors, and what they really match
+description: Read a selector from the right and it stops being a guess. Combinators, :has and :where, each one rendered and measured in the page.
 kind: lesson
 track: css
 block: A · Selectors and the cascade
@@ -9,33 +9,34 @@ runtime: css
 version: Chrome 159
 tested: yes
 reviewed: 2026-12-21
-answer: A selector describes an element by its own features and by the elements around it. The rightmost part names the element being styled and everything to the left is a condition on its ancestors or siblings, which is why reading a selector backwards is the only way to see what it targets.
+answer: A selector describes an element by its own features and by what is around it. The last part names the element being styled, and everything to the left is a condition on its ancestors or siblings, so reading a selector backwards is the quickest way to see what it will hit.
 faq:
   - question: What is the difference between a space and a greater-than sign?
-    answer: A space matches any descendant at any depth; the greater-than sign matches only a direct child. The child combinator is the stricter and usually the one you mean.
+    answer: A space matches a descendant at any depth. The greater-than sign matches only a direct child, which is stricter and usually what you meant.
   - question: Does :is() behave like :where()?
-    answer: They match the same elements. :is() takes the specificity of its most specific argument, :where() always contributes zero, which makes :where() the right tool for defaults.
+    answer: They match the same elements. :is() takes the weight of its strongest argument, :where() always counts as zero, which makes :where() the right choice for defaults.
   - question: Can a selector look at a parent?
-    answer: Yes, with :has(). It is supported everywhere now, and it is the only selector that lets a condition about a descendant style the ancestor.
+    answer: Yes, with :has(). It works in every current browser, and it is the only way to style an element because of what is inside it.
   - question: Is a long selector slower?
-    answer: Almost never enough to matter. Browsers match right to left and reject non-matching elements on the first part. Write for clarity; the measurable cost is in layout, not in matching.
+    answer: Hardly ever enough to notice. Browsers match right to left and drop a non-matching element on the first part. Write for clarity; the real cost is in layout.
 ---
 
-A selector is a question. The answer is a set of elements, and the only
-reliable way to predict that set is to read the selector **from the right**:
-the last part names the element being styled, and everything before it is a
-condition.
+A selector is a question, and the answer is a set of elements. To predict that
+set, read it **from the right**. The last part names the element being styled.
+Everything before it is a condition.
 
 ```html index.html
 <style>
-  body { margin: 0; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  .card { padding: 14px; background-color: #e8eef6; }
+  blockquote { margin: 12px 0 0; padding: 12px; background-color: #ffffff; }
   .card p { color: rgb(200, 0, 0); }
   .card > p { font-weight: 700; }
 </style>
 <div class="card">
-  <p data-label="direct child p" data-measure="color,font-weight">A</p>
+  <p data-label="direct child p" data-measure="color,font-weight">A — a direct child of the card</p>
   <blockquote>
-    <p data-label="grandchild p" data-measure="color,font-weight">B</p>
+    <p data-label="grandchild p" data-measure="color,font-weight">B — one level deeper</p>
   </blockquote>
 </div>
 ```
@@ -49,23 +50,26 @@ grandchild p   | color       | rgb(200, 0, 0)
 grandchild p   | font-weight | 400
 ```
 
-Both paragraphs are red because `.card p` matches a descendant at any depth.
-Only the first is bold, because `.card > p` requires the paragraph to be a
-*direct child*. One character is the whole difference, and the deeper
-paragraph is the one that catches people out when a component is later wrapped
-in something.
+Both paragraphs are red, because `.card p` matches a descendant at any depth.
+Only the first is bold, because `.card > p` wants a *direct child*.
 
-## Siblings move forwards only
+One character is the whole difference. The deeper paragraph is the one that
+breaks later, when somebody wraps the component in another element.
+
+## Siblings only look forwards
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  p { margin: 0 0 6px; padding: 8px; background-color: #eef1f5; }
+  h2 { margin: 0 0 6px; padding: 8px; background-color: #37474f; color: #ffffff; font-size: 15px; }
   h2 + p { color: rgb(0, 120, 0); }
   h2 ~ p { font-style: italic; }
 </style>
-<p data-label="p before the heading" data-measure="color,font-style">Before</p>
+<p data-label="p before the heading" data-measure="color,font-style">Before the heading</p>
 <h2>A heading</h2>
-<p data-label="p immediately after" data-measure="color,font-style">First after</p>
-<p data-label="later p" data-measure="color,font-style">Second after</p>
+<p data-label="p immediately after" data-measure="color,font-style">Right after it</p>
+<p data-label="later p" data-measure="color,font-style">Further down</p>
 ```
 
 ```output
@@ -79,23 +83,24 @@ later p              | color      | rgb(0, 0, 0)
 later p              | font-style | italic
 ```
 
-`+` is the next sibling, `~` is any following sibling. Neither looks
-backwards: the paragraph *before* the heading matches nothing, because CSS
-sibling combinators only ever point forwards.
+`+` means the very next sibling. `~` means any sibling after it. Neither looks
+backwards, so the paragraph above the heading matches nothing at all.
 
 ## :has() is the one that looks the other way
 
 ```html index.html
 <style>
-  .card { border: 2px solid rgb(120, 120, 120); }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  .card { width: 220px; margin-bottom: 14px; padding: 12px; border: 3px solid rgb(120, 120, 120); font-size: 13px; }
   .card:has(img) { border-color: rgb(0, 90, 200); }
   .card:not(:has(img)) { border-style: dashed; }
 </style>
 <div class="card" data-label="card containing an image" data-measure="border-top-color,border-top-style">
-  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3C/svg%3E" alt="">
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='40'%3E%3Crect width='60' height='40' fill='%231565c0'/%3E%3C/svg%3E" alt="" width="60" height="40">
+  <div>This card has an image</div>
 </div>
 <div class="card" data-label="card with no image" data-measure="border-top-color,border-top-style">
-  <p>Text only</p>
+  <div>This one is text only</div>
 </div>
 ```
 
@@ -108,14 +113,17 @@ card with no image       | border-top-color | rgb(120, 120, 120)
 card with no image       | border-top-style | dashed
 ```
 
-`:has()` tests a condition about descendants and styles the *ancestor*. It is
-the one thing CSS could not do for twenty years, and it removes a very large
-category of "add a class in JavaScript" workarounds.
+`:has()` asks about what is inside an element and styles the element itself.
+One card gets a solid blue border because it contains an image; the other gets
+a dashed grey one because it does not.
 
-## :where() matches the same elements and costs nothing
+This used to need a class added by JavaScript. Now it does not.
+
+## :where() matches the same elements and weighs nothing
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; padding: 14px; }
   :where(.theme) a { color: rgb(0, 0, 200); }
   .content a { color: rgb(200, 0, 100); }
 </style>
@@ -130,57 +138,58 @@ element | property | value
 a       | color    | rgb(200, 0, 100)
 ```
 
-`:where(.theme) a` has the specificity of `a` alone — the class inside
-`:where()` contributes nothing — so the single class in `.content a` wins. Use
-`:where()` for defaults you expect to be overridden, and `:is()` when you want
-the specificity to count.
+The link is pink, so `.content a` won. `:where(.theme) a` counts as just `a`,
+because anything inside `:where()` adds no weight.
+
+Use `:where()` for defaults you expect people to override. Use `:is()` when
+you want the weight to count.
 
 ## Why it works
 
-Browsers match selectors **right to left**, and understanding that explains
-both the behaviour and the performance.
+Browsers match selectors **right to left**, and that one fact explains most of
+their behaviour.
 
-Consider `.card > p`. A left-to-right engine would have to find every
-`.card`, then walk all of its children. Instead the engine starts from the
-element it is styling — a `<p>` — and asks "is my parent a `.card`?". If not,
-it stops immediately. The rightmost part, called the *key selector*, is
-therefore the filter that rejects almost everything, and the rest is only
-evaluated for the few elements that get past it.
+Take `.card > p`. Going left to right, the engine would have to find every
+`.card` and walk its children. Instead it starts at the `<p>` it is styling
+and asks "is my parent a `.card`?". If not, it stops there. The rightmost part
+does the rejecting, and the rest is only checked for the few elements that got
+past it.
 
-This is why a long descendant selector is not the performance problem people
-fear, and why the rightmost part is the one worth making specific. It is also
-why the sibling combinators point forwards: matching backwards would mean that
-inserting an element could change the styling of elements already laid out
-above it, and the engine would have to re-check everything before it.
+So a long descendant selector is rarely the performance problem people fear,
+and the rightmost part is the one worth making specific.
 
-`:has()` breaks that rule deliberately, which is why it took so long to
-arrive. The browser must now re-evaluate an ancestor when a descendant
-changes, and the whole implementation effort was about making that
-invalidation cheap enough to allow. It is fine to use; it is simply the one
-selector that genuinely costs something.
+It also explains why siblings only point forwards. Matching backwards would
+mean that adding an element could restyle the elements already laid out above
+it, and the engine would have to re-check all of them.
+
+`:has()` breaks that rule on purpose, which is why it took so long to ship.
+The browser has to re-check an ancestor whenever a descendant changes. Use it
+freely — just know it is the one selector that genuinely costs something.
 
 ## Common mistakes
 
-**Using a descendant space when you mean a child.** `.nav a` will reach into
-a dropdown nested three levels down. `.nav > ul > li > a` says what you meant.
+**A space where you meant a child.** `.nav a` reaches into a dropdown three
+levels down. `.nav > ul > li > a` says what you meant.
 
-**Expecting `~` or `+` to look backwards.** There is no previous-sibling
-combinator. Reach for `:has()` or reorder the markup.
+**Expecting `+` or `~` to look backwards.** There is no previous-sibling
+combinator. Use `:has()` or change the markup.
 
-**Reaching for `!important` when a selector does not apply.** Read the
-selector right to left first; the usual cause is that the key selector never
-matched at all.
+**Reaching for `!important` when a rule seems ignored.** Read the selector
+right to left first. Usually the last part never matched.
 
-**Using `:is()` where you wanted no specificity.** `:is(#app)` carries an id's
-weight into every rule it appears in. `:where(#app)` carries nothing.
+**Using `:is()` when you wanted no weight.** `:is(#app)` carries an id into
+every rule it appears in. `:where(#app)` carries nothing.
 
 ## Practice
 
-**Which paragraph does `.card > :first-child` match?** Predict it before
-reading — `:first-child` is about position among siblings, not about type.
+**Which element does `.card > :first-child` match?** Have a guess first —
+`:first-child` is about position among siblings, not about the tag.
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  .card { padding: 14px; background-color: #f1f3f6; }
+  .card > * { margin: 0 0 8px; padding: 8px; background-color: #ffffff; }
   .card > :first-child { color: rgb(0, 100, 0); }
   .card > p:first-of-type { font-weight: 700; }
 </style>
@@ -203,7 +212,8 @@ the second p        | font-weight | 400
 ```
 
 `:first-child` matched the `<h3>`, because the heading is the first child —
-not the first paragraph. `:first-of-type` is the one that counts per element
-type, and it matched the first `<p>`. Writing `p:first-child` here would have
-matched nothing at all, which is the single most common selector surprise in
-CSS.
+not the first paragraph. `:first-of-type` is the one that counts per tag, and
+it matched the first `<p>`.
+
+Writing `p:first-child` here would have matched nothing, which is the most
+common selector surprise in CSS.

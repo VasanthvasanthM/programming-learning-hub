@@ -1,6 +1,6 @@
 ---
 title: Resets, and what each line is for
-description: A modern reset is about ten declarations, and every one fixes a measurable default. What each removes, what it must not remove, and where to put it.
+description: A modern reset is about ten declarations, and each one fixes a default you can measure. What to remove, what to leave alone, and where to put it.
 kind: lesson
 track: css
 block: A · Selectors and the cascade
@@ -9,32 +9,31 @@ runtime: css
 version: Chrome 159
 tested: yes
 reviewed: 2026-12-21
-answer: A reset removes browser defaults that fight modern layout — body margin, heading and paragraph margins, list indents, the inline gap under images — and sets box-sizing to border-box. It should not remove focus outlines or list semantics, and it belongs in the first cascade layer.
+answer: A reset removes the browser defaults that fight modern layout — the body margin, heading and paragraph margins, the list indent, the gap under an inline image — and switches box-sizing to border-box. It must not remove focus outlines or list semantics, and it belongs in the first cascade layer.
 faq:
-  - question: Do I still need a full reset like the old ones?
-    answer: No. Browsers agree on defaults far more than they did, so about ten declarations covers it. Stripping every default makes a page less readable, not more consistent.
+  - question: Do I still need a big reset like the old ones?
+    answer: No. Browsers agree on defaults far more than they used to, so about ten declarations covers it. Stripping every default makes a page less readable, not more consistent.
   - question: Why border-box on everything?
-    answer: Because width then means the width you see. With the default content-box, padding and border are added on top, and every layout becomes arithmetic.
+    answer: Because width then means the width you see. With the default, padding and border are added on top and every layout turns into arithmetic.
   - question: Is it safe to remove focus outlines?
-    answer: No. The outline is the only indication a keyboard user has of where they are. Replace it with something visible; never only remove it.
+    answer: No. The outline is the only clue a keyboard user has about where they are. Replace it with something visible; never just delete it.
   - question: Where should the reset go?
-    answer: In the first @layer. Unlayered CSS is the strongest layer, so a reset outside one overrides the components it was meant to sit beneath.
+    answer: In the first @layer. Unlayered CSS is the strongest layer, so a reset left outside one overrides the components it was meant to sit under.
 ---
 
-A reset is not a ritual. Every line in a good one removes a specific,
-measurable default that gets in the way. Here are the defaults, before
-anything is done about them.
+A reset is not a ritual. Every line in a good one removes a default you can
+point at. Here are those defaults, with nothing done about them yet.
 
 ```html index.html
 <body data-label="body" data-measure="margin-top,margin-left">
-  <h1 data-measure="margin-top,margin-bottom">Heading</h1>
+  <h1 data-measure="margin-top,margin-bottom">A heading</h1>
   <ul data-measure="padding-inline-start,margin-top">
-    <li>Item</li>
+    <li>A list item</li>
   </ul>
   <div data-measure="box-sizing"></div>
-  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3C/svg%3E"
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%23c2185b'/%3E%3C/svg%3E"
        alt="" data-measure="display,max-width">
-  <button data-measure="font-size">Button</button>
+  <button data-measure="font-size">A button</button>
 </body>
 ```
 
@@ -53,12 +52,12 @@ img     | max-width            | none
 button  | font-size            | 13.3333px
 ```
 
-Six defaults, each of which is a real nuisance: an 8px margin on the body, a
-heading margin that collapses out of its container, a 40px list indent that is
-padding rather than margin, `content-box` sizing, an image that is inline and
-unbounded, and a button that ignores the page font.
+Six defaults, each a real nuisance: an 8px margin round the body, heading
+margins that collapse out of their container, a 40px list indent made of
+padding, `content-box` sizing, an image that is inline and unbounded, and a
+button that ignores the page font.
 
-## And here they are, dealt with
+## The same page, with the reset applied
 
 ```html index.html
 <style>
@@ -71,14 +70,14 @@ unbounded, and a button that ignores the page font.
   p, h1, h2, h3 { overflow-wrap: break-word; }
 </style>
 <body data-label="body" data-measure="margin-top">
-  <h1 data-measure="margin-top,margin-bottom">Heading</h1>
+  <h1 data-measure="margin-top,margin-bottom">A heading</h1>
   <ul role="list" data-measure="padding-inline-start">
-    <li>Item</li>
+    <li>A list item</li>
   </ul>
   <div data-measure="box-sizing"></div>
-  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3C/svg%3E"
+  <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' fill='%23c2185b'/%3E%3C/svg%3E"
        alt="" data-measure="display,max-width">
-  <button data-measure="font-size">Button</button>
+  <button data-measure="font-size">A button</button>
 </body>
 ```
 
@@ -95,29 +94,30 @@ img     | max-width            | 100%
 button  | font-size            | 16px
 ```
 
-Nine declarations, and every measurement above is now a predictable value.
-Two of them deserve a note.
+Nine declarations, and every number above is now predictable. Two of them
+need a word.
 
-`ul[role="list"]` rather than plain `ul` is deliberate. Removing the markers
-from a list makes Safari stop announcing it as a list, so the convention is to
-restate the role in the markup and only strip the styling from lists that have
-said so. A reset that silently removes list semantics from every list on the
-page is doing harm, quietly.
+`ul[role="list"]` instead of plain `ul` is deliberate. Taking the markers off
+a list makes Safari stop announcing it as a list, so the convention is to
+restate the role in the markup and only strip lists that have said so. A reset
+that quietly removes list semantics from every list is doing harm.
 
 `display: block` on images removes the baseline gap — the few pixels of
 descender space under an inline image, the same gap measured in
 [iframes and embedded content](/html/iframes-and-embeds/).
 
-## What a reset must not do
+## What a reset must never do
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; padding: 16px; }
+  button { margin-right: 12px; padding: 10px 16px; font: inherit; }
   .bad:focus { outline: none; }
   .good:focus-visible { outline: 3px solid rgb(0, 90, 200); outline-offset: 2px; }
 </style>
-<button data-focus data-label="browser default, focused" data-measure="outline-style,outline-width">One</button>
-<button class="bad" data-focus data-label="outline: none, focused" data-measure="focusable,outline-style,outline-width">Two</button>
-<button class="good" data-focus data-label="replaced ring, focused" data-measure="focusable,outline-style,outline-width,outline-color">Three</button>
+<button data-focus data-label="browser default, focused" data-measure="outline-style,outline-width">Default ring</button>
+<button class="bad" data-focus data-label="outline: none, focused" data-measure="focusable,outline-style,outline-width">No ring at all</button>
+<button class="good" data-focus data-label="replaced ring, focused" data-measure="focusable,outline-style,outline-width,outline-color">Replaced ring</button>
 ```
 
 ```output
@@ -134,32 +134,34 @@ replaced ring, focused   | outline-width | 3px
 replaced ring, focused   | outline-color | rgb(0, 90, 200)
 ```
 
-These three are measured **while focused**, which is the only state in which
-the question means anything. The browser's own ring is `auto` — a
-platform-drawn outline, not a CSS border. The second button has removed it and
-put nothing back, and note that it is still `focusable: yes`: the control is
-still in the tab order, a keyboard user can still reach it, and there is now
-no way to see that they have. Nothing reports a problem, because for the
-person who wrote it with a mouse there is no problem.
+All three are measured **while focused**, the only state where the question
+means anything.
 
-The third replaces the ring rather than removing it, using `:focus-visible`
-instead of `:focus`. That pseudo-class applies when the browser judges a ring
-should be shown — on keyboard focus, not on a mouse click — so keyboard users
-get an indicator and a clicked button does not grow a box around it.
+The browser's own ring is `auto` — drawn by the platform, not by CSS. The
+second button removed it and put nothing back, and look at the row that
+matters: it is still `focusable: yes`. The control is still in the tab order,
+a keyboard user can still land on it, and now nobody can see that they have.
+Nothing reports a problem, because whoever wrote it was using a mouse.
+
+The third one replaces the ring instead of deleting it, and uses
+`:focus-visible` rather than `:focus`. That pseudo-class applies when the
+browser thinks a ring is warranted — keyboard focus, not a mouse click — so
+keyboard users get an indicator and a clicked button does not sprout a box.
 
 ## Put it in the first layer
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
   @layer reset, components;
   @layer reset {
     h1 { margin: 0; font-size: 32px; }
   }
   @layer components {
-    .title { margin-top: 24px; font-size: 48px; }
+    .title { margin-top: 24px; font-size: 48px; background-color: #e8eef6; }
   }
 </style>
-<h1 class="title" data-measure="margin-top,font-size">Title</h1>
+<h1 class="title" data-measure="margin-top,font-size">The component won</h1>
 ```
 
 ```output
@@ -169,86 +171,105 @@ h1.title | margin-top | 24px
 h1.title | font-size  | 48px
 ```
 
-The component wins on both properties, with no specificity contest at all: a
-single class beat an element selector because the layer was compared first.
-That is what a reset in the first layer buys — it can never accidentally
+The component wins on both properties with no specificity contest at all: one
+class beat an element selector because the layer was compared first.
+
+That is what a reset in the first layer buys. It can never accidentally
 override a component, however its selectors are written.
 
 ## Why it works
 
-Browser defaults were designed for an unstyled document, and they are good at
-that job. An HTML file with no CSS is readable: headings are large, paragraphs
-are separated, lists are indented, links are identifiable. None of that is
-accidental, and a reset that removes all of it leaves a page *less* readable
-until the author replaces every removed default by hand — which is why the
-total resets of the 2000s have fallen out of use.
+Browser defaults were designed for a document with no CSS, and they are good
+at that job. An HTML file with no stylesheet is readable: headings are big,
+paragraphs are separated, lists are indented, links stand out. A reset that
+deletes all of that leaves the page *less* readable until you rebuild every
+default by hand, which is why the total resets of the 2000s fell out of use.
 
-What remains worth removing is the set of defaults that conflict with modern
-layout rather than with taste:
+What is still worth removing is the handful of defaults that fight modern
+layout:
 
-- **`box-sizing: border-box`** makes `width` mean the width of the visible box.
-  With the default, padding and border are added outside the declared width,
-  so a 300px box with 20px of padding is 340px wide, and every flexible layout
-  becomes arithmetic. There is a whole page on
+- **`box-sizing: border-box`** makes `width` mean the width you see. By
+  default, padding and border are added outside it, so a 300px box with 20px
+  of padding is 340px wide. There is a whole page on
   [box-sizing](/css/box-sizing/).
-- **Margins on text elements** come from an era when a document was a single
-  column. In a grid or flex layout the container controls spacing with `gap`,
-  and an inherited heading margin fights it — and collapses out of the top of
-  the container, which is rarely what anybody wants.
+- **Margins on text elements** come from an era when a page was one column. In
+  flex or grid the container handles spacing with `gap`, and a heading margin
+  fights it — then collapses out of the top of the container.
 - **The image baseline gap** exists because an image is inline and sits on a
-  text baseline. In a layout where the image is a block of its own, that gap is
-  a mysterious few pixels under every picture.
-- **Form control fonts** are set by the browser and therefore do not inherit.
-  This is the single most-reported "why does my CSS not apply" case for
-  buttons.
+  text baseline. When the image is a block of its own, that gap is just a
+  mysterious few pixels.
+- **Form control fonts** are set by the browser, so they never inherit. This is
+  the most-reported "why is my CSS not applying" case there is.
 
-The layer placement is the newest part of the advice and the one most resets
+The layer placement is the newest part of the advice and the part most resets
 still get wrong. Before `@layer`, keeping a reset weak meant writing it with
-the lowest possible specificity and hoping. Now it can be declared as the first
-layer and the question is settled structurally — and the one thing to remember
-is that leaving it *unlayered* has the opposite effect, because unlayered CSS
-is treated as the strongest layer of all.
+the lowest specificity you could manage and hoping. Now it is settled
+structurally — and leaving it *unlayered* does the exact opposite, because
+unlayered CSS is the strongest layer of all.
 
 ## Common mistakes
 
-**`outline: none` with nothing in its place.** It removes the only focus
+**`outline: none` with nothing in its place.** It deletes the only focus
 indicator a keyboard user has, and it looks fine to whoever wrote it.
 
-**`list-style: none` on every list.** Safari stops announcing such a list as a
-list. Scope it to `ul[role="list"]` and restate the role in the markup.
+**`list-style: none` on every list.** Safari then stops announcing it as a
+list. Scope it to `ul[role="list"]`.
 
-**Resetting every default, as the old resets did.** Browsers agree on defaults
-now; stripping all of them creates work and makes unstyled content worse.
+**Resetting every default, as the old resets did.** Browsers agree now.
+Stripping everything creates work.
 
-**Leaving the reset outside `@layer`.** It then beats everything else you write.
+**Leaving the reset outside `@layer`.** It then beats everything else you
+write.
 
 ## Practice
 
-**Does `box-sizing: border-box` on `*` reach a pseudo-element?** Predict it —
+**Does `box-sizing: border-box` on `*` reach a pseudo-element?** Guess first —
 the answer is why every reset lists three selectors instead of one.
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
   .only-star * { box-sizing: border-box; }
   .with-pseudo *, .with-pseudo *::before { box-sizing: border-box; }
-  .probe::before { content: "x"; display: block; width: 50px; padding: 10px; }
-  .probe { width: 50px; padding: 10px; }
+  .probe {
+    width: 120px;
+    margin-bottom: 16px;
+    padding: 10px;
+    background-color: #1565c0;
+  }
+  .probe::before {
+    content: "::before";
+    display: block;
+    width: 100px;
+    padding: 10px;
+    background-color: #ef6c00;
+    color: #ffffff;
+    font-size: 13px;
+  }
 </style>
-<div class="only-star"><div class="probe" data-label="element under * only" data-measure="box-sizing,rect.width"></div></div>
-<div class="with-pseudo"><div class="probe" data-label="element, pseudo listed" data-measure="box-sizing,rect.width"></div></div>
+<div class="only-star"><div class="probe" data-label="pseudo NOT listed" data-measure="box-sizing,rect.width,scroll.width,overflowing"></div></div>
+<div class="with-pseudo"><div class="probe" data-label="pseudo listed" data-measure="box-sizing,rect.width,scroll.width,overflowing"></div></div>
 ```
 
 ```output
-element                | property   | value
------------------------+------------+-----------
-element under * only   | box-sizing | border-box
-element under * only   | rect.width | 50px
-element, pseudo listed | box-sizing | border-box
-element, pseudo listed | rect.width | 50px
+element           | property     | value
+------------------+--------------+-----------
+pseudo NOT listed | box-sizing   | border-box
+pseudo NOT listed | rect.width   | 120px
+pseudo NOT listed | scroll.width | 130px
+pseudo NOT listed | overflowing  | yes
+pseudo listed     | box-sizing   | border-box
+pseudo listed     | rect.width   | 120px
+pseudo listed     | scroll.width | 120px
+pseudo listed     | overflowing  | no
 ```
 
-Both elements are `border-box` and 50px wide, because `*` matches elements and
-each `.probe` is an element. What `*` does not match is `::before` and
-`::after`, which is why the three-selector form exists — a pseudo-element with
-padding would otherwise still be sized as `content-box` and be wider than the
-box it decorates, with nothing in the stylesheet to explain it.
+Both blue boxes are `border-box` and both are 120px wide, because `*` matches
+elements and each `.probe` is an element.
+
+What `*` does not match is `::before` and `::after`. In the first box the
+orange strip is 100px of content *plus* 20px of padding, so it bursts out of
+its parent — `overflowing: yes`, and the scroll width is wider than the box.
+In the second, `::before` is listed, 100px means 100px, and the strip fits.
+
+That is the whole reason resets name all three selectors.

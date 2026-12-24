@@ -1,6 +1,6 @@
 ---
 title: The cascade, in the order it is applied
-description: The cascade compares origin first, then layer, then specificity, then order. Measured here: unlayered CSS beating a layer, and where !important inverts it.
+description: Origin, then layer, then specificity, then order. See unlayered CSS beat a layer, and watch !important turn the layer order upside down.
 kind: lesson
 track: css
 block: A · Selectors and the cascade
@@ -9,41 +9,43 @@ runtime: css
 version: Chrome 159
 tested: yes
 reviewed: 2026-12-21
-answer: When two declarations set the same property, the cascade compares them in a fixed order — origin, then layer, then specificity, then document order — and stops at the first difference. Specificity is the fourth test, not the first, which is why a more specific rule sometimes loses.
+answer: When two declarations set the same property, the browser compares them in a fixed order — origin, then layer, then specificity, then where they appear — and stops at the first difference. Specificity is the fourth test, not the first, which is why a more specific rule sometimes loses.
 faq:
   - question: Does specificity decide everything?
-    answer: No. Origin and layer are compared before it, so a browser default with high specificity still loses to any author rule, and an unlayered rule beats a layered one whatever its specificity.
+    answer: No. Origin and layer are checked first, so a browser default always loses to an author rule, and an unlayered rule beats a layered one whatever its selector looks like.
   - question: Does unlayered CSS win or lose against a layer?
-    answer: It wins. Unlayered styles are treated as the last layer, so anything you write outside @layer overrides everything inside one, which is measured below.
+    answer: It wins. Anything outside @layer counts as the last layer, so it overrides everything inside one. The first example below measures it.
   - question: Why does !important reverse the layer order?
-    answer: Because the important origins are ordered the other way around on purpose, so that a base layer can declare something an override layer genuinely cannot take away.
-  - question: What happens when nothing sets a property?
-    answer: An inherited property takes the parent's value; everything else takes its initial value. That is the fifth step and the reason an unstyled page still renders.
+    answer: So that a base layer can declare something an override layer genuinely cannot take away. Important declarations are ordered the opposite way on purpose.
+  - question: What happens when no rule sets a property?
+    answer: An inherited property takes the parent value; everything else takes its initial value. That is the last step, and the reason an unstyled page still renders.
 ---
 
-"The cascade" is not a vague idea about CSS being messy. It is a defined
-sequence of comparisons, applied to every property on every element, and it
-stops at the first test that separates two declarations:
+The cascade is not a vague idea about CSS being messy. It is a fixed list of
+comparisons, run for every property on every element, stopping at the first
+one that separates two declarations:
 
 1. **Origin** — browser default, then reader, then author
-2. **Layer** — in the order layers were declared, with unlayered last
+2. **Layer** — in the order the layers were declared, unlayered last
 3. **Specificity** — the three columns
-4. **Order of appearance** — the last one declared
+4. **Order** — the last one declared
 
-Most CSS confusion is a test being applied in the wrong position, so start
+Most CSS confusion comes from expecting one of these in the wrong place. Start
 with the one that catches everyone.
 
 ## Unlayered CSS beats a layer
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  p { margin: 0; padding: 18px; background-color: #f1f3f6; font-size: 20px; font-weight: 700; }
   @layer base, theme;
   @layer theme {
     #heading { color: rgb(0, 0, 200); }
   }
   p { color: rgb(0, 150, 0); }
 </style>
-<p id="heading" data-measure="color">Which colour?</p>
+<p id="heading" data-measure="color">Green, not blue</p>
 ```
 
 ```output
@@ -52,24 +54,26 @@ element   | property | value
 p#heading | color    | rgb(0, 150, 0)
 ```
 
-Green wins. The layered rule uses an **id** and the unlayered rule uses a bare
-element name — a 1-0-0 against a 0-0-1 — and specificity never gets consulted,
-because the layer test comes first and anything outside a layer is treated as
-the final, strongest layer.
+Green wins. The layered rule uses an **id** (1-0-0) and the unlayered rule
+only a tag name (0-0-1) — but specificity is never even looked at, because
+the layer test comes first and anything outside a layer counts as the last,
+strongest layer.
 
-This is the whole design of `@layer`: it lets you put low-priority CSS
-somewhere it cannot win, regardless of how its selectors are written.
+That is the whole point of `@layer`: it puts low-priority CSS somewhere it
+cannot win, however its selectors are written.
 
-## Layers are ordered where they are declared
+## Layers rank where they are declared
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  p { margin: 0; padding: 18px; background-color: #f1f3f6; font-size: 20px; font-weight: 700; }
   @layer base, theme, overrides;
   @layer overrides { .box { color: rgb(200, 0, 0); } }
   @layer base { .box { color: rgb(0, 0, 200); } }
   @layer theme { .box { color: rgb(0, 150, 0); } }
 </style>
-<p class="box" data-measure="color">Which layer wins?</p>
+<p class="box" data-measure="color">Red, from the overrides layer</p>
 ```
 
 ```output
@@ -78,22 +82,24 @@ element | property | value
 p.box   | color    | rgb(200, 0, 0)
 ```
 
-Red, from `overrides`. All three selectors are identical, so specificity and
-document order cannot separate them — and the blocks appear in the stylesheet
-in the opposite order to the one that decides. The `@layer base, theme,
-overrides;` line at the top is what sets the priority, and declaring that line
-first is the point of it.
+All three selectors are identical, so specificity and order cannot separate
+them. The blocks even appear in the opposite order to the one that decides.
 
-## !important inverts the order it is compared in
+The `@layer base, theme, overrides;` line at the top sets the ranking, and
+writing that line first is exactly what it is for.
+
+## !important flips the layer order
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  p { margin: 0; padding: 18px; background-color: #f1f3f6; font-size: 20px; font-weight: 700; }
   @layer base, overrides;
   @layer base { .box { color: rgb(0, 0, 200) !important; } }
   @layer overrides { .box { color: rgb(200, 0, 0); } }
   .unlayered { color: rgb(0, 150, 0); }
 </style>
-<p class="box unlayered" data-measure="color">Which one now?</p>
+<p class="box unlayered" data-measure="color">Blue, from the weakest layer</p>
 ```
 
 ```output
@@ -102,20 +108,22 @@ element         | property | value
 p.box.unlayered | color    | rgb(0, 0, 200)
 ```
 
-Blue — from the **weakest** layer, beating both a stronger layer and an
-unlayered rule. `!important` does not raise a declaration's priority within
-the normal ordering; it moves it into a parallel set of origins whose order is
-reversed. The earliest layer becomes the strongest, which is exactly inverted
-from the normal case above.
+The **weakest** layer won, beating both a stronger layer and an unlayered
+rule.
 
-## When nothing matches, the property still has a value
+`!important` does not raise a declaration inside the normal ranking. It moves
+it to a separate set of origins whose order runs backwards, so the first layer
+becomes the strongest — the exact opposite of the example above.
+
+## With no rules at all, a property still has a value
 
 ```html index.html
 <style>
-  .parent { color: rgb(0, 100, 150); border-top: 3px solid rgb(0, 0, 0); }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  .parent { padding: 16px; background-color: #e8eef6; font-size: 18px; color: rgb(0, 100, 150); border-top: 3px solid rgb(0, 0, 0); }
 </style>
 <div class="parent">
-  <span data-label="span with no rules at all" data-measure="color,border-top-width,display"></span>
+  <span data-label="span with no rules at all" data-measure="color,border-top-width,display">This span has no rules of its own</span>
 </div>
 ```
 
@@ -127,71 +135,68 @@ span with no rules at all | border-top-width | 0px
 span with no rules at all | display          | inline
 ```
 
-The span is styled by nothing, and every property still has a value. `color`
-is inherited from the parent; `border-top-width` is not, and computes to
-`0px` — not because its initial value is zero (it is `medium`) but because a
-border with no style has no width. Both behaviours, and that distinction, are
-covered in [inheritance](/css/inheritance/).
+Nothing styles the span, and every property still has a value. `color` came
+from the parent. `border-top-width` is `0px` — not because its initial value
+is zero (it is `medium`) but because a border with no style has no width.
+
+Both of those are covered in [inheritance](/css/inheritance/).
 
 ## Why it works
 
-Each test exists to protect a different party's intentions, and the order is
-the order of whose intention should prevail.
+Each test protects a different person's intention, and they run in the order
+of whose intention should win.
 
-**Origin** comes first because the browser's defaults must never beat the
-author's stylesheet, no matter how the defaults are written. The browser's
-`p { margin-block: 1em }` is a suggestion, and a one-word author rule has to
-be able to replace it.
+**Origin** is first because the browser's defaults must never beat your
+stylesheet, however they are written. The browser's `p { margin-block: 1em }`
+is a suggestion, and one plain author rule has to be able to replace it.
 
-**Layer** comes next because it is the author's own statement about priority
-*within* their stylesheet. Specificity used to be the only mechanism for that,
-which forced everybody to write selectors for their weight rather than for
-what they matched — and is where `.page .card .title.title` came from. A layer
-separates "how strongly should this apply" from "what does this match", and
-once those are separate, selectors can be written for clarity.
+**Layer** is next because it is your own statement about priority inside your
+own CSS. Specificity used to be the only tool for that, which pushed everyone
+into writing selectors for their weight rather than for what they matched —
+that is where `.page .card .title.title` came from. A layer separates "how
+strongly does this apply" from "what does this match".
 
-**Specificity** is third, and only within one layer of one origin: "a more
-specific description of an element beats a vaguer one".
+**Specificity** is third, and only inside one layer of one origin.
 
-**Order** is last, because it is the only test that cannot tie.
+**Order** is last, because it is the only test that can never tie.
 
-The `!important` inversion looks strange until you ask what it is for. A base
-layer saying "this must apply" needs to mean something an override layer
-cannot undo — otherwise `!important` in a low layer would be worthless, and
-the only way to force a value would be to move the rule to the top layer. By
-reversing the order for important declarations, the specification lets a
-foundation declare something genuinely non-negotiable. That is also why reader
-`!important` beats author `!important`: a reader who needs 24px text must win
-over a designer who wants 12px.
+The `!important` inversion makes sense once you ask what it is for. A base
+layer saying "this must apply" has to mean something an override layer cannot
+undo. If important declarations followed the normal ranking, `!important` in a
+low layer would be worthless. Reversing them lets a foundation declare
+something genuinely non-negotiable — and it is the same reason a reader's
+`!important` beats an author's: somebody who needs 24px text must win over a
+designer who wants 12px.
 
 ## Common mistakes
 
-**Reaching for specificity to solve a priority problem.** Specificity is the
-third test. If a layer or an origin separates the rules, raising specificity
-changes nothing at all.
+**Using specificity to fix a priority problem.** It is the third test. If an
+origin or a layer already separates the rules, raising specificity does
+nothing.
 
-**Declaring `@layer` blocks without the order line.** Without
-`@layer a, b, c;` first, the order comes from where each block appears, which
-is usually not what the author intended.
+**Writing `@layer` blocks with no order line.** Without `@layer a, b, c;`
+first, the ranking comes from wherever each block happens to appear.
 
 **Putting a reset outside a layer.** Unlayered CSS is the strongest layer, so
-a reset outside one overrides the components it was meant to sit underneath.
+the reset then overrides the components it was supposed to sit under.
 
-**Assuming `!important` is a bigger number.** It is a different ordering, and
+**Treating `!important` as a bigger number.** It is a different ranking, and
 in a layered stylesheet it runs backwards.
 
 ## Practice
 
-**Does an inline style beat `!important`?** Predict it — they are in the same
-origin, which makes the question real.
+**Does an inline style beat `!important`?** They are in the same origin, so
+the question is a real one.
 
 ```html index.html
 <style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
+  p { margin: 0 0 4px; padding: 16px; background-color: #f1f3f6; font-size: 18px; font-weight: 700; }
   .boxed { color: rgb(0, 150, 0) !important; }
   .plain { color: rgb(0, 0, 200); }
 </style>
-<p class="boxed" style="color: rgb(200, 0, 0)" data-label="inline against important" data-measure="color">One</p>
-<p class="plain" style="color: rgb(200, 0, 0)" data-label="inline against a class" data-measure="color">Two</p>
+<p class="boxed" style="color: rgb(200, 0, 0)" data-label="inline against important" data-measure="color">Inline against !important</p>
+<p class="plain" style="color: rgb(200, 0, 0)" data-label="inline against a class" data-measure="color">Inline against a class</p>
 ```
 
 ```output
@@ -201,12 +206,11 @@ inline against important | color    | rgb(0, 150, 0)
 inline against a class   | color    | rgb(200, 0, 0)
 ```
 
-No. An inline style sits above every normal author rule — which is why the
-second paragraph is red — but an `!important` declaration is in a stronger
-origin than any normal one, inline included, so the first paragraph is green.
+No. An inline style sits above every normal author rule, which is why the
+second one is red. But an `!important` declaration is in a stronger origin
+than any normal rule, inline included, so the first one is green.
 
 The full order, strongest first: the browser's `!important`, the reader's
-`!important`, the author's `!important`, then normal author rules with inline
-styles at the top of them, then normal reader styles, then browser defaults.
-Inline is fourth from the top rather than first, and the important half of the
-list runs in the reverse order to the normal half.
+`!important`, the author's `!important`, normal author rules with inline
+styles at the top of them, normal reader styles, then the browser's defaults.
+Inline is fourth from the top, not first.
