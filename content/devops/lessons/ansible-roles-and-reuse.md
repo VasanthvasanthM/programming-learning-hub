@@ -23,9 +23,10 @@ faq:
     answer: As parameters where you call it. Role parameters sit very high on the precedence ladder, above group and host variables, which is why they are the reliable way to configure a role per play.
 ---
 
-By the third playbook you will want the same twenty tasks in two places. A role is
-Ansible's answer: a directory with a fixed layout that Ansible loads by
-convention, so nothing needs referencing by path.
+By your third playbook you will want the same twenty tasks in two places.
+
+A role is a folder with a fixed layout. Ansible finds everything inside it
+automatically.
 
 ## The layout
 
@@ -41,20 +42,19 @@ roles/
     └── meta/main.yml         dependencies and metadata
 ```
 
-| Directory | Loaded as | You reference it as |
+| Folder | Holds | You reference it as |
 | --- | --- | --- |
-| `tasks/main.yml` | The role's tasks | Automatic |
-| `handlers/main.yml` | The role's handlers | `notify: <handler name>` |
+| `tasks/main.yml` | The tasks | Automatic |
+| `handlers/main.yml` | The handlers | `notify: <handler name>` |
 | `defaults/main.yml` | Variables, lowest priority | By name |
 | `vars/main.yml` | Variables, high priority | By name |
-| `templates/` | — | `src: shop-api.conf.j2` |
-| `files/` | — | `src: 50x.html` |
+| `templates/` | Template files | `src: shop-api.conf.j2` |
+| `files/` | Plain files | `src: 50x.html` |
 | `meta/main.yml` | Dependencies | Automatic |
 
-**`templates/` and `files/` are searched automatically.** Inside a role, a
-`template` task with `src: shop-api.conf.j2` finds
-`roles/shop_api/templates/shop-api.conf.j2` with no path. That is why role tasks
-are shorter than the same tasks in a playbook.
+**No paths needed inside a role.** A `template` task with
+`src: shop-api.conf.j2` finds `roles/shop_api/templates/shop-api.conf.j2` on its
+own.
 
 ## Using a role
 
@@ -71,7 +71,7 @@ are shorter than the same tasks in a playbook.
     - role: monitoring_agent
 ```
 
-Or at a specific point in the task list:
+Or at a specific point in your task list:
 
 ```yaml
   tasks:
@@ -91,23 +91,23 @@ Or at a specific point in the task list:
 | Form | Runs |
 | --- | --- |
 | `roles:` section | **Before** every task in the play |
-| `import_role` | Where you put it, parsed when the playbook loads |
-| `include_role` | Where you put it, resolved at run time |
+| `import_role` | Where you put it, read when the file loads |
+| `include_role` | Where you put it, worked out at run time |
 
-**The `roles:` section runs before your tasks, not in written order.** This catches
-people out constantly: a `roles:` entry listed below a `pre_tasks`-looking task
-block still runs first. If order matters, use `include_role` in `tasks:`, or put
-the surrounding work in `pre_tasks` and `post_tasks`.
+**Watch out: the `roles:` section runs first.** Not in the order you wrote things.
 
-**`include_role` is the one to use when you are looping or conditioning**, because
-it is resolved at run time. `import_role` is parsed up front, so `when` on it
-applies to every task inside rather than to the inclusion.
+If order matters, use `include_role` inside `tasks:`, or put the setup work in
+`pre_tasks`.
 
-## Why it works — `defaults` and `vars` sit at opposite ends
+**Use `include_role` with loops or conditions.** `import_role` is static, so a
+`when` on it applies to every task inside, not to the inclusion.
 
-The two variable directories look like a stylistic choice and are not. They are at
-opposite ends of the precedence ladder from the previous page, and choosing wrongly
-decides whether anybody can use your role.
+## Why it works
+
+`defaults/` and `vars/` look like a style choice. They are not.
+
+They sit at **opposite ends** of the precedence ladder. Picking wrongly decides
+whether anyone can use your role.
 
 ```python
 # The relevant rungs, lowest priority first.
@@ -177,29 +177,31 @@ vars/ sits above group_vars, host_vars and play vars, so a caller has
 almost no way to change it -- which is the entire difference.
 ```
 
-**Read the two blocks against each other.** With the value in `defaults/`, every
-one of the four override attempts works. With the same value in `vars/`, three of
-the four are silently ignored — the caller edits `group_vars/web.yml`, nothing
-changes, and there is no error to search for.
+Compare the two blocks.
 
-**So the rule is simple and worth stating as a rule:** anything a user of your role
-might reasonably want to change goes in `defaults/main.yml`. `vars/main.yml` is for
-values the role's own tasks depend on and a caller must not break.
+- Value in `defaults/` → **4 of 4** overrides work.
+- Value in `vars/` → **1 of 4** works.
+
+With `vars/`, the caller edits `group_vars/web.yml`, nothing happens, and there is
+no error to search for.
+
+**The rule:** anything a user of your role might want to change goes in
+`defaults/main.yml`.
 
 | Put in `defaults/` | Put in `vars/` |
 | --- | --- |
 | Ports, paths, versions, feature switches | Internal constants |
-| Anything in your role's documentation | Package names that differ by platform |
-| Anything with a sensible default | Values that would break the role if changed |
+| Anything you documented | Package names that differ by platform |
+| Anything with a sensible default | Values that would break the role |
 
-**Role parameters beat `vars/main.yml`**, which is the one escape hatch — so a
-caller who knows about it can still override. But relying on that means every
-consumer of your role needs to know which values are trapped, which is not a
-documented interface so much as a shared secret.
+Role parameters do beat `vars/main.yml`. That is the one escape hatch.
+
+But relying on it means every user has to know which values are trapped — and
+nothing in the role tells them.
 
 ## Platform differences
 
-The common legitimate use of `vars/` is per-platform values:
+This is the good use of `vars/`:
 
 ```yaml
 # roles/shop_api/tasks/main.yml
@@ -218,9 +220,8 @@ roles/shop_api/vars/
 └── Rocky.yml       shop_api_packages: [python3-devel, postgresql-devel]
 ```
 
-**That is the right shape**, because the package names genuinely are not the
-caller's business — they are facts about each distribution, and a caller
-overriding them would just break the role.
+Package names are not the caller's business. They are facts about each Linux
+version. Overriding them would just break the role.
 
 ## `meta/main.yml` and dependencies
 
@@ -232,24 +233,25 @@ dependencies:
     nginx_worker_processes: 4
 ```
 
-**Dependencies run automatically, before the role, and only once per play.** They
-are convenient and they hide execution order, which is why many teams avoid them
-and call roles explicitly in the playbook instead. If somebody cannot work out why
-`common_base` ran, `meta/main.yml` is where to look.
+Dependencies run automatically, before the role, once per play.
+
+They are convenient and they hide the order of things. Many teams skip them and
+list roles in the playbook instead.
+
+**If somebody cannot work out why a role ran, look in `meta/main.yml`.**
 
 ## The commands — `ansible-galaxy`
 
-`ansible-galaxy` creates roles and installs ones other people wrote. It is the
-only Ansible command you will use that is not `ansible` or `ansible-playbook`.
+`ansible-galaxy` creates roles and installs ones other people wrote.
 
 | Command | Does |
 | --- | --- |
-| `ansible-galaxy init <name>` | Create the whole directory layout, empty |
-| `ansible-galaxy install -r requirements.yml` | Install the roles a project needs |
-| `ansible-galaxy install -r requirements.yml -p roles/` | Install them into a chosen directory |
+| `ansible-galaxy init <name>` | Create the folder layout, empty |
+| `ansible-galaxy install -r requirements.yml` | Install the roles you need |
+| `ansible-galaxy install -r requirements.yml -p roles/` | Install into a chosen folder |
 | `ansible-galaxy list` | Show what is installed, with versions |
-| `ansible-galaxy remove <name>` | Remove an installed role |
-| `ansible-galaxy collection install <name>` | Install a collection rather than a role |
+| `ansible-galaxy remove <name>` | Remove one |
+| `ansible-galaxy collection install <name>` | Install a collection |
 
 ### Starting a role
 
@@ -270,9 +272,10 @@ shop_api/tests/test.yml
 shop_api/vars/main.yml
 ```
 
-**`init` gets the layout right so you do not have to remember it.** Delete the
-directories you are not using — an empty `vars/main.yml` is harmless, but a role
-with seven empty folders is harder to read than one with three real ones.
+`init` gets the layout right so you do not have to remember it.
+
+Delete the folders you are not using. Three real folders read better than seven
+empty ones.
 
 ### Installing other people's roles
 
@@ -306,95 +309,79 @@ $ ansible-galaxy list -p roles/
 - shop_api, v2.1.0
 ```
 
-**Pin a `version:` on every entry.** Without it `ansible-galaxy` installs whatever
-is newest, which is the same irreproducibility problem as a floating library
-version: two machines set up a month apart get different roles, and nothing in
-your repository records which.
+**Always pin a `version:`.** Without it you get whatever is newest. Two machines
+set up a month apart get different roles, and nothing records which.
 
-**Add `roles/` to your ignore file and commit `requirements.yml` instead.** The
-requirements file is the source of truth; the downloaded roles are build output.
+**Commit `requirements.yml`, ignore `roles/`.** The requirements file is the
+source of truth. The downloaded roles are build output.
 
-**`-p roles/` keeps them next to the playbook** rather than in a shared home
-directory, so two projects on one machine cannot disagree about a role version.
+**Use `-p roles/`** to keep them next to the playbook. Two projects on one machine
+then cannot disagree about a version.
 
 ## Real-world scenarios
 
 **"Nobody can override a variable in our role."**
 
-It is in `vars/main.yml`. As measured above, that beats group vars, host vars and
-play vars. Move it to `defaults/main.yml`.
+It is in `vars/main.yml`. Move it to `defaults/main.yml`.
 
-**"A role ran before the task that was supposed to prepare for it."**
+**"A role ran before the task meant to prepare for it."**
 
-The `roles:` section always runs before `tasks:`. Use `include_role` inside
-`tasks:`, or move the preparation into `pre_tasks`.
+The `roles:` section always runs first. Use `include_role` in `tasks:` instead.
 
-**"`when` on `import_role` applied to every task inside it."**
+**"`when` on `import_role` applied to every task inside."**
 
-That is what `import_role` does — it is static, so the condition is copied onto
-each imported task. Use `include_role` if you want the condition to gate the
-inclusion itself.
+That is what `import_role` does. Use `include_role` to gate the inclusion itself.
 
 **"A template in our role is not found."**
 
-Check it is in `templates/` and referenced by bare filename. A path relative to the
-playbook will not resolve from inside a role.
+Check it is in `templates/` and referenced by bare filename, with no path.
 
 **"An unexpected role keeps running."**
 
-Something lists it in `meta/main.yml` as a dependency. Dependencies are invisible
-from the playbook.
+Something lists it in `meta/main.yml`. Dependencies are invisible from the
+playbook.
 
-**"Two roles both set the same variable and we get the wrong one."**
+**"Two roles set the same variable."**
 
-Role parameters are per-invocation and `vars/main.yml` is global to the role.
-Where two roles genuinely share a name, prefix your variables with the role name —
-`shop_api_port` rather than `app_port`.
+Prefix your variables with the role name — `shop_api_port`, not `app_port`.
 
 ## Common mistakes
 
-**Tunables in `vars/` instead of `defaults/`.** Callers cannot override them.
-
-**Expecting the `roles:` section to run in written order.** It runs first.
-
-**`when` on `import_role` expecting it to gate the inclusion.** It gates each
-task.
-
-**Unprefixed variable names.** Two roles both defining `app_port` will collide.
-
-**Hidden dependencies in `meta/main.yml`.** Nobody reading the playbook can see
-them.
-
-**A path in a role's `template` src.** It is searched automatically from
-`templates/`.
-
-**No `defaults/main.yml` at all.** Every variable then has to be supplied, and the
-role has no documented interface.
+- Tunables in `vars/` instead of `defaults/`. Callers cannot override them.
+- Expecting the `roles:` section to run in written order. It runs first.
+- `when` on `import_role` expecting it to gate the inclusion.
+- Unprefixed variable names. Two roles will collide.
+- Hidden dependencies in `meta/main.yml`.
+- A path in a role's `template` src. It is found automatically.
+- No `defaults/main.yml`. The role then has no documented interface.
 
 ## Practice
 
-You publish a role. A colleague reports that setting `shop_api_port` in
-`group_vars/web.yml` has no effect, but setting it with `-e` works. Where is the
-variable defined in your role, and what do you change?
+You publish a role.
 
-**It is in `vars/main.yml`.** That is the only location consistent with both
-observations: `vars/main.yml` beats `group_vars`, so the group file is ignored, and
-`--extra-vars` beats `vars/main.yml`, so the command line works. The measurement
-above shows exactly that pattern — three of four overrides ignored, with
-extra-vars the survivor.
+A colleague says setting `shop_api_port` in `group_vars/web.yml` does nothing —
+but setting it with `-e` works.
 
-**Move it to `defaults/main.yml`.** That single change makes all four override
-locations work, and it costs nothing: the value itself is identical, only the
-directory differs.
+Where is the variable defined?
 
-**Do not fix it by telling your colleague to use `-e`.** That advice works and it
-is a trap — it means every consumer of the role must know which variables are
-trapped in `vars/` and which are not, and nothing in the role tells them. The next
-person hits the same wall and the workaround spreads through deploy scripts, where
-`-e` then silently overrides everything else as well.
+**In `vars/main.yml`.** That is the only place that fits both facts:
 
-**The useful mental model is that `defaults/` is your role's public interface and
-`vars/` is its private state.** A value you documented is public and belongs in
-`defaults/`; a package name that differs between Ubuntu and Rocky is private and
-belongs in `vars/`. When you are unsure which a value is, ask whether you would
-mention it in the role's documentation — if yes, it goes in `defaults/`.
+- `vars/main.yml` beats `group_vars`, so the group file is ignored.
+- `--extra-vars` beats `vars/main.yml`, so the command line works.
+
+That is exactly the pattern measured above: 1 of 4 overrides working.
+
+**Move it to `defaults/main.yml`.** All four override locations then work. The
+value is identical; only the folder changes.
+
+**Do not tell your colleague to use `-e` instead.** That works, and it is a trap.
+Every user then has to know which variables are trapped, and `-e` in a deploy
+script silently overrides everything else too.
+
+**The model to keep:**
+
+- `defaults/` is your role's **public interface**
+- `vars/` is its **private state**
+
+Unsure which? Ask whether you would mention the value in the role's
+documentation. If yes, it belongs in `defaults/`.
