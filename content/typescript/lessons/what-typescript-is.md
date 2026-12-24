@@ -1,6 +1,6 @@
 ---
 title: What TypeScript is, and what it is not
-description: TypeScript is a checker plus a syntax for describing shapes, deleted before your code runs. What that buys, what it cannot buy, and one bug caught in full.
+description: TypeScript is a way to describe your data, plus a checker that reads it. What it catches, what it cannot catch, and why the types vanish before you run.
 kind: lesson
 track: typescript
 block: A · Why types
@@ -9,29 +9,29 @@ runtime: typescript
 version: TypeScript 7.1.2
 tested: yes
 reviewed: 2026-12-23
-answer: TypeScript is JavaScript plus a syntax for describing shapes, and a checker that reads those descriptions before the code runs. It adds no runtime, no new data structures and no speed. Everything it knows is gone by the time the program executes.
+answer: TypeScript is JavaScript plus a way to describe your data, and a checker that reads those descriptions before the code runs. It adds no new features and no speed. Everything it knows is deleted before the program starts.
 faq:
   - question: Is TypeScript a different language from JavaScript?
-    answer: It is JavaScript with extra syntax for types. Every valid JavaScript file is valid TypeScript, and after compilation only the JavaScript remains.
+    answer: It is JavaScript with extra syntax for types. Every JavaScript file is already valid TypeScript, and after compiling, only the JavaScript is left.
   - question: Does TypeScript make code faster?
-    answer: No. The types are deleted, so the engine runs exactly the JavaScript it would have run anyway. Any speed difference comes from your changes, not from the types.
+    answer: No. The types are deleted, so the engine runs the same JavaScript either way.
   - question: What does TypeScript actually catch?
-    answer: Shape mistakes it can prove from the code — a misspelled property, a missing argument, a value that might be undefined, a branch that forgot a case.
+    answer: Mistakes it can prove from the code: a misspelled property, a missing argument, a value that might be undefined, a case you forgot.
   - question: What can TypeScript not catch?
-    answer: Anything only true at runtime. Bad input, a server returning the wrong shape, a race, a wrong calculation, or a type assertion where you told it something false.
+    answer: Anything that is only true when the code runs. Bad input, a server sending the wrong shape, a wrong sum, or an `as` where you told it something false.
   - question: Do I need TypeScript for a small script?
-    answer: Rarely worth it for twenty lines. It earns its cost when code is read more than written — several files, several people, or anything you will return to in six months.
+    answer: Rarely, for twenty lines. It pays off when code is read more than written: several files, several people, or anything you come back to in six months.
 ---
 
-TypeScript is two things: **a syntax for describing the shape of data**, and
-**a program that reads those descriptions and checks your code against them.**
+TypeScript is two things:
 
-It is not a runtime, a framework, or a faster JavaScript. It adds no data
-structures and no operations. After it has run, the descriptions are deleted
-and what executes is the JavaScript you would have written anyway.
+1. A way to **describe** the shape of your data.
+2. A **checker** that reads those descriptions and compares them with your code.
 
-Here is the entire value proposition in one example — a bug that is invisible
-in JavaScript and impossible to commit in TypeScript.
+That is all. It is not a framework, and it does not make anything faster. Once
+it has run, the descriptions are deleted and plain JavaScript is what executes.
+
+Here is the whole point of it, in one bug.
 
 ```ts caught.ts
 interface Order {
@@ -52,8 +52,7 @@ console.log('total:', totalFor(order));
 total: 13.5
 ```
 
-Now the same code with one character changed — a property renamed the way a
-hurried refactor renames it.
+Now change one character — the kind of thing a rushed rename does.
 
 ```ts-errors typo.ts
 // file: typo.ts
@@ -76,13 +75,11 @@ totalFor(order);
 typo.ts(10,33): error TS2551: Property 'unit_price' does not exist on type 'Order'. Did you mean 'unitPrice'?
 ```
 
-The checker names the property, the line, the column, and offers the spelling
-you meant.
+The checker names the property, the line, the column, and the spelling you
+meant.
 
-In JavaScript that same mistake is not an error at all. Reading a property
-that does not exist gives `undefined`, and `3 * undefined` is `NaN`, so the
-program runs to completion and reports a total of `NaN` — or writes it to a
-database.
+In plain JavaScript that same typo is not an error at all. Reading a property
+that is not there gives `undefined`, and `3 * undefined` is `NaN`:
 
 ```ts nan.ts
 // Exactly the same mistake, with no types to stop it.
@@ -106,13 +103,15 @@ is it a number? number
 does it compare? false false false
 ```
 
-That is the shape of the bug TypeScript exists to prevent: not a crash, but a
-value that is wrong, propagates silently, and compares false against
-everything including itself.
+So the program finishes and reports a total of `NaN`. Nothing crashed. The
+number is just wrong, and it compares false against everything — including
+itself.
 
-## What it checks, concretely
+That is the bug TypeScript exists to stop.
 
-The checker proves things it can see in the code. Four of the commonest:
+## What it catches
+
+Four of the commonest:
 
 ```ts-errors four.ts
 // file: four.ts
@@ -153,18 +152,15 @@ four.ts(20,6): error TS2345: Argument of type 'string | undefined' is not assign
 four.ts(24,33): error TS2366: Function lacks ending return statement and return type does not include 'undefined'.
 ```
 
-Four diagnostics, four genuine bugs, none of which would stop a JavaScript
-program from running.
+Four real bugs. None of them would stop a JavaScript program from running.
 
-Number 3 is the one worth dwelling on. `email` is optional, so it is
-`string | undefined`, and `send` wants a `string`. The checker is not
-guessing that the email might be missing — it can see the `?` and knows it
-may be. That is the difference between a linter's heuristic and a type
-system's proof.
+Number 3 is worth a second look. `email` is optional, so its type is
+`string | undefined`, and `send` wants a `string`. The checker is not guessing
+— it can see the `?`.
 
-## What it cannot check
+## What it cannot catch
 
-Everything whose truth is only known when the program runs.
+Anything that is only true once the code is running.
 
 ```ts limits.ts
 interface Config {
@@ -185,62 +181,45 @@ declared type says number, actual value is: string
 port + 1 = 80801
 ```
 
-`JSON.parse` returns `any`, the assertion promised a `Config`, and the checker
-believed it because an assertion is a promise rather than a question. There
-was never a moment at which it could have checked: the value did not exist
-until the program ran, and by then the types were gone.
+`JSON.parse` returns `any`. The `as Config` promised a shape, and the checker
+believed it, because `as` is a promise and not a question.
 
-This is why every TypeScript codebase needs **runtime validation at its
-boundaries** — the network, the filesystem, the environment, user input. Inside
-those boundaries the checker is reliable. At them, it is only as true as the
-assertion you wrote.
+It never had a chance to check. The value did not exist until the program ran,
+and by then the types were gone.
+
+This is why every TypeScript project needs **real checks at its edges** — the
+network, files, user input. Inside your own code the checker is reliable. At
+the edges it only knows what you told it.
 
 ## Why it works
 
-The design decision behind all of this is **erasure**: types describe the
-program but never participate in it.
+The key idea is **erasure**: types describe your program but never take part
+in it.
 
-That is what makes TypeScript adoptable. Because the types are deleted, output
-is ordinary JavaScript that needs no special runtime, runs in any engine, and
-interoperates with every library ever published. A file can be renamed from
-`.js` to `.ts` and still compile, because every valid JavaScript program is a
-valid TypeScript program. Types can be added to one function at a time.
+That is what makes TypeScript easy to adopt. The output is ordinary
+JavaScript. It needs no special runtime, works with every library, and you can
+rename a `.js` file to `.ts` and it still compiles.
 
-The same decision is what limits it. A type system that is gone at runtime
-cannot defend you at runtime, so it cannot validate input, cannot enforce an
-invariant against a value from the network, and cannot stop an assertion from
-lying. It is a proof about the code, checked once, before anything happens.
+It is also what limits it. A checker that is gone at runtime cannot defend you
+at runtime. So:
 
-Holding both halves of that is the whole skill:
-
-- **Inside your own code**, the checker is close to a guarantee. If it says
-  `order.quantity` is a number, it is, because it followed every assignment.
-- **At the edges**, it knows only what you told it, and `as` is you telling it
-  something it cannot verify.
+- **Inside your own code**, the checker is close to a guarantee.
+- **At the edges**, it knows only what you claimed — and `as` is a claim.
 
 ## Common mistakes
 
-**Expecting runtime safety.** The checker will not stop a malformed API
-response. Parse and validate at the boundary; that code is ordinary
-JavaScript and survives compilation.
-
-**Treating `any` as "I will fix the type later".** `any` disables checking for
-everything it touches and spreads through every expression it is part of. Use
-`unknown` when you genuinely do not know: it forces a narrowing before use.
-
-**Reaching for `as` to silence a diagnostic.** The diagnostic is the product.
-Silencing it keeps the bug and loses the warning.
-
-**Believing types make code faster.** They are deleted. A program is neither
-faster nor slower for having been typechecked.
-
-**Writing types that restate the obvious.** `const n: number = 5` adds
-nothing; inference already knows. Annotate the boundaries — parameters,
-return types, exported values — and let inference do the interior.
+- **Expecting runtime safety.** The checker will not stop a bad API response.
+  Validate at the edge, in real code.
+- **Using `any` to mean "I will fix this later".** It switches checking off for
+  everything it touches. Use `unknown` and narrow.
+- **Using `as` to silence an error.** The error was the useful part.
+- **Expecting types to make code faster.** They are deleted.
+- **Annotating the obvious.** `const n: number = 5` adds nothing. Annotate
+  parameters and return types; let the rest be inferred.
 
 ## Practice
 
-<details><summary>Which of these three mistakes does the checker catch, and which reaches production?</summary>
+<details><summary>Three plausible bugs. Which does the checker catch?</summary>
 
 ```ts-errors three.ts
 // file: three.ts
@@ -269,22 +248,19 @@ console.log(total);
 three.ts(13,22): error TS2551: Property 'lenght' does not exist on type 'Product[]'. Did you mean 'length'?
 ```
 
-Only mistake 1 is caught. `lenght` is not a member of an array, and the
-checker says so.
+Only the first one.
 
-Mistake 2 compiles cleanly, and that surprises people. Under the default
-configuration `products[99]` has type `Product`, not `Product | undefined` —
-TypeScript assumes an index access succeeds. At runtime it is `undefined`, and
-reading `.price` from it throws. The flag that fixes this is
-`noUncheckedIndexedAccess`, which is **not** part of `strict`, and block E
-covers what it costs.
+**Mistake 2 compiles**, and that surprises people. By default `products[99]`
+has type `Product`, not `Product | undefined` — TypeScript assumes an index
+access works. At runtime it is `undefined` and reading `.price` throws. The
+flag that fixes this is `noUncheckedIndexedAccess`, and it is **not** part of
+`strict`.
 
-Mistake 3 is not a mistake at all — but note that the checker could not have
-told you either way. `sum + p.price` and `sum * p.price` are both perfectly
-typed; only one of them is the total you wanted. The type system checks
-shapes, not intentions.
+**Mistake 3 is not a bug at all** — but notice the checker could not have told
+you either way. `sum + p.price` and `sum * p.price` are both perfectly typed.
+Only one is the total you wanted.
 
-So of three plausible bugs: one caught, one preventable by a flag most people
-have switched off, and one that no type system can reach.
+So: one caught, one needing a flag most people leave off, and one no type
+system can reach.
 
 </details>

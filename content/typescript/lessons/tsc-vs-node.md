@@ -1,6 +1,6 @@
 ---
 title: tsc vs Node — why running it proves nothing
-description: Node 24 executes TypeScript files without typechecking them. Here is the proof, why the two tools disagree, and what it means for your CI pipeline.
+description: Node runs TypeScript files without checking the types. Here is the proof, why the two tools disagree, and what it means for your build pipeline.
 kind: lesson
 track: typescript
 block: A · Why types
@@ -9,22 +9,21 @@ runtime: typescript
 version: TypeScript 7.1.2
 tested: yes
 reviewed: 2026-12-23
-answer: Node strips type annotations and runs what is left; it never checks them. A file with a type error runs fine and exits 0. Only tsc checks types, so a successful run is not evidence that code compiles, and `tsc --noEmit` has to be its own step in CI.
+answer: Node deletes the type annotations and runs what is left. It never checks them, so a file with a type error runs fine and exits 0. Only tsc checks types. A program running is not proof that it compiles, so `tsc --noEmit` must be its own step.
 faq:
   - question: Does Node typecheck TypeScript?
-    answer: No. Node removes the type annotations and executes the remaining JavaScript. A type error does not stop it and does not appear anywhere.
+    answer: No. Node deletes the annotations and runs the JavaScript underneath. A type error does not stop it and is never mentioned.
   - question: Why did Node run my file with a type error in it?
-    answer: Because stripping types is all it does. Annotations are erased, the code underneath is valid JavaScript, so it runs and exits 0.
+    answer: Because deleting types is all it does. What is left is valid JavaScript, so it runs and exits 0.
   - question: Do I still need tsc if Node runs .ts files?
-    answer: Yes, and it is the only thing doing the checking. Run `tsc --noEmit` as a separate CI step, because nothing about a passing test run implies the types are sound.
+    answer: Yes. It is the only thing checking. Run `tsc --noEmit` as its own step, because passing tests say nothing about the types.
   - question: Why can Node not just check the types?
-    answer: Typechecking needs the whole program — every import, every declaration file — while Node compiles one module at a time as it loads it. The two models are incompatible by design.
+    answer: Checking types needs the whole program. Node loads one file at a time, so it never has the whole program in front of it.
   - question: Does this apply to ts-node and tsx as well?
-    answer: tsx and esbuild strip types without checking, exactly like Node. ts-node checks by default but can be told not to with --swc or --transpileOnly.
+    answer: tsx and esbuild delete types without checking, just like Node. ts-node does check, unless you pass --swc or --transpileOnly.
 ---
 
-Run a TypeScript file with an obvious type error in it through Node, and watch
-what happens.
+Take a TypeScript file with an obvious type error in it. Run it with Node.
 
 ```ts proof.ts
 import { spawnSync } from 'node:child_process';
@@ -49,8 +48,8 @@ stdout: "ran anyway, total = not a number"
 stderr: ""
 ```
 
-Node ran it. It printed the value, it exited 0, and nowhere did it mention
-that a `string` had been assigned to a `number`.
+Node ran it. It printed the value. It exited 0. It never mentioned that a
+string had been put in a `number`.
 
 Now the same file through the actual checker:
 
@@ -64,10 +63,11 @@ console.log("ran anyway, total =", total);
 broken.ts(2,7): error TS2322: Type 'string' is not assignable to type 'number'.
 ```
 
-Same file. One tool says nothing, the other rejects it. Only one of them was
-ever looking.
+Same file. One tool says nothing, the other rejects it.
 
-## What Node is actually doing
+Only one of them was looking.
+
+## What Node is really doing
 
 Node does not understand TypeScript. It understands that `.ts` files contain
 annotations it should **delete**.
@@ -97,14 +97,12 @@ order 7 is shipped
 3 items
 ```
 
-The `interface` and the `type` produced no output and no runtime object,
-because they do not exist after compilation. They are instructions to a
-checker that has not been invited.
+The `interface` and the `type` produced nothing at all. They do not exist
+after compiling. They are notes for a checker that was never invited.
 
 ## The dangerous version
 
-The previous examples were broken in a way you would notice. This one is not,
-and it is the shape that reaches production.
+The examples above are broken in ways you would notice. This one is not.
 
 ```ts lying.ts
 // A real API response, parsed at runtime. The server sent count as a STRING.
@@ -123,71 +121,51 @@ count + 1 = 121
 typeof count: string
 ```
 
-This compiles cleanly under `strict`. There is no diagnostic to find, because
-`as` does not verify anything — it overrides the checker. At runtime
-`"12" + 1` is string concatenation, and the number you wanted is wrong by
-roughly a hundred.
+This compiles cleanly under `strict`. There is nothing to find, because `as`
+does not check anything — it overrules the checker.
 
-Nothing in the type system was violated. The type system was simply told
-something false, and it has no way to check at runtime because by then it is
-gone.
+At runtime `"12" + 1` is string joining, so the number is wrong by about a
+hundred.
+
+Nothing was violated. The type system was just told something false, and by
+the time the value arrived it was gone.
 
 ## Why it works
 
-The two tools answer different questions, and neither can answer the other's.
+The two tools answer different questions.
 
 **tsc needs the whole program.** To know whether `order.total` is a number it
-must resolve `Order`, which may be imported, which may come from a declaration
-file, which may be generic over something declared elsewhere. Typechecking is
-a whole-program analysis, and its answer can change when a file you did not
-touch changes.
+has to resolve `Order`, which may be imported, which may come from a
+declaration file. The answer can change when a file you did not touch changes.
 
-**Node loads one module at a time.** It reads a file, compiles it, executes
-it, and moves to the next import as it is reached. At the moment Node is
-handed `broken.ts`, it has no idea what else is in the program and no reason
-to wait and find out. Stripping is a *syntactic* transform — delete the
-annotations, keep the rest — and that is a job you can do one file at a time
-with no knowledge of anything else.
+**Node loads one file at a time.** It reads a file, runs it, and moves on to
+the next import when it gets there. When Node is handed `broken.ts`, it has no
+idea what else is in the program.
 
-So the behaviour is not an oversight. A Node that typechecked would have to
-load and analyse the entire module graph before running a line, which is
-exactly the cost that makes `tsc` a build step rather than a runtime.
+Deleting annotations is a simple text-level job. You can do it one file at a
+time, knowing nothing else. Checking types is not.
 
-The consequence is the part worth remembering: **type safety is something you
-assert by running a checker, never something you observe by running a
-program.** Tests passing tells you the code does what the tests say. It tells
-you nothing whatsoever about the types.
+So this is not an oversight. A Node that checked types would have to load and
+analyse your entire project before running a single line.
+
+The thing to remember: **type safety is something you assert by running a
+checker, never something you observe by running a program.**
 
 ## Common mistakes
 
-**Assuming a green test suite means the types are sound.** It means the tests
-passed. If the test runner strips types — and `tsx`, `esbuild`, `vitest` and
-`swc` all do — then every type error in the codebase is still there, and the
-suite was never going to mention one.
-
-**Leaving `tsc --noEmit` out of CI.** This is the practical form of the
-mistake. If the build step bundles with esbuild and the test step runs with
-tsx, nothing in the pipeline has typechecked anything. The pipeline is green
-and the types are unchecked. It needs to be its own step.
-
-**Reaching for `as` to make an error go away.** It does make the error go
-away. It does not make the problem go away, and it moves the failure from
-compile time, where it was free, to runtime, where it is a customer's
-problem. `as` is a claim that you know better than the checker, and the
-`lying.ts` example above is what it costs when you do not.
-
-**Believing `any` and `unknown` are interchangeable.** `unknown` forces you to
-narrow before use; `any` switches the checker off for everything it touches.
-The next lesson is about exactly that difference.
-
-**Thinking the types are available at runtime.** There is no reflection to
-reach for. If you need to validate a shape when the program runs — and at
-every boundary you do — you need actual runtime code, because the compiler
-deleted everything else.
+- **Thinking green tests mean the types are fine.** They mean the tests
+  passed. `tsx`, `esbuild`, `vitest` and `swc` all delete types without
+  checking.
+- **Leaving `tsc --noEmit` out of CI.** If the build bundles with esbuild and
+  the tests run with tsx, nothing in the pipeline has checked anything.
+- **Using `as` to make an error go away.** It moves the failure from compile
+  time, where it was free, to runtime, where it is a customer's problem.
+- **Thinking types exist at runtime.** They do not. To check a shape while the
+  program runs, you need real code.
 
 ## Practice
 
-<details><summary>You have a function that takes a <code>number</code>. A caller passes a string from an HTML input. Does tsc catch it, does Node catch it, and what does the program print?</summary>
+<details><summary>A function takes a <code>number</code>. A caller passes a string from a form. Who catches it?</summary>
 
 ```ts input.ts
 function addTax(amount: number): number {
@@ -206,15 +184,18 @@ as number: 120
 typeof: string
 ```
 
-tsc catches nothing, because `as number` told it not to look. Node catches
-nothing, because Node never looks. And the program does not crash either —
-`'100' * 1.2` is `120`, since `*` coerces its operands, so the answer is even
-correct by accident.
+Nobody catches it.
 
-That accident is the trap. Change the operator to `+` and the same code
-returns `'1001.2'`. The bug was always there; only the arithmetic hid it.
+tsc does not, because `as number` told it not to look. Node does not, because
+Node never looks.
 
-The fix is not a better assertion. It is a runtime check at the boundary:
+And it does not even crash — `'100' * 1.2` is `120`, because `*` converts its
+operands. The answer is right by accident.
+
+That accident is the trap. Change `*` to `+` and the same code returns
+`'1001.2'`. The bug was always there; the arithmetic was hiding it.
+
+The fix is not a better `as`. It is a real check at the edge:
 
 ```ts parse.ts
 function addTax(amount: number): number {
@@ -244,7 +225,7 @@ parsed: 120
 rejected: not an amount: "one hundred"
 ```
 
-`toAmount` is ordinary JavaScript that survives compilation, so it is still
-there when the bad value arrives.
+`toAmount` is ordinary JavaScript, so it survives compiling. It is still there
+when the bad value turns up.
 
 </details>

@@ -1,6 +1,6 @@
 ---
 title: Unions and narrowing
-description: How TypeScript follows your if statements to work out what a value is, the four narrowing tools, and how to make the compiler catch a forgotten case.
+description: How TypeScript reads your if statements to work out what a value is, the five narrowing tools, and how to make the compiler catch a forgotten case.
 kind: lesson
 track: typescript
 block: B · The type system
@@ -9,22 +9,22 @@ runtime: typescript
 version: TypeScript 7.1.2
 tested: yes
 reviewed: 2026-12-23
-answer: A union says a value is one of several types. Narrowing is the compiler following your control flow to work out which, so inside `if (typeof x === 'string')` the value really is a string. Discriminated unions plus a `never` check make a forgotten case a compile error.
+answer: A union says a value is one of several types. Narrowing is the compiler reading your if statements to work out which one, so inside `if (typeof x === 'string')` the value really is a string. A shared tag plus a `never` check turns a forgotten case into a build error.
 faq:
   - question: What is narrowing?
-    answer: TypeScript reading your conditionals and reducing a union to the members still possible on each branch. It is ordinary control-flow analysis, done at compile time.
+    answer: TypeScript reading your if statements and working out which members of a union are still possible in each branch.
   - question: Which checks does TypeScript understand?
-    answer: typeof, instanceof, the `in` operator, truthiness, equality against a literal, and Array.isArray. Equality on a shared literal property is the discriminated-union case.
+    answer: typeof, instanceof, `in`, truthiness, Array.isArray, and comparing a shared tag property against a literal.
   - question: What is a discriminated union?
-    answer: A union of object types sharing one property whose literal type differs in each member. Checking that property tells the compiler exactly which member you have.
+    answer: A union of object types that all share one tag property, with a different value in each. Checking the tag tells the compiler exactly which one you have.
   - question: How do I make a forgotten case an error?
-    answer: Assign the narrowed value to `never` in the default branch. Once every case is handled the value is `never` and it compiles; add a case and it stops compiling.
+    answer: Assign the value to `never` in the default branch. Once every case is handled it compiles. Add a new case and it stops compiling.
   - question: Why did my narrowing stop working inside a callback?
-    answer: Narrowing applies to the flow it can see. A mutable binding captured by a closure may change before the callback runs, so TypeScript discards what it knew.
+    answer: TypeScript only keeps a narrowing while it can prove nothing has undone it. A variable a callback could change counts as unprovable.
 ---
 
 A union type says a value is one of several things. Narrowing is the compiler
-reading your `if` statements and working out which one.
+reading your `if` statements and working out which.
 
 ```ts narrow.ts
 function describe(value: string | number | boolean): string {
@@ -51,8 +51,10 @@ number: 3.14
 boolean: yes
 ```
 
-Each branch has a different type for the same binding, and the methods
-available change with it. Outside any branch, none of them are:
+Each branch has a different type for the same variable, so different methods
+are available.
+
+Outside any branch, none of them are:
 
 ```ts-errors unnarrowed.ts
 // file: unnarrowed.ts
@@ -76,10 +78,10 @@ unnarrowed.ts(9,30): error TS2339: Property 'radius' does not exist on type '{ w
   Property 'radius' does not exist on type '{ width: number; }'.
 ```
 
-The rule is that a union only offers what **every** member has. `string |
-number` has no `toUpperCase`, because a number does not.
+The rule: a union only offers what **every** member has. `string | number` has
+no `toUpperCase`, because a number does not.
 
-## The four tools
+## The five tools
 
 ```ts tools.ts
 class HttpError extends Error {
@@ -117,7 +119,7 @@ failed with status 404
 plain string: fine
 ```
 
-The fifth tool, `in`, is for object shapes with no shared property to test:
+The fifth one, `in`, is for object shapes with no shared property to test:
 
 ```ts in-operator.ts
 type Circle = { radius: number };
@@ -139,11 +141,13 @@ circle: 314
 rect:   12
 ```
 
-## Discriminated unions
+## Tag your unions
 
-`in` works, but it is fragile: add a property to one member and the test can
-start matching the wrong thing. The robust version gives every member a
-**shared property with a different literal type**.
+`in` works, but it is fragile. Add a property to one member and the test can
+start matching the wrong thing.
+
+The sturdy version gives every member a **shared property with a different
+value**.
 
 ```ts discriminated.ts
 type Result =
@@ -197,14 +201,13 @@ wrong-branch.ts(9,19): error TS2339: Property 'message' does not exist on type '
 wrong-branch.ts(12,24): error TS2339: Property 'value' does not exist on type '{ kind: "error"; message: string; }'.
 ```
 
-This is why the literal types from the previous lesson matter. If `kind` were
-`string` rather than `'ok' | 'error'`, there would be nothing to discriminate
-on and neither branch would narrow.
+This is why literal types matter. If `kind` were `string`, there would be
+nothing to tell the members apart and neither branch would narrow.
 
-## Making a forgotten case fail the build
+## Make a forgotten case fail the build
 
-A `switch` that handles every case today will not handle the case somebody
-adds next year. `never` turns that into a compile error.
+A `switch` that handles every case today will not handle the case someone adds
+next year. `never` turns that into a build error.
 
 ```ts-errors exhaustive.ts
 // file: exhaustive.ts
@@ -234,13 +237,13 @@ function render(result: Result): string {
 exhaustive.ts(17,13): error TS2322: Type '{ kind: "loading"; }' is not assignable to type 'never'.
 ```
 
-Read the message carefully: it names the member you forgot. That is the whole
-technique — once the union is fully handled, the default branch is
-unreachable, the value there is `never`, and the assignment is legal. Add a
-member to the union and the build breaks at every switch that does not know
-about it.
+Read the message: it names the member you forgot.
 
-Here is the same function with the case restored, compiling and running:
+That is the whole trick. Once every case is handled, the default branch is
+unreachable, so the value there is `never` and the assignment is legal. Add a
+member and every switch that does not know about it stops compiling.
+
+Here it is with the case restored:
 
 ```ts complete.ts
 type Result =
@@ -277,21 +280,10 @@ failed: nope
 still working
 ```
 
-## Why it works
+## Where narrowing stops
 
-Narrowing is control-flow analysis, and it only knows what it can prove from
-the flow in front of it.
-
-TypeScript walks the function and maintains, for each binding, the set of
-types still possible at that point. A `typeof` test splits that set in two and
-each branch continues with its half. There is no magic and no runtime
-component: it is the same reasoning you do reading the code, done
-mechanically.
-
-Which is also why it sometimes gives up. The rule is narrow: TypeScript keeps
-a narrowing only while it can prove nothing has invalidated it. Three cases
-that look identical behave differently, and the differences are worth knowing
-rather than guessing at.
+TypeScript keeps a narrowing only while it can prove nothing has undone it.
+Three cases that look identical behave differently.
 
 ```ts-errors closures.ts
 // file: closures.ts
@@ -324,23 +316,18 @@ closures.ts(16,16): error TS18047: 'current' is possibly 'null'.
 closures.ts(22,16): error TS18047: 'box.value' is possibly 'null'.
 ```
 
-**A compiles.** The parameter is never reassigned, so the narrowing is still
-provable when the arrow function eventually runs. People often assume this
-case fails; it does not.
+**A compiles.** The parameter is never reassigned, so the narrowing still holds
+when the arrow function runs. People usually expect this one to fail.
 
 **B fails.** `current` is assigned inside `reset`, and TypeScript cannot know
-whether `reset` has been called by the time the returned function runs. So it
-discards what the `if` established — correctly, because `reset()` really is
-called on the line before.
+whether `reset` has been called yet. So it throws away what the `if`
+established — correctly, because `reset()` really is called on the line before.
 
-**C fails**, and this is the one that surprises people. `box.value` was
-checked two lines earlier and nothing visible reassigns it. But `box` is a
-reference someone else may hold, so any code between the check and the call
-could have replaced the property. Narrowing on a property does not survive
-into a deferred callback.
+**C fails**, and this is the surprising one. `box.value` was checked two lines
+earlier and nothing visible changes it. But `box` is a reference someone else
+may hold, so anything in between could have replaced the property.
 
-The fix for both is to capture the narrowed value in a `const`, which cannot
-be reassigned by anyone:
+The fix for both is to copy the narrowed value into a `const`:
 
 ```ts captured.ts
 function c(box: { value: string | null }): () => number {
@@ -359,26 +346,31 @@ with a value: 5
 with null:    0
 ```
 
+## Why it works
+
+Narrowing is just control-flow reading. TypeScript walks your function and
+keeps track of which types are still possible at each point.
+
+A `typeof` test splits that set in two, and each branch carries on with its
+half. There is no magic and nothing happens at runtime. It is the same
+reasoning you do when you read the code, done mechanically.
+
+Which is also why it gives up when it cannot prove what it knew. A variable a
+callback might change, or a property someone else might replace, is not
+something the compiler can reason about. Discarding the narrowing is the honest
+answer.
+
 ## Common mistakes
 
-**Testing with `typeof x === 'object'` to find an object.** `typeof null` is
-`'object'`, so that branch includes `null`. Check for `null` first, or use a
-discriminant.
-
-**Using `in` on a union whose members overlap.** If two members both have the
-property, the test narrows to both and nothing is gained. Prefer a
-discriminant property.
-
-**Writing a `default` that returns a fallback instead of asserting `never`.**
-A fallback makes a forgotten case compile and misbehave; the `never`
-assignment makes it fail the build. The fallback is the version that costs you
-an incident.
-
-**Discriminating on a non-literal property.** `kind: string` cannot narrow.
-This is the widening rule from the previous lesson arriving with consequences.
-
-**Expecting narrowing to survive a reassignment.** It does not, and that is
-correct — the value really might have changed.
+- **Using `typeof x === 'object'` to find an object.** `typeof null` is
+  `'object'`, so that branch includes `null`.
+- **Using `in` on members that overlap.** If two members both have the
+  property, nothing is gained. Use a tag.
+- **A `default` that returns a fallback instead of asserting `never`.** The
+  fallback makes a forgotten case compile and misbehave.
+- **Tagging with a non-literal type.** `kind: string` cannot narrow.
+- **Expecting narrowing to survive a reassignment.** It does not, and it
+  should not.
 
 ## Practice
 
@@ -408,31 +400,23 @@ puzzle.ts(10,62): error TS2339: Property 'height' does not exist on type 'never'
 puzzle.ts(12,9): error TS2322: Type '{ kind: "rect"; width: number; height: number; }' is not assignable to type 'never'.
 ```
 
-The discriminant is spelled `'rect'`, and the third test asks for
-`'rectangle'`. Three diagnostics follow from that one typo, and none of them
-says "you misspelled it".
+The tag is spelled `'rect'`, and the third test asks for `'rectangle'`. Three
+errors follow from that one typo, and none of them says "you misspelled it".
 
-Notice what TypeScript does **not** do: it never complains about the
-comparison itself. `shape.kind === 'rectangle'` is a perfectly legal
-comparison between a union of literals and a string, and it is simply always
-false.
+Notice what TypeScript does **not** do: it never complains about the comparison
+itself. `shape.kind === 'rectangle'` is a perfectly legal comparison. It is just
+always false.
 
 What it does instead is narrow honestly. Inside a branch that can never be
-taken, no member of the union remains, so `shape` is `never` there — which is
-why the first two errors are `Property 'width' does not exist on type
-'never'`. The type is not wrong; the branch is unreachable, and `never` is the
-correct type for a value in an unreachable place.
+taken, no member of the union remains, so `shape` is `never` there. That is why
+the first two errors are `Property 'width' does not exist on type 'never'`.
 
-The third diagnostic is the exhaustiveness check earning its keep. Because the
-third test never matches, `rect` is still unhandled when control reaches the
-bottom, so `shape` is not `never` and the assignment fails — naming the exact
-member that was missed.
+The third error is the exhaustiveness check earning its keep. Because the third
+test never matches, `rect` is still unhandled at the bottom, so `shape` is not
+`never` and the assignment fails — naming the member that was missed.
 
-Now consider the same typo in a function whose `default` returned `0` instead
-of asserting `never`. The two `'never'` errors would still appear, because
-they come from the unreachable branch — but the function would be reported as
-broken in a way that reads like a type puzzle, and if you "fixed" it by
-deleting the unreachable branch, it would compile and return zero for every
-rectangle. The `never` line is what turns that into a message naming `rect`.
+Now imagine the same typo with a `default` that returned `0`. The two `never`
+errors would still appear, and if you "fixed" them by deleting the unreachable
+branch, the function would compile and return zero for every rectangle.
 
 </details>

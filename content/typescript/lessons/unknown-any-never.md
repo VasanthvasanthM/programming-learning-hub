@@ -1,6 +1,6 @@
 ---
 title: unknown vs any vs never
-description: Three types that look like edge cases and are not. One accepts everything safely, one switches the checker off, and one means this cannot happen.
+description: Three types that look like edge cases and are not. One accepts anything safely, one switches the checker off, and one means this cannot happen.
 kind: lesson
 track: typescript
 block: B · The type system
@@ -9,27 +9,27 @@ runtime: typescript
 version: TypeScript 7.1.2
 tested: yes
 reviewed: 2026-12-23
-answer: `unknown` accepts any value but permits nothing until you narrow it. `any` accepts any value and permits everything, disabling the checker wherever it spreads. `never` is the type with no values at all, used for code that cannot be reached and functions that do not return.
+answer: `unknown` accepts any value and lets you do nothing with it until you check. `any` accepts any value and lets you do anything, switching the checker off wherever it spreads. `never` is the type with no values at all, for code that cannot be reached.
 faq:
   - question: What is the difference between unknown and any?
-    answer: Both accept any value. `unknown` lets you do nothing with it until you narrow; `any` lets you do anything and checks none of it. Prefer unknown at every boundary.
+    answer: Both accept any value. `unknown` lets you do nothing until you check it. `any` lets you do anything and checks none of it. Use unknown at every edge.
   - question: When should I use any?
-    answer: Almost never in your own code. The honest uses are a deliberate escape hatch with a comment, and migrating an untyped codebase one file at a time.
+    answer: Almost never. The honest uses are a deliberate escape hatch with a comment, and moving an old codebase over one file at a time.
   - question: What is never actually for?
-    answer: Exhaustiveness checks, functions that always throw or never return, and the result of an impossible intersection. It is the type of a value that cannot exist.
+    answer: Catching a forgotten case, functions that always throw, and impossible types. It is the type of a value that cannot exist.
   - question: Why did my function return never instead of void?
-    answer: `void` means it returns nothing; `never` means it does not return at all. A function that always throws or loops forever is inferred as never.
+    answer: `void` means it returns nothing. `never` means it does not return at all. A function that always throws is never.
   - question: Why is any assignable to everything?
-    answer: By design, so that untyped code can interoperate with typed code. That is also why it is dangerous: it flows outward through every expression it touches.
+    answer: By design, so old untyped code can work with new typed code. That is also why it is dangerous: it spreads through everything it touches.
 ---
 
-The three sit at the edges of the type system, and the difference between the
-first two is the single most valuable habit on this track.
+These three sit at the edges of the type system. The difference between the
+first two is the single most useful habit on this track.
 
 ```text
-any       accepts everything, permits everything   (the checker stops looking)
-unknown   accepts everything, permits nothing      (until you narrow)
-never     accepts nothing                          (no value has this type)
+any       accepts everything, allows everything   (the checker stops looking)
+unknown   accepts everything, allows nothing      (until you check)
+never     accepts nothing                         (no value has this type)
 ```
 
 ## unknown makes you check
@@ -51,8 +51,10 @@ unknown.ts(7,13): error TS18046: 'value' is of type 'unknown'.
 unknown.ts(8,7): error TS2322: Type 'unknown' is not assignable to type 'string'.
 ```
 
-Three diagnostics for three reasonable-looking lines. Narrow it and all three
-become available:
+Three errors for three reasonable-looking lines. Nothing is allowed on an
+`unknown` value, not even the things that would work.
+
+Check it first and all three become available:
 
 ```ts narrowed.ts
 const value: unknown = JSON.parse('"hello"');
@@ -76,7 +78,7 @@ assigned: hello
 
 ## any stops the checker
 
-The same code with `any` compiles clean — and that is the problem.
+The same code with `any` compiles clean. That is the problem.
 
 ```ts any.ts
 // The value is a string at runtime, whatever the annotation says.
@@ -103,11 +105,10 @@ and so does this: undefined
 a string in a number binding: hello string
 ```
 
-The last two lines are the reason `any` is worth avoiding. `count` is declared
-`number`, holds a string, and no diagnostic was produced — because assigning
-`any` to anything is permitted. Every expression that touches an `any` becomes
-`any`, so one of them in a data path silently disables checking along the whole
-path.
+Look at the last two lines. `count` is declared `number`, holds a string, and
+nothing was reported — because assigning `any` to anything is allowed.
+
+Worse, `any` **spreads**. Every expression that touches one becomes `any` too:
 
 ```ts-errors spread.ts
 // file: spread.ts
@@ -132,18 +133,17 @@ needsNumber(shouted);
 spread.ts(12,7): error TS2322: Type 'number' is not assignable to type 'string'.
 ```
 
-Read that carefully: **only one diagnostic**, and it is not on any of the
-lines that are wrong. `shouted` is declared `number` and holds a string, which
-is accepted silently. The complaint arrives at the one place a real type meets
-another real type.
+Read that carefully: **only one error**, and it is not on any of the lines that
+are wrong. `shouted` is declared `number` and holds a string, silently. The
+complaint only arrives where a real type finally meets another real type.
 
-That is what makes `any` expensive. The error surfaces far from its cause, and
-the lines in between look fine.
+That is what makes `any` expensive. The error turns up far from its cause, and
+everything in between looks fine.
 
 ## never has no values
 
-`never` is the empty type. No value satisfies it, which makes it useful in
-three specific places.
+`never` is the empty type. No value fits it. That makes it useful in three
+places.
 
 ```ts never.ts
 // 1. A function that never returns normally.
@@ -184,8 +184,8 @@ ON OFF
 caught: deliberate
 ```
 
-Because nothing is assignable to `never`, it is also what the checker produces
-when it has eliminated every possibility:
+Because nothing can be assigned to `never`, it is also what you get when the
+checker has ruled out every possibility:
 
 ```ts-errors empty.ts
 // file: empty.ts
@@ -209,59 +209,46 @@ empty.ts(12,7): error TS2322: Type '"something"' is not assignable to type 'neve
 
 ## Why it works
 
-The three types are defined by their position in the assignability lattice,
-and everything else follows.
+The three are defined by where they sit in the assignability order, and
+everything else follows.
 
-`unknown` is the **top type**: every type is assignable *to* it, and it is
-assignable *from* nothing except itself. That is exactly the shape you want
-for a value arriving from outside the program — it can hold anything, and you
-can do nothing with it until you have established what it is. Narrowing is the
-only way out, which is why `unknown` turns "I do not know what this is" into a
-question the compiler forces you to answer.
+`unknown` is the **top**: everything can go into it, and it can go into nothing
+except itself. That is exactly what you want for a value from outside your
+program. It can hold anything, and you can do nothing until you have found out
+what it is.
 
-`never` is the **bottom type**: it is assignable *to* every type, and nothing
-is assignable *to* it. A function returning `never` can be called anywhere,
-because the value it does not return would fit any slot. And the exhaustiveness
-trick works because `never` is the only type that accepts nothing — so an
-assignment to it succeeds only when the compiler agrees nothing is left.
+`never` is the **bottom**: it can go into everything, and nothing can go into
+it. A function returning `never` can be called anywhere. And the forgotten-case
+trick works because `never` is the only type that accepts nothing, so the
+assignment succeeds only when the compiler agrees nothing is left.
 
-`any` is neither, and that is the trick: it is assignable in **both**
-directions. Everything goes into it and it goes into everything. That is not a
-position in the lattice at all — it is an instruction to stop computing the
-lattice for this value. The reason it exists is interoperability: TypeScript
-had to be adoptable in a world of untyped JavaScript, and `any` is the seam.
+`any` is neither, and that is the trick: it goes **both** ways. Everything goes
+into it and it goes into everything. That is not a position in the order at all.
+It is an instruction to stop working the order out.
 
-So the practical rule has a precise justification rather than being taste:
+So the rule has a real reason behind it:
 
-- At a **boundary**, use `unknown`. You genuinely do not know, and you should
-  be forced to check.
+- At an **edge**, use `unknown`. You genuinely do not know, and you should be
+  made to check.
 - Use `any` only as a deliberate, commented escape hatch.
-- Use `never` to make impossible states unrepresentable, and to let the
-  compiler tell you when you forgot one.
+- Use `never` to make impossible states impossible.
 
 ## Common mistakes
 
-**Typing a JSON parse result with `any`.** `JSON.parse` already returns `any`,
-which is why bad API data flows so far before failing. Assign it to `unknown`
-immediately and narrow.
-
-**Using `any` to silence a diagnostic you do not understand.** The diagnostic
-is information. `unknown` plus narrowing solves the same problem and keeps it.
-
-**Thinking `any[]` is safer than `any`.** The array is checked; the elements
-are not. Every read from it is `any` again.
-
-**Confusing `void` and `never` as return types.** `void` returns nothing;
-`never` does not return. A function that always throws is `never`, and typing
-it `void` loses the information that code after a call to it is unreachable.
-
-**Forgetting `catch` gives you `unknown`.** Under `useUnknownInCatchVariables`
-— part of `strict` — the caught value is `unknown`, because a `throw` can
-throw any value. Narrow with `instanceof Error` before reading `.message`.
+- **Typing a JSON parse result with `any`.** `JSON.parse` already returns
+  `any`, which is why bad API data travels so far. Assign it to `unknown`.
+- **Using `any` to silence an error you do not understand.** The error was
+  information.
+- **Thinking `any[]` is safer than `any`.** The array is checked; the elements
+  are not.
+- **Confusing `void` and `never`.** A function that always throws is `never`,
+  and typing it `void` loses the fact that code after it is unreachable.
+- **Forgetting `catch` gives you `unknown`.** A `throw` can throw anything.
+  Narrow with `instanceof Error` before reading `.message`.
 
 ## Practice
 
-<details><summary>This function is supposed to safely read a <code>name</code> from untrusted JSON. Where exactly does it stop being safe?</summary>
+<details><summary>This reads a name from untrusted JSON. Where exactly does it stop being safe?</summary>
 
 ```ts unsafe.ts
 // file: unsafe.ts
@@ -294,16 +281,17 @@ TypeError: Cannot read properties of null (reading 'name')
 [exit status 1]
 ```
 
-It stops being safe on line 2. `JSON.parse` returns `any`, so `parsed.name` is
-`any`, and returning `any` from a function declared `: string` is permitted.
-The signature claims a guarantee the body never establishes.
+Line 2.
 
-Look at what the four calls actually produced. `42` came back from a function
-declared to return `string`. `undefined` came back from the same function. And
-the fourth did not return at all — it threw, and the process exited 1.
+`JSON.parse` returns `any`, so `parsed.name` is `any`, and returning `any` from
+a function declared `: string` is allowed. The signature promises something the
+body never establishes.
 
-So of four inputs, the declared type was correct for exactly one, and nothing
-in the build said a word about it.
+Look at what the four calls produced. `42` came back from a function declared
+to return `string`. So did `undefined`. And the fourth did not return at all —
+it threw, and the process exited 1.
+
+Four inputs, one correct answer, and nothing in the build said a word.
 
 Here is the version that cannot lie:
 
@@ -345,8 +333,7 @@ rejected: expected a name property
 rejected: expected an object
 ```
 
-Note the `typeof parsed !== 'object' || parsed === null` test. `typeof null`
-is `'object'`, so the null check is not redundant — it is the mistake from the
-narrowing lesson, arriving in real code.
+Note the `typeof parsed !== 'object' || parsed === null` test. `typeof null` is
+`'object'`, so the null check is not redundant.
 
 </details>

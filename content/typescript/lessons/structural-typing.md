@@ -1,6 +1,6 @@
 ---
 title: Structural typing — why shape is the only thing that counts
-description: TypeScript compares the shape of a type, never its name. Here is what that allows, the excess-property rule that seems to contradict it, and when it bites.
+description: TypeScript compares the shape of your data, never its name. What that lets you do, the one rule that looks like an exception, and where it bites.
 kind: lesson
 track: typescript
 block: A · Why types
@@ -9,23 +9,24 @@ runtime: typescript
 version: TypeScript 7.1.2
 tested: yes
 reviewed: 2026-12-23
-answer: TypeScript asks whether a value has the required members, not where its type was declared. Any object with the right properties is accepted, with no `implements` and no import. The one exception is an object literal assigned directly, which is also checked for extra properties.
+answer: TypeScript only asks whether a value has the properties you need. It does not care what the type is called or where it came from, so any matching object is accepted. Object literals get one extra check for unexpected keys.
 faq:
   - question: What is structural typing?
-    answer: Compatibility is decided by shape. If a value has the members the target type requires, it is assignable, whatever its type is called or where it came from.
+    answer: Types match by shape. If a value has the properties you asked for, it fits, whatever its type is called.
   - question: Do I need `implements` to satisfy an interface?
-    answer: No. `implements` only asks the compiler to check a class as you write it. A class with matching members satisfies the interface either way.
+    answer: No. `implements` just asks the compiler to check the class as you write it. A class with the right properties fits either way.
   - question: Why was my extra property rejected then?
-    answer: Object literals assigned straight into a typed slot get an extra check for properties the target does not declare. Assign through a variable first and the check does not apply.
+    answer: Object literals written directly get an extra check for unexpected keys. Put the same object in a variable first and the check does not apply.
   - question: Is this the same as duck typing?
-    answer: The same idea, checked at a different time. Duck typing discovers the shape at runtime; structural typing proves it at compile time, then erases the types.
+    answer: Same idea, different timing. Duck typing finds out when the code runs. This proves it before the code runs, then deletes the types.
   - question: When is name-based typing better?
-    answer: When two types have the same shape and different meaning — a UserId and an OrderId that are both strings. Branded types restore the distinction structural typing cannot see.
+    answer: When two types look the same but mean different things, like a UserId and an OrderId that are both strings. Branding brings back the difference.
 ---
 
-Two types with the same members are the same type, as far as the checker is
-concerned. Nothing else is consulted — not the name, not the file, not whether
-either one knows the other exists.
+TypeScript does not care what your type is called. It only cares what is in it.
+
+Two types with the same properties are the same type, as far as the checker is
+concerned.
 
 ```ts shape.ts
 interface Point {
@@ -68,14 +69,18 @@ class:     13
 extra:     1.41
 ```
 
-Four different origins, one accepted shape. `Pixel` never mentions `Point`,
-`Vector` has no `implements`, and the plain object has no declared type at
-all. Property order is irrelevant.
+Four different origins, one accepted shape:
 
-## What is actually being compared
+- `Pixel` never mentions `Point`
+- `Vector` has no `implements`
+- the plain object has no declared type at all
+- property order does not matter
 
-The rule is "does the source have everything the target requires". Extra
-members are fine. Missing ones are not.
+## What is actually compared
+
+The rule is simple: **does the value have everything the target needs?**
+
+Extra properties are fine. Missing ones are not.
 
 ```ts-errors missing.ts
 // file: missing.ts
@@ -103,13 +108,12 @@ missing.ts(16,20): error TS2345: Argument of type '{ x: number; y: string; }' is
     Type 'string' is not assignable to type 'number'.
 ```
 
-Two different complaints. The first is a missing member; the second is a
-member whose type does not match. Both are shape failures, and neither
+Two different complaints. One property missing, one of the wrong type. Neither
 mentions where anything was declared.
 
 ## The rule that looks like an exception
 
-This is the part that makes people think structural typing is broken.
+This is the bit that makes people think structural typing is broken.
 
 ```ts-errors excess.ts
 // file: excess.ts
@@ -130,15 +134,12 @@ connect({ retries: 3, timeOut: 1000 });
 excess.ts(12,23): error TS2561: Object literal may only specify known properties, but 'timeOut' does not exist in type 'Options'. Did you mean to write 'timeout'?
 ```
 
-A moment ago extra properties were fine. Here one is an error, and the
-message even suggests the typo you probably made.
+A moment ago extra properties were fine. Here one is an error.
 
-The difference is that this is an **object literal written directly at the
-call site**. Those get an extra check — excess property checking — precisely
-because a property the target does not declare is almost always a mistake
-rather than a deliberate extra.
+The difference: this is an **object literal written right there in the call**.
+Those get one extra check, because an unexpected key is nearly always a typo.
 
-Assign the same literal through a variable and the check does not apply:
+Put the same object in a variable and the check goes away:
 
 ```ts variable.ts
 interface Options {
@@ -162,28 +163,14 @@ retries=3 timeout=1000
 the typo is still there: 9999
 ```
 
-Identical data, accepted, with the typo intact and silently ignored. That is
-the honest summary of excess property checking: it is a **safety net for
-literals**, not a rule of the type system. Introducing a variable removes it.
+Same data, accepted, with the typo still in it and silently ignored.
 
-## Why it works
+So that extra check is a **safety net for literals**, not a rule of the type
+system. A variable slips straight past it.
 
-Structural typing is the only model that fits the language underneath.
+## Where it bites
 
-JavaScript objects are bags of properties. They are built by literals, by
-spreads, by `Object.assign`, by `JSON.parse`, and by functions that return
-shapes nobody named. A type system over that language cannot demand that every
-value's type was declared in advance and connected to the target by an
-`implements` clause, because most values do not come from a class at all.
-
-So the checker asks the only question that can be answered: **does this value
-have the members this position requires.** That is why a `JSON.parse` result
-can be narrowed into a `Point`, why a class satisfies an interface it has
-never heard of, and why two libraries that each declare their own `Point` can
-pass values to one another without an adapter.
-
-The cost is that the checker cannot tell apart two types that happen to share
-a shape:
+The checker cannot tell apart two types that happen to look the same.
 
 ```ts branded.ts
 type UserId = string;
@@ -203,13 +190,13 @@ console.log(cancelOrder(userId));
 cancelling u-42
 ```
 
-That compiles because `UserId` and `OrderId` are both `string`, and a type
-alias is a name for a type rather than a new one. Passing a user id where an
-order id belongs is exactly the bug a type system should catch, and
-structurally there is nothing to catch.
+That compiles because `UserId` and `OrderId` are both `string`. A type alias is
+a nickname, not a new type.
 
-The fix is to make the shapes genuinely different, by adding a member that
-exists only in the type:
+Passing a user id where an order id belongs is exactly what you wanted caught.
+By shape, there is nothing to catch.
+
+The fix is to make the shapes genuinely different:
 
 ```ts-errors brand.ts
 // file: brand.ts
@@ -232,37 +219,41 @@ brand.ts(11,13): error TS2345: Argument of type 'UserId' is not assignable to pa
       Type '"UserId"' is not assignable to type '"OrderId"'.
 ```
 
-Now they differ structurally, so the checker can see it. The brand is a lie
-at runtime — `__brand` does not exist on any string — but it never needs to,
-because it is only ever consulted by the checker before being erased.
+Now they differ, so the checker can see it. The `__brand` property does not
+exist at runtime, and it never needs to. Only the checker reads it.
+
+## Why it works
+
+Shape is the only thing TypeScript *can* compare, because of the language
+underneath.
+
+JavaScript objects are bags of properties. They come from literals, spreads,
+`Object.assign`, `JSON.parse`, and functions that return shapes nobody named.
+Most values never came from a class at all.
+
+So a type system over JavaScript cannot demand that every value was declared in
+advance and wired up with `implements`. It asks the only question that can be
+answered: does this value have what this slot needs.
+
+That is why a `JSON.parse` result can become a `Point`, why a class satisfies an
+interface it has never heard of, and why two libraries that each declare their
+own `Point` can pass values to each other.
 
 ## Common mistakes
 
-**Expecting `implements` to be required.** It is a checked assertion while you
-write the class, not a membership card. Removing it changes nothing about what
-the class is assignable to.
-
-**Trusting excess property checking.** It only fires on a literal in a typed
-position. A variable, a spread, or a function return slips straight past it,
-so an unexpected key in a config object is not something the checker will
-reliably tell you about.
-
-**Using a type alias to make two primitives distinct.** `type UserId = string`
-creates a second name for `string` and no new type. Brand it, or use a class,
-or accept that the checker cannot help.
-
-**Assuming optional members make shapes compatible.** An interface with
-`timeout?: number` is satisfied by an object with no `timeout`, but it is also
-satisfied by one with `timeout: undefined` — and under
-`exactOptionalPropertyTypes` those stop being the same thing.
-
-**Thinking a private member is invisible to the check.** It is the opposite:
-a `private` field makes a class nominally typed in practice, because no other
-declaration can produce a matching private member.
+- **Expecting `implements` to be required.** It changes nothing about what a
+  class fits.
+- **Trusting the extra-property check.** It only fires on a literal. A
+  variable, a spread or a function result goes straight past.
+- **Using a type alias to make two primitives distinct.** `type UserId = string`
+  creates a nickname, not a type. Brand it.
+- **Thinking a `private` field is invisible.** The opposite. It makes a class
+  effectively name-based, because nothing else can produce a matching private
+  field.
 
 ## Practice
 
-<details><summary>You have a function taking <code>{ name: string }</code>. Which of these four calls compile, and why do the two that fail fail for different reasons?</summary>
+<details><summary>A function takes an object with a <code>name</code>. Which of these four calls fail, and why do the two failures differ?</summary>
 
 ```ts-errors quiz.ts
 // file: quiz.ts
@@ -286,27 +277,22 @@ quiz.ts(13,22): error TS2353: Object literal may only specify known properties, 
 quiz.ts(14,9): error TS2353: Object literal may only specify known properties, and 'nickname' does not exist in type '{ name: string; }'.
 ```
 
-Calls 1 and 2 compile and produce no diagnostic, so they do not appear above.
-A variable with an extra member is structurally fine, and a class with a
-matching member needs no declared relationship.
+Calls 1 and 2 compile, so they are not in the output. A variable with an extra
+property is fine. A class with a matching property needs no declared
+relationship.
 
-Call 3 fails only because it is a **literal**, and literals get the excess
-property check. The identical data in `person` was accepted on line 1.
+Call 3 fails **only because it is a literal**. The identical data in `person`
+was accepted on line 1.
 
-Call 4 is genuinely wrong — there is no `name` at all — and here is the part
-worth noticing: **tsc reports it with the same error code as call 3.** Both
-come back as `TS2353`, complaining about the unexpected key. There is no
-separate "property 'name' is missing" diagnostic, because the excess-property
-check runs on the literal and reports the first thing it finds.
+Call 4 is genuinely wrong, because there is no `name` at all. And here is the
+part worth noticing: **tsc reports it with the same error code as call 3.**
+Both come back as `TS2353`, complaining about the unexpected key.
 
-So two different problems arrive looking identical. Call 3 is correct data
-with one surplus key; call 4 has nothing the target asked for. Reading only
-the error code, you cannot tell which you have — and the fix for one (delete
-a key) is the opposite of the fix for the other (supply the required member).
+So two different problems look identical. Call 3 is correct data with one
+surplus key. Call 4 has nothing the target asked for. The fix for one is to
+delete a key; the fix for the other is to add a property.
 
-Contrast that with the `missing.ts` example earlier, where the same missing
-`y` produced a clear `TS2741: Property 'y' is missing`. The difference is the
-excess key: remove `nickname` from call 4 and the diagnostic changes to the
-missing-property one. The surplus key masks the real problem.
+Remove `nickname` from call 4 and the message changes to `TS2741: Property
+'name' is missing`. The surplus key was hiding the real problem.
 
 </details>
