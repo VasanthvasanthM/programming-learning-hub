@@ -1,6 +1,6 @@
 ---
 title: Your first Ansible playbook, and what idempotence means
-description: The parts of a play, how to read the recap line, and why running the same playbook twice should change nothing the second time — except when it does.
+description: Learn the parts of a playbook, how to read the PLAY RECAP line, and why running the same playbook twice should change nothing the second time.
 kind: lesson
 track: devops
 block: I · Ansible
@@ -23,11 +23,13 @@ faq:
     answer: Only where root is required. Setting it on the play applies to every task, which is simpler but means everything runs as root, so prefer setting it on the tasks that genuinely need it.
 ---
 
-A playbook is a file describing the state you want. Not the steps to get there —
-the state. "nginx is installed", not "run the installer".
+A playbook is a file that says what you want.
 
-That distinction is what makes a playbook safe to run repeatedly, and it is the
-first thing to understand about Ansible.
+Not the steps. The result.
+
+You write "nginx is installed". You do not write "run the installer".
+
+That difference is what makes a playbook safe to run again and again.
 
 ## A playbook, part by part
 
@@ -66,17 +68,17 @@ first thing to understand about Ansible.
 
 | Key | What it does |
 | --- | --- |
-| `name` | A human label, shown in the output |
-| `hosts` | The host pattern this play applies to |
-| `become` | Run as root, through sudo |
+| `name` | A label, shown in the output |
+| `hosts` | Which servers to run on |
+| `become` | Run as root, using sudo |
 | `vars` | Variables for this play |
 | `tasks` | The list of things to make true |
-| `gather_facts` | Whether to collect machine facts first (default `true`) |
+| `gather_facts` | Collect server details first (default `true`) |
 
-**`mode: '0755'` is quoted on purpose.** Unquoted, YAML reads `0755` as a number,
-and the number it produces is not the permission you meant. This is the most
-common YAML mistake in Ansible and it fails quietly — the file gets the wrong
-permissions and nothing says so.
+**Always quote file modes.** Write `mode: '0755'`, not `mode: 0755`.
+
+Without quotes, YAML reads `0755` as a number. You get the wrong permissions, and
+nothing warns you.
 
 ## Running it
 
@@ -110,29 +112,36 @@ web-1   : ok=5    changed=4    unreachable=0    failed=0    skipped=0
 web-2   : ok=5    changed=4    unreachable=0    failed=0    skipped=0
 ```
 
-**`ok=5 changed=4` is five tasks, not nine.** `changed` is a *subset* of `ok` — it
-counts how many of those five successful tasks actually altered something. The
-fifth was fact gathering, which succeeded and changed nothing.
+## Reading the recap
 
-Reading the recap as nine tasks is a small misunderstanding with a large
-consequence: it makes `changed=0` look alarming when it is in fact the goal.
+`ok=5 changed=4` means **five tasks**, not nine.
+
+`changed` is part of `ok`, not separate from it. Four of the five tasks changed
+something. The fifth was fact gathering.
 
 | Column | Means |
 | --- | --- |
-| `ok` | Tasks that succeeded, **including** the changed ones |
-| `changed` | How many of those made an actual change |
-| `unreachable` | Could not connect at all |
-| `failed` | Connected, task did not work |
+| `ok` | Tasks that worked — **including** the changed ones |
+| `changed` | How many of those actually changed something |
+| `unreachable` | Could not connect |
+| `failed` | Connected, but the task did not work |
 | `skipped` | A `when` condition was false |
 
-## Why it works — the second run is the real test
+**So `changed=0` is good news, not bad.** It means the servers were already
+correct.
 
-Every well-written module does the same three things: look at the machine, compare
-with what you asked for, act only if they differ. That is why the second run of a
-good playbook reports `changed=0`.
+## Why it works
 
-It is also the test that finds your broken tasks. Here is a play with eight tasks,
-run twice:
+A good module does three things:
+
+1. Look at the server.
+2. Compare it with what you asked for.
+3. Act only if they differ.
+
+So the second run should report `changed=0`.
+
+That second run is also how you find broken tasks. Here is a play with eight
+tasks, run twice:
 
 ```python
 # The machine's state, as Ansible would find it.
@@ -231,26 +240,24 @@ both offenders are command tasks. Every other task compared the
 machine with the request and found nothing to do.
 ```
 
-**The second run is where you learn whether your playbook is any good.** The first
-run changed seven things; the second changed two. Five tasks inspected the
-machine, found it already correct, and reported `ok` — and fact gathering reported
-`ok` as it always does. The remaining two reported `changed` again, and they will
-report `changed` on every run until the end of time.
+Run 1 changed 7 things. Run 2 changed 2.
 
-**Both offenders are `command` tasks, and that is not a coincidence.** Ansible has
-no idea what `date > /srv/shop-api/DEPLOYED` does. It cannot inspect it, cannot
-predict it, and cannot tell whether running it again would alter anything. So it
-assumes the worst and reports `changed`.
+Those 2 will keep changing. Every run. Forever.
 
-**Why this matters beyond tidiness:** a `changed` result is what triggers handlers.
-A task that always reports changed will restart your service on every single run,
-forever, including runs where nothing about the service changed. That is how a
-playbook meant to be safe becomes a playbook nobody dares run during the day.
+**Both of them are `command` tasks.** That is not a coincidence.
 
-### The three fixes
+Ansible has no idea what `date > /srv/shop-api/DEPLOYED` does. It cannot look
+inside a command. So it assumes something changed.
+
+**Why this matters:** a `changed` result triggers handlers. A task that always
+says `changed` restarts your service on every run — even when nothing changed.
+
+That is how a safe playbook becomes one nobody wants to run during the day.
+
+## The three fixes
 
 ```yaml
-    # 1. Use a real module. Always the best answer when one exists.
+    # 1. Use a real module. Best answer when one exists.
     - name: Reload systemd
       ansible.builtin.systemd_service:
         daemon_reload: true
@@ -270,18 +277,16 @@ playbook meant to be safe becomes a playbook nobody dares run during the day.
 
 | Fix | Use when |
 | --- | --- |
-| A real module | There is one — check before reaching for `command` |
-| `creates:` / `removes:` | The command produces or deletes a known path |
-| `changed_when: false` | The command only *reads* something |
-| `changed_when: <expression>` | You can judge from the output |
+| A real module | One exists. Check first. |
+| `creates:` / `removes:` | The command makes or deletes a known file |
+| `changed_when: false` | The command only **reads** something |
+| `changed_when: <test>` | You can judge from the output |
 
-**`changed_when: false` is the right answer for every read-only command.** A version
-check, a health probe, a `grep` — none of them change anything, and saying so stops
-them triggering handlers.
+**`changed_when: false` is right for anything read-only.** A version check, a
+health probe, a `grep`. None of them change anything.
 
-**`command` versus `shell`:** `command` does not use a shell, so `>`, `|` and `&&`
-do not work in it. The example above with `>` genuinely needs `shell`. Reach for
-`command` first, because not having a shell means not having shell injection.
+**`command` or `shell`?** `command` has no shell, so `>`, `|` and `&&` do not
+work. Use `command` when you can — no shell means no shell injection.
 
 ## Check mode and diff
 
@@ -306,18 +311,17 @@ PLAY RECAP *********************************************************************
 web-1   : ok=4    changed=1    unreachable=0    failed=0    skipped=1
 ```
 
-**`--check --diff` together is the pairing worth remembering.** Check mode says
-*what* would change; diff says *exactly how*. On a configuration change you are
-nervous about, that is the difference between hoping and knowing.
+Use these two together:
 
-**Notice the `command` task was skipped, not simulated.** Check mode cannot predict
-an arbitrary command, so it declines to guess. This is another reason a playbook
-full of `command` tasks is hard to work with: check mode cannot tell you much
-about it.
+- `--check` tells you **what** would change.
+- `--diff` tells you **exactly how**.
+
+**Notice the `command` task was skipped.** Check mode cannot predict a command, so
+it does not try.
 
 ## Controlling what runs
 
-A playbook grows, and eventually you want to run part of it. Tags are how.
+Playbooks grow. Tags let you run part of one.
 
 ```yaml
     - name: Install nginx
@@ -344,11 +348,11 @@ A playbook grows, and eventually you want to run part of it. Tags are how.
 | `--tags config` | Run **only** tasks tagged `config` |
 | `--tags config,deploy` | Run tasks with either tag |
 | `--skip-tags packages` | Run everything **except** that tag |
-| `--list-tags` | Print the tags in the playbook, run nothing |
-| `--list-tasks` | Print the task list, run nothing |
-| `--syntax-check` | Parse the playbook and stop |
-| `--start-at-task 'name'` | Skip ahead to a named task |
-| `--step` | Confirm each task interactively |
+| `--list-tags` | Show the tags. Runs nothing. |
+| `--list-tasks` | Show the task list. Runs nothing. |
+| `--syntax-check` | Check the file parses, then stop |
+| `--start-at-task 'name'` | Skip ahead to a task |
+| `--step` | Ask before each task |
 
 ```bash
 $ ansible-playbook site.yml --list-tags
@@ -369,16 +373,13 @@ playbook: site.yml
 $ ansible-playbook site.yml --tags config --check --diff
 ```
 
-**`--list-tags` and `--list-tasks` run nothing**, which makes them safe on a
-playbook you have just inherited. They are the fastest way to find out what a
-playbook does without reading it.
+**`--list-tags` and `--list-tasks` are safe.** They run nothing. Use them on any
+playbook you did not write.
 
-**`--tags` is also how a deploy becomes quick.** A full `site.yml` might take ten
-minutes; `--tags deploy` takes thirty seconds, because it skips the package and
-configuration work that has not changed.
+**Tags make deploys fast.** A full `site.yml` might take ten minutes.
+`--tags deploy` takes thirty seconds.
 
-**Two tags are special.** `always` runs even when you filter with `--tags`, and
-`never` runs only when you ask for it explicitly:
+### Two special tags
 
 ```yaml
     - name: Check we are on the right host
@@ -391,92 +392,73 @@ configuration work that has not changed.
       tags: [never, destructive]
 ```
 
-**`tags: [never, destructive]` is the safe way to keep a dangerous task in a
-playbook.** It cannot run by accident — only `--tags destructive` will reach it.
+| Tag | Means |
+| --- | --- |
+| `always` | Runs even when you filter with `--tags` |
+| `never` | Runs **only** if you name it explicitly |
 
-**`--start-at-task` is for resuming after a failure**, and it is a debugging tool
-rather than a deploy tool: it skips everything before the named task, including
-work that task might depend on. `--step` prompts before each task and is genuinely
-useful the first time you run somebody else's playbook against a machine you care
-about.
+**`never` is how you keep a dangerous task safe.** It cannot run by accident. Only
+`--tags destructive` reaches it.
 
 ## Real-world scenarios
 
-**"Every run says `changed` on the same tasks."**
+**"The same tasks say `changed` on every run."**
 
-They are `command` or `shell` tasks. Add `creates:`, `changed_when:`, or switch to
-a real module — as measured above, that is nearly always the cause.
+They are `command` or `shell` tasks. Add `creates:` or `changed_when:`.
 
-**"Our service restarts every time we run the playbook."**
+**"Our service restarts on every run."**
 
-A task that always reports changed is notifying the restart handler. Fix the task,
-not the handler.
+A task that always says `changed` is notifying the handler. Fix the task.
 
 **"`ok=12 changed=0` — did it do anything?"**
 
-It did exactly what it should. Twelve tasks checked the machine and found it
-already correct. `changed=0` on a second run is success.
+Yes. It checked twelve things and they were already correct. That is success.
 
 **"A file got mode 1517 instead of 755."**
 
-`mode: 0755` was unquoted, so YAML read it as a number. Quote it: `'0755'`.
+`mode: 0755` was unquoted. Write `mode: '0755'`.
 
-**"Check mode says a task will change something and it never does."**
+**"Check mode says it will change something, and it never does."**
 
-Some modules report conservatively in check mode when they cannot fully inspect
-the target. Pair it with `--diff` to see whether there is a real difference.
+Some modules guess conservatively. Add `--diff` to see if there is a real
+difference.
 
-**"The playbook works on a new machine and fails on an existing one."**
+**"It works on a new server and fails on an old one."**
 
-Something on the existing machine differs from the assumption, and a non-idempotent
-task is hiding it. Run with `--check --diff` to see what Ansible thinks is
-different.
+Something differs on the old server. Run `--check --diff` to see what.
 
 ## Common mistakes
 
-**Unquoted file modes.** `0755` is a number in YAML, not a permission.
-
-**`command` where a module exists.** You lose idempotence and check mode together.
-
-**Reading `ok` and `changed` as separate totals.** `changed` is a subset of `ok`.
-
-**Treating `changed=0` as a failure.** On a second run it is the goal.
-
-**`become: true` on the whole play.** Every task then runs as root, including the
-ones that do not need it.
-
-**Shell operators in a `command` task.** There is no shell, so `>` and `|` are
-passed as literal arguments.
-
-**Never running the playbook twice.** The second run is the only test of whether
-the first one was written properly.
+- Unquoted file modes. `0755` is a number in YAML.
+- Using `command` when a module exists. You lose idempotence and check mode.
+- Reading `ok` and `changed` as separate totals. `changed` is part of `ok`.
+- Thinking `changed=0` is a failure. On a second run it is the goal.
+- `become: true` on the whole play. Everything then runs as root.
+- Shell operators in a `command` task. There is no shell.
+- Never running the playbook twice. That is the only real test.
 
 ## Practice
 
-A playbook has 14 tasks. The first run reports `ok=14 changed=9`. The second run
-reports `ok=14 changed=3`, and the three are called *Reload nginx config*, *Check
-disk space* and *Register with the load balancer*. Which of these is actually a
-problem?
+A playbook has 14 tasks.
 
-**All three are non-idempotent, but only two are defects.**
+- First run: `ok=14 changed=9`
+- Second run: `ok=14 changed=3`
 
-*Check disk space* is the easy one: it reads something and changes nothing, so
-reporting `changed` is simply wrong. `changed_when: false` fixes it, and that
-matters because as long as it reports changed it can trigger handlers for a task
-that did nothing at all.
+The three are *Reload nginx config*, *Check disk space*, and *Register with the
+load balancer*.
 
-*Reload nginx config* is the expensive one. It is reloading on every run whether or
-not the configuration changed — which means the fix is not on this task but on the
-structure: make the config task notify a handler, and delete this task entirely.
-That is page 72's subject, and it is the single most common Ansible restructuring.
+Which are problems?
 
-*Register with the load balancer* is the interesting one, because it may be
-**correct as written**. If registration is genuinely not inspectable — an API with
-no "is it already registered" endpoint — then reporting `changed` every time is
-honest rather than wrong. The question to ask is whether running it twice is
-*harmful*, and if the answer is no, leave it and add a comment saying why.
+**Check disk space** — a defect. It only reads something, so `changed` is wrong.
+Add `changed_when: false`.
 
-**The general rule the second run gives you:** `changed` on a repeat run means
-either the task cannot inspect its target, or it is not supposed to be a task at
-all. Decide which before reaching for `changed_when`, because silencing a task
-that should have been a handler just hides the restructuring you still need.
+**Reload nginx config** — a defect, and a bigger one. It reloads on every run,
+even when the config did not change. The fix is not on this task: make the config
+task notify a handler, then delete this one.
+
+**Register with the load balancer** — maybe fine. If the API has no way to ask "am
+I already registered?", then `changed` every time is honest. Ask whether running
+it twice causes harm. If not, leave it and add a comment.
+
+**The rule:** `changed` on a second run means either the task cannot inspect its
+target, or it should have been a handler. Decide which before silencing it.

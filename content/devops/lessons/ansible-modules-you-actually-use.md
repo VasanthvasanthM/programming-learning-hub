@@ -23,39 +23,38 @@ faq:
     answer: Because the regexp did not match the existing line, so Ansible appended a new one instead of replacing it. The regexp is what identifies the line to replace, and the line parameter is only what to write.
 ---
 
-You could spend a long time reading the module index. In practice, most playbooks
-are built from about eight modules, and the thing that actually decides whether
-your playbook behaves well is the `state:` value you pass to them.
+Ansible has hundreds of modules. You will use about eight.
+
+What really matters is the `state:` value you give them. That is what decides
+whether your playbook is safe to run again.
 
 ## The eight
 
 | Module | What it manages |
 | --- | --- |
-| `package` | Installed packages, any distribution |
-| `file` | Files, directories, links, permissions, ownership |
-| `copy` | A file sent from the control machine as it is |
-| `template` | A file rendered through Jinja2 first |
+| `package` | Installed packages, any Linux |
+| `file` | Files, folders, links, permissions |
+| `copy` | Send a file as it is |
+| `template` | Send a file with variables filled in |
 | `service` | Started, stopped, enabled at boot |
-| `user` | Accounts and group membership |
-| `lineinfile` | One line in an existing file |
-| `get_url` | A file downloaded onto the target |
+| `user` | Accounts and groups |
+| `lineinfile` | One line inside a file |
+| `get_url` | Download a file to the server |
 
-**`ansible.builtin.` is the full prefix** — `ansible.builtin.package`. The short name
-works, and the full name is clearer in a repository someone else will read. Both
-appear in real playbooks.
+You can write `package` or `ansible.builtin.package`. Both work. The long form is
+clearer for other people reading your code.
 
-### Looking a module up, instead of guessing
+## Looking a module up
 
-Nobody remembers every option. `ansible-doc` is the command that answers it, and
-it works offline against the version you actually have installed.
+Nobody remembers every option. `ansible-doc` tells you, offline.
 
 | Command | Does |
 | --- | --- |
-| `ansible-doc package` | Full documentation and examples |
-| `ansible-doc -s package` | Just the options, as a YAML snippet to paste |
-| `ansible-doc -l` | List every module available |
-| `ansible-doc -l \| grep -i user` | Find the module for a job |
-| `ansible-doc -t lookup file` | Documentation for a lookup, filter or other plugin type |
+| `ansible-doc package` | Full docs and examples |
+| `ansible-doc -s package` | Just the options, ready to paste |
+| `ansible-doc -l` | List every module |
+| `ansible-doc -l \| grep -i user` | Find a module for a job |
+| `ansible-doc -t lookup file` | Docs for a lookup or filter |
 
 ```bash
 $ ansible-doc -s ansible.builtin.file
@@ -80,15 +79,13 @@ ansible.builtin.slurp            Slurps a file from remote nodes
 ansible.builtin.stat             Retrieve file or filesystem status
 ```
 
-**`-s` is the one you will use daily.** It prints the options as a skeleton you can
-paste straight into a playbook, which is faster than scrolling the full page and
-means you cannot mistype an option name.
+**Use `-s` daily.** It gives you a skeleton to paste, so you cannot mistype an
+option name.
 
-**`ansible-doc -l | grep` is how you find out a module exists.** Before writing a
-`command` task, search for a module that already does the job — as the rest of this
-page shows, a real module gets you idempotence and check mode for free.
+**Search before writing a `command` task.** A real module gives you idempotence
+and check mode for free.
 
-### `package` — software
+## `package` — software
 
 ```yaml
     - name: Install the web server and its tools
@@ -102,15 +99,16 @@ page shows, a real module gets you idempotence and check mode for free.
 | Option | Does |
 | --- | --- |
 | `name` | One package, or a list |
-| `state: present` | Install if missing. **The normal choice.** |
+| `state: present` | Install if missing. **Use this.** |
 | `state: absent` | Remove if present |
-| `state: latest` | Upgrade to the newest available |
+| `state: latest` | Upgrade to the newest version |
 
-**`package` picks the right package manager** — `apt` on Debian, `dnf` on Fedora —
-so one task works across distributions. Use `apt` or `dnf` directly only when you
-need an option that only they have.
+`package` picks the right tool for you — `apt` on Debian, `dnf` on Fedora. One
+task works everywhere.
 
-### `file` — paths, permissions, ownership
+Use `apt` or `dnf` directly only if you need an option only they have.
+
+## `file` — paths and permissions
 
 ```yaml
     - name: Create the application directory
@@ -124,17 +122,18 @@ need an option that only they have.
 
 | `state` | Does |
 | --- | --- |
-| `directory` | Create the directory, and parents |
-| `absent` | Delete the path, recursively |
-| `link` | Make a symbolic link, with `src` |
-| `touch` | Create the file, or update its timestamp |
-| `file` | **Only set attributes.** Does not create anything. |
+| `directory` | Create the folder, and any parents |
+| `absent` | Delete it |
+| `link` | Make a symlink, with `src` |
+| `touch` | Create the file, or bump its timestamp |
+| `file` | **Only sets permissions.** Creates nothing. |
 
-**`state: file` does not create a file.** It adjusts permissions on a path that
-already exists, and fails if it does not. Creating an empty file is `touch`, and
-creating one with content is `copy`. This one surprises everybody once.
+**Careful: `state: file` does not create a file.** It only changes permissions on
+something that already exists, and fails if it does not.
 
-### `copy` and `template`
+To create an empty file, use `touch`. To create one with content, use `copy`.
+
+## `copy` and `template`
 
 ```yaml
     - name: Send the static error page
@@ -153,20 +152,21 @@ creating one with content is `copy`. This one surprises everybody once.
 
 | Option | Does |
 | --- | --- |
-| `src` / `dest` | Source on the control machine, destination on the target |
-| `content` | Inline content instead of `src`, for short files |
-| `backup: true` | Keep a timestamped copy of what was replaced |
-| `validate` | Check the new file before putting it in place |
+| `src` / `dest` | Where from, where to |
+| `content` | Inline text instead of a file |
+| `backup: true` | Keep a copy of what was replaced |
+| `validate` | Test the file before installing it |
 
-**`validate` is the option worth knowing.** Ansible writes the file to a temporary
-path, runs your command against it with `%s` replaced by that path, and only moves
-it into place if the command succeeds. A bad nginx config then fails the task
-instead of breaking nginx on the next reload.
+**`validate` is worth learning.** Ansible writes the file somewhere temporary, runs
+your command on it (`%s` is the temp path), and only installs it if the command
+passes.
 
-**Use `copy` when the file has no variables in it.** `template` does the same job
-plus rendering; if there is nothing to render, `copy` says so more clearly.
+A broken nginx config then fails the task — instead of breaking nginx.
 
-### `service` — running and enabled
+**Use `copy` if the file has no variables.** `template` does the same job plus
+variable substitution. No variables, no need for it.
+
+## `service` — running and enabled
 
 ```yaml
     - name: Start nginx and enable it at boot
@@ -180,19 +180,20 @@ plus rendering; if there is nothing to render, `copy` says so more clearly.
 | --- | --- |
 | `started` | Start it if it is not running |
 | `stopped` | Stop it if it is running |
-| `restarted` | Stop and start, **always** |
-| `reloaded` | Reload, **always** |
+| `restarted` | Stop and start. **Always.** |
+| `reloaded` | Reload. **Always.** |
 
-**`started` is not `restarted`.** `started` means "be running" and does nothing if
-it already is. `restarted` means "restart now", every single run. Picking the
-second when you meant the first is how a playbook ends up bouncing production on
-every run.
+**`started` is not `restarted`.**
 
-**`enabled` and `state` are separate.** A service can be running but not enabled at
-boot — meaning it survives until the next reboot and then quietly does not come
-back. Set both.
+- `started` means "be running". Does nothing if it already is.
+- `restarted` means "restart now". Every single run.
 
-### `user`
+Picking the wrong one is how a playbook bounces production on every run.
+
+**Set `enabled` too.** A service can be running but not enabled at boot. It works
+until the next reboot, then quietly does not come back.
+
+## `user`
 
 ```yaml
     - name: Create the service account
@@ -204,10 +205,10 @@ back. Set both.
         append: true
 ```
 
-**`append: true` matters more than it looks.** Without it, `groups:` *replaces* the
-user's group list, so a task meant to add one group silently removes every other.
+**Do not forget `append: true`.** Without it, `groups:` *replaces* every group the
+user is in. A task meant to add one group removes all the others.
 
-### `lineinfile`
+## `lineinfile`
 
 ```yaml
     - name: Set the SSH port
@@ -222,28 +223,28 @@ user's group list, so a task meant to add one group silently removes every other
 | --- | --- |
 | `regexp` | **Which line to replace** |
 | `line` | What to write |
-| `state: absent` | Remove matching lines |
-| `insertafter` / `insertbefore` | Where to add it if absent |
+| `state: absent` | Delete matching lines |
+| `insertafter` / `insertbefore` | Where to put it if missing |
 
-**`regexp` is the identity of the line and `line` is only its new content.** If the
-regexp does not match, Ansible appends `line` instead of replacing anything — which
-is why a wrong regexp produces duplicate settings rather than an error. The
-`^#?Port ` above deliberately matches the commented-out default too.
+**`regexp` finds the line. `line` is only the new text.**
 
-**`lineinfile` is for files you do not own.** For a file your playbook controls
-entirely, use `template` — it is far easier to reason about one whole file than a
-pile of line edits.
+If the regexp does not match, Ansible **adds** your line instead of replacing one.
+So a wrong regexp gives you duplicate settings, not an error.
 
-## Why it works — the state values that are never idempotent
+The `^#?Port ` above also matches the commented-out default. That is on purpose.
 
-Four `state` values are unconditional by design. They are not bugs and they are
-not mistakes, but they report `changed` on every run, which means they trigger
-handlers on every run.
+**Use `lineinfile` only for files you do not own.** If your playbook controls the
+whole file, use `template` instead. One whole file is easier to follow than ten
+line edits.
 
-The subtle one is `state: latest`. It *is* idempotent against a fixed set of
-upstream packages — and stops being so the moment someone publishes a new version.
-Here are the common states over three runs, with a new nginx released before the
-second:
+## Why it works
+
+Four `state` values always report `changed`. By design, not by mistake.
+
+The sneaky one is `state: latest`. It looks idempotent — until someone publishes a
+new version.
+
+Here are the common states over three runs. A new nginx comes out before run 2:
 
 ```python
 # What the machine already has.
@@ -339,86 +340,80 @@ a task that always reports changed notifies its handlers on every
 run -- so these are the tasks that restart your service for no reason.
 ```
 
-**`state: latest` is the row to study.** It reported `ok` on run three and
-`changed` on run two — not because your playbook changed, but because somebody
-upstream published a package. That makes the behaviour of your playbook depend on
-*when* it ran, which is a strange property for a file you keep in version control.
+**Look at the `state: latest` row.** It changed on run 2 and not run 3.
 
-**Use `state: present` on servers and pin the version where it matters.** `latest`
-is reasonable on a workstation and awkward on a fleet, because it guarantees that
-two machines built a week apart are not running the same software.
+Your playbook did not change. Someone upstream published a package.
 
-**`touch` and `restarted` are never idempotent and that is their job.** The problem
-is not using them, it is using them *by accident* — `restarted` where `started` was
-meant, or `touch` to mark a deploy. Both will notify every handler, every run.
+So your playbook now behaves differently depending on *when* you run it. That is a
+strange thing for a file you keep in git.
+
+**Use `state: present` on servers.** Pin the version if it matters. `latest` is
+fine on your laptop and awkward on a fleet — two servers built a week apart end up
+running different software.
+
+**`touch` and `restarted` are never idempotent.** That is their job. The problem is
+using them by accident:
+
+- `restarted` when you meant `started`
+- `touch` to mark that a deploy happened
+
+Both notify every handler, every run.
 
 ## Real-world scenarios
 
-**"Our servers all have slightly different package versions."**
+**"Our servers all have slightly different versions."**
 
-`state: latest`, plus machines built on different days. As measured above, that
-task changes whenever upstream does. Switch to `present` and pin the versions you
-care about.
+`state: latest`, plus servers built on different days. Switch to `present`.
 
-**"`file` with `state: file` fails saying the path does not exist."**
+**"`state: file` fails saying the path does not exist."**
 
-That is correct behaviour — `state: file` only sets attributes. Use `touch` to
-create an empty file or `copy` to create one with content.
+That is correct. `state: file` only sets permissions. Use `touch` or `copy`.
 
-**"Adding a user to the docker group removed them from everything else."**
+**"Adding a user to the docker group removed their other groups."**
 
-`groups:` without `append: true` replaces the list rather than adding to it.
+Missing `append: true`.
 
-**"`lineinfile` added a second `Port` line instead of changing the first."**
+**"`lineinfile` added a second `Port` line."**
 
-The `regexp` did not match the existing line, so Ansible appended. The regexp
-identifies the line; the `line` parameter is only what to write.
+The `regexp` did not match, so Ansible added a new line instead of replacing one.
 
 **"A bad config file took down nginx."**
 
-Add `validate: nginx -t -c %s` to the `template` task. The file is checked before
-it is moved into place, so the task fails instead of the service.
+Add `validate: nginx -t -c %s` to the `template` task.
 
-**"The service came back after a reboot and then stopped appearing."**
+**"The service stopped coming back after reboots."**
 
-`state: started` without `enabled: true`. It was running, but not enabled at boot.
+`state: started` without `enabled: true`.
 
 ## Common mistakes
 
-**`state: restarted` where `started` was meant.** It bounces the service every
-run.
-
-**`state: latest` on servers.** Your fleet drifts by build date.
-
-**`state: file` expecting a file to be created.** It only sets attributes.
-
-**`groups:` without `append: true`.** It replaces the user's groups.
-
-**A `lineinfile` regexp that does not match.** You get duplicates, not an error.
-
-**`template` without `validate` for a config that can break a service.** The
-service finds out before you do.
-
-**`state: started` without `enabled`.** It works until the next reboot.
+- `state: restarted` when you meant `started`. It bounces the service every run.
+- `state: latest` on servers. Your fleet drifts by build date.
+- `state: file` expecting a file to appear. It only sets permissions.
+- `groups:` without `append: true`. It replaces the user's groups.
+- A `lineinfile` regexp that does not match. You get duplicates, not an error.
+- `template` without `validate` on a config that can break a service.
+- `state: started` without `enabled`. It works until the next reboot.
 
 ## Practice
 
-A playbook installs a monitoring agent with `state: latest`, writes its config
-with `template`, and ends with `service: state=restarted`. It runs nightly from
-cron. What will this playbook do over a month, and what would you change?
+A playbook:
 
-**It restarts the agent every night, thirty times, whether or not anything
-changed.** `state: restarted` is unconditional, so the nightly run guarantees a
-nightly restart — including a small gap in monitoring coverage each time, which is
-a particularly unfortunate thing to schedule for a monitoring agent.
+1. Installs a monitoring agent with `state: latest`
+2. Writes its config with `template`
+3. Ends with `service: state=restarted`
 
-**It also upgrades the agent silently, on upstream's schedule rather than yours.**
-`state: latest` changes whenever a new version is published, as the measurement
-above shows. So a version that breaks your dashboards arrives on a random night,
-on whichever machines happened to run after the release, which is the hardest
-possible shape of problem to diagnose.
+It runs nightly from cron. What happens over a month?
 
-**Two changes fix both:**
+**It restarts the agent 30 times.** `state: restarted` is unconditional, so every
+nightly run restarts it — a small gap in monitoring each night, which is an
+unfortunate thing to schedule for a monitoring agent.
+
+**It also upgrades itself on upstream's schedule.** `state: latest` changes when a
+new version appears. A version that breaks your dashboards arrives on a random
+night, on whichever servers ran after the release.
+
+Fix both:
 
 ```yaml
     - name: Install the monitoring agent
@@ -439,12 +434,8 @@ possible shape of problem to diagnose.
         enabled: true
 ```
 
-Now the package changes when *you* change the version in the playbook, and the
-restart happens only when the config file actually changed, because the handler
-fires on the template task's `changed` result rather than on the calendar.
+Now the version changes when **you** change it. And the restart happens only when
+the config file actually changed.
 
-**The habit worth forming is to read every `state:` value as a question about
-repeat runs.** "What does this do on the thirtieth consecutive run?" catches
-`latest`, `restarted`, `reloaded` and `touch` before they reach a cron job, and
-those four account for nearly every playbook that people are afraid to run during
-working hours.
+**The habit:** read every `state:` value and ask "what does this do on the 30th
+run?" That one question catches `latest`, `restarted`, `reloaded` and `touch`.

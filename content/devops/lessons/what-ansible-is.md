@@ -1,6 +1,6 @@
 ---
 title: What Ansible is, and how the inventory picks hosts
-description: Why agentless matters, how groups and children build an inventory, and what a host pattern like web and staging but not canary really selects.
+description: Ansible sets up servers over SSH with nothing installed on them. Learn the inventory, groups, and how a host pattern chooses which machines to run on.
 kind: lesson
 track: devops
 block: I · Ansible
@@ -23,58 +23,58 @@ faq:
     answer: Use the list-hosts flag. It prints exactly which machines the pattern selects and runs nothing, which is the fastest way to catch a pattern that is narrower or wider than you intended.
 ---
 
-Ansible configures machines. You describe the state you want — this package
-installed, this file present, this service running — and Ansible connects to each
-machine and makes it so.
+Ansible sets up your servers for you.
 
-The thing that made it popular is what it does **not** need: no agent, no daemon,
-no server process on the machines you manage.
+You write down what you want — nginx installed, a config file in place, the service
+running. Ansible connects to each server and makes it true.
 
-## Agentless, and why that matters
+## Ansible is agentless
+
+Most tools need software installed on every server you manage. Ansible does not.
 
 ```text
-  your laptop                            the managed machines
-  ┌─────────────┐                        ┌──────────┐
-  │   ansible   │ ──── SSH ────────────> │  web-1   │  (nothing installed)
-  │  inventory  │ ──── SSH ────────────> │  web-2   │  (nothing installed)
-  │  playbooks  │ ──── SSH ────────────> │  db-1    │  (nothing installed)
-  └─────────────┘                        └──────────┘
+  your laptop                      your servers
+  ┌─────────────┐                  ┌──────────┐
+  │   ansible   │ ──── SSH ──────> │  web-1   │   nothing installed
+  │  inventory  │ ──── SSH ──────> │  web-2   │   nothing installed
+  │  playbooks  │ ──── SSH ──────> │  db-1    │   nothing installed
+  └─────────────┘                  └──────────┘
 ```
 
-For each task, Ansible connects over SSH, copies a small Python program to the
-machine, runs it, reads the result, and deletes it. Nothing is left behind.
+For each task, Ansible:
 
-| Consequence | What it means for you |
-| --- | --- |
-| No agent to install | A new machine is manageable as soon as SSH works |
-| No agent to upgrade | No fleet-wide agent version to chase |
-| Nothing listening | No extra service to secure on every machine |
-| Needs SSH and Python on the target | Almost always already there on Linux |
-| Every task is a round trip | **Latency multiplies**, which is page 74's subject |
+1. Connects over SSH.
+2. Copies a small Python program to the server.
+3. Runs it.
+4. Reads the result.
+5. Deletes the program.
 
-**The trade is latency.** A tool with an agent does the work locally; Ansible
-reaches across the network for every task on every host. That is fine for tens of
-machines and needs tuning for hundreds.
+Nothing is left behind.
 
-## The commands you will use
+**What you need on each server:** SSH access and Python. Linux servers already
+have both.
+
+**The trade-off:** Ansible crosses the network for every task. That is fine for
+ten servers. For hundreds, you will need to tune it.
+
+## The commands
 
 | Command | What it does |
 | --- | --- |
-| `ansible all -m ping` | Check you can reach every machine |
+| `ansible all -m ping` | Check you can reach every server |
 | `ansible web -m command -a 'uptime'` | Run one command on a group |
 | `ansible-playbook site.yml` | Run a playbook |
-| `--limit web-1` | Restrict to some hosts |
-| `--list-hosts` | Show which hosts match, run nothing |
-| `--check` | Report what would change, change nothing |
-| `--diff` | Show the actual file differences |
-| `-i inventory.ini` | Use a specific inventory |
+| `--limit web-1` | Only these servers |
+| `--list-hosts` | Show which servers match. Runs nothing. |
+| `--check` | Show what would change. Changes nothing. |
+| `--diff` | Show the file changes |
+| `-i inventory.ini` | Use this inventory file |
 
-### Checking you can reach the machines
+### Example: can I reach my servers?
 
 ```bash
 $ ansible all -m ping
 web-1 | SUCCESS => {
-    "ansible_facts": {"discovered_interpreter_python": "/usr/bin/python3.11"},
     "changed": false,
     "ping": "pong"
 }
@@ -85,17 +85,23 @@ db-1 | UNREACHABLE! => {
 }
 ```
 
-**`ping` is not an ICMP ping.** It connects over SSH, runs a tiny Python module and
-expects `pong` back — so a success proves the whole chain works: DNS, SSH, your
-key, and Python on the target. That is exactly what you want to verify first.
+`web-1` answered `pong`. Good.
 
-**`UNREACHABLE` and `FAILED` are different.** Unreachable means Ansible never got
-there; failed means it got there and the task did not work. They have completely
-different causes and the output distinguishes them for you.
+`db-1` did not answer at all.
+
+**Note:** `-m ping` is not a network ping. Ansible logs in over SSH and runs a tiny
+Python program. So `pong` proves everything works — DNS, SSH, your key, and Python.
+
+**UNREACHABLE is not FAILED:**
+
+| Result | Means |
+| --- | --- |
+| `UNREACHABLE` | Ansible could not log in |
+| `FAILED` | Ansible logged in, but the task did not work |
 
 ## The inventory
 
-The inventory is the list of machines, in groups:
+The inventory is your list of servers, in groups.
 
 ```ini
 [web]
@@ -128,28 +134,37 @@ db
 
 | Piece | Means |
 | --- | --- |
-| `[web]` | A group called `web` |
-| `[linux:children]` | A group whose members are other **groups** |
-| A host in several groups | Perfectly normal, and how staging/production overlays work |
-| `all` | Every host in the inventory |
-| `ungrouped` | Hosts in no group |
+| `[web]` | A group named `web` |
+| `[linux:children]` | A group made of other **groups** |
+| `all` | Every server |
+| `ungrouped` | Servers in no group |
 
-**A host belonging to several groups is the point, not a mistake.** `web-1` is in
-`web` and in `staging`, which lets you say "the web machines" and "the staging
-machines" without maintaining two lists.
+A server can be in many groups. `web-1` is in `web` **and** `staging`.
 
-## Why it works — host patterns are set arithmetic
+That is on purpose. It lets you say "the web servers" or "the staging servers"
+without keeping two lists.
 
-A host pattern is how a play or a `--limit` picks machines, and it is three set
-operations applied in a fixed order:
+## Host patterns
 
-1. **Union.** Plain names are added together.
-2. **Intersection.** A term starting with `&` means the host must *also* be in
-   that group.
-3. **Exclusion.** A term starting with `!` removes hosts in that group.
+A host pattern picks which servers to run on.
 
-The order is always union, then intersection, then exclusion — regardless of how
-you write them. Here is that arithmetic over the inventory above:
+| Pattern | Meaning | Example |
+| --- | --- | --- |
+| `web` | One group | all 4 web servers |
+| `web:db` | Either group — **adds** them | web + db |
+| `web:&staging` | Both groups — **narrows** | web servers in staging |
+| `web:!canary` | Not this group — **removes** | web servers except the canary |
+| `web-*` | Wildcard | every name starting `web-` |
+
+Think of it as three steps, always in this order:
+
+1. **Add** the plain names together.
+2. **Narrow** to the `&` groups.
+3. **Remove** the `!` groups.
+
+## Why it works
+
+Here are real patterns run against the inventory above.
 
 ```python
 from fnmatch import fnmatch
@@ -166,8 +181,8 @@ children = {"linux": ["web", "db"]}
 every_host = sorted({host for members in groups.values() for host in members})
 
 def hosts_in(term):
-    """One term of a pattern: a group, a child group, a host, or a wildcard."""
-    if term == "all" or term == "*":
+    """One term: a group, a child group, a server name, or a wildcard."""
+    if term in ("all", "*"):
         return set(every_host)
     if term in children:
         return {h for group in children[term] for h in groups[group]}
@@ -176,18 +191,18 @@ def hosts_in(term):
     return {h for h in every_host if fnmatch(h, term)}
 
 def select(pattern):
-    """Union the plain terms, intersect the & terms, subtract the ! terms."""
-    chosen, required, excluded = set(), [], []
+    """Add the plain terms, narrow to the & terms, remove the ! terms."""
+    chosen, narrow, remove = set(), [], []
     for term in pattern.split(":"):
         if term.startswith("&"):
-            required.append(term[1:])
+            narrow.append(term[1:])
         elif term.startswith("!"):
-            excluded.append(term[1:])
+            remove.append(term[1:])
         else:
             chosen |= hosts_in(term)
-    for term in required:
+    for term in narrow:
         chosen &= hosts_in(term)
-    for term in excluded:
+    for term in remove:
         chosen -= hosts_in(term)
     return sorted(chosen)
 
@@ -203,56 +218,70 @@ patterns = [
     "staging:&production",
 ]
 
-print(f"{'pattern':26} {'hosts':>5}  selects")
+print(f"{'pattern':26} {'servers':>7}  picks")
 print("-" * 74)
 empty = []
 for pattern in patterns:
     hosts = select(pattern)
     shown = ", ".join(hosts) if hosts else "NOTHING -- the play is skipped"
-    print(f"{pattern:26} {len(hosts):>5}  {shown}")
+    print(f"{pattern:26} {len(hosts):>7}  {shown}")
     if not hosts:
         empty.append(pattern)
 
 print()
-print(f"{len(empty)} pattern(s) matched no hosts: {', '.join(empty)}")
+print(f"{len(empty)} pattern(s) picked no servers: {', '.join(empty)}")
 print("Ansible prints 'skipping: no hosts matched' and exits 0.")
 print("A run that did nothing reports success.")
 ```
 
 ```output
-pattern                    hosts  selects
+pattern                    servers  picks
 --------------------------------------------------------------------------
-all                            6  db-1, db-2, web-1, web-2, web-3, web-4
-web                            4  web-1, web-2, web-3, web-4
-web:db                         6  db-1, db-2, web-1, web-2, web-3, web-4
-linux                          6  db-1, db-2, web-1, web-2, web-3, web-4
-web-*                          4  web-1, web-2, web-3, web-4
-web:&staging                   2  web-1, web-2
-web:!canary                    3  web-1, web-2, web-4
-production:&web:!canary        1  web-4
-staging:&production            0  NOTHING -- the play is skipped
+all                              6  db-1, db-2, web-1, web-2, web-3, web-4
+web                              4  web-1, web-2, web-3, web-4
+web:db                           6  db-1, db-2, web-1, web-2, web-3, web-4
+linux                            6  db-1, db-2, web-1, web-2, web-3, web-4
+web-*                            4  web-1, web-2, web-3, web-4
+web:&staging                     2  web-1, web-2
+web:!canary                      3  web-1, web-2, web-4
+production:&web:!canary          1  web-4
+staging:&production              0  NOTHING -- the play is skipped
 
-1 pattern(s) matched no hosts: staging:&production
+1 pattern(s) picked no servers: staging:&production
 Ansible prints 'skipping: no hosts matched' and exits 0.
 A run that did nothing reports success.
 ```
 
-**Read `production:&web:!canary` carefully.** It starts with the three production
-machines, keeps only the ones that are also web machines, then drops the canary —
-leaving exactly one host. That is how a real "deploy to production web servers,
-but not the canary we are already testing on" selection is written, and it reads
-backwards until you know the three-step order.
+Look at `production:&web:!canary`. It picked **one** server.
 
-**`staging:&production` is the one to remember.** Both groups exist, both have
-hosts, and the intersection is empty because no machine is in both. Ansible does
-not treat that as an error. It prints `skipping: no hosts matched`, exits zero,
-and your deploy script carries on believing it deployed.
+Step by step:
 
-**That is the Ansible version of a green pipeline that did nothing.** A typo in a
-`--limit` behaves identically: `--limit webb` matches no host, changes nothing,
-and succeeds.
+1. Start with production: `web-3`, `web-4`, `db-2`
+2. Narrow to web servers: `web-3`, `web-4`
+3. Remove the canary: `web-4`
 
-### So check the pattern first
+That is how you say "deploy to the production web servers, but not the canary".
+
+## Watch out: a pattern can pick nothing
+
+`staging:&production` looks fine. Both groups exist. Both have servers.
+
+But no server is in **both** groups. So the result is empty.
+
+Ansible does not call this an error. It prints:
+
+```text
+skipping: no hosts matched
+```
+
+Then it exits with code `0` — success.
+
+Your deploy script sees success and moves on. Nothing was deployed.
+
+A typo does the same thing. `--limit webb` matches nothing, changes nothing, and
+succeeds.
+
+## Check the pattern first
 
 ```bash
 $ ansible-playbook deploy.yml --limit 'production:&web:!canary' --list-hosts
@@ -264,96 +293,82 @@ playbook: deploy.yml
       web-4
 ```
 
-**`--list-hosts` costs nothing and answers the question exactly.** Run it before any
-limit you have not used before, and before every `--limit` you typed by hand.
+`--list-hosts` runs nothing. It just tells you which servers match.
 
-**Quote the pattern in your shell.** `!` and `*` and `&` all mean something to a
-shell, and `--limit web:!canary` unquoted will not reach Ansible intact.
+**Always quote the pattern.** Your shell treats `!`, `*` and `&` as special
+characters:
+
+```bash
+$ ansible-playbook deploy.yml --limit web:!canary      # breaks
+$ ansible-playbook deploy.yml --limit 'web:!canary'    # correct
+```
 
 ## Real-world scenarios
 
-**"The playbook said success but nothing changed on the servers."**
+**"It said success but nothing changed on the servers."**
 
-The pattern matched no hosts. Re-run with `--list-hosts`. A typo in a group name
-or an impossible intersection both produce a successful run that touches nothing.
+The pattern picked no servers. Run `--list-hosts` to see. Check for a typo first.
 
 **"`ansible all -m ping` works but the playbook cannot connect."**
 
-The playbook is using a different inventory, or a different user. Check `-i` and
-the `remote_user`, and compare with `--list-hosts` which inventory is in play.
+The playbook is using a different inventory or user. Check `-i` and `remote_user`.
 
-**"One host says UNREACHABLE and the rest are fine."**
+**"One server says UNREACHABLE, the rest are fine."**
 
-That host is a network or SSH problem, not a playbook problem — Ansible never got
-far enough to run anything. Try `ssh` to it by hand with the same user and key.
+That is SSH or the network, not your playbook. Try `ssh` to it by hand.
 
 **"Our staging deploy went to production."**
 
-The pattern was a union where an intersection was meant. `web:staging` is *all*
-web machines plus all staging machines; `web:&staging` is the web machines that
-are in staging. One character.
+Someone wrote `web:staging` instead of `web:&staging`.
 
-**"`--limit web:!canary` does nothing useful in my shell."**
+`web:staging` = all web servers **plus** all staging servers.
+`web:&staging` = web servers **that are also** in staging.
 
-The shell ate the `!`. Quote it.
+**"`--limit web:!canary` does nothing useful."**
 
-**"Do we need to add new machines to Ansible?"**
+The shell ate the `!`. Put quotes around it.
 
-They need to be in the inventory, but nothing needs installing on them. That is
-the agentless part — SSH access and a Python interpreter is the whole
-prerequisite.
+**"Do we install anything on a new server?"**
+
+No. Add it to the inventory. It needs SSH and Python, which it already has.
 
 ## Common mistakes
 
-**Treating "no hosts matched" as success.** It exits zero and does nothing.
-
-**A union where an intersection was meant.** `web:staging` is far wider than
-`web:&staging`.
-
-**Unquoted patterns.** The shell interprets `!`, `*` and `&` before Ansible sees
-them.
-
-**Confusing `UNREACHABLE` with `FAILED`.** One is the network, one is the task.
-
-**Assuming `-m ping` is ICMP.** It is a full SSH and Python round trip, which is
-why it is a useful check.
-
-**Skipping `--list-hosts` on a hand-typed limit.** It is free and it is the only
-thing that catches a typo before the run.
-
-**Expecting the same speed as an agent-based tool.** Every task is a network
-round trip per host.
+- Treating "no hosts matched" as success. It exits `0` and does nothing.
+- Using `:` when you meant `:&`. One picks far more servers.
+- Forgetting quotes. The shell eats `!`, `*` and `&`.
+- Mixing up `UNREACHABLE` and `FAILED`. One is SSH, one is the task.
+- Thinking `-m ping` is a network ping. It is a full SSH login.
+- Skipping `--list-hosts` on a limit you typed by hand.
 
 ## Practice
 
-You run `ansible-playbook deploy.yml --limit 'staging:&web'` and it reports
-`ok=0 changed=0` with no errors, exit code 0. Your colleague insists the staging
-web servers exist. Who is right, and what do you check?
-
-**Both of you can be right, and the answer is in the inventory rather than the
-playbook.** `staging:&web` selects hosts that are in *both* groups. Against the
-inventory on this page that is `web-1` and `web-2`, so it would work — but
-`ok=0` proves that in *your* inventory the intersection is empty. The usual
-causes are that the staging machines are listed under a group spelled
-differently (`stage`, `staging-web`), or that the web machines in staging were
-never added to the `web` group at all, because somebody put them straight into
-`staging` and nothing complained.
-
-**Check it with one command, not by reading files:**
+You run this:
 
 ```bash
-$ ansible-playbook deploy.yml --limit 'staging:&web' --list-hosts
+$ ansible-playbook deploy.yml --limit 'staging:&web'
+```
+
+It reports `ok=0 changed=0`, no errors, exit code `0`.
+
+Your colleague says the staging web servers definitely exist. Who is right?
+
+**You both are.** `staging:&web` picks servers in *both* groups. `ok=0` proves
+that in your inventory, nothing is in both.
+
+Two common causes:
+
+- The group is spelled differently — `stage`, or `staging-web`.
+- The staging web servers were added to `staging` but never to `web`.
+
+Check the groups directly:
+
+```bash
 $ ansible staging --list-hosts
 $ ansible web --list-hosts
 ```
 
-The second and third show you each group's real membership, and the difference
-between them is your answer.
+Compare the two lists. The missing overlap is your answer.
 
-**The part worth taking away is not the fix, it is the exit code.** A pattern that
-selects nothing is indistinguishable from a successful deploy if you only look at
-whether the command succeeded. If a deploy script runs Ansible and checks the exit
-status, it will report a clean deploy to a set of zero machines, every time,
-forever. Where that matters, assert on the host count — `--list-hosts` output, or
-a task that fails when `ansible_play_hosts` is empty — rather than trusting that
-a successful run implies a run.
+**The lesson:** exit code `0` does not mean work happened. If a script checks only
+the exit code, it will report a clean deploy to zero servers forever.
