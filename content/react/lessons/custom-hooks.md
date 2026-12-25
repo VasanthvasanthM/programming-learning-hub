@@ -4,7 +4,7 @@ description: A custom hook is a function that calls other hooks. How to extract 
 kind: lesson
 track: react
 block: C · Hooks in depth
-order: 12
+order: 14
 runtime: react
 version: React 19.3.1
 tested: yes

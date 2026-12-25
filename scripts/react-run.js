@@ -141,7 +141,10 @@ function compilerOptions(module) {
     moduleResolution: 'bundler',
     jsx: 'react-jsx',
     skipLibCheck: true,
-    lib: ['es2022', 'dom'],
+    // es2023 for the non-mutating array methods (toSorted, toReversed,
+    // with, findLast). Node 24 has them all at runtime, and the state pages
+    // need them to show the alternative to sort() and reverse().
+    lib: ['es2023', 'dom'],
     // react and react-dom ship no types of their own; these are the pinned
     // @types packages. Named explicitly for the same reason as the TypeScript
     // runner: tsc will not auto-discover @types through the junction below.

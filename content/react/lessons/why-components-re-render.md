@@ -4,7 +4,7 @@ description: What actually causes a re-render, why a child re-renders when its p
 kind: lesson
 track: react
 block: E · Performance
-order: 16
+order: 18
 runtime: react
 version: React 19.3.1
 tested: yes

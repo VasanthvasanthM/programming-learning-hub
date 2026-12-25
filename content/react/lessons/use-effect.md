@@ -4,7 +4,7 @@ description: What an effect is for, what the dependency array actually does, why
 kind: lesson
 track: react
 block: C · Hooks in depth
-order: 10
+order: 12
 runtime: react
 version: React 19.3.1
 tested: yes
