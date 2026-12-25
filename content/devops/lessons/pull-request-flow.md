@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: B · Git
 order: 13
-runtime: python
-version: Python 3.13
+runtime: git
+version: git 2.47
 tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-25
 answer: The routine is: branch off main, commit your work, push the branch, open a pull request, get it reviewed, then merge it and delete the branch. git fetch downloads new commits without touching your files, git pull downloads and combines them, and git push sends yours.
 faq:
   - question: What is the difference between git fetch and git pull?
@@ -23,14 +23,16 @@ faq:
     answer: Rebase onto the latest main while the branch is still only yours, so the reviewer reads a tidy branch that applies cleanly. Once a reviewer has pulled your branch, stop rebasing it and merge main into it instead.
 ---
 
-Almost every software team works the same way: nobody commits straight to
+Almost every software team works the same way. Nobody commits straight to
 `main`. You branch, you push, someone reviews it, and then it gets merged. The
 request to merge is called a **pull request** on GitHub and a **merge request**
-on GitLab; they are the same thing.
+on GitLab. They are the same thing.
 
-This page walks that routine with real examples. In them, `origin` is a folder
-next to the project rather than a web address, so that the examples can run with
-no network. Everything else behaves exactly as it does against a real server.
+Every session below was really run. In them `origin` is a folder next to the
+project, not a web address. The examples therefore need no network.
+
+A remote is just another repository. Everything else behaves as it does against
+a real server. The output names a path where yours names a URL.
 
 On this page you will learn how to:
 
@@ -55,6 +57,7 @@ git push                        # every time after that
 | --- | --- |
 | `git clone <url>` | Copy a repository from a server onto your machine |
 | `git remote -v` | Show the server addresses this repository knows |
+| `git remote add origin <url>` | Point an existing local repository at a server |
 | `git switch -c <branch>` | Start a branch for your work |
 | `git push -u origin <branch>` | Send the branch and link it to the server |
 | `git fetch` | Download new commits, change nothing of yours |
@@ -71,7 +74,7 @@ git push                        # every time after that
   2  git switch -c add-contact          branch for this piece of work
   3  ...edit, git add, git commit...    as many commits as you like
   4  git push -u origin add-contact     send the branch up
-  5  open a pull request                on the website, or with gh pr create
+  5  open a pull request                on the website
   6  ...review comments, more commits, git push...
   7  merge the pull request             usually a button on the website
   8  git switch main && git pull        bring the merge down
@@ -79,50 +82,52 @@ git push                        # every time after that
 ```
 
 :::warning
-Steps 1 and 8 are the ones people skip, and skipping them is what produces
-branches built on week-old code.
+Steps 1 and 8 are the ones people skip. Skipping them is what produces branches
+built on week-old code.
 :::
 
-## git clone — get a copy
+## git clone and git push -u — get a copy, send a branch
 
-**What it does.** Downloads a full copy of the repository, creates a folder for
-it, and sets up `origin` pointing back at where it came from. You run it once
-per project.
+**What it does.** `git clone` downloads a full copy of the repository. It also
+sets up `origin`, pointing back at where the copy came from.
 
-```bash
+`git push -u` then uploads your branch and links the two together. Later
+`git push` and `git pull` need no arguments.
+
+```git
+# origin.git stands in for the server, with one commit already on it
+git init -q --bare origin.git
+git init -q seed && cd seed
+printf '<h1>Riverside Books</h1>\n' > index.html
+git add index.html && git commit -q -m "Add the home page"
+git remote add origin ../origin.git
+git push -q -u origin main
+cd ..
+rm -r -f seed
+git clone origin.git shop-site
+cd shop-site
+git remote -v
+git branch -a
+git switch -c add-contact
+printf '<h1>Contact us</h1>\n' > contact.html
+git add contact.html && git commit -m "Add a contact page"
+git push -u origin add-contact
+git branch -vv
+```
+
+```output
+$ git init -q --bare origin.git
+$ git init -q seed && cd seed
+$ printf '<h1>Riverside Books</h1>\n' > index.html
+$ git add index.html && git commit -q -m "Add the home page"
+$ git remote add origin ../origin.git
+$ git push -q -u origin main
+$ cd ..
+$ rm -r -f seed
 $ git clone origin.git shop-site
 Cloning into 'shop-site'...
 done.
 $ cd shop-site
-```
-
-With a real server the address is a URL, and the output shows the download
-progress:
-
-```bash
-$ git clone git@github.com:riverside/shop-site.git
-Cloning into 'shop-site'...
-remote: Enumerating objects: 128, done.
-remote: Counting objects: 100% (128/128), done.
-remote: Compressing objects: 100% (74/74), done.
-remote: Total 128 (delta 51), reused 118 (delta 46), pack-reused 0
-Receiving objects: 100% (128/128), 24.17 KiB | 1.51 MiB/s, done.
-Resolving deltas: 100% (51/51), done.
-```
-
-:::note
-A clone is a complete repository, not a checkout. All the history is on your
-machine, which is why `git log` works with no network at all.
-:::
-
-## git remote — see where the server is
-
-**What it does.** Lists the nicknames your repository has for server addresses.
-`git clone` creates one called `origin` for you.
-
-```bash
-$ git remote
-origin
 $ git remote -v
 origin	/home/ada/origin.git (fetch)
 origin	/home/ada/origin.git (push)
@@ -130,50 +135,29 @@ $ git branch -a
 * main
   remotes/origin/HEAD -> origin/main
   remotes/origin/main
-```
-
-There is nothing magic about the name `origin` — it is a nickname you could
-change. The `remotes/origin/main` entry is Git's **record of where the server
-was last time you checked**. That distinction matters in a moment.
-
-| Command | What it does |
-| --- | --- |
-| `git remote -v` | List remotes with their addresses |
-| `git remote add <name> <url>` | Add another one, such as `upstream` for a fork |
-| `git remote set-url origin <url>` | Change where `origin` points |
-| `git remote show origin` | Ask the server what branches it has |
-
-## git push -u — send your branch
-
-**What it does.** Uploads your branch to the server. The `-u` also links the two
-together, so that later `git push` and `git pull` need no arguments.
-
-```bash
 $ git switch -c add-contact
 Switched to a new branch 'add-contact'
 $ printf '<h1>Contact us</h1>\n' > contact.html
-$ git add .
-$ git commit -m "Add a contact page"
-[add-contact b8eac9a] Add a contact page
+$ git add contact.html && git commit -m "Add a contact page"
+[add-contact a3d71b4] Add a contact page
  1 file changed, 1 insertion(+)
  create mode 100644 contact.html
 $ git push -u origin add-contact
-branch 'add-contact' set up to track 'origin/add-contact'
+branch 'add-contact' set up to track 'origin/add-contact'.
 To /home/ada/origin.git
  * [new branch]      add-contact -> add-contact
-```
-
-Now the link exists, and `git branch -vv` shows it:
-
-```bash
 $ git branch -vv
-* add-contact b8eac9a [origin/add-contact] Add a contact page
-  main        7cc7af1 [origin/main] Add the opening hours line
+* add-contact a3d71b4 [origin/add-contact] Add a contact page
+  main        d88add6 [origin/main] Add the home page
 ```
 
-The name in square brackets is the branch on the server that this local branch
-tracks. Without it, plain `git push` does not know where to send anything —
-which is the cause of this very common message:
+The clone created `origin` for you, and `git branch -a` shows what came with
+it. `remotes/origin/main` is Git's **record of where the server was** when you
+last looked. That distinction matters in a moment.
+
+After `-u`, `git branch -vv` shows the link in square brackets. Without it, plain
+`git push` does not know where to send anything. That causes a very common
+message:
 
 ```bash
 $ git push
@@ -185,66 +169,105 @@ To push the current branch and set the remote as upstream, use
 
 It is telling you to add the `-u`. You only need it the first time.
 
-## git fetch — look without touching
+:::note
+A clone is a complete repository, not a checkout. All the history is on your
+machine, which is why `git log` works with no network at all.
+:::
 
-**What it does.** Downloads new commits from the server and updates your
-`origin/main` pointer. **It does not change your branch or any of your files**,
-which makes it the safest way to find out what has happened.
+## git fetch and git pull — look, then combine
 
-A colleague has pushed an about page to `main` in the meantime:
+**What it does.** `git fetch` downloads new commits and updates your
+`origin/main` pointer. **It does not change your branch or any of your files.**
+`git pull` is a fetch followed by a merge or a rebase into your current branch.
 
-```bash
+Here a colleague pushes an about page to `main` while you work on your branch:
+
+```git
+# origin.git stands in for the server; colleague is a second clone of it
+git init -q --bare origin.git
+git init -q seed && cd seed
+printf '<h1>Riverside Books</h1>\n' > index.html
+git add index.html && git commit -q -m "Add the home page"
+git remote add origin ../origin.git
+git push -q -u origin main
+cd ..
+rm -r -f seed
+git clone -q origin.git shop-site
+git clone -q origin.git colleague
+cd shop-site
+git switch -q -c add-contact
+printf '<h1>Contact us</h1>\n' > contact.html
+git add contact.html && git commit -q -m "Add a contact page"
+git push -q -u origin add-contact
+cd ../colleague
+printf '<h1>About the shop</h1>\n' > about.html
+git add about.html && git commit -q -m "Add an about page"
+git push -q origin main
+cd ../shop-site
+git fetch
+git status
+git log --oneline --all --graph
+git switch main
+git pull
+git log --oneline
+```
+
+```output
+$ git init -q --bare origin.git
+$ git init -q seed && cd seed
+$ printf '<h1>Riverside Books</h1>\n' > index.html
+$ git add index.html && git commit -q -m "Add the home page"
+$ git remote add origin ../origin.git
+$ git push -q -u origin main
+$ cd ..
+$ rm -r -f seed
+$ git clone -q origin.git shop-site
+$ git clone -q origin.git colleague
+$ cd shop-site
+$ git switch -q -c add-contact
+$ printf '<h1>Contact us</h1>\n' > contact.html
+$ git add contact.html && git commit -q -m "Add a contact page"
+$ git push -q -u origin add-contact
+$ cd ../colleague
+$ printf '<h1>About the shop</h1>\n' > about.html
+$ git add about.html && git commit -q -m "Add an about page"
+$ git push -q origin main
+$ cd ../shop-site
 $ git fetch
 From /home/ada/origin
-   7cc7af1..9efc9fa  main       -> origin/main
+   d88add6..d17f7fc  main       -> origin/main
 $ git status
 On branch add-contact
 Your branch is up to date with 'origin/add-contact'.
 
 nothing to commit, working tree clean
 $ git log --oneline --all --graph
-* b8eac9a Add a contact page
-| * 9efc9fa Add an about page
+* a3d71b4 Add a contact page
+| * d17f7fc Add an about page
 |/
-* 7cc7af1 Add the opening hours line
 * d88add6 Add the home page
-```
-
-Read that carefully. `git fetch` reported a change to `origin/main`, and
-`git status` still says your branch is clean and up to date — because fetching
-genuinely changed nothing of yours. The graph now shows the fork: their commit
-on one line, yours on the other.
-
-:::tip
-When someone says "pull the latest", `git fetch` first is almost always the
-better move. You see what arrived before deciding what to do with it.
-:::
-
-## git pull — fetch and combine
-
-**What it does.** A `git fetch` followed by a merge or a rebase into your
-current branch.
-
-```bash
 $ git switch main
 Your branch is behind 'origin/main' by 1 commit, and can be fast-forwarded.
   (use "git pull" to update your local branch)
 Switched to branch 'main'
 $ git pull
-Updating 7cc7af1..9efc9fa
+Updating d88add6..d17f7fc
 Fast-forward
  about.html | 1 +
  1 file changed, 1 insertion(+)
  create mode 100644 about.html
 $ git log --oneline
-9efc9fa Add an about page
-7cc7af1 Add the opening hours line
+d17f7fc Add an about page
 d88add6 Add the home page
 ```
 
-Notice Git told you the situation when you switched branches — "behind by 1
-commit, and can be fast-forwarded" — because the earlier fetch had already
-downloaded the facts.
+Read that carefully. `git fetch` reported a change to `origin/main`. Then
+`git status` still said your branch was clean and up to date, because fetching
+changed nothing of yours. The graph shows the fork: their commit on one line,
+yours on the other.
+
+Git also told you the situation when you switched branches. It knew you were
+"behind by 1 commit" because the earlier fetch had downloaded the facts.
 
 Set what the second half of a pull should do, once:
 
@@ -257,6 +280,11 @@ $ git config --global pull.rebase true
 | `pull.rebase true` | Replays your commits on top, keeping history linear |
 | `pull.ff only` | Refuses unless it is a fast-forward, so you choose |
 | `pull.rebase false` | Merges, adding a merge commit each time |
+
+:::tip
+When someone says "pull the latest", `git fetch` first is almost always the
+better move. You see what arrived before deciding what to do with it.
+:::
 
 ## Reading "ahead" and "behind"
 
@@ -274,27 +302,11 @@ $ git config --global pull.rebase true
       both are true                                -> pull, then push
 ```
 
-:::warning
-Those numbers are measured against your *local copy* of `origin/main`, which is
-only as fresh as your last `git fetch`. If you have not fetched for a day, "up
-to date" means "up to date as of yesterday".
-:::
-
 ## Opening the pull request
 
 The pull request itself lives on the website, not in Git. You push a branch and
-then ask for it to be merged. From the command line, GitHub's own tool does it:
-
-```bash
-$ gh pr create --title "Add a contact page" --body "Adds contact.html with the shop address."
-Creating pull request for add-contact into main in riverside/shop-site
-
-https://github.com/riverside/shop-site/pull/42
-$ gh pr status
-Current branch
-  #42  Add a contact page [add-contact]
-   - Checks passing - Review required
-```
+then ask for it to be merged, usually with a button. GitHub's own `gh pr create`
+does the same from a terminal, if you install it.
 
 What makes a pull request easy to review is almost entirely in your hands:
 
@@ -305,47 +317,118 @@ What makes a pull request easy to review is almost entirely in your hands:
 | Say what **and why** in the description | The diff already shows what changed; only you can explain why |
 | Review your own diff first | You will find the stray debug line before anyone else does |
 
-## Responding to review comments
+## Review comments, the merge, and tidying up
 
-Just commit more and push again — the pull request updates itself.
+To answer a review comment, commit again and push. The pull request updates
+itself. After the merge, bring it down and delete the branch:
 
-```bash
+```git
+# the same two clones, with add-contact already pushed
+git init -q --bare origin.git
+git init -q seed && cd seed
+printf '<h1>Riverside Books</h1>\n' > index.html
+git add index.html && git commit -q -m "Add the home page"
+git remote add origin ../origin.git
+git push -q -u origin main
+cd ..
+rm -r -f seed
+git clone -q origin.git shop-site
+git clone -q origin.git colleague
+cd shop-site
+git switch -q -c add-contact
+printf '<h1>Contact us</h1>\n' > contact.html
+git add contact.html && git commit -q -m "Add a contact page"
+git push -q -u origin add-contact
+printf '<p>42 River Street</p>\n' >> contact.html
+git commit -q -am "Add the shop address"
+git push
+cd ../colleague
+git fetch -q
+git merge --no-edit origin/add-contact
+git push -q origin main
+git push -q origin --delete add-contact
+cd ../shop-site
+git switch main
+git pull
+git branch -d add-contact
+git fetch --prune
+git branch -a
+```
+
+```output
+$ git init -q --bare origin.git
+$ git init -q seed && cd seed
+$ printf '<h1>Riverside Books</h1>\n' > index.html
+$ git add index.html && git commit -q -m "Add the home page"
+$ git remote add origin ../origin.git
+$ git push -q -u origin main
+$ cd ..
+$ rm -r -f seed
+$ git clone -q origin.git shop-site
+$ git clone -q origin.git colleague
+$ cd shop-site
+$ git switch -q -c add-contact
+$ printf '<h1>Contact us</h1>\n' > contact.html
+$ git add contact.html && git commit -q -m "Add a contact page"
+$ git push -q -u origin add-contact
 $ printf '<p>42 River Street</p>\n' >> contact.html
-$ git commit -am "Add the shop address"
-[add-contact 4a1c7f2] Add the shop address
- 1 file changed, 1 insertion(+)
+$ git commit -q -am "Add the shop address"
 $ git push
 To /home/ada/origin.git
-   b8eac9a..4a1c7f2  add-contact -> add-contact
+   a3d71b4..b12da35  add-contact -> add-contact
+$ cd ../colleague
+$ git fetch -q
+$ git merge --no-edit origin/add-contact
+Updating d88add6..b12da35
+Fast-forward
+ contact.html | 2 ++
+ 1 file changed, 2 insertions(+)
+ create mode 100644 contact.html
+$ git push -q origin main
+$ git push -q origin --delete add-contact
+$ cd ../shop-site
+$ git switch main
+Your branch is up to date with 'origin/main'.
+Switched to branch 'main'
+$ git pull
+From /home/ada/origin
+   d88add6..b12da35  main       -> origin/main
+Updating d88add6..b12da35
+Fast-forward
+ contact.html | 2 ++
+ 1 file changed, 2 insertions(+)
+ create mode 100644 contact.html
+$ git branch -d add-contact
+Deleted branch add-contact (was b12da35).
+$ git fetch --prune
+From /home/ada/origin
+ - [deleted]         (none)     -> origin/add-contact
+$ git branch -a
+* main
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/main
 ```
 
-No `-u` this time, and no branch name needed, because the tracking link already
-exists.
+The second `git push` took no `-u` and no branch name, because the tracking link
+already exists.
+
+The merge here is done from the second clone. That is what the website's merge
+button does on the server.
+
+Afterwards `git branch -d` deleted your local branch. Then `git fetch --prune`
+deleted your copy of the server branch that no longer exists. Without `--prune`,
+`git branch -a` keeps listing branches that were merged months ago.
 
 :::warning
-Do not force-push once a reviewer is looking at the branch. Rewriting the
-commits they have already read loses their place and can hide their comments.
-Rebase before review, not during it.
+Do not force-push once a reviewer is looking at the branch. Rewriting the commits
+they have already read loses their place and can hide their comments. Rebase
+before review, not during it.
 :::
-
-## After the merge, tidy up
-
-```bash
-$ git switch main
-$ git pull
-$ git branch -d add-contact
-Deleted branch add-contact (was 4a1c7f2).
-$ git fetch --prune
-```
-
-`--prune` deletes your local copies of server branches that no longer exist, so
-`git branch -a` stops listing branches that were merged and removed months ago.
 
 ## Why it works — your repository has two sets of branches
 
-The confusing part of working with a server is that there are **three** places a
-branch name can mean something, not two. Understanding that removes most of the
-mystery around fetch, pull and "ahead by 2".
+A branch name can mean something in **three** places, not two. Understanding that
+removes most of the mystery around fetch, pull and "ahead by 2".
 
 | Name | What it is | Changed by |
 | --- | --- | --- |
@@ -353,84 +436,78 @@ mystery around fetch, pull and "ahead by 2".
 | `origin/main` | Your **record** of where the server was | `git fetch` and `git pull` only |
 | `main` on the server | The actual server branch | Anyone's push |
 
-`origin/main` is a cached note, not a live link. Here is what that means for the
-"ahead and behind" numbers, worked out the way Git works them out — by counting
-commits each side has that the other does not:
+`origin/main` is a cached note, not a live link. Here is what that means. Watch
+the two `git status -sb` lines either side of the colleague's push:
 
-```python
-# Commit history as a chain, exactly as Git stores it.
-parent = {
-    "d88add6": None,
-    "7cc7af1": "d88add6",
-    "9efc9fa": "7cc7af1",      # a colleague's commit, on the server
-    "b8eac9a": "7cc7af1",      # your commit, on your branch
-    "4a1c7f2": "b8eac9a",      # your second commit
-}
-
-def history(commit):
-    """Every commit reachable from here, the way git log walks back."""
-    seen, at = set(), commit
-    while at is not None:
-        seen.add(at)
-        at = parent[at]
-    return seen
-
-def compare(mine, theirs):
-    """git status counts commits each side has that the other does not."""
-    ahead = history(mine) - history(theirs)
-    behind = history(theirs) - history(mine)
-    return len(ahead), len(behind)
-
-cases = [
-    ("before anyone pushed",      "b8eac9a", "7cc7af1"),
-    ("after they pushed, before you fetched", "b8eac9a", "7cc7af1"),
-    ("after you fetched",         "b8eac9a", "9efc9fa"),
-    ("after your second commit",  "4a1c7f2", "9efc9fa"),
-]
-
-print(f"{'situation':40} {'ahead':>5} {'behind':>7}   git status says")
-print("-" * 86)
-for label, mine, origin_main in cases:
-    ahead, behind = compare(mine, origin_main)
-    if ahead and behind:
-        says = f"diverged, {ahead} and {behind} different commits"
-    elif ahead:
-        says = f"ahead by {ahead}"
-    elif behind:
-        says = f"behind by {behind}"
-    else:
-        says = "up to date"
-    print(f"{label:40} {ahead:>5} {behind:>7}   {says}")
+```git
+# origin.git stands in for the server; colleague is a second clone of it
+git init -q --bare origin.git
+git init -q seed && cd seed
+printf '<h1>Riverside Books</h1>\n' > index.html
+git add index.html && git commit -q -m "Add the home page"
+git remote add origin ../origin.git
+git push -q -u origin main
+cd ..
+rm -r -f seed
+git clone -q origin.git shop-site
+git clone -q origin.git colleague
+cd shop-site
+printf '<h1>Contact us</h1>\n' > contact.html
+git add contact.html && git commit -q -m "Add a contact page"
+git status -sb
+cd ../colleague
+printf '<h1>About the shop</h1>\n' > about.html
+git add about.html && git commit -q -m "Add an about page"
+git push -q origin main
+cd ../shop-site
+git status -sb
+git fetch -q
+git status -sb
+git rev-list --left-right --count main...origin/main
 ```
 
 ```output
-situation                                ahead  behind   git status says
---------------------------------------------------------------------------------------
-before anyone pushed                         1       0   ahead by 1
-after they pushed, before you fetched        1       0   ahead by 1
-after you fetched                            1       1   diverged, 1 and 1 different commits
-after your second commit                     2       1   diverged, 2 and 1 different commits
+$ git init -q --bare origin.git
+$ git init -q seed && cd seed
+$ printf '<h1>Riverside Books</h1>\n' > index.html
+$ git add index.html && git commit -q -m "Add the home page"
+$ git remote add origin ../origin.git
+$ git push -q -u origin main
+$ cd ..
+$ rm -r -f seed
+$ git clone -q origin.git shop-site
+$ git clone -q origin.git colleague
+$ cd shop-site
+$ printf '<h1>Contact us</h1>\n' > contact.html
+$ git add contact.html && git commit -q -m "Add a contact page"
+$ git status -sb
+## main...origin/main [ahead 1]
+$ cd ../colleague
+$ printf '<h1>About the shop</h1>\n' > about.html
+$ git add about.html && git commit -q -m "Add an about page"
+$ git push -q origin main
+$ cd ../shop-site
+$ git status -sb
+## main...origin/main [ahead 1]
+$ git fetch -q
+$ git status -sb
+## main...origin/main [ahead 1, behind 1]
+$ git rev-list --left-right --count main...origin/main
+1	1
 ```
 
-Look at rows one and two. **The server changed and nothing in your repository
-did**, so Git reported exactly the same thing both times. It was not wrong — it
-was telling you the truth about the last information it had. That is the whole
-reason `git fetch` exists as a separate command, and why "up to date" is a
-statement about your last fetch rather than about the server.
+Those two lines are identical. **The server changed and nothing in your
+repository did.** So Git reported the same thing both times. It was not wrong.
+It was telling you the truth about the last information it had.
+
+Only after `git fetch` does the answer become `[ahead 1, behind 1]`. The
+`git rev-list` line shows where those numbers come from. Each side has one
+commit the other does not.
+
+That is the whole reason `git fetch` exists as a separate command. Being "up to
+date" is a fact about your last fetch, not about the server.
 
 ## What this looks like when it breaks
-
-**You pushed a branch with no tracking link.**
-
-```bash
-$ git push
-fatal: The current branch add-contact has no upstream branch.
-To push the current branch and set the remote as upstream, use
-
-    git push --set-upstream origin add-contact
-```
-
-Copy the command it gives you. That is all it wants.
 
 **Someone pushed to your branch while you were working.**
 
@@ -444,7 +521,7 @@ hint: not have locally. This is usually caused by another repository pushing
 hint: to the same ref.
 ```
 
-Here `git pull` really is the right answer: the server has commits you want.
+Here `git pull` really is the right answer. The server has commits you want.
 
 **You cannot authenticate.**
 
@@ -460,8 +537,8 @@ and the repository exists.
 This is an SSH key problem, not a Git problem. `ssh -T git@github.com` tests the
 key on its own, which tells you which half to fix.
 
-**The merge button is greyed out.** The branch is usually out of date, or a
-check is failing. Update it:
+**The merge button is greyed out.** The branch is usually out of date, or a check
+is failing. Update it:
 
 ```bash
 $ git switch add-contact
@@ -471,21 +548,9 @@ $ git push --force-with-lease
 ```
 
 :::warning
-Use `--force-with-lease`, never plain `--force`: it refuses if someone else
+Use `--force-with-lease`, never plain `--force`. It refuses if someone else
 pushed to the branch since your last fetch.
 :::
-
-## Troubleshooting
-
-| Symptom | Likely cause | Command that confirms it |
-| --- | --- | --- |
-| `no upstream branch` | The branch was never pushed with `-u` | `git branch -vv` shows no bracket |
-| `! [rejected] (fetch first)` | The server has commits you lack | `git fetch && git status` |
-| `! [rejected] (non-fast-forward)` | You rewrote pushed history | `git log --oneline origin/<branch>..<branch>` |
-| `Permission denied (publickey)` | SSH key not set up for this account | `ssh -T git@github.com` |
-| "up to date" but a colleague disagrees | You have not fetched recently | `git fetch` then look again |
-| `git branch -a` lists deleted branches | Stale remote-tracking refs | `git fetch --prune` |
-| The pull request shows unrelated files | The branch started from stale `main` | `git log --oneline main..HEAD` |
 
 ## Common mistakes
 
@@ -505,13 +570,13 @@ You are on `add-contact` and `git status` says "Your branch is up to date with
 branch ten minutes ago. Who is right?
 
 Both of you. `git status` compares your branch with your *local copy* of
-`origin/add-contact`, and that copy was last updated when you fetched. Their
-push changed the server, not your repository.
+`origin/add-contact`. That copy was last updated when you fetched. Their push
+changed the server, not your repository.
 
-Run `git fetch` and look again — the status will then say you are behind by one
-commit. This is also why `git fetch` is worth running before any statement about
-being up to date: it costs nothing, changes none of your work, and turns a
-stale answer into a current one.
+Run `git fetch` and look again. The status will then say you are behind by one
+commit. This is why `git fetch` is worth running before any statement about being
+up to date. It costs nothing, changes none of your work, and turns a stale answer
+into a current one.
 
 :::keypoints
 - Always `git switch main && git pull` before branching, and again after the merge.

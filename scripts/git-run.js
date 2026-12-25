@@ -86,6 +86,15 @@
  *        command: process.execPath,
  *        args: (path) => [resolve('scripts/git-run.js'), path],
  *        env: {},
+ *        // The harness default of 15s is not enough for the pull-request
+ *        // examples, and that is the WORK, not this runner's overhead:
+ *        // thirteen trivial `git --version` calls through this script take
+ *        // 2.5s total, while one `git clone` plus a `git push` to a local
+ *        // bare repository costs seconds each on Windows. Measured on the
+ *        // authoring machine: the four sessions on pull-request-flow.md take
+ *        // 16.5s, 23.7s, 23.7s and 28.5s; every other Git page is under 3s.
+ *        // 60s leaves headroom on a slower disk without hiding a hang.
+ *        timeout: 60_000,
  *      },
  *
  * 2. scripts/render.js. highlight.js has no `git` grammar, so renderFence
@@ -102,9 +111,11 @@
 
 import { spawnSync } from 'node:child_process';
 import {
+  closeSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
   readdirSync,
   rmSync,
@@ -322,17 +333,37 @@ function main() {
       const [name, ...args] = words;
 
       if (name === 'git') {
-        const result = spawnSync(
-          git,
-          [...CONFIG.flatMap((c) => ['-c', c]), '--no-pager', ...args],
-          { cwd, env, encoding: 'utf8' },
-        );
+        /**
+         * Both streams go to ONE file descriptor, so the transcript carries the
+         * order a terminal would show.
+         *
+         * Capturing stdout and stderr as separate pipes and printing one after
+         * the other is wrong, and `git pull` is where it shows: the `From
+         * /home/ada/origin` line is stderr while `Updating d88add6..d17f7fc`
+         * and `Fast-forward` are stdout, so concatenating puts the fetch
+         * AFTER the fast-forward it caused. A page quoting that would be
+         * teaching an order Git never prints.
+         *
+         * Handing the child the same fd for 1 and 2 lets the kernel interleave
+         * them as they are written, which is exactly what a terminal does.
+         * spawnSync cannot merge two pipes after the fact, so the fd is a
+         * file.
+         */
+        const capture = join(root, '.capture');
+        const fd = openSync(capture, 'w');
+        let result;
+        try {
+          result = spawnSync(git, [...CONFIG.flatMap((c) => ['-c', c]), '--no-pager', ...args], {
+            cwd,
+            env,
+            stdio: ['ignore', fd, fd],
+          });
+        } finally {
+          closeSync(fd);
+        }
         if (result.error) throw new Error(`git could not start: ${result.error.message}`);
-        // stdout before stderr, which is the order a terminal shows them in for
-        // every command on this track: git writes the result it was asked for
-        // to stdout, and its progress and hints to stderr afterwards.
-        say(label(result.stdout));
-        say(label(result.stderr));
+        say(label(readFileSync(capture, 'utf8')));
+        rmSync(capture, { force: true });
         continue;
       }
 
