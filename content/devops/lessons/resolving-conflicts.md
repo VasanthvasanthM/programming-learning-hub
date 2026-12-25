@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: B · Git
 order: 11
-runtime: python
-version: Python 3.13
+runtime: git
+version: git 2.47
 tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-25
 answer: A conflict happens when two branches changed the same lines, so Git cannot choose. It writes both versions into the file between markers and stops. You edit the file to what it should be, remove the markers, run git add to mark it resolved, then git commit. git merge --abort undoes the whole thing.
 faq:
   - question: Does a conflict mean I did something wrong?
@@ -23,12 +23,12 @@ faq:
     answer: Because a rebase replays your commits one at a time, so a file that several of your commits touched can conflict on each of them. Turning on git config rerere.enabled true makes Git remember your resolution and reuse it.
 ---
 
-A conflict is Git asking you a question. Two branches changed the same lines, it
-cannot tell which is right, so it stops and asks. Nothing is broken and nothing
-is lost.
+A conflict is Git asking you a question. Two branches changed the same lines.
+Git cannot tell which is right, so it stops and asks. Nothing is broken and
+nothing is lost.
 
-Every command below has a plain description and a real example, taken from an
-actual conflicted merge.
+Every session below was really run against a genuinely conflicted merge. The
+commit names are real, and the same on every machine.
 
 On this page you will learn how to:
 
@@ -52,57 +52,50 @@ Edit, `add`, `commit`. `git merge --abort` undoes all of it.
 
 | Command | What it does |
 | --- | --- |
-| `git status` | List which files are conflicted |
+| `git status` | List which files are conflicted, and how to finish |
 | `git status --short` | The same, as `UU` codes |
-| `git diff --diff-filter=U --name-only` | Just the conflicted filenames, for scripts |
 | `git show :1:<file>` | The common version both sides started from |
 | `git show :2:<file>` | Your side of the conflict |
 | `git show :3:<file>` | The incoming side |
 | `git add <file>` | Mark a file as resolved |
 | `git commit` | Finish the merge |
 | `git merge --abort` | Cancel the merge and restore everything |
-| `git checkout --ours <file>` | Take your version of the whole file |
-| `git checkout --theirs <file>` | Take the incoming version of the whole file |
 
-## How a conflict happens
+## How a conflict happens, and what Git then tells you
 
-Two branches edited the same line of the same file.
+Two branches rewrote the same opening-hours line. Merging them leaves Git with
+nothing to choose between:
 
-```bash
-$ git switch -c new-hours
-Switched to a new branch 'new-hours'
-$ printf '<h1>Riverside Books</h1>\n<p>Open 9am to 8pm, every day.</p>\n' > index.html
-$ git commit -am "Update the opening hours"
-[new-hours a82a1f0] Update the opening hours
- 1 file changed, 1 insertion(+), 1 deletion(-)
-$ git switch main
-Switched to branch 'main'
-$ printf '<h1>Riverside Books</h1>\n<p>Open daily, 10:00-18:00 UTC.</p>\n' > index.html
-$ git commit -am "Clarify the opening hours"
-[main 303be8f] Clarify the opening hours
- 1 file changed, 1 insertion(+), 1 deletion(-)
+```git
+git init -q shop-site && cd shop-site
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+git add index.html && git commit -q -m "Add the opening hours line"
+git switch -q -c new-hours
+printf '<h1>Riverside Books</h1>\n<p>Open 9am to 8pm, every day.</p>\n' > index.html
+git commit -q -am "Update the opening hours"
+git switch -q main
+printf '<h1>Riverside Books</h1>\n<p>Open daily, 10:00-18:00 UTC.</p>\n' > index.html
+git commit -q -am "Clarify the opening hours"
+git merge new-hours
+git status
+git status --short
+cat index.html
 ```
 
-Both branches rewrote the opening-hours line. Now merge them:
-
-```bash
+```output
+$ git init -q shop-site && cd shop-site
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+$ git add index.html && git commit -q -m "Add the opening hours line"
+$ git switch -q -c new-hours
+$ printf '<h1>Riverside Books</h1>\n<p>Open 9am to 8pm, every day.</p>\n' > index.html
+$ git commit -q -am "Update the opening hours"
+$ git switch -q main
+$ printf '<h1>Riverside Books</h1>\n<p>Open daily, 10:00-18:00 UTC.</p>\n' > index.html
+$ git commit -q -am "Clarify the opening hours"
 $ git merge new-hours
 Auto-merging index.html
 CONFLICT (content): Merge conflict in index.html
 Automatic merge failed; fix conflicts and then commit the result.
-```
-
-:::note
-"Auto-merging" means Git tried. It combines changes to different parts of a file
-perfectly well on its own. It only stops when two changes overlap.
-:::
-
-## git status — find out where you are
-
-**What it does.** During a conflict, `git status` becomes a set of
-instructions. Read it rather than panicking.
-
-```bash
 $ git status
 On branch main
 You have unmerged paths.
@@ -114,32 +107,8 @@ Unmerged paths:
 	both modified:   index.html
 
 no changes added to commit (use "git add" and/or "git commit -a")
-```
-
-It tells you the state (*unmerged paths*), the file (`index.html`), how to
-finish (`git add` then `git commit`) and how to give up (`git merge --abort`).
-
-```bash
 $ git status --short
 UU index.html
-```
-
-`UU` means **U**nmerged on both sides. That is the code to look for when a
-project has hundreds of files and you only want the broken ones.
-
-```bash
-$ git diff --name-only --diff-filter=U
-index.html
-```
-
-That last one prints only the filenames, which is what you want when there are
-twelve conflicts and you are feeding them to an editor.
-
-## Reading the conflict markers
-
-Git has written both versions into the file:
-
-```bash
 $ cat index.html
 <h1>Riverside Books</h1>
 <<<<<<< HEAD
@@ -149,7 +118,14 @@ $ cat index.html
 >>>>>>> new-hours
 ```
 
-Three markers, and they divide the file into two versions:
+"Auto-merging" means Git tried. It combines changes to different parts of a file
+perfectly well on its own. It stops only where two changes overlap.
+
+During a conflict `git status` becomes a set of instructions. It names the state
+(*unmerged paths*), the file, how to finish and how to give up. `UU` is the
+short form, and it means **U**nmerged on both sides.
+
+Git has written both versions into the file, divided by three markers:
 
 | Marker | Meaning |
 | --- | --- |
@@ -157,21 +133,57 @@ Three markers, and they divide the file into two versions:
 | `=======` | The dividing line between the two |
 | `>>>>>>> new-hours` | Above this is the **incoming** version, from that branch |
 
-The lines above and below the markers are untouched, so only the overlapping
-part is in question.
+The heading line is untouched, so only the overlapping part is in question.
 
 :::warning
-`HEAD` means "where I am standing", not "my branch". During a *rebase* you are
-standing on the branch being replayed onto, so `HEAD` is the **other** person's
-work and the incoming side is yours. Check `git status` before assuming.
+`HEAD` means "where I am standing", not "my branch". During a *rebase* you stand
+on the branch being replayed onto. So `HEAD` is the **other** person's work, and
+the incoming side is yours. Check `git status` before assuming.
 :::
 
-## git show :1: :2: :3: — see all three versions cleanly
+## git show :1: :2: :3: — see all three versions, then finish
 
 **What it does.** Reading markers in a long file is unpleasant. Git keeps all
-three versions separately, and you can print each one on its own.
+three versions separately, and prints each one on its own.
 
-```bash
+Once the file says what it should, `git add` tells Git you have dealt with it.
+`git commit` then finishes the merge:
+
+```git
+git init -q shop-site && cd shop-site
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+git add index.html && git commit -q -m "Add the opening hours line"
+git switch -q -c new-hours
+printf '<h1>Riverside Books</h1>\n<p>Open 9am to 8pm, every day.</p>\n' > index.html
+git commit -q -am "Update the opening hours"
+git switch -q main
+printf '<h1>Riverside Books</h1>\n<p>Open daily, 10:00-18:00 UTC.</p>\n' > index.html
+git commit -q -am "Clarify the opening hours"
+git merge new-hours
+git show :1:index.html
+git show :2:index.html
+git show :3:index.html
+printf '<h1>Riverside Books</h1>\n<p>Open daily, 09:00-20:00 UTC.</p>\n' > index.html
+git add index.html
+git status --short
+git commit --no-edit
+git log --oneline --graph
+```
+
+```output
+$ git init -q shop-site && cd shop-site
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+$ git add index.html && git commit -q -m "Add the opening hours line"
+$ git switch -q -c new-hours
+$ printf '<h1>Riverside Books</h1>\n<p>Open 9am to 8pm, every day.</p>\n' > index.html
+$ git commit -q -am "Update the opening hours"
+$ git switch -q main
+$ printf '<h1>Riverside Books</h1>\n<p>Open daily, 10:00-18:00 UTC.</p>\n' > index.html
+$ git commit -q -am "Clarify the opening hours"
+$ git merge new-hours
+Auto-merging index.html
+CONFLICT (content): Merge conflict in index.html
+Automatic merge failed; fix conflicts and then commit the result.
 $ git show :1:index.html
 <h1>Riverside Books</h1>
 <p>Open seven days a week.</p>
@@ -181,6 +193,19 @@ $ git show :2:index.html
 $ git show :3:index.html
 <h1>Riverside Books</h1>
 <p>Open 9am to 8pm, every day.</p>
+$ printf '<h1>Riverside Books</h1>\n<p>Open daily, 09:00-20:00 UTC.</p>\n' > index.html
+$ git add index.html
+$ git status --short
+M  index.html
+$ git commit --no-edit
+[main 67980f8] Merge branch 'new-hours'
+$ git log --oneline --graph
+*   67980f8 Merge branch 'new-hours'
+|\
+| * a8999d0 Update the opening hours
+* | faf917a Clarify the opening hours
+|/
+* 3d31850 Add the opening hours line
 ```
 
 | Number | Which version |
@@ -189,41 +214,18 @@ $ git show :3:index.html
 | `:2:` | Your side (the `HEAD` half of the markers) |
 | `:3:` | The incoming side |
 
+The ancestor said "Open seven days a week". One person added times, the other
+made the times precise and added a time zone. Neither was reverting the other,
+so the right answer combines them. That is what the resolved line does.
+
+The `UU` became `M ` once staged. That is how you know Git accepts the file as
+resolved.
+
 :::tip
 `:1:` is the one people forget, and it is the most useful. Seeing where both
-sides started tells you *what each person was trying to change*, which is the
-information you actually need to resolve well.
+sides started tells you *what each person was trying to change*. That is the
+information you actually need.
 :::
-
-Here the ancestor said "Open seven days a week". One person added times, the
-other made the times precise and added a time zone. Neither was reverting the
-other, so the right answer combines them.
-
-## git add and git commit — finish the merge
-
-**What it does.** You edit the file so it says what it should, delete all three
-marker lines, and then `git add` tells Git you have dealt with it.
-
-```bash
-$ printf '<h1>Riverside Books</h1>\n<p>Open daily, 09:00-20:00 UTC.</p>\n' > index.html
-$ git add index.html
-$ git status --short
-M  index.html
-$ git commit --no-edit
-[main f5f7bd7] Merge branch 'new-hours'
-$ git log --oneline --graph
-*   f5f7bd7 Merge branch 'new-hours'
-|\
-| * a82a1f0 Update the opening hours
-* | 303be8f Clarify the opening hours
-|/
-* 7cc7af1 Add the opening hours line
-* d88add6 Add the home page
-```
-
-The `UU` became `M ` once staged — that is how you know Git accepts the file as
-resolved. Note the resolved line keeps *both* intentions: the times from one
-branch, the precision and time zone from the other.
 
 :::note
 In a rebase, the finishing command is `git rebase --continue` instead of
@@ -236,7 +238,32 @@ In a rebase, the finishing command is `git rebase --continue` instead of
 is the escape hatch, and knowing it exists is what makes conflicts stop being
 frightening.
 
-```bash
+```git
+git init -q shop-site && cd shop-site
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+git add index.html && git commit -q -m "Add the opening hours line"
+git switch -q -c new-hours
+printf '<h1>Riverside Books</h1>\n<p>Open 9am to 8pm, every day.</p>\n' > index.html
+git commit -q -am "Update the opening hours"
+git switch -q main
+printf '<h1>Riverside Books</h1>\n<p>Open daily, 10:00-18:00 UTC.</p>\n' > index.html
+git commit -q -am "Clarify the opening hours"
+git merge new-hours
+git merge --abort
+git status --short
+cat index.html
+```
+
+```output
+$ git init -q shop-site && cd shop-site
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+$ git add index.html && git commit -q -m "Add the opening hours line"
+$ git switch -q -c new-hours
+$ printf '<h1>Riverside Books</h1>\n<p>Open 9am to 8pm, every day.</p>\n' > index.html
+$ git commit -q -am "Update the opening hours"
+$ git switch -q main
+$ printf '<h1>Riverside Books</h1>\n<p>Open daily, 10:00-18:00 UTC.</p>\n' > index.html
+$ git commit -q -am "Clarify the opening hours"
 $ git merge new-hours
 Auto-merging index.html
 CONFLICT (content): Merge conflict in index.html
@@ -245,51 +272,21 @@ $ git merge --abort
 $ git status --short
 $ cat index.html
 <h1>Riverside Books</h1>
-<p>Open 10:00-18:00 UTC.</p>
+<p>Open daily, 10:00-18:00 UTC.</p>
 ```
 
-Clean status, original file, no trace. Use `git rebase --abort` for the same
-effect during a rebase.
-
-:::tip
-If you already committed the merge and want it gone, `git reset --hard HEAD~1`
-removes it — safe as long as you have not pushed it.
-:::
-
-## git checkout --ours and --theirs — take one side
-
-**What it does.** Replaces the whole file with one side, rather than editing it
-by hand. Useful for generated files, lock files and binaries, where merging
-line by line is meaningless.
-
-```bash
-$ git checkout --theirs index.html
-Updated 1 path from the index
-$ cat index.html
-<h1>Riverside Books</h1>
-<p>Open 9am to 8pm.</p>
-```
-
-| Command | Keeps |
-| --- | --- |
-| `git checkout --ours <file>` | Your version — the branch you are on |
-| `git checkout --theirs <file>` | The incoming version |
-
-:::warning
-Use this sparingly. It throws away the other side of the file completely,
-including changes that had nothing to do with the conflict. For a hand-written
-source file it is almost always the wrong tool — and remember the labels are
-reversed during a rebase.
-:::
+`git status --short` printed nothing, which means a clean tree. The file is back
+to your version with no trace of the merge. Use `git rebase --abort` for the
+same effect during a rebase.
 
 ## Why it works — Git compares three versions, not two
 
 Git does not compare your file against the other file. It compares both against
 the version they **both started from** — the common ancestor, which is `:1:`
-above. That is called a three-way merge, and it is why Git can combine most
-changes with no help at all.
+above. That is a three-way merge. It is why Git can combine most changes with no
+help at all.
 
-For each chunk of the file Git asks two questions, and only the last case is a
+For each chunk of the file Git asks two questions. Only the last case is a
 conflict:
 
 | Did your side change it? | Did their side change it? | Result |
@@ -300,71 +297,65 @@ conflict:
 | Yes | Yes, identically | Take it once |
 | Yes | Yes, differently | **Conflict** |
 
-So a conflict is specifically the case where both sides moved away from the
-ancestor in different directions. Here is a small three-way merge implemented
-line by line, so you can watch those rules decide:
+Here is that on a six-line file. Both branches rewrote line 2, and only the
+incoming branch touched line 6:
 
-```python
-def three_way_merge(ancestor, ours, theirs):
-    """Merge line by line, the way Git merges chunk by chunk."""
-    merged, conflicts = [], 0
-
-    for base, mine, yours in zip(ancestor, ours, theirs):
-        if mine == yours:                 # we agree, even if we both changed it
-            merged.append(mine)
-        elif base == mine:                # only they changed it
-            merged.append(yours)
-        elif base == yours:               # only I changed it
-            merged.append(mine)
-        else:                             # both changed it, differently
-            conflicts += 1
-            merged.append("<<<<<<< HEAD")
-            merged.append(mine)
-            merged.append("=======")
-            merged.append(yours)
-            merged.append(">>>>>>> new-hours")
-
-    return merged, conflicts
-
-ancestor = ["<h1>Riverside Books</h1>",
-            "<p>Open seven days a week.</p>",
-            "<p>Free delivery.</p>"]
-ours     = ["<h1>Riverside Books</h1>",
-            "<p>Open daily, 10:00-18:00 UTC.</p>",
-            "<p>Free delivery.</p>"]
-theirs   = ["<h1>Riverside Books</h1>",
-            "<p>Open 9am to 8pm, every day.</p>",
-            "<p>Free delivery over 20.</p>"]
-
-merged, conflicts = three_way_merge(ancestor, ours, theirs)
-
-print(f"{conflicts} conflict(s), and the rest merged on its own:\n")
-for line in merged:
-    print(" ", line)
+```git
+git init -q shop-site && cd shop-site
+printf 'Riverside Books\nOpen seven days a week\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery\n' > about.txt
+git add about.txt && git commit -q -m "Add the shop notes"
+git switch -q -c new-hours
+printf 'Riverside Books\nOpen 9am to 8pm, every day\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery over 20 pounds\n' > about.txt
+git commit -q -am "Update the hours and the delivery note"
+git switch -q main
+printf 'Riverside Books\nOpen daily, 10:00-18:00 UTC\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery\n' > about.txt
+git commit -q -am "Clarify the opening hours"
+git merge new-hours
+cat about.txt
 ```
 
 ```output
-1 conflict(s), and the rest merged on its own:
-
-  <h1>Riverside Books</h1>
-  <<<<<<< HEAD
-  <p>Open daily, 10:00-18:00 UTC.</p>
-  =======
-  <p>Open 9am to 8pm, every day.</p>
-  >>>>>>> new-hours
-  <p>Free delivery over 20.</p>
+$ git init -q shop-site && cd shop-site
+$ printf 'Riverside Books\nOpen seven days a week\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery\n' > about.txt
+$ git add about.txt && git commit -q -m "Add the shop notes"
+$ git switch -q -c new-hours
+$ printf 'Riverside Books\nOpen 9am to 8pm, every day\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery over 20 pounds\n' > about.txt
+$ git commit -q -am "Update the hours and the delivery note"
+$ git switch -q main
+$ printf 'Riverside Books\nOpen daily, 10:00-18:00 UTC\nNew and second-hand\nReading room upstairs\nCafe next door\nFree delivery\n' > about.txt
+$ git commit -q -am "Clarify the opening hours"
+$ git merge new-hours
+Auto-merging about.txt
+CONFLICT (content): Merge conflict in about.txt
+Automatic merge failed; fix conflicts and then commit the result.
+$ cat about.txt
+Riverside Books
+<<<<<<< HEAD
+Open daily, 10:00-18:00 UTC
+=======
+Open 9am to 8pm, every day
+>>>>>>> new-hours
+New and second-hand
+Reading room upstairs
+Cafe next door
+Free delivery over 20 pounds
 ```
 
-Notice what the merge did on its own. Line 1 was untouched by both, so it was
-kept. Line 3 was changed only by them, so their version was taken with no
-question asked. **Only line 2, which both sides rewrote differently, became a
-conflict.** That is the whole of Git's merging logic, and it is why a conflict
-is narrow: it is always just the overlap.
+Look at the last line. Only the incoming branch changed it, so their version was
+taken with no question asked. Lines 3 to 5 were untouched by both and kept. Only
+line 2, which both sides rewrote differently, became a conflict.
+
+:::warning
+Git works in **chunks of lines, not single lines**. Put the delivery change
+directly beside the hours change and both land inside one conflict. No unchanged
+line separates them, so nothing ends the chunk. The rules above are right; the
+unit they apply to is a chunk.
+:::
 
 ## What this looks like when it breaks
 
-**You committed the markers.** The commonest real accident — the merge
-succeeds and the broken text ships.
+**You committed the markers.** The commonest real accident — the merge succeeds
+and the broken text ships.
 
 ```bash
 $ grep -rn '<<<<<<<' .
@@ -372,7 +363,7 @@ $ grep -rn '<<<<<<<' .
 ```
 
 :::tip
-Run that before committing a resolution. Better, make it impossible: a
+Run that before committing a resolution. Better, make it impossible. A
 pre-commit hook or a CI step that greps for `<<<<<<<` catches it for the whole
 team, forever.
 :::
@@ -390,38 +381,14 @@ fatal: Exiting because of an unresolved conflict.
 
 Git will not let you commit a half-resolved merge. `git add` the file first.
 
-**You tried to switch branches mid-conflict.**
-
-```bash
-$ git switch main
-error: Your local changes to the following files would be overwritten by checkout:
-	index.html
-Please commit your changes or stash them before you switch branches.
-Aborting
-```
-
-Finish the merge or abort it. You cannot walk away from it half-done.
-
-## Troubleshooting
-
-| Symptom | Likely cause | Command that confirms it |
-| --- | --- | --- |
-| `Committing is not possible` | A conflicted file is not staged | `git status --short` shows `UU` |
-| `<<<<<<<` appears in a running app | Markers were committed | `grep -rn '<<<<<<<' .` |
-| `--theirs` gave you the wrong side | You are in a rebase, where it is reversed | `git status` says "rebase in progress" |
-| The same conflict appears repeatedly | A rebase replays several commits | `git config rerere.enabled true` |
-| A whole file conflicts, every line | Line endings differ between the branches | `git diff --stat` shows every line changed |
-| `deleted by us` / `deleted by them` | One side deleted the file, the other edited it | `git status` names which; `git rm` or `git add` to decide |
-| Conflict in a lock file or build output | A generated file is tracked | Regenerate it, then consider ignoring it |
-
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| Picking a side to make it go away | `--theirs` silently discards your colleague's intent | Read `:1:` first and find out what each side was changing |
+| Picking a side to make it go away | A colleague's intent is silently discarded | Read `:1:` first and find out what each side was changing |
 | Leaving the markers in | Git commits `<<<<<<< HEAD` as ordinary text and it ships | `grep -rn '<<<<<<<' .`, or a pre-commit hook for the whole team |
 | Resolving, then not testing | Two changes that each worked alone can break together | Run the tests after resolving, not after pushing |
-| Assuming `--ours` means "my branch" in a rebase | It means the branch being replayed **onto** — the other person's work | Check `git status` for "rebase in progress" |
+| Assuming `HEAD` means "my branch" in a rebase | It is the branch being replayed **onto** — the other person's work | Check `git status` for "rebase in progress" |
 | Letting a branch run for weeks | Conflicts grow with the distance between branches | Bring `main` in regularly: several trivial conflicts beat one enormous one |
 | Committing without staging | `error: Committing is not possible because you have unmerged files` | `git add` each resolved file |
 
@@ -450,18 +417,19 @@ hardback 21
 ```
 
 Compare each line with the ancestor. Your side raised the paperback price and
-left the hardback alone; their side raised the hardback price and left the
-paperback alone. Neither change conflicts with the *intent* of the other — the
-two lines only landed in one conflict because they sit next to each other. The
-answer keeps both increases. Taking `--ours` or `--theirs` here would silently
-throw away a real price change, which is exactly the kind of mistake that
-reaches production.
+left the hardback alone. Their side raised the hardback price and left the
+paperback alone.
+
+Neither change conflicts with the *intent* of the other. The two lines landed in
+one conflict only because they sit next to each other. The answer keeps both
+increases, and picking one side would throw away a real price change.
 
 :::keypoints
 - A conflict is a question, not a breakage — Git stops only where two changes overlap.
-- `UU` in `git status --short` is the code to look for; `--diff-filter=U` lists just the filenames.
+- `UU` in `git status --short` is the code to look for.
 - `:1:` is the common ancestor and the most useful of the three versions: it shows what each side was *trying* to change.
-- `HEAD` means "where I am standing", so during a **rebase** `--ours` is the other person's work.
+- `HEAD` means "where I am standing", so during a **rebase** the `HEAD` side is the other person's work.
+- Git decides in chunks of lines, so two nearby changes can land in one conflict.
 - `git add` does not check for markers. Grep for `<<<<<<<` before you commit, or have CI do it.
 - `git merge --abort` and `git rebase --abort` put everything back exactly as it was.
 :::
