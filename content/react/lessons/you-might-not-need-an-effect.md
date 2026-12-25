@@ -3,8 +3,8 @@ title: You might not need an effect
 description: Most effects in real code should not exist. The four cases that belong in render or an event handler instead, each shown with the extra render it costs.
 kind: lesson
 track: react
-block: C · Effects
-order: 7
+block: C · Hooks in depth
+order: 11
 runtime: react
 version: React 19.3.1
 tested: yes

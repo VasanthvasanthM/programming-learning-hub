@@ -3,8 +3,8 @@ title: Fetching data
 description: The three states every request has, why you need a cleanup flag, and the race that shows a stale result when two requests finish out of order.
 kind: lesson
 track: react
-block: D · Data
-order: 8
+block: D · Data and structure
+order: 15
 runtime: react
 version: React 19.3.1
 tested: yes

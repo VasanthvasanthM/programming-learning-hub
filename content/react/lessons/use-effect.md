@@ -3,8 +3,8 @@ title: useEffect and the dependency array
 description: What an effect is for, what the dependency array actually does, why cleanup matters, and why your effect runs twice in development.
 kind: lesson
 track: react
-block: C · Effects
-order: 6
+block: C · Hooks in depth
+order: 10
 runtime: react
 version: React 19.3.1
 tested: yes

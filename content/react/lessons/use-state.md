@@ -3,8 +3,8 @@ title: useState
 description: How state actually works, why a plain variable does nothing, why two updates in a row only count once, and when to pass a function to the setter.
 kind: lesson
 track: react
-block: B · Lists and state
-order: 4
+block: B · State
+order: 6
 runtime: react
 version: React 19.3.1
 tested: yes

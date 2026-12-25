@@ -3,8 +3,8 @@ title: Lists and keys
 description: How to render a list, what a key is actually for, and the bug a wrong key causes. The index-as-key problem shown with real state in a real browser.
 kind: lesson
 track: react
-block: B · Lists and state
-order: 3
+block: B · State
+order: 5
 runtime: react
 version: React 19.3.1
 tested: yes

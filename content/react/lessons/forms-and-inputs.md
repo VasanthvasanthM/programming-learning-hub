@@ -3,8 +3,8 @@ title: Forms and controlled inputs
 description: What a controlled input is, why typing stops working when you forget onChange, and how to handle several fields without writing a handler for each.
 kind: lesson
 track: react
-block: B · Lists and state
-order: 5
+block: B · State
+order: 7
 runtime: react
 version: React 19.3.1
 tested: yes
