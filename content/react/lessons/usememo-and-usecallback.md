@@ -4,7 +4,7 @@ description: Both keep a value stable between renders. What each one is for, how
 kind: lesson
 track: react
 block: E · Performance
-order: 24
+order: 25
 runtime: react
 version: React 19.3.1
 tested: yes

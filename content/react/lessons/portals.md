@@ -4,7 +4,7 @@ description: How to render a modal outside its parent's DOM node while keeping i
 kind: lesson
 track: react
 block: D · Data and structure
-order: 22
+order: 23
 runtime: react
 version: React 19.3.1
 tested: yes
