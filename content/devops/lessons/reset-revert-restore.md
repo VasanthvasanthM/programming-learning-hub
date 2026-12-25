@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: B · Git
 order: 12
-runtime: python
-version: Python 3.13
+runtime: git
+version: git 2.47
 tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-25
 answer: Use git restore to throw away changes in your files, git reset to move your branch and unmake commits, and git revert to undo a commit by adding a new one that cancels it. Restore and reset are for work you have not pushed; revert is the only safe way to undo something other people already have.
 faq:
   - question: What is the real difference between reset and revert?
@@ -24,8 +24,8 @@ faq:
 ---
 
 Four commands undo four different things in Git, and mixing them up is how
-people lose work. This page shows each one on a real repository so you can see
-precisely what it touched.
+people lose work. Every session below was really run, so you can see precisely
+what each one touched.
 
 :::warning
 The one rule to carry away: `restore` and `reset` are for work only you have.
@@ -81,12 +81,33 @@ Is the work already pushed, or does anyone else have it?
                                             -> git stash
 ```
 
-## git restore — throw away a change to a file
+## git restore — throw away an edit, or unstage one
 
-**What it does.** Overwrites a file in your folder with the version from the
-last commit. The edit is gone immediately, with nothing to recover.
+**What it does.** Plain `git restore` overwrites a file with the version from
+the last commit. With `--staged` it takes the file out of staging instead and
+leaves your edit alone.
 
-```bash
+```git
+git init -q shop-site && cd shop-site
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+git add index.html && git commit -q -m "Add the opening hours line"
+printf '<h1>Riverside Bokos</h1>\n<p>Open seven days a week.</p>\n' > index.html
+git status --short
+git restore index.html
+git status --short
+cat index.html
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n<p>Free delivery.</p>\n' > index.html
+git add index.html
+git status --short
+git restore --staged index.html
+git status --short
+```
+
+```output
+$ git init -q shop-site && cd shop-site
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+$ git add index.html && git commit -q -m "Add the opening hours line"
+$ printf '<h1>Riverside Bokos</h1>\n<p>Open seven days a week.</p>\n' > index.html
 $ git status --short
  M index.html
 $ git restore index.html
@@ -94,27 +115,7 @@ $ git status --short
 $ cat index.html
 <h1>Riverside Books</h1>
 <p>Open seven days a week.</p>
-```
-
-The typo is gone and the file is back to its committed state.
-
-:::warning
-There is no undo for this. The change was never committed, so Git has no copy
-of it.
-:::
-
-| Command | What it does |
-| --- | --- |
-| `git restore <file>` | Discard changes to that file |
-| `git restore .` | Discard changes to everything in this folder |
-| `git restore --source=HEAD~2 <file>` | Get the version from two commits back |
-
-## git restore --staged — unstage without losing the edit
-
-**What it does.** Takes a file out of the staging area but leaves your edit
-alone. This is the opposite of `git add`, and it is completely safe.
-
-```bash
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n<p>Free delivery.</p>\n' > index.html
 $ git add index.html
 $ git status --short
 M  index.html
@@ -123,89 +124,90 @@ $ git status --short
  M index.html
 ```
 
-Watch the `M` move from the left column to the right. The change is still
-there — it is simply no longer queued for the next commit.
+The typo is gone and the file is back to its committed state. Then watch the `M`
+move from the left column to the right. That is `--staged` undoing a `git add`.
+The change is still there, just no longer queued for the next commit.
+
+:::warning
+There is no undo for plain `git restore`. The change was never committed, so Git
+has no copy of it. `--staged` is completely safe.
+:::
 
 :::tip
-This is the command Git itself suggests in `git status`. Older guides say
-`git reset HEAD <file>`, which does the same thing; `restore --staged` was added
-because the old spelling made people think they were resetting their whole
-branch.
+`restore --staged` is what `git status` itself suggests. Older guides say
+`git reset HEAD <file>`, which does the same thing. The newer spelling exists
+because the old one suggested you were resetting your whole branch.
 :::
 
 ## git reset — move the branch backwards
 
 **What it does.** Moves your branch label to an earlier commit. The commits
 after it are no longer on the branch. What happens to the *changes* in them
-depends on which of three options you pass — and this is the part worth
-learning properly.
+depends on which of three options you pass:
 
-```text
-                 the three places again
+| Option | Your files | Staging area | Commits |
+| --- | --- | --- | --- |
+| `--soft` | kept | kept, still staged | moved off the branch |
+| `--mixed` (the default) | kept | cleared | moved off the branch |
+| `--hard` | **wiped** | cleared | moved off the branch |
 
-  --soft    moves the branch only
-            changes stay STAGED
-                                              working  staging  commits
-  --mixed   moves the branch, clears staging    kept     cleared   moved
-            changes stay in your FILES
-                                              working  staging  commits
-  --hard    moves the branch, clears both        WIPED    cleared   moved
-            changes are DESTROYED
+Here are all three in one go. `--soft` leaves the work staged, plain `reset`
+unstages it, and `--hard` destroys it:
+
+```git
+git init -q shop-site && cd shop-site
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+git add index.html && git commit -q -m "Add the opening hours line"
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n<p>Free delivery.</p>\n' > index.html
+git commit -q -am "Add the delivery line"
+git log --oneline
+git reset --soft HEAD~1
+git log --oneline
+git status --short
+git reset
+git status --short
+git reset --hard HEAD
+git status --short
+cat index.html
 ```
 
-**`--soft`** — unmake the commit, keep everything ready to re-commit. This is
-what you want when you committed too early, or want to split one commit into
-two.
-
-```bash
+```output
+$ git init -q shop-site && cd shop-site
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+$ git add index.html && git commit -q -m "Add the opening hours line"
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n<p>Free delivery.</p>\n' > index.html
+$ git commit -q -am "Add the delivery line"
 $ git log --oneline
-4d7f952 Add the delivery line
-7cc7af1 Add the opening hours line
-d88add6 Add the home page
+fdb60fe Add the delivery line
+3d31850 Add the opening hours line
 $ git reset --soft HEAD~1
 $ git log --oneline
-7cc7af1 Add the opening hours line
-d88add6 Add the home page
+3d31850 Add the opening hours line
 $ git status --short
 M  index.html
-```
-
-The commit is gone from the history, and the work is sitting staged and ready.
-
-**`--mixed`** is the default, so plain `git reset` does this. It also empties
-the staging area, leaving your changes in your files:
-
-```bash
-$ git reset HEAD
+$ git reset
 Unstaged changes after reset:
 M	index.html
 $ git status --short
  M index.html
-```
-
-**`--hard`** throws the changes away as well:
-
-```bash
-$ git log --oneline
-4d7f952 Add the delivery line
-7cc7af1 Add the opening hours line
-d88add6 Add the home page
-$ git reset --hard HEAD~1
-HEAD is now at 7cc7af1 Add the opening hours line
-$ git log --oneline
-7cc7af1 Add the opening hours line
-d88add6 Add the home page
+$ git reset --hard HEAD
+HEAD is now at 3d31850 Add the opening hours line
 $ git status --short
 $ cat index.html
 <h1>Riverside Books</h1>
 <p>Open seven days a week.</p>
 ```
 
-Clean status, and the delivery line is gone from the file.
+Follow the status codes. `M ` after `--soft` means staged and ready to
+re-commit. That is what you want when you committed too early. ` M` after plain
+`reset` means the work is still in your file.
+
+Then `--hard` printed nothing at all, and the delivery line is gone from the
+file.
 
 :::warning
-This is the only Git command in daily use that destroys work. Pause before you
-type it.
+`git reset --hard` is the only Git command in daily use that destroys work.
+Pause before you type it.
 :::
 
 ## git reflog — the safety net
@@ -213,44 +215,63 @@ type it.
 **What it does.** Records every move of `HEAD`, including the ones that removed
 commits. It is how you undo a reset.
 
-```bash
-$ git log --oneline
-1a74a38 Add the work in progress line
-7cc7af1 Add the opening hours line
-d88add6 Add the home page
-$ git reset --hard HEAD~1
-HEAD is now at 7cc7af1 Add the opening hours line
-$ git log --oneline
-7cc7af1 Add the opening hours line
-d88add6 Add the home page
-$ git reflog -3
-7cc7af1 HEAD@{0}: reset: moving to HEAD~1
-1a74a38 HEAD@{1}: commit: Add the work in progress line
-7cc7af1 HEAD@{2}: reset: moving to HEAD
+```git
+git init -q shop-site && cd shop-site
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+git add index.html && git commit -q -m "Add the opening hours line"
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n<p>Half finished...</p>\n' > index.html
+git commit -q -am "Add the work in progress line"
+git log --oneline
+git reset --hard HEAD~1
+git log --oneline
+git cat-file -t ORIG_HEAD
+git reflog -3
+git reset --hard HEAD@{1}
+git log --oneline
+cat index.html
 ```
 
-`HEAD@{1}` is where the branch was *before* the reset. Point the branch back at
-it:
-
-```bash
-$ git reset --hard HEAD@{1}
-HEAD is now at 1a74a38 Add the work in progress line
+```output
+$ git init -q shop-site && cd shop-site
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+$ git add index.html && git commit -q -m "Add the opening hours line"
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n<p>Half finished...</p>\n' > index.html
+$ git commit -q -am "Add the work in progress line"
 $ git log --oneline
-1a74a38 Add the work in progress line
-7cc7af1 Add the opening hours line
-d88add6 Add the home page
+67e6634 Add the work in progress line
+3d31850 Add the opening hours line
+$ git reset --hard HEAD~1
+HEAD is now at 3d31850 Add the opening hours line
+$ git log --oneline
+3d31850 Add the opening hours line
+$ git cat-file -t ORIG_HEAD
+commit
+$ git reflog -3
+3d31850 HEAD@{0}: reset: moving to HEAD~1
+67e6634 HEAD@{1}: commit: Add the work in progress line
+3d31850 HEAD@{2}: commit (initial): Add the opening hours line
+$ git reset --hard HEAD@{1}
+HEAD is now at 67e6634 Add the work in progress line
+$ git log --oneline
+67e6634 Add the work in progress line
+3d31850 Add the opening hours line
 $ cat index.html
 <h1>Riverside Books</h1>
 <p>Open seven days a week.</p>
 <p>Half finished...</p>
 ```
 
-The commit is back, with its content. This is the single most reassuring command
-in Git — learn it before you need it.
+`git log` stopped listing `67e6634`, and `git cat-file -t ORIG_HEAD` still
+answered `commit`. The reset removed the commit from the branch and not from the
+repository.
+
+`HEAD@{1}` is where the branch was *before* the reset. Resetting to it brings the
+commit back with its content. This is the single most reassuring command in
+Git — learn it before you need it.
 
 :::note
 The reflog only covers things that were **committed**. A `--hard` reset over
-changes you never committed leaves nothing to find, and entries expire after
+changes you never committed leaves nothing to find. Entries also expire after
 about ninety days by default.
 :::
 
@@ -259,67 +280,85 @@ about ninety days by default.
 **What it does.** Creates a *new* commit that makes the opposite change. The
 original commit stays in the history, so nobody else's copy breaks.
 
-```bash
+```git
+git init -q shop-site && cd shop-site
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+git add index.html && git commit -q -m "Add the opening hours line"
+printf 'paperback 10\nhardback 21\n' > prices.txt
+git add prices.txt && git commit -q -m "Add the price list"
+git log --oneline
+git revert HEAD --no-edit
+git log --oneline
+ls
+```
+
+```output
+$ git init -q shop-site && cd shop-site
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+$ git add index.html && git commit -q -m "Add the opening hours line"
+$ printf 'paperback 10\nhardback 21\n' > prices.txt
+$ git add prices.txt && git commit -q -m "Add the price list"
 $ git log --oneline
-74c045a Add the price list
-7cc7af1 Add the opening hours line
-d88add6 Add the home page
+44298c8 Add the price list
+3d31850 Add the opening hours line
 $ git revert HEAD --no-edit
-[main d2ff03b] Revert "Add the price list"
+[main d07efea] Revert "Add the price list"
  Date: Sun Mar 1 09:00:00 2026 +0000
  1 file changed, 2 deletions(-)
  delete mode 100644 prices.txt
 $ git log --oneline
-d2ff03b Revert "Add the price list"
-74c045a Add the price list
-7cc7af1 Add the opening hours line
-d88add6 Add the home page
+d07efea Revert "Add the price list"
+44298c8 Add the price list
+3d31850 Add the opening hours line
 $ ls
 index.html
 ```
 
-Look at the history: **both commits are there**. `74c045a` added the price list
-and `d2ff03b` removed it. The file is gone from the folder, and the record of
+Look at the history. **Both commits are there.** `44298c8` added the price list
+and `d07efea` removed it. The file is gone from the folder, and the record of
 what happened is intact.
 
 That is exactly what you want on a shared branch. Everyone who already pulled
-`74c045a` still has it, and their next pull simply brings them the cancelling
-commit too. Nobody has to do anything.
+`44298c8` still has it. Their next pull brings them the cancelling commit too,
+and nobody has to do anything.
 
-| Option | What it does |
-| --- | --- |
-| `git revert <commit>` | Revert one commit, opening an editor for the message |
-| `git revert --no-edit <commit>` | Use the default message |
-| `git revert -m 1 <merge>` | Revert a merge, keeping the first parent's side |
-| `git revert --no-commit <commit>` | Stage the reversal without committing it |
-
-:::tip
-Reverting a merge commit needs `-m 1` to say which side to keep, because Git
-cannot tell on its own which parent was the main line.
-:::
+`--no-edit` accepts the default message. Without it, Git opens an editor.
 
 ## git stash — put it aside for ten minutes
 
-**What it does.** Saves your uncommitted changes, resets your files to the last
-commit, and lets you bring them back later. The usual reason is an urgent fix on
+**What it does.** Saves your uncommitted changes and resets your files to the
+last commit. You bring them back later. The usual reason is an urgent fix on
 another branch.
 
-```bash
+```git
+git init -q shop-site && cd shop-site
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+git add index.html && git commit -q -m "Add the opening hours line"
+printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n<p>Half finished...</p>\n' > index.html
+git status --short
+git stash
+git status --short
+cat index.html
+git stash list
+git stash pop
+git status --short
+```
+
+```output
+$ git init -q shop-site && cd shop-site
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n' > index.html
+$ git add index.html && git commit -q -m "Add the opening hours line"
+$ printf '<h1>Riverside Books</h1>\n<p>Open seven days a week.</p>\n<p>Half finished...</p>\n' > index.html
 $ git status --short
  M index.html
 $ git stash
-Saved working directory and index state WIP on main: 7cc7af1 Add the opening hours line
+Saved working directory and index state WIP on main: 3d31850 Add the opening hours line
 $ git status --short
 $ cat index.html
 <h1>Riverside Books</h1>
 <p>Open seven days a week.</p>
-```
-
-Your folder is clean, so you can switch branches freely. When you come back:
-
-```bash
 $ git stash list
-stash@{0}: WIP on main: 7cc7af1 Add the opening hours line
+stash@{0}: WIP on main: 3d31850 Add the opening hours line
 $ git stash pop
 On branch main
 Changes not staged for commit:
@@ -328,10 +367,13 @@ Changes not staged for commit:
 	modified:   index.html
 
 no changes added to commit (use "git add" and/or "git commit -a")
-Dropped refs/stash@{0} (7911a9d)
+Dropped refs/stash@{0} (52b07272bc202806f19148a312df664e50bc5ba5)
 $ git status --short
  M index.html
 ```
+
+Your folder went as clean as `reset --hard` would have left it. Then the work
+came back. That is the whole argument for stashing instead.
 
 | Command | What it does |
 | --- | --- |
@@ -339,13 +381,11 @@ $ git status --short
 | `git stash -u` | Include untracked files too |
 | `git stash list` | See what you have stashed |
 | `git stash pop` | Bring the newest back and remove it from the list |
-| `git stash apply` | Bring it back but keep it in the list |
-| `git stash drop` | Throw one away |
 
 :::warning
 `git stash` ignores untracked files unless you pass `-u`. People stash, switch
-branch, and find their new file followed them across — because it was never
-stashed at all.
+branch, and find their new file followed them across. It was never stashed at
+all.
 :::
 
 ## Why it works — undo is just moving a label
@@ -354,83 +394,18 @@ Almost everything here is one mechanism. A branch is a label pointing at a
 commit, and the commits themselves are never edited. So:
 
 - **`reset`** moves the label. The commits it skipped still exist in the
-  repository; they are just not reachable by that branch name any more. That is
+  repository, and are simply not reachable by that branch name any more. That is
   why the reflog can bring them back.
 - **`revert`** does not move the label at all. It adds a commit in front.
-- **`restore`** does not touch commits — it copies a file out of one.
+- **`restore`** does not touch commits. It copies a file out of one.
 
-"Reachable" is the key word, and it is worth seeing concretely. Here is a tiny
-model of the same thing: commits are stored by name, a branch is just a name
-pointing at one, and a reset only changes what the branch points at.
+"Reachable" is the key word, and the reflog session above proves it. After
+`git reset --hard HEAD~1`, `git log` stopped listing `67e6634`, and
+`git cat-file -t ORIG_HEAD` still answered `commit`. Nothing was deleted.
 
-```python
-# A repository as Git really stores it: objects that never change, and labels.
-commits = {
-    "d88add6": {"message": "Add the home page",        "parent": None},
-    "7cc7af1": {"message": "Add the opening hours",    "parent": "d88add6"},
-    "74c045a": {"message": "Add the price list",       "parent": "7cc7af1"},
-}
-branches = {"main": "74c045a"}
-reflog = []
-
-def reachable(tip):
-    """Walk backwards from a commit, the way git log does."""
-    chain, at = [], tip
-    while at is not None:
-        chain.append(at)
-        at = commits[at]["parent"]
-    return chain
-
-def reset(branch, to):
-    reflog.append((branches[branch], f"reset: moving to {to}"))
-    branches[branch] = to
-
-def revert(branch, undo):
-    new = "d2ff03b"
-    commits[new] = {"message": f'Revert "{commits[undo]["message"]}"',
-                    "parent": branches[branch]}
-    reflog.append((branches[branch], f"revert: {undo}"))
-    branches[branch] = new
-
-print("git log shows:      ", reachable(branches["main"]))
-print("objects stored:     ", len(commits))
-
-reset("main", "7cc7af1")
-print("\nafter git reset --hard HEAD~1")
-print("git log shows:      ", reachable(branches["main"]))
-print("objects stored:     ", len(commits), "<- 74c045a still exists, just unreachable")
-
-reset("main", reflog[-1][0])
-print("\nafter git reset --hard HEAD@{1}")
-print("git log shows:      ", reachable(branches["main"]), "<- recovered")
-
-revert("main", "74c045a")
-print("\nafter git revert 74c045a")
-print("git log shows:      ", reachable(branches["main"]))
-print("74c045a is still in the history:", "74c045a" in reachable(branches["main"]))
-```
-
-```output
-git log shows:       ['74c045a', '7cc7af1', 'd88add6']
-objects stored:      3
-
-after git reset --hard HEAD~1
-git log shows:       ['7cc7af1', 'd88add6']
-objects stored:      3 <- 74c045a still exists, just unreachable
-
-after git reset --hard HEAD@{1}
-git log shows:       ['74c045a', '7cc7af1', 'd88add6'] <- recovered
-
-after git revert 74c045a
-git log shows:       ['d2ff03b', '74c045a', '7cc7af1', 'd88add6']
-74c045a is still in the history: True
-```
-
-Three things that output makes concrete. A `reset` never deleted anything — the
-object count stayed the same, which is exactly why the reflog could recover it.
-A `revert` left the original commit **in** the history and added one in front.
-And `git log` only ever shows you what is reachable from the label, which is why
-a reset makes commits appear to vanish when they have not.
+`git log` only ever shows what is reachable from a label. That is why a reset
+makes commits appear to vanish when they have not. And it is why `git revert` is
+the safe undo: it never moves a label anyone else is following.
 
 ## What this looks like when it breaks
 
@@ -444,18 +419,8 @@ error: failed to push some refs to 'github.com:riverside/shop-site.git'
 ```
 
 The server has commits your branch no longer does. This is exactly the situation
-`revert` exists to avoid. Force-pushing `main` to fix it will break the history
+`revert` exists to avoid. Force-pushing `main` to fix it would break the history
 for everyone who has pulled.
-
-**Reverting a merge without saying which side.**
-
-```bash
-$ git revert 7960a18
-error: commit 7960a18 is a merge but no -m option was given.
-fatal: revert failed
-```
-
-Add `-m 1` to keep the main line.
 
 **Restoring a file you had not committed.**
 
@@ -465,21 +430,8 @@ $ git reflog
 # nothing about config.yml — it was never committed
 ```
 
-There is nothing to find. The reflog records commits, not edits. This is the
-one genuine way to lose work in Git, and `git stash` is the habit that prevents
-it.
-
-## Troubleshooting
-
-| Symptom | Likely cause | Command that confirms it |
-| --- | --- | --- |
-| `! [rejected] (non-fast-forward)` after a reset | You removed commits the server still has | `git log --oneline HEAD..origin/main` |
-| A commit disappeared | A reset moved the branch past it | `git reflog` lists where it was |
-| `commit is a merge but no -m option` | Reverting a merge commit | `git show --no-patch <commit>` shows two parents |
-| Changes came back after switching branches | They were never committed or stashed | `git status --short` |
-| An untracked file was not stashed | `git stash` skips untracked by default | `git stash -u` next time |
-| `error: pathspec ... did not match` | You reset a file that is not tracked | `git ls-files <file>` prints nothing |
-| Work is gone after `reset --hard` | It was never committed | `git fsck --lost-found` for dangling commits only |
+There is nothing to find. The reflog records commits, not edits. This is the one
+genuine way to lose work in Git. `git stash` is the habit that prevents it.
 
 ## Common mistakes
 
@@ -490,7 +442,7 @@ it.
 | Thinking reverting a revert is wrong | Nothing is wrong; you get the change back | Revert it again; the history reads honestly |
 | Expecting the reflog to recover uncommitted work | It records commits only, so there is nothing to find | Commit or stash before experimenting |
 | Forgetting `-u` with stash | Untracked files are not stashed and follow you across branches | `git stash -u` |
-| Reverting a merge with no `-m` | `error: commit ... is a merge but no -m option was given` | `git revert -m 1 <merge>` to keep the main line |
+| `git restore` on an edit you wanted | Plain `restore` has no undo at all | Stash instead when you are unsure |
 
 ## Practice
 
@@ -498,15 +450,15 @@ You committed a change to `prices.txt`, pushed it, and then realise the prices
 are wrong. A colleague has already pulled. Which command do you use, and why not
 the others?
 
-`git revert <commit>` is the only correct answer. `reset` would remove the
-commit from your branch, but your colleague still has it — your next push is
-rejected, and force-pushing would break their repository. `restore` does not
-touch commits at all, so it cannot undo something already committed.
+`git revert <commit>` is the only correct answer. `reset` would remove the commit
+from your branch, but your colleague still has it. Your next push is rejected,
+and force-pushing would break their repository. `restore` does not touch commits
+at all, so it cannot undo something already committed.
 
-`revert` adds a new commit that puts the prices back. Your colleague simply
-pulls, gets the cancelling commit, and nothing on their machine has to be fixed
-by hand. The history then honestly records that the wrong prices were published
-and corrected, which is usually information somebody will want later.
+`revert` adds a new commit that puts the prices back. Your colleague pulls and
+gets the cancelling commit. Nothing on their machine has to be fixed by hand.
+The history then records honestly that the wrong prices were published and
+corrected.
 
 :::keypoints
 - `restore` and `reset` are for work only you have. `revert` is the only safe undo for work others pulled.
