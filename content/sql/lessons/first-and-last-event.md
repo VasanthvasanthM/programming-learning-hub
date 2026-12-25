@@ -1,6 +1,6 @@
 ---
-title: First and last event per user
-description: Getting both ends of a group in one pass, why MIN and MAX cannot bring their row along, and the FIRST_VALUE and LAST_VALUE frame trap.
+title: First and last event per group
+description: Attributing a sale to the channel that opened and closed it, why MIN and MAX give you timestamps rather than rows, and three ways to get both on one row.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,436 +8,563 @@ order: 70
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Use FIRST_VALUE and LAST_VALUE over a window partitioned by user and ordered by time — but set the frame to ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING, or LAST_VALUE returns the current row.
+reviewed: 2026-12-25
+answer: Use FIRST_VALUE and LAST_VALUE over the group, remembering that LAST_VALUE needs an explicit frame, or aggregate with MIN and MAX over a CASE that picks the first and last rows. MIN and MAX alone give the extreme timestamps, not the rows holding them.
 faq:
-  - question: Why does LAST_VALUE return the wrong row?
-    answer: Because the default frame ends at the current row, so "last" means "last so far". Set the frame to UNBOUNDED FOLLOWING to make it the partition's real last row.
-  - question: Can I just use MIN and MAX?
-    answer: For the timestamps, yes. For the other columns of those rows, no — GROUP BY destroys the rows, so you cannot get the event type that went with the earliest time.
-  - question: What if two events share the earliest timestamp?
-    answer: Add a tie-break to the ORDER BY. Without one the chosen row is unspecified and can differ between runs.
-  - question: Is two ROW_NUMBER passes better than FIRST_VALUE?
-    answer: It is often clearer and lets you return whole rows. FIRST_VALUE is better when you want the ends as extra columns beside every row.
+  - question: Why does LAST_VALUE return the current row instead of the last one?
+    answer: Because a window with an ORDER BY defaults to a frame ending at the current row. Add ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING to make it see the whole group.
+  - question: Why not just use MIN and MAX?
+    answer: They give you the first and last timestamps, which is often not what was asked. Attribution needs the channel on those rows, and an aggregate cannot carry an unaggregated column.
+  - question: Can I get both ends in a single pass?
+    answer: Yes. Two window functions over the same partition are computed together, so FIRST_VALUE and LAST_VALUE cost one scan rather than two.
+  - question: What if a group has only one event?
+    answer: First and last are the same row, which is correct. Attribution models usually need to know that, so return the event count alongside.
 ---
 
-A reporting staple: for each user, what did they do first and what did they do
-last. The timestamps are easy; carrying the rest of the row along is the
-question.
+**Difficulty: Medium** · Needs: `FIRST_VALUE`, `LAST_VALUE`, a frame clause
+
+Marketing splits credit for a sale between the channel that brought the
+customer in and the channel that closed them. Both come out of the same
+touch table.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| First and last touch per customer | The two ends are what the attribution model pays on |
+| Return the channel, not the time | A date cannot be credited with a sale |
+| Both ends on one row | The report is one line per customer |
+| Say when the two ends are the same touch | A single-touch journey is credited once, not twice |
+
+## The data
 
 ```sql setup
-CREATE TABLE events (
-    id       INTEGER PRIMARY KEY,
-    user_id  INTEGER NOT NULL,
-    kind     TEXT    NOT NULL,
-    at       TEXT    NOT NULL,
-    device   TEXT    NOT NULL
+CREATE TABLE touch (
+    touch_id    INTEGER PRIMARY KEY,
+    customer_id INTEGER NOT NULL,
+    channel     TEXT    NOT NULL,
+    happened_at TEXT    NOT NULL
 ) STRICT;
 
-INSERT INTO events (id, user_id, kind, at, device) VALUES
-    (1, 1, 'signup',   '2026-01-05T09:00:00Z', 'web'),
-    (2, 1, 'purchase', '2026-02-11T14:20:00Z', 'ios'),
-    (3, 1, 'support',  '2026-03-02T11:05:00Z', 'web'),
-    (4, 2, 'signup',   '2026-01-20T08:00:00Z', 'android'),
-    (5, 2, 'cancel',   '2026-01-22T17:45:00Z', 'web'),
-    (6, 3, 'signup',   '2026-02-01T10:00:00Z', 'web'),
-    -- Two events sharing a timestamp, deliberately
-    (7, 3, 'purchase', '2026-02-01T10:00:00Z', 'ios'),
-    (8, 3, 'purchase', '2026-04-18T19:30:00Z', 'web'),
-    (9, 4, 'signup',   '2026-03-15T12:00:00Z', 'web');
+INSERT INTO touch (touch_id, customer_id, channel, happened_at) VALUES
+    (1,  1, 'search',   '2026-02-02T09:00:00Z'),
+    (2,  1, 'email',    '2026-02-09T18:30:00Z'),
+    (3,  1, 'direct',   '2026-02-14T12:05:00Z'),
+    (4,  2, 'social',   '2026-02-03T20:15:00Z'),
+    (5,  2, 'search',   '2026-02-05T08:40:00Z'),
+    (6,  2, 'affiliate','2026-02-11T16:20:00Z'),
+    (7,  2, 'email',    '2026-02-19T07:55:00Z'),
+    -- one touch only
+    (8,  3, 'search',   '2026-02-07T13:10:00Z'),
+    -- two touches in the same minute, from two trackers
+    (9,  4, 'social',   '2026-02-10T11:00:00Z'),
+    (10, 4, 'paid',     '2026-02-10T11:00:00Z'),
+    (11, 4, 'direct',   '2026-02-17T09:45:00Z');
 ```
 
 ```sql
-SELECT user_id, kind, at, device FROM events ORDER BY user_id, at, id;
+SELECT touch_id, customer_id, channel, happened_at
+FROM touch ORDER BY customer_id, happened_at, touch_id;
 ```
 
 ```output
-user_id | kind     | at                   | device
---------+----------+----------------------+--------
-1       | signup   | 2026-01-05T09:00:00Z | web
-1       | purchase | 2026-02-11T14:20:00Z | ios
-1       | support  | 2026-03-02T11:05:00Z | web
-2       | signup   | 2026-01-20T08:00:00Z | android
-2       | cancel   | 2026-01-22T17:45:00Z | web
-3       | signup   | 2026-02-01T10:00:00Z | web
-3       | purchase | 2026-02-01T10:00:00Z | ios
-3       | purchase | 2026-04-18T19:30:00Z | web
-4       | signup   | 2026-03-15T12:00:00Z | web
-(9 rows)
+touch_id | customer_id | channel   | happened_at
+---------+-------------+-----------+---------------------
+1        | 1           | search    | 2026-02-02T09:00:00Z
+2        | 1           | email     | 2026-02-09T18:30:00Z
+3        | 1           | direct    | 2026-02-14T12:05:00Z
+4        | 2           | social    | 2026-02-03T20:15:00Z
+5        | 2           | search    | 2026-02-05T08:40:00Z
+6        | 2           | affiliate | 2026-02-11T16:20:00Z
+7        | 2           | email     | 2026-02-19T07:55:00Z
+8        | 3           | search    | 2026-02-07T13:10:00Z
+9        | 4           | social    | 2026-02-10T11:00:00Z
+10       | 4           | paid      | 2026-02-10T11:00:00Z
+11       | 4           | direct    | 2026-02-17T09:45:00Z
+(11 rows)
 ```
 
-**User 3 has two events at the same instant.** That tie is what separates a
-deterministic answer from one that merely looks right.
+Customer 3 has one touch. Customer 4 opened with two touches recorded in the
+same minute, so its first touch depends on a tie-break.
 
 :::syntax
 ```sql
-FIRST_VALUE(kind) OVER (
-    PARTITION BY user_id ORDER BY at, id
-) AS first_kind,
-LAST_VALUE(kind) OVER (
-    PARTITION BY user_id ORDER BY at, id
-    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING   -- REQUIRED
-) AS last_kind
+SELECT DISTINCT customer_id,
+       FIRST_VALUE(channel) OVER w AS first_touch,
+       LAST_VALUE(channel)  OVER w AS last_touch
+FROM touch
+WINDOW w AS (
+    PARTITION BY customer_id ORDER BY happened_at, touch_id
+    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+);
 ```
+
+"Look at the whole group from every row, and read off both ends."
 :::
+
+## MIN and MAX give the wrong thing
+
+```sql
+SELECT customer_id,
+       MIN(happened_at) AS first_seen,
+       MAX(happened_at) AS last_seen,
+       COUNT(*)         AS touches
+FROM touch
+GROUP BY customer_id
+ORDER BY customer_id;
+```
+
+```output
+customer_id | first_seen           | last_seen            | touches
+------------+----------------------+----------------------+--------
+1           | 2026-02-02T09:00:00Z | 2026-02-14T12:05:00Z | 3
+2           | 2026-02-03T20:15:00Z | 2026-02-19T07:55:00Z | 4
+3           | 2026-02-07T13:10:00Z | 2026-02-07T13:10:00Z | 1
+4           | 2026-02-10T11:00:00Z | 2026-02-17T09:45:00Z | 3
+(4 rows)
+```
+
+Correct, and not the question. Attribution pays channels, and there is no
+channel in that result. Adding one does not help:
+
+```sql
+SELECT customer_id, channel,
+       MIN(happened_at) AS first_seen,
+       MAX(happened_at) AS last_seen
+FROM touch
+GROUP BY customer_id
+ORDER BY customer_id;
+```
+
+```output
+customer_id | channel | first_seen           | last_seen
+------------+---------+----------------------+---------------------
+1           | direct  | 2026-02-02T09:00:00Z | 2026-02-14T12:05:00Z
+2           | email   | 2026-02-03T20:15:00Z | 2026-02-19T07:55:00Z
+3           | search  | 2026-02-07T13:10:00Z | 2026-02-07T13:10:00Z
+4           | direct  | 2026-02-10T11:00:00Z | 2026-02-17T09:45:00Z
+(4 rows)
+```
+
+One channel column for two ends. Whatever it holds, it cannot answer both
+halves of the question, and here it holds the last touch every time — the
+first-touch half of the model has nothing to read.
+
+With two extremes in the select list, SQLite's single-`MIN`-or-`MAX` rule no
+longer applies, so which row the bare `channel` comes from is not promised at
+all. PostgreSQL rejects this query outright.
 
 :::warning
-`LAST_VALUE` with the **default** frame ends at the current row, so it returns
-the current row's value — and every row appears to show the first value. The
-explicit frame is not optional.
+An aggregate reduces a group to a value. It cannot also hand back a column
+from the row that value came from — not reliably, and not at all in standard
+SQL.
 :::
 
-| Need | Tool |
-| --- | --- |
-| The first/last **value** on every row | `FIRST_VALUE` / `LAST_VALUE` with a full frame |
-| One row per user | `ROW_NUMBER() = 1`, ascending and descending |
-| Just the timestamps | `MIN(at)`, `MAX(at)` with `GROUP BY` |
-
-## What MIN and MAX cannot do
+## The frame trap
 
 ```sql
-SELECT user_id, MIN(at) AS first_at, MAX(at) AS last_at, COUNT(*) AS events
-FROM events
-GROUP BY user_id
-ORDER BY user_id;
+SELECT customer_id, channel, happened_at,
+       FIRST_VALUE(channel) OVER (
+           PARTITION BY customer_id ORDER BY happened_at, touch_id
+       ) AS first_touch,
+       LAST_VALUE(channel) OVER (
+           PARTITION BY customer_id ORDER BY happened_at, touch_id
+       ) AS last_touch
+FROM touch
+ORDER BY customer_id, happened_at, touch_id;
 ```
 
 ```output
-user_id | first_at             | last_at              | events
---------+----------------------+----------------------+-------
-1       | 2026-01-05T09:00:00Z | 2026-03-02T11:05:00Z | 3
-2       | 2026-01-20T08:00:00Z | 2026-01-22T17:45:00Z | 2
-3       | 2026-02-01T10:00:00Z | 2026-04-18T19:30:00Z | 3
-4       | 2026-03-15T12:00:00Z | 2026-03-15T12:00:00Z | 1
-(4 rows)
+customer_id | channel   | happened_at          | first_touch | last_touch
+------------+-----------+----------------------+-------------+-----------
+1           | search    | 2026-02-02T09:00:00Z | search      | search
+1           | email     | 2026-02-09T18:30:00Z | search      | email
+1           | direct    | 2026-02-14T12:05:00Z | search      | direct
+2           | social    | 2026-02-03T20:15:00Z | social      | social
+2           | search    | 2026-02-05T08:40:00Z | social      | search
+2           | affiliate | 2026-02-11T16:20:00Z | social      | affiliate
+2           | email     | 2026-02-19T07:55:00Z | social      | email
+3           | search    | 2026-02-07T13:10:00Z | search      | search
+4           | social    | 2026-02-10T11:00:00Z | social      | social
+4           | paid      | 2026-02-10T11:00:00Z | social      | paid
+4           | direct    | 2026-02-17T09:45:00Z | social      | direct
+(11 rows)
 ```
 
-Correct, and incomplete. The moment the question becomes "what *kind* of event
-was first", `GROUP BY` has nothing to offer — the rows are gone, and `kind` is
-not determined by `user_id`.
+`first_touch` is right on every row. `last_touch` is wrong on every row but
+the last of each group: it keeps returning the row it is sitting on.
 
-```sql
-SELECT user_id, MIN(at) AS first_at, kind AS first_kind
-FROM events
-GROUP BY user_id
-ORDER BY user_id;
-```
-
-```output
-user_id | first_at             | first_kind
---------+----------------------+-----------
-1       | 2026-01-05T09:00:00Z | signup
-2       | 2026-01-20T08:00:00Z | signup
-3       | 2026-02-01T10:00:00Z | signup
-4       | 2026-03-15T12:00:00Z | signup
-(4 rows)
-```
-
-SQLite answers it anyway, because of its bare-columns extension: with `MIN` or
-`MAX`, the other columns come from the matching row. **PostgreSQL and SQL
-Server reject this query**, and MySQL returns an arbitrary row. It is a
-convenience to know about and not a technique to rely on — the
-[department top earner](/sql/department-top-earner/) page shows it breaking as
-soon as the aggregate changes.
-
-## FIRST_VALUE and LAST_VALUE
-
-```sql
-SELECT DISTINCT user_id,
-       FIRST_VALUE(kind) OVER w AS first_kind,
-       LAST_VALUE(kind)  OVER w AS last_kind
-FROM events
-WINDOW w AS (PARTITION BY user_id ORDER BY at, id)
-ORDER BY user_id;
-```
-
-```output
-user_id | first_kind | last_kind
---------+------------+----------
-1       | signup     | signup
-1       | signup     | purchase
-1       | signup     | support
-2       | signup     | signup
-2       | signup     | cancel
-3       | signup     | signup
-3       | signup     | purchase
-4       | signup     | signup
-(8 rows)
-```
-
-Eight rows for four users, which is the first sign something is wrong — the
-`DISTINCT` was supposed to collapse each user to one row.
-
-It could not, because `last_kind` **differs on every row**. User 1 gets
-`signup`, then `purchase`, then `support`: the value is growing as the query
-walks through the partition. And the first row of each partition reports its
-own `kind` as the "last" one.
-
-That is the single most common window-function bug, and the cause is the
-default frame:
+This is the most common window-function mistake, and it is not a bug. A
+window with an `ORDER BY` and no frame clause defaults to:
 
 ```text
-default frame    RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-
-So LAST_VALUE means "the last row SO FAR" — which on row 1 is row 1, on
-row 2 is row 2, and only on the final row is the answer you wanted.
+RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
 ```
 
-`FIRST_VALUE` is unaffected because the frame always starts at the
-partition's beginning. `LAST_VALUE` is broken by default, which is a genuinely
-unfortunate piece of standard design.
+So the window a row sees runs from the start of the partition up to itself.
+`FIRST_VALUE` is unaffected: the first row is inside that range. `LAST_VALUE`
+reads the far end of the range, which is the current row.
 
-## The fix: name the frame
+| Row of customer 2 | Frame covers | `LAST_VALUE` |
+| --- | --- | --- |
+| social | social | social |
+| search | social, search | search |
+| affiliate | social, search, affiliate | affiliate |
+| email | all four | email |
+
+Widening the frame fixes it:
 
 ```sql
-SELECT DISTINCT user_id,
-       FIRST_VALUE(kind) OVER w AS first_kind,
-       LAST_VALUE(kind)  OVER w AS last_kind,
-       FIRST_VALUE(at)   OVER w AS first_at,
-       LAST_VALUE(at)    OVER w AS last_at
-FROM events
+SELECT customer_id, channel, happened_at,
+       FIRST_VALUE(channel) OVER w AS first_touch,
+       LAST_VALUE(channel)  OVER w AS last_touch
+FROM touch
 WINDOW w AS (
-    PARTITION BY user_id
-    ORDER BY at, id
+    PARTITION BY customer_id ORDER BY happened_at, touch_id
     ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
 )
-ORDER BY user_id;
+ORDER BY customer_id, happened_at, touch_id;
 ```
 
 ```output
-user_id | first_kind | last_kind | first_at             | last_at
---------+------------+-----------+----------------------+---------------------
-1       | signup     | support   | 2026-01-05T09:00:00Z | 2026-03-02T11:05:00Z
-2       | signup     | cancel    | 2026-01-20T08:00:00Z | 2026-01-22T17:45:00Z
-3       | signup     | purchase  | 2026-02-01T10:00:00Z | 2026-04-18T19:30:00Z
-4       | signup     | signup    | 2026-03-15T12:00:00Z | 2026-03-15T12:00:00Z
+customer_id | channel   | happened_at          | first_touch | last_touch
+------------+-----------+----------------------+-------------+-----------
+1           | search    | 2026-02-02T09:00:00Z | search      | direct
+1           | email     | 2026-02-09T18:30:00Z | search      | direct
+1           | direct    | 2026-02-14T12:05:00Z | search      | direct
+2           | social    | 2026-02-03T20:15:00Z | social      | email
+2           | search    | 2026-02-05T08:40:00Z | social      | email
+2           | affiliate | 2026-02-11T16:20:00Z | social      | email
+2           | email     | 2026-02-19T07:55:00Z | social      | email
+3           | search    | 2026-02-07T13:10:00Z | search      | search
+4           | social    | 2026-02-10T11:00:00Z | social      | direct
+4           | paid      | 2026-02-10T11:00:00Z | social      | direct
+4           | direct    | 2026-02-17T09:45:00Z | social      | direct
+(11 rows)
+```
+
+Both ends correct on every row. The `WINDOW` clause names the window once, so
+the two functions cannot drift apart. That is a real hazard when the frame is
+spelled out twice.
+
+## The answer
+
+```sql
+SELECT DISTINCT customer_id,
+       FIRST_VALUE(channel)     OVER w AS first_touch,
+       LAST_VALUE(channel)      OVER w AS last_touch,
+       FIRST_VALUE(happened_at) OVER w AS first_at,
+       LAST_VALUE(happened_at)  OVER w AS last_at,
+       COUNT(*)                 OVER (PARTITION BY customer_id) AS touches
+FROM touch
+WINDOW w AS (
+    PARTITION BY customer_id ORDER BY happened_at, touch_id
+    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+)
+ORDER BY customer_id;
+```
+
+```output
+customer_id | first_touch | last_touch | first_at             | last_at              | touches
+------------+-------------+------------+----------------------+----------------------+--------
+1           | search      | direct     | 2026-02-02T09:00:00Z | 2026-02-14T12:05:00Z | 3
+2           | social      | email      | 2026-02-03T20:15:00Z | 2026-02-19T07:55:00Z | 4
+3           | search      | search     | 2026-02-07T13:10:00Z | 2026-02-07T13:10:00Z | 1
+4           | social      | direct     | 2026-02-10T11:00:00Z | 2026-02-17T09:45:00Z | 3
 (4 rows)
 ```
 
-Now `last_kind` is the real last event. The frame covers the whole partition
-in both directions, so both functions see every row.
+Four rows for four customers. Customer 3's two ends are the same touch,
+which the `touches` column makes visible — one line of the report that must
+not be credited twice.
 
-**Write the frame explicitly whenever you use `LAST_VALUE`.** There is no
-situation in which the default is what you meant.
+Customer 4's first touch is `social`, decided by `touch_id` rather than by
+time. Both trackers fired in the same minute, so the data cannot say which
+came first. The query says which it chose.
 
-## The two-row-numbers alternative
+`DISTINCT` collapses the per-row window output to one row per group. It works
+because every row of a group now carries identical values, which is what the
+full frame guarantees.
 
-Often clearer, and it returns whole rows rather than picked-out columns:
+## Without window functions
+
+Where windows are unavailable, the same answer comes from `MIN`/`MAX` over a
+`CASE` that selects the end rows:
 
 ```sql
 WITH numbered AS (
-    SELECT user_id, kind, at, device,
-           ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY at ASC,  id ASC)  AS rn_first,
-           ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY at DESC, id DESC) AS rn_last
-    FROM events
+    SELECT customer_id, channel, happened_at,
+           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY happened_at, touch_id) AS from_start,
+           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY happened_at DESC, touch_id DESC) AS from_end
+    FROM touch
 )
-SELECT user_id,
-       MAX(CASE WHEN rn_first = 1 THEN kind   END) AS first_kind,
-       MAX(CASE WHEN rn_first = 1 THEN at     END) AS first_at,
-       MAX(CASE WHEN rn_first = 1 THEN device END) AS first_device,
-       MAX(CASE WHEN rn_last  = 1 THEN kind   END) AS last_kind,
-       MAX(CASE WHEN rn_last  = 1 THEN at     END) AS last_at,
-       MAX(CASE WHEN rn_last  = 1 THEN device END) AS last_device
+SELECT customer_id,
+       MAX(CASE WHEN from_start = 1 THEN channel END) AS first_touch,
+       MAX(CASE WHEN from_end   = 1 THEN channel END) AS last_touch,
+       COUNT(*) AS touches
 FROM numbered
-GROUP BY user_id
-ORDER BY user_id;
+GROUP BY customer_id
+ORDER BY customer_id;
 ```
 
 ```output
-user_id | first_kind | first_at             | first_device | last_kind | last_at              | last_device
---------+------------+----------------------+--------------+-----------+----------------------+------------
-1       | signup     | 2026-01-05T09:00:00Z | web          | support   | 2026-03-02T11:05:00Z | web
-2       | signup     | 2026-01-20T08:00:00Z | android      | cancel    | 2026-01-22T17:45:00Z | web
-3       | signup     | 2026-02-01T10:00:00Z | web          | purchase  | 2026-04-18T19:30:00Z | web
-4       | signup     | 2026-03-15T12:00:00Z | web          | signup    | 2026-03-15T12:00:00Z | web
+customer_id | first_touch | last_touch | touches
+------------+-------------+------------+--------
+1           | search      | direct     | 3
+2           | social      | email      | 4
+3           | search      | search     | 1
+4           | social      | direct     | 3
 (4 rows)
 ```
 
-Two rankings — one from each end — then a pivot to put both rows on one line.
-Note the `ORDER BY at DESC, id DESC` for the reverse ranking: reversing the
-tie-break too is what makes the last row the genuine last rather than an
-arbitrary one among ties.
+Same four rows. `MAX(CASE …)` is not computing a maximum — exactly one row
+per group matches each condition, so `MAX` collapses the group down to that
+row's value.
 
-For user 4, who has exactly one event, `first` and `last` are the same row,
-which is correct.
+Note that the two `ROW_NUMBER` orderings are exact reverses, `touch_id DESC`
+included. Reverse only the timestamp, and customer 4's tied pair can be
+numbered 1 from both ends on one row.
 
-## The tie, handled and unhandled
-
-```sql
-SELECT user_id, kind, at,
-       ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY at)     AS without_tiebreak,
-       ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY at, id) AS with_tiebreak
-FROM events
-WHERE user_id = 3
-ORDER BY at, id;
-```
-
-```output
-user_id | kind     | at                   | without_tiebreak | with_tiebreak
---------+----------+----------------------+------------------+--------------
-3       | signup   | 2026-02-01T10:00:00Z | 1                | 1
-3       | purchase | 2026-02-01T10:00:00Z | 2                | 2
-3       | purchase | 2026-04-18T19:30:00Z | 3                | 3
-(3 rows)
-```
-
-Both columns agree here, and the first one is agreeing by accident. User 3's
-`signup` and `purchase` share a timestamp, so with no tie-break the engine may
-number them in either order — and "the user's first event" would alternate
-between `signup` and `purchase` between runs, plans or engine versions.
-
-**A tie-break is not optional in a query whose answer is one row per group.**
-`id` is the natural choice: it is unique, so the order becomes total.
-
-## Both ends beside every row
-
-`FIRST_VALUE` earns its place when you want the ends as context on each row
-rather than as a summary:
-
-```sql
-SELECT user_id, kind, at,
-       FIRST_VALUE(at) OVER w AS journey_start,
-       LAST_VALUE(at)  OVER w AS journey_end,
-       ROUND(julianday(at) - julianday(FIRST_VALUE(at) OVER w), 1) AS days_since_start,
-       ROUND(julianday(LAST_VALUE(at) OVER w) - julianday(at), 1)  AS days_until_end
-FROM events
-WINDOW w AS (
-    PARTITION BY user_id ORDER BY at, id
-    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
-)
-ORDER BY user_id, at, id;
-```
-
-```output
-user_id | kind     | at                   | journey_start        | journey_end          | days_since_start | days_until_end
---------+----------+----------------------+----------------------+----------------------+------------------+---------------
-1       | signup   | 2026-01-05T09:00:00Z | 2026-01-05T09:00:00Z | 2026-03-02T11:05:00Z | 0.0              | 56.1
-1       | purchase | 2026-02-11T14:20:00Z | 2026-01-05T09:00:00Z | 2026-03-02T11:05:00Z | 37.2             | 18.9
-1       | support  | 2026-03-02T11:05:00Z | 2026-01-05T09:00:00Z | 2026-03-02T11:05:00Z | 56.1             | 0.0
-2       | signup   | 2026-01-20T08:00:00Z | 2026-01-20T08:00:00Z | 2026-01-22T17:45:00Z | 0.0              | 2.4
-2       | cancel   | 2026-01-22T17:45:00Z | 2026-01-20T08:00:00Z | 2026-01-22T17:45:00Z | 2.4              | 0.0
-3       | signup   | 2026-02-01T10:00:00Z | 2026-02-01T10:00:00Z | 2026-04-18T19:30:00Z | 0.0              | 76.4
-3       | purchase | 2026-02-01T10:00:00Z | 2026-02-01T10:00:00Z | 2026-04-18T19:30:00Z | 0.0              | 76.4
-3       | purchase | 2026-04-18T19:30:00Z | 2026-02-01T10:00:00Z | 2026-04-18T19:30:00Z | 76.4             | 0.0
-4       | signup   | 2026-03-15T12:00:00Z | 2026-03-15T12:00:00Z | 2026-03-15T12:00:00Z | 0.0              | 0.0
-(9 rows)
-```
-
-Every row keeps its own identity and gains the shape of the journey it belongs
-to. A `GROUP BY` cannot produce this at all, and the two-row-numbers version
-would need a join back — this is the case `FIRST_VALUE` exists for.
+A pure self-join version exists too, and it is the one to avoid. It needs two
+correlated subqueries per customer, each re-scanning the touches, where the
+window version reads the table once.
 
 ## Why it works
 
-`MIN` and `MAX` reduce a group to one value, and a value carries nothing with
-it. That is the whole reason this question is harder than it sounds: you want
-the *row* at an extreme, and an aggregate only gives you the extreme itself.
+Three different tools, three different relationships to the row.
 
-Every solution is a way of getting back to the row. `FIRST_VALUE` does it by
-reading a column from a designated position in the frame. `ROW_NUMBER` does
-it by labelling the position so you can filter on it. The bare-column
-extension does it by the engine quietly remembering which row produced the
-`MIN` — which works, is not portable, and stops working the moment the
-aggregate is not `MIN` or `MAX`.
+| | Keeps the row | Sees the whole group |
+| --- | --- | --- |
+| `MIN` / `MAX` | No | Yes |
+| `FIRST_VALUE` / `LAST_VALUE` | Yes | Only with a full frame |
+| `ROW_NUMBER` + `MAX(CASE …)` | Yes, then collapses | Yes |
 
-The `LAST_VALUE` trap comes from the frame default, and it is worth
-understanding rather than memorising. A window frame is defined relative to
-the current row, and the default stops *at* the current row because that is
-what makes running totals work. `FIRST_VALUE` is immune because its answer
-lives at the start of the frame, which the default does include.
-`LAST_VALUE`'s answer lives at the end, which the default excludes — so the
-same default that makes `SUM` cumulative makes `LAST_VALUE` useless.
+An aggregate answers a question about the group and throws the rows away. A
+window function answers it **on** each row, which is why it can hand back a
+neighbouring row's column.
 
-And the tie-break requirement follows from what "first" means. An order that
-does not distinguish two rows cannot say which comes first, so the engine
-picks one and is entitled to pick differently next time. Adding a unique
-column makes the order total, and a total order has exactly one first element
-— which is what a one-row-per-group answer requires to be reproducible.
+The frame is the part worth internalising, because it is invisible until it
+bites:
+
+```text
+PARTITION BY customer_id ORDER BY happened_at
+   └── implies RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+
+PARTITION BY customer_id ORDER BY happened_at
+ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+   └── the whole partition
+```
+
+A window without `ORDER BY` already covers the whole partition. That is why
+`COUNT(*) OVER (PARTITION BY customer_id)` needs no frame clause. Adding an
+`ORDER BY` introduces the running frame, and `LAST_VALUE` is the function that
+notices.
+
+`FIRST_VALUE` works by accident of that default. Relying on the accident is
+how a query breaks when somebody later adds a frame clause for another reason.
+Spell the frame out when you mean the whole group.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| `LAST_VALUE` with the default frame | Returns the current row, so every row shows the first value | An explicit full frame |
-| `MIN(at)` with a bare `kind` | Rejected by PostgreSQL, arbitrary on MySQL | Rank, or use a window |
-| No tie-break in the window's `ORDER BY` | Unspecified when timestamps collide | Add `, id` |
-| Forgetting to reverse the tie-break for the descending ranking | The "last" row becomes arbitrary among ties | Reverse it too |
-| Two separate queries joined on `user_id` | Works, reads badly, scans twice | One pass with windows |
-| `DISTINCT` to collapse window output without checking | Hides the `LAST_VALUE` bug rather than revealing it | Check the values first |
+| `LAST_VALUE` with no frame clause | Returns the current row, correct only on the last row of each group | `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` |
+| `MIN`/`MAX` for a first/last *row* | You get the timestamps, not the channels | Window functions, or `MAX(CASE …)` |
+| A bare column beside two extremes | An arbitrary row's value; rejected outright by PostgreSQL | Same |
+| Two frame clauses written out separately | They drift apart in later edits | Name one with `WINDOW` |
+| `ORDER BY` with no unique tie-break | Tied first touches resolve differently between runs | End with the key |
+| Reversing only the timestamp for the from-end numbering | A tied row can be first from both ends | Reverse every term |
+| Forgetting single-touch groups | The same channel credited at both ends | Return the count too |
 
 ## Practice
 
-<details><summary>For each user, report their first and last event, the span between them, and whether they ever purchased after signing up.</summary>
+<details><summary><strong>Medium.</strong> Apply the model: 40% of the credit to the first touch, 40% to the last, 20% shared across the middle. Report credit per channel.</summary>
+
+The weight depends on a row's position *and* on how many positions there are,
+so both have to be on the row before the `CASE` can read them.
 
 ```sql
-WITH numbered AS (
-    SELECT user_id, kind, at, device,
-           ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY at ASC,  id ASC)  AS rn_first,
-           ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY at DESC, id DESC) AS rn_last,
-           COUNT(*)     OVER (PARTITION BY user_id)                           AS total_events
-    FROM events
+WITH seq AS (
+    SELECT customer_id, channel,
+           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY happened_at, touch_id) AS pos,
+           COUNT(*)     OVER (PARTITION BY customer_id) AS touches
+    FROM touch
 ),
-ends AS (
-    SELECT user_id, total_events,
-           MAX(CASE WHEN rn_first = 1 THEN kind END) AS first_kind,
-           MAX(CASE WHEN rn_first = 1 THEN at   END) AS first_at,
-           MAX(CASE WHEN rn_last  = 1 THEN kind END) AS last_kind,
-           MAX(CASE WHEN rn_last  = 1 THEN at   END) AS last_at
-    FROM numbered
-    GROUP BY user_id, total_events
+weighted AS (
+    SELECT channel,
+           CASE
+               WHEN touches = 1      THEN 1.0
+               WHEN touches = 2      THEN 0.5
+               WHEN pos = 1          THEN 0.4
+               WHEN pos = touches    THEN 0.4
+               ELSE 0.2 / (touches - 2)
+           END AS credit
+    FROM seq
 )
-SELECT e.user_id,
-       e.total_events,
-       e.first_kind, e.first_at,
-       e.last_kind,  e.last_at,
-       CAST(julianday(e.last_at) - julianday(e.first_at) AS INTEGER) AS span_days,
-       CASE WHEN EXISTS (
-           SELECT 1 FROM events AS p
-           WHERE p.user_id = e.user_id
-             AND p.kind = 'purchase'
-             AND p.at > e.first_at
-       ) THEN 'yes' ELSE 'no' END AS purchased_after_first
-FROM ends AS e
-ORDER BY e.user_id;
+SELECT channel, ROUND(SUM(credit), 3) AS credit
+FROM weighted
+GROUP BY channel
+ORDER BY credit DESC, channel;
 ```
 
 ```output
-user_id | total_events | first_kind | first_at             | last_kind | last_at              | span_days | purchased_after_first
---------+--------------+------------+----------------------+-----------+----------------------+-----------+----------------------
-1       | 3            | signup     | 2026-01-05T09:00:00Z | support   | 2026-03-02T11:05:00Z | 56        | yes
-2       | 2            | signup     | 2026-01-20T08:00:00Z | cancel    | 2026-01-22T17:45:00Z | 2         | no
-3       | 3            | signup     | 2026-02-01T10:00:00Z | purchase  | 2026-04-18T19:30:00Z | 76        | yes
-4       | 1            | signup     | 2026-03-15T12:00:00Z | signup    | 2026-03-15T12:00:00Z | 0         | no
-(4 rows)
+channel   | credit
+----------+-------
+search    | 1.5
+direct    | 0.8
+social    | 0.8
+email     | 0.6
+paid      | 0.2
+affiliate | 0.1
+(6 rows)
 ```
 
-Four users, four journeys. Two results are worth reading closely.
+The credit column sums to 4.0 for four customers. That is the check that
+matters — an attribution model which does not conserve credit reports more
+sales than happened.
 
-**User 3** signed up and purchased at the same instant, and
-`purchased_after_first` is `yes` — because the April purchase is strictly
-after the first event, even though the February one is not. Had user 3 only
-had the simultaneous purchase, the answer would be `no`, since `p.at > first_at`
-is false for an identical timestamp. Whether that is right depends entirely on
-what the question means by "after", and it is the kind of boundary a
-specification should settle rather than a query.
-
-**User 4** has one event, so `first` and `last` are the same row and
-`span_days` is 0. That is correct and worth distinguishing from a user who
-was active for less than a day — the `total_events` column is what tells them
-apart, which is why it is there.
-
-```text
-rn_first / rn_last        both ends in one pass, with reversed tie-breaks
-COUNT(*) OVER             the group size, kept alongside the ends
-p.at > e.first_at         strictly after — a decision, not a default
+```sql
+WITH seq AS (
+    SELECT customer_id,
+           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY happened_at, touch_id) AS pos,
+           COUNT(*)     OVER (PARTITION BY customer_id) AS touches
+    FROM touch
+)
+SELECT ROUND(SUM(
+           CASE
+               WHEN touches = 1   THEN 1.0
+               WHEN touches = 2   THEN 0.5
+               WHEN pos = 1       THEN 0.4
+               WHEN pos = touches THEN 0.4
+               ELSE 0.2 / (touches - 2)
+           END), 6) AS total_credit,
+       COUNT(DISTINCT customer_id) AS customers
+FROM seq;
 ```
+
+```output
+total_credit | customers
+-------------+----------
+4.0          | 4
+(1 row)
+```
+
+The `touches = 2` branch covers a case this data does not contain. With two
+touches, `pos = 1` and `pos = touches` both fire at 0.4 and the middle branch
+never runs. The customer would contribute 0.8 instead of 1.0, and nothing here
+would have caught it. The branch exists because the arithmetic was checked,
+not because a test failed.
+
+`0.2 / (touches - 2)` divides the middle share across however many middle
+touches there are. Customer 2 has two of them, so each gets 0.1.
+
+</details>
+
+<details><summary><strong>Hard.</strong> Profile the channels: how often each one opens a journey, how often it closes one, and how often it only ever appears in the middle.</summary>
+
+A channel can be an opener, a closer, both, or neither, so the question is
+about each touch's role rather than about the customer. The roles come from
+the full-frame window; the counting is ordinary aggregation over them.
+
+```sql
+WITH roled AS (
+    SELECT channel,
+           CASE WHEN happened_at = FIRST_VALUE(happened_at) OVER w
+                 AND touch_id    = FIRST_VALUE(touch_id)    OVER w
+                THEN 1 ELSE 0 END AS is_first,
+           CASE WHEN happened_at = LAST_VALUE(happened_at) OVER w
+                 AND touch_id    = LAST_VALUE(touch_id)    OVER w
+                THEN 1 ELSE 0 END AS is_last
+    FROM touch
+    WINDOW w AS (
+        PARTITION BY customer_id ORDER BY happened_at, touch_id
+        ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+    )
+)
+SELECT channel,
+       COUNT(*)      AS touches,
+       SUM(is_first) AS opened,
+       SUM(is_last)  AS closed,
+       SUM(CASE WHEN is_first = 0 AND is_last = 0 THEN 1 ELSE 0 END) AS middle_only
+FROM roled
+GROUP BY channel
+ORDER BY opened DESC, closed DESC, channel;
+```
+
+```output
+channel   | touches | opened | closed | middle_only
+----------+---------+--------+--------+------------
+search    | 3       | 2      | 1      | 1
+social    | 2       | 2      | 0      | 0
+direct    | 2       | 0      | 2      | 0
+email     | 2       | 0      | 1      | 1
+affiliate | 1       | 0      | 0      | 1
+paid      | 1       | 0      | 0      | 1
+(6 rows)
+```
+
+Read the rows against each other. `search` and `social` are the openers:
+between them they start all four journeys. `direct` closes two and opens
+nothing.
+
+`paid` and `affiliate` never touch either end. That is the finding an
+attribution team acts on — under a 40-40-20 model those channels earn only
+their share of the middle 20%, however much traffic they carry.
+
+`search` also shows one close, and it is worth knowing where from: customer
+3's single touch is both ends of their journey, so it counts as an open and a
+close. One-touch journeys flatter whichever channel happens to catch them, and
+a real report should label them rather than fold them in.
+
+`email` is the mixed case — one close for customer 2 and one middle touch for
+customer 1. A channel is not inherently an opener or a closer; the role
+belongs to the touch, which is why the `CASE` expressions are per row and the
+sums are per channel.
+
+Comparing against the position is simpler than comparing against the value:
+
+```sql
+SELECT channel,
+       SUM(CASE WHEN pos = 1       THEN 1 ELSE 0 END) AS opened,
+       SUM(CASE WHEN pos = touches THEN 1 ELSE 0 END) AS closed
+FROM (
+    SELECT channel,
+           ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY happened_at, touch_id) AS pos,
+           COUNT(*)     OVER (PARTITION BY customer_id) AS touches
+    FROM touch
+)
+GROUP BY channel
+ORDER BY opened DESC, closed DESC, channel;
+```
+
+```output
+channel   | opened | closed
+----------+--------+-------
+search    | 2      | 1
+social    | 2      | 0
+direct    | 0      | 2
+email     | 0      | 1
+affiliate | 0      | 0
+paid      | 0      | 0
+(6 rows)
+```
+
+Same numbers, and this is the version to write. `FIRST_VALUE` returns a
+value, so testing "is this the first row" by comparing values needs every
+column of the sort key. Miss one and a tied pair both test true. `ROW_NUMBER`
+returns a position, and a position is already unique within its partition.
+
+That is the general rule for these two families. `FIRST_VALUE` and
+`LAST_VALUE` give the value at an end. `ROW_NUMBER` tells you *which row* an
+end is.
 
 </details>
 
 :::keypoints
-- `LAST_VALUE` needs `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.
-- Without it the frame stops at the current row, which is the classic silent wrong answer.
-- Always tie-break the window's `ORDER BY`, and reverse it for the descending pass.
-- For one row per user, `ROW_NUMBER() = 1` in both directions is clearer.
-- `MIN`/`MAX` with `GROUP BY` is right when you only need the timestamps.
+- An aggregate gives the extreme value; a window function gives the row it came from.
+- `LAST_VALUE` needs an explicit full frame, because `ORDER BY` implies a running one.
+- `FIRST_VALUE` happens to work without one — do not rely on the accident.
+- `WINDOW w AS (…)` names a frame once so two functions cannot drift apart.
+- `DISTINCT` collapses a full-frame window to one row per group.
+- A single-event group has the same row at both ends; return the count so the caller knows.
 :::
