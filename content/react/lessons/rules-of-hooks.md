@@ -4,7 +4,7 @@ description: Two rules, one reason. Why React matches hooks by call order, what 
 kind: lesson
 track: react
 block: C · Hooks in depth
-order: 15
+order: 16
 runtime: react
 version: React 19.3.1
 tested: yes

@@ -4,7 +4,7 @@ description: How state actually works, why a plain variable does nothing, why tw
 kind: lesson
 track: react
 block: B · State
-order: 6
+order: 7
 runtime: react
 version: React 19.3.1
 tested: yes

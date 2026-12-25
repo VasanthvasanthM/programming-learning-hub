@@ -4,7 +4,7 @@ description: How onClick differs from addEventListener, what the event object gi
 kind: lesson
 track: react
 block: A · Rendering
-order: 4
+order: 5
 runtime: react
 version: React 19.3.1
 tested: yes

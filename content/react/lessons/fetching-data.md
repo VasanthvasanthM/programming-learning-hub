@@ -4,7 +4,7 @@ description: The three states every request has, why you need a cleanup flag, an
 kind: lesson
 track: react
 block: D · Data and structure
-order: 17
+order: 18
 runtime: react
 version: React 19.3.1
 tested: yes

@@ -4,7 +4,7 @@ description: Most effects in real code should not exist. The four cases that bel
 kind: lesson
 track: react
 block: C · Hooks in depth
-order: 13
+order: 14
 runtime: react
 version: React 19.3.1
 tested: yes

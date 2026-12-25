@@ -4,7 +4,7 @@ description: When several pieces of state change together, a reducer puts the ru
 kind: lesson
 track: react
 block: B · State
-order: 10
+order: 11
 runtime: react
 version: React 19.3.1
 tested: yes

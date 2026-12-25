@@ -4,7 +4,7 @@ description: How to render a list, what a key is actually for, and the bug a wro
 kind: lesson
 track: react
 block: B · State
-order: 5
+order: 6
 runtime: react
 version: React 19.3.1
 tested: yes

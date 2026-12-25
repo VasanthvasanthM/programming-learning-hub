@@ -4,7 +4,7 @@ description: Why editing a nested object changes nothing on screen, how to copy 
 kind: lesson
 track: react
 block: B · State
-order: 8
+order: 9
 runtime: react
 version: React 19.3.1
 tested: yes
