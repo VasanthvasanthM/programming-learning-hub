@@ -137,6 +137,47 @@ const IMPLICIT_USINGS = [
   '',
 ].join('\n');
 
+/**
+ * Force the captured output to UTF-8, before the example's first line runs.
+ *
+ * With stdout redirected to a pipe, .NET on Windows writes through the legacy
+ * console code page. Measured here with no fix: `héllo` came back as
+ * `h<U+FFFD>llo`, `日本` as `??`, and an em dash was silently replaced by a
+ * plain hyphen — a corruption that looks exactly like a page claiming the wrong
+ * characters, and is the capture's fault rather than the page's.
+ *
+ * verify-examples.js already does this for Python with PYTHONIOENCODING, for
+ * the same reason and in the same words. .NET has no equivalent environment
+ * variable, so the setting is applied by a module initializer, which the
+ * runtime runs before Main.
+ *
+ * It lives in the generated file rather than in the example, so the code on the
+ * page stays exactly what a reader pastes into `dotnet new console`. A reader
+ * in any UTF-8 terminal — which is every modern one — sees what this captures.
+ */
+const OUTPUT_ENCODING = [
+  '',
+  'namespace PlhHarness',
+  '{',
+  '    internal static class ConsoleEncoding',
+  '    {',
+  '        [System.Runtime.CompilerServices.ModuleInitializer]',
+  '        internal static void Init()',
+  '        {',
+  '            try',
+  '            {',
+  '                System.Console.OutputEncoding = new System.Text.UTF8Encoding(false);',
+  '            }',
+  '            catch (System.Exception)',
+  '            {',
+  '                // A console that refuses the change is not worth failing over.',
+  '            }',
+  '        }',
+  '    }',
+  '}',
+  '',
+].join('\n');
+
 const CACHE_ROOT = join(tmpdir(), 'plh-csharp-cache');
 
 function dotnetPath() {
@@ -380,14 +421,14 @@ function main() {
   if (basename(source) !== 'Program.cs') writeFileSync(target, code, 'utf8');
 
   const usings = join(dir, 'ImplicitUsings.g.cs');
-  writeFileSync(usings, IMPLICIT_USINGS, 'utf8');
+  writeFileSync(usings, IMPLICIT_USINGS + OUTPUT_ENCODING, 'utf8');
 
   mkdirSync(CACHE_ROOT, { recursive: true });
 
   const key = createHash('sha256')
     .update(`${csc.sdk}|${refs.version}|${refs.tfm}|${runtime}`)
     .update(String.fromCharCode(0))
-    .update(IMPLICIT_USINGS)
+    .update(IMPLICIT_USINGS + OUTPUT_ENCODING)
     .update(String.fromCharCode(0))
     .update(code)
     .digest('hex')
