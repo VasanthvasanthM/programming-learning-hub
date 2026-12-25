@@ -1,6 +1,6 @@
 ---
-title: Delete duplicates, keeping one
-description: Removing duplicate rows while keeping exactly one, why MIN(id) is not always the row you want, and how to make the delete safe to re-run.
+title: Deleting duplicates
+description: Removing duplicate subscriber rows without losing their message history, why the delete fails on a foreign key, and how to make the whole thing re-runnable.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,461 +8,544 @@ order: 61
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Delete rows whose id is not the one chosen per group — either MIN(id) from a GROUP BY, or rowid where ROW_NUMBER over the duplicate key is greater than 1. Always preview with the matching SELECT first.
+reviewed: 2026-12-25
+answer: Delete the rows whose id is not the keeper for their group, where the keeper is chosen by MIN(id) or by a ROW_NUMBER over the group. Re-point any child rows at the keeper first, or the delete fails on a foreign key or orphans the history.
 faq:
-  - question: Is deleting by MIN(id) correct?
-    answer: It is correct and arbitrary. It keeps the lowest id, which is usually the oldest row but not necessarily the one with the best data. Say which row you mean to keep.
-  - question: Why does my DELETE with a subquery on the same table fail?
-    answer: MySQL refuses to read the table being deleted from in a subquery. Wrap the subquery in another SELECT to force materialisation, or use a join.
-  - question: How do I keep the most recent row instead of the first?
-    answer: Order the ROW_NUMBER window by the timestamp descending, with the id as a tie-break, then delete everything with a row number above 1.
-  - question: Should I just add a UNIQUE constraint afterwards?
-    answer: Yes. Deduplicating without adding the constraint means doing it again in six months. The delete is the repair; the constraint is the fix.
+  - question: Why does my delete fail with a foreign key error?
+    answer: Because something references the row you are deleting. Re-point those child rows at the row you are keeping before the delete, inside the same transaction.
+  - question: MIN(id) or ROW_NUMBER?
+    answer: MIN(id) is shorter and only lets you keep the lowest id. ROW_NUMBER lets you choose the keeper by any rule, such as the earliest consent date or the most complete record.
+  - question: Why does MySQL reject my delete?
+    answer: MySQL cannot read from the table it is deleting from in a subquery. Wrap the subquery in a derived table, or delete via a self join.
+  - question: Is the delete safe to run twice?
+    answer: It should be. Written as "delete everything that is not a keeper", a second run finds no non-keepers and removes nothing. Verify that rather than assume it.
 ---
 
-The follow-up to [find duplicates](/sql/find-duplicates/). The query is short;
-the decision it encodes is not.
+**Difficulty: Medium** · Needs: `DELETE`, a subquery over the same table
+
+The duplicate subscribers have been found. Now they have to go — without
+losing what was sent to them.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| One row per subscriber | The duplicates are why some people got two welcome emails |
+| Keep the earliest row | It carries the original consent date |
+| Keep the message history | A deleted row's sends are still a record of what happened |
+| Safe to run twice | A migration gets re-run; the second run must change nothing |
+
+Rule 3 is the one that stops the obvious `DELETE` from working at all.
+
+## The data
 
 ```sql setup
-CREATE TABLE contacts (
-    id      INTEGER PRIMARY KEY,
-    email   TEXT    NOT NULL,
-    name    TEXT    NOT NULL,
-    phone   TEXT,
-    added   TEXT    NOT NULL
+CREATE TABLE subscriber (
+    id        INTEGER PRIMARY KEY,
+    email     TEXT NOT NULL,
+    name      TEXT NOT NULL,
+    signed_up TEXT NOT NULL
 ) STRICT;
 
-INSERT INTO contacts (id, email, name, phone, added) VALUES
-    (1, 'ada@example.com',   'Ada Okoye',  NULL,         '2026-01-05'),
-    (2, 'ada@example.com',   'Ada Okoye',  '+44 7700',   '2026-03-11'),
-    (3, 'bruno@example.com', 'Bruno Sato', '+81 90',     '2026-02-20'),
-    (4, 'chen@example.com',  'Chen Yu',    NULL,         '2026-05-14'),
-    (5, 'chen@example.com',  'Chen Yu',    '+86 138',    '2026-06-01'),
-    (6, 'chen@example.com',  'Chen Yu',    NULL,         '2026-06-09');
+CREATE TABLE message_log (
+    id            INTEGER PRIMARY KEY,
+    subscriber_id INTEGER NOT NULL REFERENCES subscriber(id),
+    campaign      TEXT NOT NULL,
+    sent_on       TEXT NOT NULL
+) STRICT;
+
+INSERT INTO subscriber (id, email, name, signed_up) VALUES
+    (1, 'ada@example.com',   'Ada Okoye',  '2026-01-05'),
+    (2, 'ada@example.com',   'Ada Okoye',  '2026-03-11'),
+    (3, 'ada@example.com',   'A. Okoye',   '2026-04-02'),
+    (4, 'bruno@example.com', 'Bruno Sato', '2026-02-20'),
+    (5, 'chen@example.com',  'Chen Yu',    '2026-05-14'),
+    (6, 'chen@example.com',  'Chen Yu',    '2026-06-01');
+
+INSERT INTO message_log (id, subscriber_id, campaign, sent_on) VALUES
+    (1, 1, 'welcome',    '2026-02-01'),
+    (2, 2, 'welcome',    '2026-03-15'),
+    (3, 3, 'newsletter', '2026-04-10'),
+    (4, 4, 'welcome',    '2026-03-01'),
+    (5, 6, 'welcome',    '2026-06-05');
 ```
 
 ```sql
-SELECT id, email, name, phone, added FROM contacts ORDER BY id;
+SELECT s.id, s.email, s.name, s.signed_up,
+       COUNT(m.id) AS messages_sent
+FROM subscriber AS s
+LEFT JOIN message_log AS m ON m.subscriber_id = s.id
+GROUP BY s.id, s.email, s.name, s.signed_up
+ORDER BY s.email, s.id;
 ```
 
 ```output
-id | email             | name       | phone    | added
----+-------------------+------------+----------+-----------
-1  | ada@example.com   | Ada Okoye  | NULL     | 2026-01-05
-2  | ada@example.com   | Ada Okoye  | +44 7700 | 2026-03-11
-3  | bruno@example.com | Bruno Sato | +81 90   | 2026-02-20
-4  | chen@example.com  | Chen Yu    | NULL     | 2026-05-14
-5  | chen@example.com  | Chen Yu    | +86 138  | 2026-06-01
-6  | chen@example.com  | Chen Yu    | NULL     | 2026-06-09
+id | email             | name       | signed_up  | messages_sent
+---+-------------------+------------+------------+--------------
+1  | ada@example.com   | Ada Okoye  | 2026-01-05 | 1
+2  | ada@example.com   | Ada Okoye  | 2026-03-11 | 1
+3  | ada@example.com   | A. Okoye   | 2026-04-02 | 1
+4  | bruno@example.com | Bruno Sato | 2026-02-20 | 1
+5  | chen@example.com  | Chen Yu    | 2026-05-14 | 0
+6  | chen@example.com  | Chen Yu    | 2026-06-01 | 1
 (6 rows)
 ```
 
-Six rows, three distinct emails, so three rows must go. **Which three is the
-interesting question** — note that the row with the phone number is not the
-lowest id in either duplicate group.
+Ada is in there three times and has been sent three campaigns, one through
+each of her rows. Chen is in twice, and note which of his rows holds the
+send: the later one, id 6. Bruno is the only row already correct.
 
 :::syntax
 ```sql
-DELETE FROM users
+DELETE FROM subscriber
 WHERE id NOT IN (
-    SELECT MIN(id) FROM users GROUP BY email
+    SELECT MIN(id) FROM subscriber GROUP BY email
 );
 ```
+
+"Delete everything that is not its group's keeper."
 :::
+
+## Choosing the keeper
+
+Before deleting anything, name the survivors:
+
+```sql
+SELECT email, MIN(id) AS keep_id, COUNT(*) AS copies
+FROM subscriber
+GROUP BY email
+ORDER BY email;
+```
+
+```output
+email             | keep_id | copies
+------------------+---------+-------
+ada@example.com   | 1       | 3
+bruno@example.com | 4       | 1
+chen@example.com  | 5       | 2
+(3 rows)
+```
+
+Three keepers for six rows, so three rows are going. Writing the keepers out
+as their own query is worth the extra statement. It is the one thing you can
+check by eye before running a `DELETE`.
+
+## The obvious delete, and why it fails
+
+```sql
+DELETE FROM subscriber
+WHERE id NOT IN (SELECT MIN(id) FROM subscriber GROUP BY email);
+
+SELECT COUNT(*) AS subscribers_left FROM subscriber;
+```
+
+```output
+Error: FOREIGN KEY constraint failed
+
+subscribers_left
+----------------
+6
+(1 row)
+```
+
+**The delete did not happen.** `message_log` rows 2, 3 and 5 point at
+subscribers 2, 3 and 6. The database refuses to leave them pointing at
+nothing.
+
+This is the good outcome. A schema without that foreign key accepts the
+delete and leaves three orphaned message rows, each pointing at a
+`subscriber_id` that matches nobody. That corruption is silent, and surfaces
+months later as a join that drops rows.
 
 :::warning
-**Preview before you delete.** Run it as a `SELECT` first, and wrap the delete in
-a transaction — there is no undo outside one.
+`PRAGMA foreign_keys = ON` is **off** by default in SQLite, per connection.
+A delete that is correctly rejected in production can succeed in a local
+script, which is a particularly unhelpful way to discover this.
 :::
 
-| Step | Why |
-| --- | --- |
-| 1. `SELECT` the rows you would delete | There is no undo |
-| 2. Choose the keeper deliberately | `MIN(id)` is the oldest — often not the one you want |
-| 3. Delete inside a transaction | So a surprise can be rolled back |
-| 4. Add a `UNIQUE` constraint | Or the duplicates come straight back |
+## Re-point the children first
 
-## Always preview first
+The message history belongs to the person, not to the duplicate row. So the
+sends move to the keeper:
 
 ```sql
-SELECT id, email, added
-FROM (
-    SELECT id, email, added,
-           ROW_NUMBER() OVER (PARTITION BY email ORDER BY added, id) AS rn
-    FROM contacts
-)
-WHERE rn > 1
-ORDER BY email, id;
-```
-
-```output
-id | email            | added
----+------------------+-----------
-2  | ada@example.com  | 2026-03-11
-5  | chen@example.com | 2026-06-01
-6  | chen@example.com | 2026-06-09
-(3 rows)
-```
-
-Three rows named before anything is deleted. Turning that into the delete is
-mechanical, and the `WHERE` must stay identical — that is the habit the
-[UPDATE](/sql/update/) and [DELETE](/sql/delete/) pages both argue for, and it
-matters most here because the mistake is unrecoverable.
-
-## Solution 1: keep the lowest id
-
-```sql
-DELETE FROM contacts
-WHERE id NOT IN (SELECT MIN(id) FROM contacts GROUP BY email);
-
-SELECT id, email, name, phone, added FROM contacts ORDER BY id;
-```
-
-```output
-id | email             | name       | phone  | added
----+-------------------+------------+--------+-----------
-1  | ada@example.com   | Ada Okoye  | NULL   | 2026-01-05
-3  | bruno@example.com | Bruno Sato | +81 90 | 2026-02-20
-4  | chen@example.com  | Chen Yu    | NULL   | 2026-05-14
-(3 rows)
-```
-
-Three rows left, one per email. The shortest correct answer, and the one to
-give first.
-
-Two things to say about it unprompted:
-
-**It keeps the lowest id, which is a choice.** Ada's surviving row has no
-phone number, and the row that did have one was deleted. If "keep the most
-complete record" was the requirement, this query is wrong while being
-perfectly valid SQL.
-
-**`NOT IN` is dangerous with nulls.** `MIN(id)` on a primary key can never be
-null, so it is safe here. Group by a nullable column and a single `NULL` in
-the subquery makes `NOT IN` return no rows at all — see
-[EXISTS vs IN](/sql/exists-vs-in/).
-
-## Solution 2: keep the row you actually want
-
-```sql
-DELETE FROM contacts
-WHERE id IN (
-    SELECT id FROM (
-        SELECT id,
-               ROW_NUMBER() OVER (
-                   PARTITION BY email
-                   ORDER BY (phone IS NULL), added DESC, id DESC
-               ) AS rn
-        FROM contacts
+UPDATE message_log
+SET subscriber_id = (
+    SELECT MIN(s2.id)
+    FROM subscriber AS s2
+    WHERE s2.email = (
+        SELECT s1.email FROM subscriber AS s1 WHERE s1.id = message_log.subscriber_id
     )
-    WHERE rn > 1
 );
 
-SELECT id, email, name, phone, added FROM contacts ORDER BY id;
+SELECT id, subscriber_id, campaign, sent_on FROM message_log ORDER BY id;
 ```
 
 ```output
-id | email             | name       | phone    | added
----+-------------------+------------+----------+-----------
-2  | ada@example.com   | Ada Okoye  | +44 7700 | 2026-03-11
-3  | bruno@example.com | Bruno Sato | +81 90   | 2026-02-20
-5  | chen@example.com  | Chen Yu    | +86 138  | 2026-06-01
+id | subscriber_id | campaign   | sent_on
+---+---------------+------------+-----------
+1  | 1             | welcome    | 2026-02-01
+2  | 1             | welcome    | 2026-03-15
+3  | 1             | newsletter | 2026-04-10
+4  | 4             | welcome    | 2026-03-01
+5  | 5             | welcome    | 2026-06-05
+(5 rows)
+```
+
+Every send now points at a keeper. Rows 2, 3 and 5 moved from 2, 3 and 6 onto
+1, 1 and 5.
+
+The inner `SELECT s1.email …` is a correlated subquery. It reads
+`message_log.subscriber_id` from the row being updated, so each row resolves
+its own subscriber's email. That correlation is what lets one `UPDATE`
+statement handle every row.
+
+With the children moved, the delete goes through:
+
+```sql
+UPDATE message_log
+SET subscriber_id = (
+    SELECT MIN(s2.id) FROM subscriber AS s2
+    WHERE s2.email = (
+        SELECT s1.email FROM subscriber AS s1 WHERE s1.id = message_log.subscriber_id
+    )
+);
+
+DELETE FROM subscriber
+WHERE id NOT IN (SELECT MIN(id) FROM subscriber GROUP BY email);
+
+SELECT s.id, s.email, s.name, COUNT(m.id) AS messages_sent
+FROM subscriber AS s
+LEFT JOIN message_log AS m ON m.subscriber_id = s.id
+GROUP BY s.id, s.email, s.name
+ORDER BY s.id;
+```
+
+```output
+id | email             | name       | messages_sent
+---+-------------------+------------+--------------
+1  | ada@example.com   | Ada Okoye  | 3
+4  | bruno@example.com | Bruno Sato | 1
+5  | chen@example.com  | Chen Yu    | 1
 (3 rows)
 ```
 
-Now both survivors have phone numbers. The window's `ORDER BY` **is** the
-keep-rule, written out:
+Three subscribers, five messages, nothing orphaned. Ada's row now carries all
+three of her sends, which is the record that was always true and was spread
+across three rows.
 
-```text
-(phone IS NULL)   false sorts before true, so rows WITH a phone come first
-added DESC        among those, the most recent
-id DESC           a total order, so the result is deterministic
-```
+:::note
+The order matters and is not interchangeable. Re-point, then delete. Delete
+first and there is nothing left to re-point to.
+:::
 
-That first line is the trick worth remembering. `ORDER BY (phone IS NULL)`
-sorts `0` before `1`, which puts non-null rows first — a portable way to say
-"nulls last" without `NULLS LAST`, which SQLite supports but MySQL does not.
+## Running it twice
 
-**This is the answer that shows you understood the question.** `MIN(id)` keeps
-*a* row; this keeps *the* row.
-
-## The tie-break is not optional
+A migration script gets re-run — after a failure, during a rehearsal, or
+because somebody was not sure it worked. The second run must be a no-op:
 
 ```sql
-SELECT id, email, added,
-       ROW_NUMBER() OVER (PARTITION BY email ORDER BY added) AS unstable,
-       ROW_NUMBER() OVER (PARTITION BY email ORDER BY added, id) AS stable
-FROM contacts
-ORDER BY email, id;
+UPDATE message_log
+SET subscriber_id = (
+    SELECT MIN(s2.id) FROM subscriber AS s2
+    WHERE s2.email = (
+        SELECT s1.email FROM subscriber AS s1 WHERE s1.id = message_log.subscriber_id
+    )
+);
+DELETE FROM subscriber WHERE id NOT IN (SELECT MIN(id) FROM subscriber GROUP BY email);
+
+DELETE FROM subscriber WHERE id NOT IN (SELECT MIN(id) FROM subscriber GROUP BY email);
+SELECT changes() AS rows_deleted_on_second_run;
+
+SELECT COUNT(*) AS subscribers FROM subscriber;
 ```
 
 ```output
-id | email             | added      | unstable | stable
----+-------------------+------------+----------+-------
-1  | ada@example.com   | 2026-01-05 | 1        | 1
-2  | ada@example.com   | 2026-03-11 | 2        | 2
-3  | bruno@example.com | 2026-02-20 | 1        | 1
-4  | chen@example.com  | 2026-05-14 | 1        | 1
-5  | chen@example.com  | 2026-06-01 | 2        | 2
-6  | chen@example.com  | 2026-06-09 | 3        | 3
+rows_deleted_on_second_run
+--------------------------
+0
+(1 row)
+
+subscribers
+-----------
+3
+(1 row)
+```
+
+Zero rows deleted the second time. The statement is phrased as a property,
+"nothing that is not a keeper", rather than as a list of ids. Once the
+property holds there is nothing left to do.
+
+`changes()` reports how many rows the last statement touched. PostgreSQL
+prints `DELETE 0` and MySQL `Query OK, 0 rows affected`; it is the number
+worth capturing in a migration log either way.
+
+## Keeping something other than the lowest id
+
+`MIN(id)` keeps the earliest inserted row, which is usually but not always
+what you want. Somebody who unsubscribed and signed up again has their current
+consent on the **newest** row, not the oldest. A `ROW_NUMBER` lets the rule be
+anything you can sort by:
+
+```sql
+SELECT email, id, name, signed_up,
+       ROW_NUMBER() OVER (
+           PARTITION BY email ORDER BY signed_up DESC, id DESC
+       ) AS seat
+FROM subscriber
+ORDER BY email, seat;
+```
+
+```output
+email             | id | name       | signed_up  | seat
+------------------+----+------------+------------+-----
+ada@example.com   | 3  | A. Okoye   | 2026-04-02 | 1
+ada@example.com   | 2  | Ada Okoye  | 2026-03-11 | 2
+ada@example.com   | 1  | Ada Okoye  | 2026-01-05 | 3
+bruno@example.com | 4  | Bruno Sato | 2026-02-20 | 1
+chen@example.com  | 6  | Chen Yu    | 2026-06-01 | 1
+chen@example.com  | 5  | Chen Yu    | 2026-05-14 | 2
 (6 rows)
 ```
 
-Both columns agree here because `added` happens to be unique within each
-group. Where it is not — two rows imported in the same batch with the same
-timestamp — `unstable` can number them either way on different runs, and a
-delete built on it removes a different row each time.
-
-**Any "keep the first" rule needs a total order.** Adding the primary key as
-the last `ORDER BY` term costs nothing and guarantees it.
-
-## Making it re-runnable
+Seat 1 is now the most recent row in each group. Compare it with the keeper
+table above: `MIN(id)` kept 1, 4 and 5, and this rule keeps 3, 4 and 6. Two of
+the three groups survive as a different row entirely.
 
 ```sql
-DELETE FROM contacts
-WHERE id NOT IN (SELECT MIN(id) FROM contacts GROUP BY email);
+DELETE FROM message_log;
+DELETE FROM subscriber
+WHERE id IN (
+    SELECT id FROM (
+        SELECT id, ROW_NUMBER() OVER (
+            PARTITION BY email ORDER BY signed_up DESC, id DESC
+        ) AS seat
+        FROM subscriber
+    )
+    WHERE seat > 1
+);
 
-SELECT changes() AS deleted_first_run;
-
-DELETE FROM contacts
-WHERE id NOT IN (SELECT MIN(id) FROM contacts GROUP BY email);
-
-SELECT changes() AS deleted_second_run,
-       (SELECT COUNT(*) FROM contacts) AS rows_left;
+SELECT id, email, name, signed_up FROM subscriber ORDER BY id;
 ```
 
 ```output
-deleted_first_run
------------------
-3
-(1 row)
-
-deleted_second_run | rows_left
--------------------+----------
-0                  | 3
-(1 row)
+id | email             | name       | signed_up
+---+-------------------+------------+-----------
+3  | ada@example.com   | A. Okoye   | 2026-04-02
+4  | bruno@example.com | Bruno Sato | 2026-02-20
+6  | chen@example.com  | Chen Yu    | 2026-06-01
+(3 rows)
 ```
 
-The second run deletes nothing. The statement is **idempotent** — it describes
-a target state rather than an action — which is what makes it safe in a
-migration that might be retried.
+Rows 3, 4 and 6 survive — a different set from the `MIN(id)` version, from
+the same data and the same table. The keeper rule is a policy, and the query
+has no opinion about which policy is right.
 
-## Then add the constraint
+Note the inversion too. `MIN(id)` named the keepers and deleted everything
+else; `ROW_NUMBER` names the victims directly with `seat > 1`. The second
+reads better, because the rows being deleted are the rows being described.
 
-Deduplicating without preventing recurrence means doing it again later.
-
-```sql
-DELETE FROM contacts
-WHERE id NOT IN (SELECT MIN(id) FROM contacts GROUP BY email);
-
-CREATE UNIQUE INDEX idx_contacts_email ON contacts(email);
-
-INSERT INTO contacts (id, email, name, added)
-VALUES (99, 'ada@example.com', 'Ada Again', '2026-09-01');
-
-SELECT COUNT(*) AS rows_after_attempt FROM contacts;
-```
-
-```output
-Error: UNIQUE constraint failed: contacts.email
-
-rows_after_attempt
-------------------
-3
-(1 row)
-```
-
-The duplicate cannot come back. Note the order: the index creation would have
-**failed** if run before the delete, which is a useful property — it means the
-migration cannot half-succeed.
-
-## Dialect notes
-
-```text
-SQLite, PostgreSQL   DELETE ... WHERE id IN (SELECT ... FROM the_table ...)
-                     works directly.
-
-MySQL                refuses to read the table it is deleting from in a
-                     subquery: "You can't specify target table ... for update".
-                     Wrap one level deeper to force a temp table:
-                       DELETE FROM t WHERE id IN (SELECT id FROM (SELECT ...) AS x)
-
-PostgreSQL           also has ctid for tables with no primary key:
-                       DELETE FROM t WHERE ctid NOT IN (SELECT MIN(ctid) ...)
-
-SQLite               has rowid for the same purpose.
-```
-
-A table with no unique column at all is the hard case, and `rowid`/`ctid` is
-the answer — every row has one even when the data gives you nothing to
-distinguish them by.
+The `DELETE FROM message_log` at the top is there only so this example runs
+on its own. Each example on this page starts from the same fresh data, and
+without clearing the child rows the foreign key would stop it again.
 
 ## Why it works
 
-A duplicate-delete is a **keep rule** plus a complement. You choose one row
-per group to survive, and delete everything that is not it — so the only real
-content of the query is how "one row per group" gets decided.
+A duplicate group holds one row you want and one or more you do not. SQL has
+no notion of "the first one", so the query has to **construct** it. There are
+two ways:
 
-`MIN(id)` decides it by picking the smallest value of an arbitrary column,
-which works because a primary key is unique and non-null, and is arbitrary
-because id order has no necessary relationship to data quality.
-`ROW_NUMBER` decides it by sorting each group and taking the first, which is
-strictly more expressive: any rule you can write as an `ORDER BY` becomes the
-keep rule, including "prefer rows with a phone number".
+| | Names | Keeper rule | Deletes |
+| --- | --- | --- | --- |
+| `MIN(id)` | The keepers | Lowest id only | `NOT IN` the keepers |
+| `ROW_NUMBER` | Every row's seat | Anything in the `ORDER BY` | `seat > 1` |
 
-The requirement for a **total order** falls out of what `ROW_NUMBER` is. It
-assigns distinct positions, so when two rows compare equal on every `ORDER BY`
-term, which gets position 1 is unspecified — not random, but not promised
-either, and free to differ between runs, engines and plans. A delete whose
-outcome is unspecified is not a delete you want in a migration.
+Both are the same shape: partition by the key, pick one row per partition,
+act on the rest. `GROUP BY` collapses the partition to one row, so it can only
+hand back an aggregate like `MIN(id)`. A window function leaves the rows
+intact and labels them, so it can express any preference you can sort by.
 
-And idempotency comes from writing the condition against the *current* state
-rather than a remembered one. `id NOT IN (SELECT MIN(id) …)` is true of no row
-once the duplicates are gone, so running it twice is harmless. That is a
-general property worth noticing: a statement that describes the state you want
-can be re-run; one that describes a change cannot.
+The foreign key is a separate idea and the more important one in practice. A
+duplicate row is not an isolated mistake — things point at it. Deleting it
+asks a question the database can answer in three ways, depending on the
+schema:
+
+| Reference behaviour | What the delete does |
+| --- | --- |
+| `REFERENCES` with no action | Fails, loudly — the case above |
+| `ON DELETE CASCADE` | Succeeds and takes the message history with it |
+| No foreign key at all | Succeeds and silently orphans the children |
+
+Only the first leaves you with a decision to make, which is why it is worth
+having. Deduplication is a **merge**, not a delete. The delete is only its
+last step.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| Deleting without a preview | No undo outside a transaction | `SELECT` first, then `BEGIN` |
-| `MIN(id)` when the newest or most complete row was wanted | Valid SQL, wrong row | Choose the keeper with `ROW_NUMBER` |
-| `ROW_NUMBER` with a non-unique `ORDER BY` | Non-deterministic, so the delete is too | Add a unique tie-break |
-| `NOT IN` over a nullable column | One null and nothing matches | `NOT EXISTS`, or exclude nulls |
-| Deduplicating without adding a `UNIQUE` constraint | The duplicates come back | Add it in the same migration |
-| A direct subquery on MySQL | It refuses to read the table it is deleting from | The extra wrapping level |
+| Deleting before re-pointing children | Foreign key error, or silent orphans | Re-point first, in the same transaction |
+| `ON DELETE CASCADE` on a dedupe | The duplicate's history is deleted with it | Re-point, do not cascade |
+| `NOT IN` with a nullable key column | The null group makes `NOT IN` unknown, so nothing is deleted | Group on a non-null key, or guard it |
+| `ROW_NUMBER` without a unique tie-break | A different row survives on each run | End `ORDER BY` with the key |
+| `DELETE … WHERE id IN (SELECT … FROM same_table)` on MySQL | "You can't specify target table for update" | Wrap it in a derived table |
+| No transaction around the pair | A failure between the two statements leaves the data half-merged | `BEGIN` … `COMMIT` |
+| Running the delete without first listing the keepers | No chance to check before the rows are gone | Run the `SELECT` first |
 
 ## Practice
 
-<details><summary>Deduplicate on a composite key, keeping the most recent row, and prove the result is both correct and re-runnable.</summary>
+<details><summary><strong>Medium.</strong> Keep the earliest consent date rather than the lowest id, and make the whole merge one transaction that reports what it did.</summary>
 
-```sql setup
-CREATE TABLE readings (
-    id          INTEGER PRIMARY KEY,
-    sensor_id   INTEGER NOT NULL,
-    taken_on    TEXT    NOT NULL,
-    celsius     REAL    NOT NULL,
-    recorded_at TEXT    NOT NULL
-) STRICT;
-
--- One reading per sensor per day is intended. The importer ran three times.
-INSERT INTO readings (id, sensor_id, taken_on, celsius, recorded_at) VALUES
-    (1, 1, '2026-03-01', 14.2, '2026-03-01T06:00:00Z'),
-    (2, 1, '2026-03-01', 14.5, '2026-03-01T18:00:00Z'),
-    (3, 1, '2026-03-02', 15.1, '2026-03-02T06:00:00Z'),
-    (4, 2, '2026-03-01', 21.0, '2026-03-01T06:00:00Z'),
-    (5, 2, '2026-03-01', 21.3, '2026-03-01T12:00:00Z'),
-    (6, 2, '2026-03-01', 21.4, '2026-03-01T18:00:00Z'),
-    (7, 2, '2026-03-02', 22.0, '2026-03-02T06:00:00Z');
-```
-
-The preview, which is also the specification:
+Lowest id and earliest signup agree in this data. That is exactly why the
+rule has to be written out: they will not agree after the next import.
 
 ```sql
-SELECT id, sensor_id, taken_on, celsius, recorded_at,
-       ROW_NUMBER() OVER (
-           PARTITION BY sensor_id, taken_on
-           ORDER BY recorded_at DESC, id DESC
-       ) AS rn
-FROM readings
-ORDER BY sensor_id, taken_on, rn;
+BEGIN;
+
+UPDATE message_log
+SET subscriber_id = (
+    SELECT keeper.id FROM (
+        SELECT id, email,
+               ROW_NUMBER() OVER (PARTITION BY email ORDER BY signed_up, id) AS seat
+        FROM subscriber
+    ) AS keeper
+    WHERE keeper.seat = 1
+      AND keeper.email = (
+          SELECT s.email FROM subscriber AS s WHERE s.id = message_log.subscriber_id
+      )
+);
+
+DELETE FROM subscriber
+WHERE id IN (
+    SELECT id FROM (
+        SELECT id, ROW_NUMBER() OVER (PARTITION BY email ORDER BY signed_up, id) AS seat
+        FROM subscriber
+    )
+    WHERE seat > 1
+);
+
+SELECT changes() AS subscribers_deleted;
+
+COMMIT;
+
+SELECT s.id, s.email, s.signed_up, COUNT(m.id) AS messages_sent
+FROM subscriber AS s
+LEFT JOIN message_log AS m ON m.subscriber_id = s.id
+GROUP BY s.id, s.email, s.signed_up
+ORDER BY s.id;
 ```
 
 ```output
-id | sensor_id | taken_on   | celsius | recorded_at          | rn
----+-----------+------------+---------+----------------------+---
-2  | 1         | 2026-03-01 | 14.5    | 2026-03-01T18:00:00Z | 1
-1  | 1         | 2026-03-01 | 14.2    | 2026-03-01T06:00:00Z | 2
-3  | 1         | 2026-03-02 | 15.1    | 2026-03-02T06:00:00Z | 1
-6  | 2         | 2026-03-01 | 21.4    | 2026-03-01T18:00:00Z | 1
-5  | 2         | 2026-03-01 | 21.3    | 2026-03-01T12:00:00Z | 2
-4  | 2         | 2026-03-01 | 21.0    | 2026-03-01T06:00:00Z | 3
-7  | 2         | 2026-03-02 | 22.0    | 2026-03-02T06:00:00Z | 1
-(7 rows)
-```
-
-Rows with `rn > 1` are the ones to remove — three of them, and note they are
-the *earlier* recordings, not the lowest ids within each group.
-
-```sql
-DELETE FROM readings
-WHERE id IN (
-    SELECT id FROM (
-        SELECT id, ROW_NUMBER() OVER (
-                   PARTITION BY sensor_id, taken_on
-                   ORDER BY recorded_at DESC, id DESC
-               ) AS rn
-        FROM readings
-    )
-    WHERE rn > 1
-);
-
-SELECT changes() AS deleted;
-SELECT id, sensor_id, taken_on, celsius FROM readings ORDER BY sensor_id, taken_on;
-
-CREATE UNIQUE INDEX idx_readings_sensor_day ON readings(sensor_id, taken_on);
-
--- Re-running changes nothing, and the constraint now prevents recurrence.
-DELETE FROM readings
-WHERE id IN (
-    SELECT id FROM (
-        SELECT id, ROW_NUMBER() OVER (
-                   PARTITION BY sensor_id, taken_on
-                   ORDER BY recorded_at DESC, id DESC
-               ) AS rn
-        FROM readings
-    )
-    WHERE rn > 1
-);
-
-SELECT changes() AS deleted_on_rerun;
-```
-
-```output
-deleted
--------
+subscribers_deleted
+-------------------
 3
 (1 row)
 
-id | sensor_id | taken_on   | celsius
----+-----------+------------+--------
-2  | 1         | 2026-03-01 | 14.5
-3  | 1         | 2026-03-02 | 15.1
-6  | 2         | 2026-03-01 | 21.4
-7  | 2         | 2026-03-02 | 22.0
-(4 rows)
+id | email             | signed_up  | messages_sent
+---+-------------------+------------+--------------
+1  | ada@example.com   | 2026-01-05 | 3
+4  | bruno@example.com | 2026-02-20 | 1
+5  | chen@example.com  | 2026-05-14 | 1
+(3 rows)
+```
 
-deleted_on_rerun
-----------------
-0
+Three deleted, three left, five messages still attached.
+
+The `ORDER BY signed_up, id` appears twice, which is the weak point: two
+copies of a rule that must agree. If they diverge, the `UPDATE` re-points at
+one row and the `DELETE` keeps a different one, and the result is orphans with
+no error. A view, or a temporary table of keepers, removes the duplication.
+
+`BEGIN` and `COMMIT` make the pair atomic. Without them, a failure between
+the `UPDATE` and the `DELETE` leaves the history re-pointed and the duplicates
+still there. That state is recoverable, and only because of the order chosen.
+The reverse order fails unrecoverably.
+
+</details>
+
+<details><summary><strong>Hard.</strong> Produce a dry run. Report exactly what the merge would do — which rows survive, which are removed, and which message rows would move — without changing anything.</summary>
+
+A dry run is the same logic with every write replaced by a report. The value
+is that it can be read and approved before anything is irreversible.
+
+```sql
+WITH seated AS (
+    SELECT id, email, name, signed_up,
+           ROW_NUMBER() OVER (PARTITION BY email ORDER BY signed_up, id) AS seat,
+           COUNT(*)     OVER (PARTITION BY email) AS copies
+    FROM subscriber
+),
+keepers AS (SELECT email, id AS keep_id FROM seated WHERE seat = 1)
+SELECT s.email, s.id, s.name,
+       CASE WHEN s.seat = 1 THEN 'keep' ELSE 'delete' END AS action,
+       k.keep_id AS merges_into,
+       (SELECT COUNT(*) FROM message_log AS m WHERE m.subscriber_id = s.id)
+           AS messages_to_move
+FROM seated AS s
+JOIN keepers AS k ON k.email = s.email
+WHERE s.copies > 1
+ORDER BY s.email, s.seat;
+```
+
+```output
+email            | id | name      | action | merges_into | messages_to_move
+-----------------+----+-----------+--------+-------------+-----------------
+ada@example.com  | 1  | Ada Okoye | keep   | 1           | 1
+ada@example.com  | 2  | Ada Okoye | delete | 1           | 1
+ada@example.com  | 3  | A. Okoye  | delete | 1           | 1
+chen@example.com | 5  | Chen Yu   | keep   | 5           | 0
+chen@example.com | 6  | Chen Yu   | delete | 5           | 1
+(5 rows)
+```
+
+Five rows, because Bruno is not in a duplicate group and `copies > 1` excludes
+him. Each row says what will happen to it and where its sends are going.
+
+`merges_into` carries the keeper's id even on the keeper's own row. That
+looks redundant and is useful: a reviewer can check that every row in a group
+agrees on one destination. A group whose rows disagreed would be a bug in the
+keeper rule.
+
+The total that must balance:
+
+```sql
+WITH seated AS (
+    SELECT id, email,
+           ROW_NUMBER() OVER (PARTITION BY email ORDER BY signed_up, id) AS seat
+    FROM subscriber
+)
+SELECT (SELECT COUNT(*) FROM subscriber)                      AS before_rows,
+       (SELECT COUNT(*) FROM seated WHERE seat = 1)           AS after_rows,
+       (SELECT COUNT(*) FROM seated WHERE seat > 1)           AS to_delete,
+       (SELECT COUNT(*) FROM message_log)                     AS messages_before,
+       (SELECT COUNT(*) FROM message_log AS m
+         JOIN seated AS s ON s.id = m.subscriber_id AND s.seat > 1) AS messages_to_move;
+```
+
+```output
+before_rows | after_rows | to_delete | messages_before | messages_to_move
+------------+------------+-----------+-----------------+-----------------
+6           | 3          | 3         | 5               | 3
 (1 row)
 ```
 
-Three deleted, four kept, zero on the re-run. The survivors are 14.5, 15.1,
-21.4 and 22.0 — the last recording for each sensor-day, which is what "keep
-the most recent" means.
+Six rows in, three out, three deleted. Those numbers have to add up, or the
+keeper rule is wrong. Three of the five message rows move, and the message
+count must not change at all. A merge moves history; it does not remove it.
 
-Three things make this production-safe rather than merely correct:
-
-```text
-PARTITION BY sensor_id, taken_on   the composite key that defines a duplicate
-ORDER BY recorded_at DESC, id DESC a total order, so the survivor is determined
-UNIQUE INDEX afterwards            the repair becomes a fix
-```
-
-The extra `SELECT id FROM (…)` wrapper is not needed in SQLite and is there
-anyway, because it is required in MySQL and costs nothing. Writing the
-portable form by default is cheaper than discovering the restriction during a
-migration window.
+This pair of queries is what makes the migration reviewable. Run the dry run,
+have somebody read it, then run the transaction and check that
+`subscribers_deleted` matches `to_delete`. A migration whose effect was
+predicted and then confirmed is a different thing from one that simply did not
+error.
 
 </details>
 
 :::keypoints
-- Preview as a `SELECT`, delete inside a transaction. Always both.
-- `MIN(id)` keeps the oldest row — decide whether that is the row you want.
-- `ROW_NUMBER` lets you choose the keeper by any rule, with a unique tie-break.
-- Finish the job with a `UNIQUE` constraint, or you will do this again.
-- MySQL needs the subquery wrapped a level deeper.
+- Deduplication is a merge; the `DELETE` is only its last step.
+- Re-point child rows at the keeper **before** deleting, inside one transaction.
+- A foreign key rejecting the delete is the schema doing its job, not an obstacle.
+- `MIN(id)` names the keepers; `ROW_NUMBER` names the victims and allows any keeper rule.
+- Write the delete as a property, so a second run removes nothing.
+- List the keepers and check the counts before running anything irreversible.
 :::
