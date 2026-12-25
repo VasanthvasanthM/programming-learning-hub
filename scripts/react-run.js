@@ -353,7 +353,7 @@ window.addEventListener('error', function (event) {
   // The driver. flushSync is what makes any of this observable — see the
   // header for why virtual time alone never commits.
   const driver = `<script>
-(function () {
+(async function () {
   try {
     var React = require('react');
     var client = require('react-dom/client');
@@ -409,6 +409,21 @@ window.addEventListener('error', function (event) {
 
     for (var i = 0; i < steps.length; i++) {
       var step = steps[i];
+
+      // A wait step lets asynchronous work land. Needed for anything built on
+      // a promise: the harness is otherwise entirely synchronous and would
+      // dump the DOM before a resolved fetch had set any state.
+      //
+      // The flushSync afterwards is what makes the result visible. Awaiting
+      // alone lets the promise settle and React's own commit still rides the
+      // scheduler, which Chrome's virtual time never pumps.
+      if (step.wait !== undefined) {
+        await new Promise(function (done) { setTimeout(done, step.wait); });
+        flushSync(function () {});
+        lines.push(describe('after waiting ' + step.wait + 'ms'));
+        continue;
+      }
+
       var selector = step.click || (step.type && step.type[0]);
       var target = document.querySelector(selector);
       if (!target) {
