@@ -63,6 +63,14 @@ Traceback (most recent call last):
 AttributeError: 'NoneType' object has no attribute 'get'
 ```
 
+**Which cause is yours?**
+
+| Where the value came from | Likely cause | Jump to |
+| --- | --- | --- |
+| Your own function | It falls off the end without returning | [Cause 1](#cause-1-a-function-that-falls-off-the-end) |
+| `.sort()`, `.append()`, `.update()` | An in-place method returns `None` | [Cause 2](#cause-2-a-method-that-changes-in-place) |
+| `.get()`, `re.match()`, a database query | The search found nothing | [Cause 3](#cause-3-a-search-that-found-nothing) |
+
 ## Cause 1 · a function that falls off the end
 
 The function above has a `return` — but only inside the `if`. When nothing
@@ -175,3 +183,11 @@ nothing to shout
 
 Note `is None` rather than `if not value:` — the second also catches an empty
 string and a zero, which may be perfectly valid values.
+
+:::keypoints
+- The attribute name in the message is a clue to what you *expected* — not to what went wrong.
+- `None` reached that line from somewhere earlier; find that place, do not guard the symptom.
+- A function with no `return` on one path hands back `None` with no warning.
+- In-place methods return `None`, so chaining off them always fails.
+- Guard with `if value is not None:`, not with a bare truthiness test.
+:::

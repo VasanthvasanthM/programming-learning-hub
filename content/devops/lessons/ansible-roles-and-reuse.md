@@ -28,6 +28,26 @@ By your third playbook you will want the same twenty tasks in two places.
 A role is a folder with a fixed layout. Ansible finds everything inside it
 automatically.
 
+On this page you will learn how to:
+
+- lay out a role so Ansible finds its tasks, handlers and templates on its own
+- choose between the `roles:` section, `import_role` and `include_role`
+- put a variable in `defaults/` or `vars/` deliberately rather than by habit
+- keep platform differences inside the role, where they belong
+- install and pin somebody else's role with `ansible-galaxy`
+
+:::syntax
+```yaml
+- name: <what this play does>
+  hosts: <host-pattern>
+  roles:
+    - role: <role_name>
+      <role_variable>: <value>
+```
+
+Naming the role is the whole of the wiring. The folder layout does the rest.
+:::
+
 ## The layout
 
 ```text
@@ -52,9 +72,11 @@ roles/
 | `files/` | Plain files | `src: 50x.html` |
 | `meta/main.yml` | Dependencies | Automatic |
 
-**No paths needed inside a role.** A `template` task with
+:::note
+No paths are needed inside a role. A `template` task with
 `src: shop-api.conf.j2` finds `roles/shop_api/templates/shop-api.conf.j2` on its
-own.
+own, and writing the path out is what breaks it.
+:::
 
 ## Using a role
 
@@ -94,13 +116,17 @@ Or at a specific point in your task list:
 | `import_role` | Where you put it, read when the file loads |
 | `include_role` | Where you put it, worked out at run time |
 
-**Watch out: the `roles:` section runs first.** Not in the order you wrote things.
+:::warning
+The `roles:` section runs **first** — before every task in the play, not in the
+order you wrote things down. If order matters, use `include_role` inside `tasks:`,
+or move the preparation into `pre_tasks`.
+:::
 
-If order matters, use `include_role` inside `tasks:`, or put the setup work in
-`pre_tasks`.
-
-**Use `include_role` with loops or conditions.** `import_role` is static, so a
-`when` on it applies to every task inside, not to the inclusion.
+:::tip
+Reach for `include_role` whenever a loop or a condition is involved.
+`import_role` is static, so a `when` on it is copied onto every task inside the
+role rather than deciding whether the role runs at all.
+:::
 
 ## Why it works
 
@@ -177,16 +203,20 @@ vars/ sits above group_vars, host_vars and play vars, so a caller has
 almost no way to change it -- which is the entire difference.
 ```
 
-Compare the two blocks.
+Compare the two blocks:
 
-- Value in `defaults/` → **4 of 4** overrides work.
-- Value in `vars/` → **1 of 4** works.
+| Variable defined in | Overrides that work | What a caller experiences |
+| --- | --- | --- |
+| `defaults/main.yml` | **4 of 4** | Every normal way of setting a value works |
+| `vars/main.yml` | **1 of 4** | Only `--extra-vars` has any effect |
 
-With `vars/`, the caller edits `group_vars/web.yml`, nothing happens, and there is
-no error to search for.
+:::warning
+With the value in `vars/`, the caller edits `group_vars/web.yml`, nothing happens,
+and there is no error message to search for. The file is read and discarded. That
+is the single most common reason a role is called unusable.
+:::
 
-**The rule:** anything a user of your role might want to change goes in
-`defaults/main.yml`.
+So: anything a user of your role might want to change goes in `defaults/main.yml`.
 
 | Put in `defaults/` | Put in `vars/` |
 | --- | --- |
@@ -194,10 +224,11 @@ no error to search for.
 | Anything you documented | Package names that differ by platform |
 | Anything with a sensible default | Values that would break the role |
 
-Role parameters do beat `vars/main.yml`. That is the one escape hatch.
-
-But relying on it means every user has to know which values are trapped — and
-nothing in the role tells them.
+:::note
+Role parameters do beat `vars/main.yml`, and that is the one escape hatch. But
+relying on it means every user has to know which values are trapped, and nothing
+in the role tells them.
+:::
 
 ## Platform differences
 
@@ -233,12 +264,14 @@ dependencies:
     nginx_worker_processes: 4
 ```
 
-Dependencies run automatically, before the role, once per play.
+Dependencies run automatically, before the role, once per play. They are
+convenient, and they hide the order of things — which is why many teams skip them
+and list roles in the playbook instead.
 
-They are convenient and they hide the order of things. Many teams skip them and
-list roles in the playbook instead.
-
-**If somebody cannot work out why a role ran, look in `meta/main.yml`.**
+:::warning
+When somebody cannot work out why a role ran at all, `meta/main.yml` is the place
+to look. A dependency is completely invisible from the playbook that triggered it.
+:::
 
 ## The commands — `ansible-galaxy`
 
@@ -274,8 +307,10 @@ shop_api/vars/main.yml
 
 `init` gets the layout right so you do not have to remember it.
 
+:::tip
 Delete the folders you are not using. Three real folders read better than seven
-empty ones.
+empty ones, and an empty `vars/main.yml` invites somebody to put something in it.
+:::
 
 ### Installing other people's roles
 
@@ -309,14 +344,18 @@ $ ansible-galaxy list -p roles/
 - shop_api, v2.1.0
 ```
 
-**Always pin a `version:`.** Without it you get whatever is newest. Two machines
-set up a month apart get different roles, and nothing records which.
+:::warning
+Always pin a `version:`. Without one you get whatever is newest at the moment you
+install, so two machines set up a month apart end up with different roles and
+nothing records which.
+:::
 
-**Commit `requirements.yml`, ignore `roles/`.** The requirements file is the
-source of truth. The downloaded roles are build output.
-
-**Use `-p roles/`** to keep them next to the playbook. Two projects on one machine
-then cannot disagree about a version.
+:::tip
+Commit `requirements.yml` and ignore `roles/` — the requirements file is the
+source of truth and the downloaded roles are build output. Install with
+`-p roles/` so they sit next to the playbook, and two projects on one machine can
+then never disagree about a version.
+:::
 
 ## Real-world scenarios
 
@@ -347,13 +386,16 @@ Prefix your variables with the role name — `shop_api_port`, not `app_port`.
 
 ## Common mistakes
 
-- Tunables in `vars/` instead of `defaults/`. Callers cannot override them.
-- Expecting the `roles:` section to run in written order. It runs first.
-- `when` on `import_role` expecting it to gate the inclusion.
-- Unprefixed variable names. Two roles will collide.
-- Hidden dependencies in `meta/main.yml`.
-- A path in a role's `template` src. It is found automatically.
-- No `defaults/main.yml`. The role then has no documented interface.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Tunables in `vars/` instead of `defaults/` | Callers cannot override them from `group_vars`, `host_vars` or play `vars:`, and get no error either | Move anything you would document into `defaults/main.yml` |
+| Expecting the `roles:` section to run in written order | Every role runs before every task in the play, including the task meant to prepare for it | `include_role` inside `tasks:`, or move the setup into `pre_tasks` |
+| `when` on `import_role`, expecting it to gate the inclusion | The condition is copied onto every task inside the role instead | Use `include_role`, which is evaluated at run time |
+| Unprefixed variable names | Two roles that both define `app_port` quietly fight over it | Prefix with the role name: `shop_api_port` |
+| Hidden dependencies in `meta/main.yml` | A role runs that the playbook never mentions, and nobody can find why | List roles in the playbook, or read `meta/main.yml` first when debugging |
+| A path in a role's `template` `src:` | The lookup fails, because the path is already relative to `templates/` | Bare filename: `src: shop-api.conf.j2` |
+| No `defaults/main.yml` at all | The role has no documented interface, so callers guess at variable names | Put every tunable there, with a sensible default |
+| No pinned `version:` in `requirements.yml` | Two machines set up a month apart get different roles, and nothing records which | Pin every role and collection, and commit the file |
 
 ## Practice
 
@@ -374,14 +416,25 @@ That is exactly the pattern measured above: 1 of 4 overrides working.
 **Move it to `defaults/main.yml`.** All four override locations then work. The
 value is identical; only the folder changes.
 
-**Do not tell your colleague to use `-e` instead.** That works, and it is a trap.
-Every user then has to know which variables are trapped, and `-e` in a deploy
-script silently overrides everything else too.
+:::warning
+Do not tell your colleague to use `-e` instead. It works, and it is a trap. Every
+user then has to know which variables are stuck, and an `-e` left in a deploy
+script silently overrides everything else as well.
+:::
 
-**The model to keep:**
+The model worth keeping:
 
-- `defaults/` is your role's **public interface**
-- `vars/` is its **private state**
+| Folder | What it is | Test |
+| --- | --- | --- |
+| `defaults/` | The role's **public interface** | Would you mention the value in the role's documentation? |
+| `vars/` | The role's **private state** | Would overriding it simply break the role? |
 
-Unsure which? Ask whether you would mention the value in the role's
-documentation. If yes, it belongs in `defaults/`.
+:::keypoints
+- A role is a directory layout and nothing more — Ansible loads whichever of those folders exist, by convention.
+- Inside a role, `src:` takes a bare filename: `templates/` and `files/` are searched for you.
+- `defaults/` is the lowest rung of the entire precedence ladder; `vars/` sits near the top.
+- Treat `defaults/` as the role's public interface and `vars/` as its private state.
+- The `roles:` section runs before every task in the play, whatever order you wrote things in.
+- `when` on `import_role` applies to every task inside it — use `include_role` to gate the inclusion itself.
+- Pin a `version:` for every role in `requirements.yml`, commit that file, and ignore `roles/`.
+:::

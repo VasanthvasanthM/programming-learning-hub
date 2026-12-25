@@ -80,6 +80,21 @@ Users 4 and 5 are the interesting ones: **one did the steps out of order, the
 other skipped a step entirely.** A funnel that counts them as converted is
 reporting a sequence that never happened.
 
+A funnel is about **sequence**, not membership. Counting each step independently
+can report more purchases than checkouts.
+
+| Step | Why |
+| --- | --- |
+| 1. Each user's **first** timestamp per step | `MIN`, not `MAX` — a returning user's later event breaks their own ordering |
+| 2. Step N exists **and is after** step N−1 | That is what makes it a funnel |
+| 3. Check every earlier step, not just the adjacent one | Otherwise out-of-order users rejoin and the funnel widens |
+| 4. `NULLIF` on the divisor | A step nobody reached is a division by zero |
+
+:::warning
+`NULL > NULL` is unknown, so a missing earlier step must be checked explicitly —
+it does not count as "passed".
+:::
+
 ## The naive answer
 
 ```sql
@@ -366,23 +381,14 @@ break the ordering for a user who did everything right.
 
 ## Common mistakes
 
-**`GROUP BY step` with a distinct count.** Measures membership, not sequence;
-can report more purchases than checkouts.
-
-**Testing only the adjacent step.** Lets out-of-order users back in, producing
-a funnel that widens.
-
-**Using `MAX` for the step timestamp.** A returning user's later event breaks
-their own ordering.
-
-**Treating a missing earlier step as "passed".** `NULL > NULL` is unknown, so
-check explicitly.
-
-**Ignoring time limits.** "Converted eventually" is a different metric from
-"converted in session".
-
-**Dividing without `NULLIF`.** A step nobody reached becomes a division by
-zero.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `GROUP BY step` with a distinct count | Measures membership, not sequence — can report more purchases than checkouts | Compare timestamps per user |
+| Testing only the adjacent step | Out-of-order users rejoin and the funnel widens | Test every earlier step |
+| `MAX` for the step timestamp | A returning user's later event breaks their own ordering | `MIN` |
+| Treating a missing earlier step as "passed" | `NULL > NULL` is unknown | Check explicitly |
+| Ignoring time limits | "Converted eventually" is a different metric | State the window |
+| Dividing without `NULLIF` | A step nobody reached divides by zero | `NULLIF(prev, 0)` |
 
 ## Practice
 
@@ -465,3 +471,11 @@ without a second query, since the counts are monotonically decreasing and the
 maximum is therefore step 1.
 
 </details>
+
+:::keypoints
+- A funnel measures ordered progression, so per-step counts are not a funnel.
+- Use each user's **first** timestamp per step.
+- Require every earlier step, not just the previous one, or the funnel can widen.
+- A missing step is `NULL`, and `NULL` comparisons are unknown — test for it.
+- "Converted eventually" and "converted within a session" are different metrics.
+:::

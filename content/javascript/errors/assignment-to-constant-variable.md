@@ -40,6 +40,15 @@ TypeError: Assignment to constant variable.
 Note the full stop at the end — the message really is that short. It names no
 variable, so you have to read the line number.
 
+**Which cause is yours?**
+
+| What you are doing | Likely cause | Jump to |
+| --- | --- | --- |
+| `for (const i = 0; ...; i++)` | A classic loop needs `let` | [Cause 1](#cause-1-a-classic-for-loop) |
+| `total += x` on a `const` | Accumulating into a `const` | [Cause 2](#cause-2-accumulating-into-a-const) |
+| `text.trim()` then expecting `text` to change | Strings are immutable; keep the result | [Cause 3](#cause-3-a-string-method-you-expected-to-mutate) |
+| A different message about a read-only property | A frozen object | [Cause 4](#cause-4-frozen-objects-a-different-message) |
+
 ## What const protects
 
 ```javascript
@@ -242,3 +251,11 @@ compare against.
    that already works.
 4. If the message says "read only property" instead, the object is frozen:
    build a new object with spread rather than assigning.
+
+:::keypoints
+- `const` stops the **name** being pointed somewhere else — nothing more.
+- A `const` array or object can still be changed: `push`, `sort`, property assignment all work.
+- `for (const x of items)` is fine; a counting `for` loop needs `let`.
+- String methods return new strings, so you must assign the result.
+- `Object.freeze` is what makes contents unchangeable, and gives a different message.
+:::

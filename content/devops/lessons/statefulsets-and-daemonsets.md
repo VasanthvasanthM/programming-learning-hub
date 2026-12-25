@@ -32,6 +32,27 @@ most applications and wrong for two cases:
 - **DaemonSet** — you need exactly one pod per *node*, not a count. A log
   collector must be wherever the logs are.
 
+On this page you will learn how to:
+
+- tell when pods are genuinely not interchangeable
+- give each pod a stable name, its own DNS record and its own volume
+- run exactly one pod per node, with no `replicas` field at all
+- choose between a Deployment, a StatefulSet and a DaemonSet
+
+:::syntax
+```yaml
+  serviceName: shop-db
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+```
+
+`serviceName` names a headless Service. `volumeClaimTemplates` gives each pod
+its own claim.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -129,9 +150,11 @@ shop-db-1   1/1     Running   0          25s
 shop-db-2   1/1     Running   0          38s
 ```
 
-**Watch the order.** Pod 0 reaches `Running` before pod 1 is even created. A
+:::note
+Watch the order. Pod 0 reaches `Running` before pod 1 is even created. A
 Deployment starts all three at once; a StatefulSet starts them one at a time, in
 ordinal order, and waits for each to be ready.
+:::
 
 ```bash
 $ kubectl get pvc
@@ -141,10 +164,12 @@ data-shop-db-1   Bound    pvc-5c9e4a13-2b8f        20Gi       RWO            sta
 data-shop-db-2   Bound    pvc-7e1b6d35-4f2a        20Gi       RWO            standard
 ```
 
-**Three claims, named `<template>-<statefulset>-<ordinal>`.** This is what
-`volumeClaimTemplates` does and what a Deployment cannot do — in a Deployment,
-every replica mounts the *same* claim, which is why scaling one with RWO storage
-gives the `Multi-Attach` error from the storage lesson.
+:::note
+Three claims, named `<template>-<statefulset>-<ordinal>`. This is what
+`volumeClaimTemplates` does and what a Deployment cannot do — in a Deployment every
+replica mounts the *same* claim, which is why scaling one with RWO storage gives
+the `Multi-Attach` error from the storage lesson.
+:::
 
 | Field | What it does |
 | --- | --- |
@@ -182,9 +207,11 @@ Name:      shop-db-1.shop-db.default.svc.cluster.local
 Address:   10.244.2.31
 ```
 
-That is why the Service must be **headless** (`clusterIP: None`): a normal
-Service gives one virtual IP that load-balances, which is the opposite of what
-you want when a client must reach *a specific member*.
+:::warning
+That is why the Service must be headless (`clusterIP: None`): a normal Service
+gives one virtual IP that load-balances, which is the opposite of what you want
+when a client must reach *a specific member*.
+:::
 
 ## The DaemonSet manifest
 
@@ -237,17 +264,21 @@ log-collector-j3x8q   1/1     Running   worker-2
 log-collector-r6t2v   1/1     Running   worker-3
 ```
 
-**There is no `replicas` field.** `DESIRED 4` is the node count, worked out by
-the controller. Add a node and a fifth pod appears on it within seconds; drain a
-node and its pod goes.
+:::note
+There is no `replicas` field. `DESIRED 4` is the node count, worked out by the
+controller. Add a node and a fifth pod appears on it within seconds; drain a node
+and its pod goes.
+:::
 
-Note the `tolerations: [{operator: Exists}]` — that is what gets the agent onto
-the control-plane node too, and it is the legitimate use of tolerating
-everything from the taints lesson.
+Note the `tolerations: [{operator: Exists}]` — that is what gets the agent onto the
+control-plane node too, and it is the legitimate use of tolerating everything from
+the taints lesson.
 
-**The `hostPath` mount is the other characteristic feature.** A DaemonSet
-usually exists precisely because it needs something *on the node*: the log
-directory, the container runtime socket, the network stack.
+:::note
+The `hostPath` mount is the other characteristic feature. A DaemonSet usually
+exists precisely because it needs something *on the node*: the log directory, the
+container runtime socket, the network stack.
+:::
 
 ## Why it works — identity per pod, or one per node
 
@@ -339,12 +370,14 @@ Three conclusions worth keeping.
 **Scaling a StatefulSet down removes the highest ordinals and keeps their
 claims.** Going from 3 to 1 deletes `shop-db-2` and `shop-db-1`, but
 `data-shop-db-1` and `data-shop-db-2` remain — so scaling back up reattaches the
-same data to the same member. That is deliberate and it is also a cost: those
+same data to the same member. That is deliberate, and it is also a cost: those
 volumes are still being billed.
 
-**A DaemonSet without tolerations silently misses tainted nodes.** It will report
+:::warning
+A DaemonSet without tolerations silently misses tainted nodes. It will report
 `DESIRED 2` and look healthy while collecting no logs from two of your four
 machines, which is the kind of gap you only find during an incident.
+:::
 
 **A Deployment cannot do per-pod storage at all.** Every replica names the same
 claim, so with RWO storage only one pod can run — which is the real answer to
@@ -361,10 +394,12 @@ claim, so with RWO storage only one pod can run — which is the real answer to
 | Rolling update order | Any | Reverse ordinal | Any |
 | Use it for | Stateless apps | Databases, queues, anything with identity | Node agents, log collectors, CNI |
 
-**Most things are a Deployment.** Reach for a StatefulSet only when the pods are
+:::tip
+Most things are a Deployment. Reach for a StatefulSet only when the pods are
 genuinely not interchangeable, because the ordered startup and per-pod volumes
-make everything slower and more fragile. A StatefulSet used for a stateless app
-is pure cost.
+make everything slower and more fragile. A StatefulSet used for a stateless app is
+pure cost.
+:::
 
 ## Real-world scenarios
 
@@ -399,9 +434,11 @@ tolerated is the usual cause.
 
 **"The DaemonSet pod uses too much memory on big nodes."**
 
+:::warning
 A DaemonSet's resource requests are paid on *every* node, so the cost scales with
-cluster size. Keep requests small, and remember that on a 100-node cluster a
-64 MB request is 6.4 GB reserved cluster-wide.
+cluster size. Keep requests small, and remember that on a 100-node cluster a 64 MB
+request is 6.4 GB reserved cluster-wide.
+:::
 
 **"Can I run two pods per node with a DaemonSet?"**
 
@@ -410,22 +447,15 @@ Deployment with anti-affinity.
 
 ## Common mistakes
 
-**Using a StatefulSet for a stateless app.** Ordered startup and per-pod volumes
-for no benefit.
-
-**Forgetting the headless Service.** Without `clusterIP: None` and a matching
-`serviceName`, per-pod DNS does not exist.
-
-**Expecting `kubectl delete statefulset` to remove the data.** The claims are
-kept deliberately.
-
-**A DaemonSet with no tolerations.** It silently skips tainted nodes, including
-the control plane.
-
-**Scaling a Deployment that mounts an RWO claim.** `Multi-Attach`. That is what
-`volumeClaimTemplates` is for.
-
-**Large resource requests in a DaemonSet.** Multiplied by every node.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A StatefulSet for a stateless app | Ordered startup and per-pod volumes for no benefit, and a slower, more fragile deploy | Use a Deployment unless the pods really have identities |
+| Forgetting the headless Service | Per-pod DNS does not exist, so nothing can reach a specific member | `clusterIP: None`, and `serviceName` pointing at it |
+| Expecting `kubectl delete statefulset` to remove the data | The claims are kept deliberately, and still billed | Delete the PVCs by hand when you are sure |
+| A DaemonSet with no tolerations | It reports healthy while collecting nothing from tainted nodes | `tolerations: [{operator: Exists}]` |
+| Scaling a Deployment that mounts an RWO claim | `Multi-Attach error` on every replica but the first | That is what `volumeClaimTemplates` is for |
+| Large resource requests in a DaemonSet | Multiplied by every node — 64 MB becomes 6.4 GB on a hundred nodes | Keep them small, and re-check as the cluster grows |
+| Expecting two DaemonSet pods per node | One per node is the contract | Two DaemonSets, or a Deployment with anti-affinity |
 
 ## Practice
 
@@ -449,3 +479,12 @@ each is about giving a replica an *identity*. Once pods are no longer
 interchangeable, a Deployment is the wrong object — and the
 `Multi-Attach error` is simply the first place that disagreement becomes
 visible.
+
+:::keypoints
+- A Deployment assumes pods are interchangeable. A StatefulSet gives each one a fixed ordinal, its own DNS name and its own claim.
+- StatefulSet pods start one at a time in ordinal order, and roll out in **reverse** ordinal order.
+- Per-pod DNS needs a headless Service — `clusterIP: None` — because a normal Service load-balances, which is the opposite of what you want.
+- Scaling down removes the highest ordinals and **keeps their claims**, so scaling back up reattaches the same data.
+- A DaemonSet has no `replicas`: `DESIRED` is the node count, and a new node gets a pod within seconds.
+- A DaemonSet without tolerations silently skips tainted nodes, and its resource requests are paid on every node.
+:::

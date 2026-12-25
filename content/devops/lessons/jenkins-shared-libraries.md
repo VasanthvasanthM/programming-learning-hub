@@ -28,6 +28,22 @@ five times. A shared library is how you stop doing that: it is a repository of
 pipeline code that any Jenkinsfile can load and call as if the steps were built
 into Jenkins.
 
+On this page you will learn how to:
+
+- lay out a library's `vars/`, `src/` and `resources/` directories
+- write a step and call it from any Jenkinsfile
+- see what each `@Library` version string actually pins to
+- keep a deploy pipeline reproducible
+- avoid the two errors every library author hits once
+
+:::syntax
+```groovy
+@Library('shared@v3.2.0') _
+```
+
+The bare `_` is required: the annotation needs something to attach to.
+:::
+
 ## The layout
 
 A shared library is an ordinary git repository with three directories:
@@ -52,10 +68,11 @@ jenkins-shared-library/
 | `src/` | Ordinary Groovy classes | Something you `import` |
 | `resources/` | Templates, scripts, data | Files you read with `libraryResource` |
 
-**The naming is the whole mechanism in `vars/`.** There is no registration step
-and no manifest. A file called `notifySlack.groovy` becomes a step called
-`notifySlack()` because of its filename, and the method inside it that runs is
-`call`.
+:::note
+The naming is the whole mechanism in `vars/`. There is no registration step and no
+manifest: a file called `notifySlack.groovy` becomes a step called `notifySlack()`
+because of its filename, and the method inside it that runs is `call`.
+:::
 
 ## Writing a step
 
@@ -89,10 +106,12 @@ pipeline {
 }
 ```
 
-**The bare `_` after the annotation is required**, and it is the strangest-looking
+:::note
+The bare `_` after the annotation is required, and it is the strangest-looking
 line in Jenkins. `@Library` is a Groovy annotation, and an annotation has to be
 attached to something — the underscore is a throwaway variable that exists purely
 to give it something to annotate.
+:::
 
 ## Why it works — resolution, and what a version pins to
 
@@ -195,22 +214,23 @@ tomorrow, with no change to the Jenkinsfile and no record of it
 in the build.
 ```
 
-**The top half is the part with no surprises.** `vars/notifySlack.groovy` is a step
-called `notifySlack()`. The filename is the API. Rename the file and every
+The top half is the part with no surprises. `vars/notifySlack.groovy` is a step
+called `notifySlack()`, and the filename is the API — rename the file and every
 pipeline calling it breaks, which is why library files get renamed roughly never.
 
-**The bottom half is the part that bites.** Two of those four forms resolve to a
+:::warning
+The bottom half is the part that bites. Two of those four forms resolve to a
 branch, and a branch is resolved **when the build starts**. Push one commit to
-`main` and both of them silently load different code on the next build — not when
-somebody edits the Jenkinsfile, not after a review, just whenever the library
-changes.
+`main` and both silently load different code on the next build — not when somebody
+edits the Jenkinsfile, not after a review, just whenever the library changes.
+:::
 
-**That is fine for a notification helper and alarming for a deploy step.** A
-pipeline that pins `@Library('shared@main')` and calls `deployToKubernetes()` is a
-pipeline whose deploy behaviour is whatever that branch contains at the moment the
-build begins.
+That is fine for a notification helper and alarming for a deploy step. A pipeline
+that pins `@Library('shared@main')` and calls `deployToKubernetes()` is a pipeline
+whose deploy behaviour is whatever that branch contains at the moment the build
+begins.
 
-**The honest trade-off:**
+The honest trade-off:
 
 | Version | Good for | Cost |
 | --- | --- | --- |
@@ -219,9 +239,11 @@ build begins.
 | A branch, `shared@main` | Internal helpers, fast iteration | **Not reproducible** |
 | Nothing, `shared` | Small teams, one pipeline | Whatever the administrator configured |
 
-**Pin the deploy path to a tag; leave helpers on a branch if you like.** There is
+:::tip
+Pin the deploy path to a tag and leave helpers on a branch if you like. There is
 no rule that every pipeline must use the same version, and `@Library` can load
 more than one library at a time.
+:::
 
 ## `src/` and classes
 
@@ -248,10 +270,12 @@ import com.example.VersionNumber
     }
 ```
 
-**`implements Serializable` is not optional.** Jenkins saves and restores the state
-of a running pipeline so it can survive a controller restart, and anything held
-across a step boundary has to be serialisable. Omit it and you get an error about
+:::warning
+`implements Serializable` is not optional. Jenkins saves and restores the state of
+a running pipeline so it can survive a controller restart, and anything held
+across a step boundary has to be serialisable. Omit it and you get a
 `NotSerializableException` that will not make sense until you know this.
+:::
 
 ## Testing a library
 
@@ -265,9 +289,11 @@ deserves the same treatment as your application:
 | `declarative-linter` on the consumers | Structure breakage after a change |
 | A tag per release | Lets consumers upgrade deliberately |
 
-**Change a library on a branch and you have changed every pipeline using that
-branch.** That is the single biggest argument for tags: it turns a library change
+:::warning
+Change a library on a branch and you have changed every pipeline using that
+branch. That is the single biggest argument for tags: a tag turns a library change
 from an event that happens to everybody at once into one each team opts into.
+:::
 
 ## Real-world scenarios
 
@@ -305,23 +331,16 @@ trade deliberately.
 
 ## Common mistakes
 
-**Forgetting the `_` after `@Library`.** The annotation needs something to attach
-to.
-
-**A branch version on a deploy pipeline.** The build is not reproducible.
-
-**Renaming a file in `vars/`.** The filename is the step name, so it is the API.
-
-**Omitting `implements Serializable` in `src/`.** It fails on a restart.
-
-**Changing a library branch without telling the consumers.** Every pipeline on
-that branch changed at once.
-
-**Putting everything in `vars/`.** Logic that wants to be a class belongs in
-`src/`.
-
-**Hiding the whole pipeline in the library.** Convenient, until somebody needs to
-know what the build does.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting the `_` after `@Library` | The annotation has nothing to attach to and the file does not compile | `@Library('shared@v3.2.0') _` |
+| A branch version on a deploy pipeline | The build is not reproducible — the deploy runs whatever that branch holds today | Pin a tag |
+| Renaming a file in `vars/` | Every pipeline calling that step breaks, because the filename is the API | Add the new name, keep the old one, remove it after consumers move |
+| Omitting `implements Serializable` in `src/` | `NotSerializableException` as soon as a controller restart lands mid-build | Add it to every class held across a step |
+| Changing a library branch without telling the consumers | Every pipeline on that branch changes at once, with no review and no record | Release with tags, and announce the version |
+| A step missing from every pipeline | Either the file is not in `vars/`, or the consumer pins a tag that predates it | Check the pinned version first — it looks identical to the file being missing |
+| Putting everything in `vars/` | Logic that wants to be a class ends up as a sprawling step with no tests | Move it to `src/` and unit-test it |
+| Hiding the whole pipeline in the library | Nobody reading the application can see what its build does | Keep the stages in the Jenkinsfile; use the library for steps |
 
 ## Practice
 
@@ -350,3 +369,13 @@ reason to do it now rather than after the next incident is visible in the number
 one push reached 30 pipelines with no review, no record in any Jenkinsfile, and no
 way to tell from a build which code it ran. That is a lot of blast radius for a
 convenience, and a tag costs one line.
+
+:::keypoints
+- A file in `vars/` becomes a step named after the file, and the method that runs is `call` — the filename is the API.
+- The bare `_` after `@Library` is a throwaway variable that gives the annotation something to attach to.
+- A tag or a commit is reproducible. A branch, or no version at all, re-resolves at build time.
+- One push to a library branch changes every pipeline pinned to it, at once, with no review and no record in any Jenkinsfile.
+- Pin the deploy path to a tag; a branch is fine for helpers you iterate on.
+- `src/` classes need `implements Serializable`, because pipeline state has to survive a controller restart.
+- A library is code every pipeline depends on. Unit-test `src/`, and release it with tags.
+:::

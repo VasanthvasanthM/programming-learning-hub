@@ -43,6 +43,16 @@ TypeError: 'tuple' object does not support item assignment
 The usual explanation stops there: one is mutable, the other is not. That is a
 restatement of the error, not a reason. The reason is below.
 
+**The short version**
+
+| | `list` | `tuple` |
+| --- | --- | --- |
+| Change in place | Yes | No |
+| Hashable | No | Yes, if its contents are |
+| Can be a dict key | No | Yes |
+| Why | A changing value would break the hash that found it | Fixed contents mean a stable hash |
+| Frozen how deeply | — | **Shallow** — a list inside can still change |
+
 ## The real reason: a hash that cannot go stale
 
 ```python
@@ -238,3 +248,11 @@ FrozenInstanceError: cannot assign to field 'x'
 ```
 
 Same immutability, same hashability, and `p.x` instead of `p[0]`.
+
+:::keypoints
+- The reason tuples are immutable is hashing: a key whose value can change breaks the lookup.
+- A tuple freezes **which objects** it holds, not those objects themselves.
+- So a tuple containing a list is not hashable, and cannot be a dict key.
+- `t += (1,)` builds a new tuple and rebinds the name; nothing was modified.
+- Immutability also buys safe sharing — no defensive copying between parts of a program.
+:::

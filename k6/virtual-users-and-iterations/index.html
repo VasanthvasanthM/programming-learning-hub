@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -41,7 +41,20 @@
 <p>No pause. No thinking time. No reading the page.</p>
 <p>A VU sends a request, waits for the response, and immediately sends the next.
 That is why ten VUs push much harder than ten people would.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why <code>iterations</code> is a total and not a per-user count</li>
+<li>how to get a guaranteed count per VU instead</li>
+<li>how to work out the VU count from the throughput you want</li>
+<li>when to fix the work and when to fix the time</li>
+</ul>
 <h2 id="iterations-is-a-total">iterations is a total</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = { <span class="hljs-attr">vus</span>: <span class="hljs-number">4</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">12</span> };</code></pre></figure>
+<p>Four virtual users sharing twelve runs between them — three each, if the
+service answers evenly.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -83,6 +96,12 @@ and then every number in the summary looks wrong by a factor of four.</p>
 On a slow service, a VU that gets a slow response completes fewer iterations
 than its siblings, because iterations are claimed as VUs finish rather than
 divided up front.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>So <code>vus: 4, iterations: 12</code> does not promise three each. It promises twelve
+in total. If the even split is what matters, the next section is the option
+you want.</p>
+</div>
 <h2 id="per-vu-iterations-when-you-want-them">Per-VU iterations, when you want them</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -124,8 +143,7 @@ divided up front.</p>
     data_sent......................: 924 B &lt;rate&gt;</pre></div>
 <p>Twelve again, but this time three VUs doing exactly four each.</p>
 <p>Same total, different promise:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Setting</th>
 <th>Guarantee</th>
@@ -141,11 +159,35 @@ divided up front.</p>
 <td>every VU completes exactly four</td>
 </tr>
 </tbody>
-</table>
-<p>Use it when each VU stands for a different account or dataset and all of them
+</table></div><p>Use it when each VU stands for a different account or dataset and all of them
 must be exercised equally. See
 <a href="/k6/scenarios-and-executors/">scenarios and executors</a> for the rest.</p>
-<h2 id="what-one-vu-can-produce">What one VU can produce</h2>
+<p>Which to reach for:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Use this when you want</th>
+<th>Option</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a fixed amount of total work, split however the timing falls</td>
+<td><code>vus</code> + <code>iterations</code></td>
+</tr>
+<tr>
+<td>every VU to complete the same count</td>
+<td><code>per-vu-iterations</code></td>
+</tr>
+<tr>
+<td>a fixed length of time, as much work as fits</td>
+<td><code>vus</code> + <code>duration</code></td>
+</tr>
+<tr>
+<td>a fixed throughput whatever the latency</td>
+<td><code>constant-arrival-rate</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="what-one-vu-can-produce">What one VU can produce</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -192,6 +234,13 @@ same.</p>
 <p><strong>Holding VUs constant does not hold load constant.</strong> That is why
 arrival-rate executors exist.</p>
 </blockquote>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>This is the trap in a stress test. You raise the VU count, the service slows,
+each VU sends less, and the applied load plateaus well below the number you
+think you are generating. The summary reports comfortable throughput for a
+service that is already in trouble.</p>
+</div>
 <h2 id="duration-instead-of-iterations">Duration instead of iterations</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -214,8 +263,7 @@ spread with nothing changed.</p>
 <p>So there is no honest fixed number to print. Every other example on this page
 pins <code>iterations</code>, which is what makes their counts reproducible.</p>
 <p>The general rule:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Setting</th>
 <th>What is fixed</th>
@@ -234,11 +282,16 @@ pins <code>iterations</code>, which is what makes their counts reproducible.</p>
 <td>&quot;what can we sustain?&quot;</td>
 </tr>
 </tbody>
-</table>
-<p>Most real load tests use duration, because you want to know what the service
+</table></div><p>Most real load tests use duration, because you want to know what the service
 holds for ten minutes.</p>
 <p>Most <em>comparisons</em> should use iterations, because otherwise you are comparing
 two different amounts of work and calling the difference a performance change.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>A VU is a unit of concurrency, not a person. If you want the number to stand
+for people, add <a href="/k6/think-time-and-sleep/">think time</a> — without it, ten VUs
+generate the traffic of a few hundred users.</p>
+</div>
 <h2 id="why-it-works">Why it works</h2>
 <p>k6 runs VUs as goroutines, not as processes or threads. That is what makes ten
 thousand of them possible on one machine — each is a lightweight coroutine with
@@ -256,17 +309,46 @@ exists for when that guarantee matters more than keeping every VU busy.</p>
 and the time becomes an output. Fix the time and the work becomes an output.
 You cannot fix both.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong>Reading <code>iterations</code> as per-VU.</strong> It is a total.</li>
-<li><strong>Choosing a VU count first.</strong> Work back from throughput and latency.</li>
-<li><strong>Treating VUs as users.</strong> A VU never pauses.</li>
-<li><strong>Comparing two duration-based runs.</strong> Different amounts of work, so the
-difference is not necessarily a regression.</li>
-<li><strong>Assuming constant VUs means constant load.</strong> Throughput falls as latency
-rises.</li>
-<li><strong>Expecting an even per-VU split.</strong> Iterations are claimed, not allocated.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading <code>iterations</code> as per-VU</td>
+<td>you expect <code>vus × iterations</code> and get <code>iterations</code></td>
+<td>it is a total; use <code>per-vu-iterations</code> for a per-user guarantee</td>
+</tr>
+<tr>
+<td>Choosing a VU count first</td>
+<td>the number is arbitrary and the throughput is whatever falls out</td>
+<td>pick the throughput, measure the latency, and let the VU count follow</td>
+</tr>
+<tr>
+<td>Treating VUs as users</td>
+<td>ten VUs apply the load of far more than ten people</td>
+<td>add <code>sleep()</code> for think time, or model arrivals with a rate executor</td>
+</tr>
+<tr>
+<td>Comparing two duration-based runs</td>
+<td>the runs did different amounts of work, so the gap is not a regression</td>
+<td>fix <code>iterations</code> when the question is &quot;did this change help?&quot;</td>
+</tr>
+<tr>
+<td>Assuming constant VUs means constant load</td>
+<td>throughput quietly falls as the service slows</td>
+<td>use <code>constant-arrival-rate</code> when the load must hold</td>
+</tr>
+<tr>
+<td>Expecting an even per-VU split</td>
+<td>a slow response leaves one VU behind its siblings</td>
+<td>iterations are claimed as VUs finish, not allocated up front</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>Measure what one virtual user produces against a slow endpoint, and use it to size a test.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -338,8 +420,7 @@ latency, which looks backwards until you see what it catches.</p>
 <p>A request that came back in 2 ms never reached an endpoint that sleeps for
 120 ms. It hit a cache, a proxy, a mock, or a URL you mistyped that 404s
 quickly.</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Threshold direction</th>
 <th>Question it answers</th>
@@ -355,8 +436,7 @@ quickly.</p>
 <td>did it actually do the work?</td>
 </tr>
 </tbody>
-</table>
-<p>The second kind is rare and worth knowing. A load test that accidentally
+</table></div><p>The second kind is rare and worth knowing. A load test that accidentally
 measures a 404 page produces excellent numbers, and nothing else in the summary
 will tell you. <code>http_req_failed</code> counts 4xx as failures, but a fast 200 from
 the wrong handler passes everything.</p>
@@ -364,7 +444,18 @@ the wrong handler passes everything.</p>
 endpoint sustains about 8 per second, so 400 per second needs roughly 50 VUs.</p>
 <p>Then go and run it, rather than trusting the multiplication. The service's
 latency at 50 VUs is unlikely to match its latency at 1.</p>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A virtual user is a loop with no pause in it, not a person.</li>
+<li><code>iterations</code> is a total claimed by whichever VU is free, so the split is never guaranteed.</li>
+<li><code>per-vu-iterations</code> is how you promise that every VU completes the same count.</li>
+<li>VU count is a consequence of throughput and latency, not a target you pick.</li>
+<li>Holding VUs constant does not hold load constant — throughput falls as latency rises.</li>
+<li>Fix the work (<code>iterations</code>) to compare runs; fix the time (<code>duration</code>) to ask what the service sustains.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is a virtual user the same as a real user?</summary><p>No. A VU sends a request, waits, then immediately sends the next one with no pause. A real user reads the page first, which is what sleep() stands in for.</p></details><details class="faq__item"><summary>Why did my 10-VU, 100-iteration test send 100 requests and not 1000?</summary><p>Because iterations is a total. Ten VUs share the 100, ten each. Use the per-vu-iterations executor if you want each VU to do a set number.</p></details><details class="faq__item"><summary>How many VUs should I use?</summary><p>Work back from throughput, not user count. One VU against a 100 ms endpoint produces about 10 requests per second, so the VU count depends on how fast the service answers.</p></details><details class="faq__item"><summary>Should I use iterations or duration?</summary><p>Iterations when you want a fixed amount of work you can compare between runs. Duration when you want a fixed amount of time, which is what most real load tests want.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Virtual%20users%20and%20iterations">Report an error on this page</a></div>

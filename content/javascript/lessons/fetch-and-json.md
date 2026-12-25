@@ -24,6 +24,19 @@ faq:
 The examples below run against a tiny local server so every output on this page
 is real.
 
+:::warning
+`fetch` rejects **only** on a network failure. A 404 or a 500 is a *successful*
+fetch with `ok` set to `false`. You must check `response.ok` yourself.
+:::
+
+| Step | Why |
+| --- | --- |
+| `const response = await fetch(url)` | Headers have arrived; the body has not |
+| `if (!response.ok) throw ...` | Catch 404 and 500 — `fetch` will not |
+| `const data = await response.json()` | The **second** await, which reads the body |
+
+Two awaits, always. `response` is not the data.
+
 ## The shape of a request
 
 ```javascript
@@ -236,13 +249,12 @@ error page and the code assumed JSON.
 
 ## Common mistakes
 
-**Assuming a 404 rejects.** Check `response.ok`.
-
-**One `await` instead of two.** `response` is not the data.
-
-**Forgetting `JSON.stringify` on the body.** You send `[object Object]`.
-
-**No timeout.** A hung request waits forever. Use `AbortSignal.timeout`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Assuming a 404 rejects | Your error path never runs | Check `response.ok` |
+| One `await` instead of two | You work with a `Response`, not the data | `await response.json()` |
+| Forgetting `JSON.stringify` on the body | You send `[object Object]` | Stringify, and set the content type |
+| No timeout | A hung request waits forever | `AbortSignal.timeout(ms)` |
 
 ## Practice
 
@@ -258,3 +270,11 @@ steps: `const response = await fetch(...)` then `const user = await
 response.json()`.
 
 </details>
+
+:::keypoints
+- `fetch` rejects only on a network failure — an HTTP error is a successful fetch.
+- Always check `response.ok` before reading the body.
+- Two awaits: one for the response, one for `.json()`.
+- A POST needs `JSON.stringify(body)` and a `Content-Type` header.
+- `AbortSignal.timeout` is the built-in way to stop waiting.
+:::

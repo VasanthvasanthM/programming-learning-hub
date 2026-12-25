@@ -21,8 +21,15 @@ faq:
     answer: With a property setter that validates, or by exposing methods that make illegal states impossible. Hiding the attribute is not what protects it — checking the change is.
 ---
 
-Python has no `private`. It has conventions, one piece of name-mangling
+Python has no `private` keyword. It has conventions, one piece of name-mangling
 machinery, and properties for enforcing rules.
+
+| Written | Means | Enforced? |
+| --- | --- | --- |
+| `name` | Public — part of the class's surface | — |
+| `_name` | Internal, do not depend on it | No, convention only |
+| `__name` | Renamed to `_ClassName__name` | No, just renamed |
+| `@property` with validation | Every change is checked | **Yes** |
 
 ## The single underscore
 
@@ -45,8 +52,8 @@ print(a._balance)                      # nothing stops this
 150
 ```
 
-The underscore says "this is mine, do not depend on it". It is a message to
-other programmers, and nothing more.
+The underscore says "this is mine, do not depend on it". It is a message to other
+programmers, and nothing more.
 
 ## The double underscore
 
@@ -72,7 +79,7 @@ AttributeError: 'Account' object has no attribute '__balance'
 ['_Account__balance']
 ```
 
-The attribute was renamed, not hidden. `vars(a)` shows exactly where it went.
+The attribute was **renamed**, not hidden. `vars(a)` shows exactly where it went.
 
 ## Why it works
 
@@ -130,8 +137,10 @@ not really
 changed anyway
 ```
 
-Python's position is deliberate: we are all adults here. Protection comes from
+:::note
+Python's position is deliberate: *we are all adults here.* Protection comes from
 being clear about what is internal, not from the language refusing access.
+:::
 
 ## Protecting an invariant properly
 
@@ -174,23 +183,24 @@ TypeError: balance must be a number, got str
 ```
 
 The invariant held: after both rejected assignments the balance is still 20.
-That is encapsulation doing real work — not because the attribute is hidden,
-but because every change goes through a check. Note that `__init__` assigns to
-`self.balance`, not `self._balance`, so the constructor is validated by the same
-setter rather than having its own copy of the rules.
+
+:::tip
+That is encapsulation doing real work — not because the attribute is hidden, but
+because **every change goes through a check**.
+
+Note `__init__` assigns to `self.balance`, not `self._balance`, so the
+constructor is validated by the same setter instead of having its own copy of the
+rules.
+:::
 
 ## Common mistakes
 
-**Believing double underscore is private.** It is a rename.
-
-**Using double underscore everywhere.** It makes debugging and subclassing
-awkward for no benefit. Single underscore is the normal choice.
-
-**Exposing a mutable internal.** `return self._items` hands out the real list.
-Return `list(self._items)` if callers must not change it.
-
-**Writing getters and setters for everything.** Start with a plain attribute and
-add a property only when there is a rule to enforce.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Believing `__name` is private | It is a rename, reachable as `_Class__name` | Use `_name` and say what you mean |
+| `__name` everywhere | Debugging and subclassing get awkward for no benefit | Single underscore is the normal choice |
+| `return self._items` | Hands out the real list for the caller to mutate | `return list(self._items)` |
+| Getters and setters for everything | Noise | Plain attribute; add a property when a rule appears |
 
 ## Practice
 
@@ -215,3 +225,11 @@ inside the box. Had it returned `self._items`, the caller would have mutated the
 object's internals through what looks like a read-only property.
 
 </details>
+
+:::keypoints
+- Nothing in Python is truly private; the underscores communicate intent.
+- `_name` means internal. `__name` is name-mangled to avoid subclass clashes.
+- Invariants are protected by **validating every change**, not by hiding data.
+- A property setter is how you do that, and `__init__` should go through it too.
+- Return a copy of an internal collection, or callers will mutate it.
+:::

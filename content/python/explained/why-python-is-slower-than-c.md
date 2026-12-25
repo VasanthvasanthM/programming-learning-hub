@@ -46,6 +46,18 @@ Python version and what else is running, and an example that asserts a
 specific speed-up is an example that fails for a reader on different
 hardware. The direction never changes; the number always does.
 
+**Where the time actually goes**
+
+| Python does, per operation | C does |
+| --- | --- |
+| Look up what the operation means, at run time | Decided at compile time |
+| Allocate a heap object for every value | Holds an `int` in a register |
+| Maintain a reference count | Nothing |
+| Dispatch through the interpreter loop | A machine instruction |
+
+Roughly 10–100× per operation — and usually irrelevant, because most programs
+spend their time waiting rather than calculating.
+
 ## Where the time goes
 
 Every operation in Python is a decision made at runtime.
@@ -236,3 +248,11 @@ rather than a speed limit. Single-threaded code does not get faster — see
 | Game engines, codecs, trading systems | Yes — this is what C is for |
 
 Write it in Python, measure, and move only the part that is actually slow.
+
+:::keypoints
+- Python resolves what each operation means while the program runs; C decided at compile time.
+- Every value is a heap object with a type and a reference count, even a small integer.
+- It rarely matters: most programs wait on a network or disk, where the language is irrelevant.
+- When it does matter, the answer is a C-backed library (NumPy), not hand-tuned Python.
+- Measure before optimising — the slow part is almost never where you guessed.
+:::

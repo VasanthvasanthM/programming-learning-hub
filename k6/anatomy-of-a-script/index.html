@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -35,8 +35,7 @@
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A k6 script has four stages. Init runs once per virtual user, setup once for the whole test, the default function once per iteration, and teardown once at the end. Code in the wrong stage either runs thousands of times or cannot see the data it needs.</p></div>
 <div class="prose"><p>A k6 script has four stages. Each one runs a different number of times.</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Stage</th>
 <th>Runs</th>
@@ -65,10 +64,24 @@
 <td>clean up what the test created</td>
 </tr>
 </tbody>
-</table>
-<p>Putting a line in the wrong stage is the most common structural bug in a k6
+</table></div><p>Putting a line in the wrong stage is the most common structural bug in a k6
 script. It usually fails silently.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>how many times each stage really runs</li>
+<li>how to get data from <code>setup()</code> into every virtual user</li>
+<li>why a file read only works in init</li>
+<li>where a login belongs, and what it costs when it goes in the wrong place</li>
+</ul>
 <h2 id="seeing-it-happen">Seeing it happen</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">setup</span>(<span class="hljs-params"></span>) { <span class="hljs-keyword">return</span> { <span class="hljs-attr">token</span>: <span class="hljs-string">&#x27;abc&#x27;</span> }; }
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> (<span class="hljs-params">data</span>) { <span class="hljs-comment">/* data is setup&#x27;s return value */</span> }
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">teardown</span>(<span class="hljs-params">data</span>) { <span class="hljs-comment">/* and again here */</span> }</code></pre></figure>
+<p>All three are named exports. k6 calls them by name, so a typo such as
+<code>setUp</code> is not an error — the function is simply never called.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -136,6 +149,12 @@ how the test runs.</p>
 </blockquote>
 <p>The file body is not &quot;program start&quot;. It is &quot;build a context&quot;, and k6 builds
 as many as it needs.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Anything with a side effect at the top of the file — a counter, a log line, a
+POST that registers a test user — happens once per context, not once per test.
+That is how a smoke test creates eleven accounts.</p>
+</div>
 <h2 id="why-init-runs-per-vu">Why init runs per VU</h2>
 <p>Every virtual user gets its own JavaScript context. Running the module body is
 how that context gets built.</p>
@@ -185,7 +204,37 @@ means anything expensive at the top of the file is paid for <strong>once per VU<
     data_sent......................: 234 B &lt;rate&gt;</pre></div>
 <p><code>__VU</code> tells a virtual user which one it is. <strong>It starts at 1, not 0.</strong> Forget
 the <code>- 1</code> when indexing an array and you silently skip the first element.</p>
-<p>For data too big to copy per VU, use <code>SharedArray</code>. It loads once and is
+<p>What may go in each stage, and what may not:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Stage</th>
+<th>Allowed</th>
+<th>Not allowed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>init</code></td>
+<td><code>import</code>, <code>open()</code>, <code>SharedArray</code>, cheap constants</td>
+<td>HTTP requests</td>
+</tr>
+<tr>
+<td><code>setup()</code></td>
+<td>HTTP requests, returning JSON-serialisable data</td>
+<td><code>open()</code></td>
+</tr>
+<tr>
+<td><code>default()</code></td>
+<td>HTTP requests, <code>check</code>, <code>group</code>, <code>sleep</code></td>
+<td><code>open()</code>, <code>import</code></td>
+</tr>
+<tr>
+<td><code>teardown()</code></td>
+<td>HTTP requests, reading setup's return value</td>
+<td><code>open()</code></td>
+</tr>
+</tbody>
+</table></div><p>For data too big to copy per VU, use <code>SharedArray</code>. It loads once and is
 shared read-only:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">50 MB CSV at the top level, 100 VUs   -&gt;  5 GB
 the same file in a SharedArray        -&gt;  50 MB</code></pre></figure>
@@ -246,6 +295,13 @@ objects, arrays, strings and numbers.</p>
 <p><strong>Each VU gets a copy, not a reference.</strong> Changing <code>data</code> inside the default
 function changes nothing for anyone else — not even the next iteration of the
 same VU. k6 has no shared mutable state between VUs, by design.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>If a VU needs its own value rather than a shared one — a distinct account per
+user, say — derive it from <code>__VU</code> inside the default function instead of
+trying to hand out different data from <code>setup</code>. There is one return value and
+every VU receives the same copy of it.</p>
+</div>
 <h2 id="where-the-login-does-not-belong">Where the login does not belong</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -292,7 +348,26 @@ on every click, and the latency figures now blend two very different
 endpoints.</p>
 <p>Compare the <code>setup</code> version above: four iterations, five requests. One login
 plus four real ones. That difference is the whole reason <code>setup</code> exists.</p>
-<h2 id="why-it-works">Why it works</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Where the login goes</th>
+<th>Requests for 4 iterations</th>
+<th>What the latency figures describe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setup()</code></td>
+<td>5</td>
+<td>the endpoint under test</td>
+</tr>
+<tr>
+<td><code>default()</code></td>
+<td>8</td>
+<td>that endpoint and <code>/login</code>, averaged together</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works">Why it works</h2>
 <p>A load test has four genuinely different kinds of work. Mixing them up gives
 you a test that measures the wrong thing.</p>
 <p><strong>Init is per-VU because a VU <em>is</em> a JavaScript context.</strong> k6 makes thousands
@@ -314,19 +389,51 @@ because a file read inside an iteration would show up in the timings as if it
 were the service being slow. A load test that is secretly measuring your disk
 is worse than no load test.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong>Expecting the file body to run once.</strong> It runs once per VU, at least.</li>
-<li><strong>Logging in inside the default function.</strong> Doubles the requests and blends
-the latencies.</li>
-<li><strong>Returning a function or class from setup.</strong> It will not survive
-serialisation.</li>
-<li><strong>Changing the setup data expecting it to stick.</strong> Every VU has its own copy.</li>
-<li><strong>Forgetting <code>__VU</code> starts at 1.</strong> Indexing an array with it skips element
-zero.</li>
-<li><strong>Loading a big file at the top level.</strong> Multiplied by every VU. Use
-<code>SharedArray</code>.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting the file body to run once</td>
+<td>a log line or a side effect repeats once per VU, at least</td>
+<td>treat init as &quot;build a context&quot;; put one-off work in <code>setup()</code></td>
+</tr>
+<tr>
+<td>Logging in inside the default function</td>
+<td>requests double and the latency figures blend two endpoints</td>
+<td>log in once in <code>setup()</code> and return the token</td>
+</tr>
+<tr>
+<td>Returning a function or class from setup</td>
+<td>it does not survive serialisation and arrives as <code>undefined</code> or <code>{}</code></td>
+<td>return plain objects, arrays, strings and numbers only</td>
+</tr>
+<tr>
+<td>Changing the setup data expecting it to stick</td>
+<td>every VU holds its own copy, so the change reaches nobody</td>
+<td>derive per-VU values from <code>__VU</code>; there is no shared mutable state</td>
+</tr>
+<tr>
+<td>Forgetting <code>__VU</code> starts at 1</td>
+<td>indexing an array with it silently skips element zero</td>
+<td>use <code>__VU - 1</code>, and remember <code>__ITER</code> starts at 0</td>
+</tr>
+<tr>
+<td>Loading a big file at the top level</td>
+<td>the file is copied once per VU, so 50 MB becomes gigabytes</td>
+<td>load it once into a <code>SharedArray</code> from <code>k6/data</code></td>
+</tr>
+<tr>
+<td>Calling <code>open()</code> in the default function</td>
+<td>k6 refuses it — file access is init-only</td>
+<td>read the file in init and index into it per iteration</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>Authenticate once, hit two endpoints per iteration, and prove the setup data reached every virtual user.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -401,8 +508,7 @@ level=info msg=&quot;teardown: token was 17 characters&quot; source=console</pre
 <p>Check that arithmetic: one login plus twelve real requests. If <code>http_reqs</code> had
 said 18, the login would have leaked into the iteration.</p>
 <p>Three details worth copying:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Detail</th>
 <th>Why</th>
@@ -422,14 +528,25 @@ said 18, the login would have leaked into the iteration.</p>
 <td>the count lives in setup's return value, so there is one source of truth</td>
 </tr>
 </tbody>
-</table>
-<p>The <code>throw</code> is the part people leave out. Without it, setup returns
+</table></div><p>The <code>throw</code> is the part people leave out. Without it, setup returns
 <code>{token: undefined}</code>, every iteration sends <code>Bearer undefined</code>, and the summary
 shows a service returning 401s. That looks like a finding about the service
 rather than a bug in your test.</p>
 <p>One more inconsistency to remember: <code>__ITER</code> counts iterations within a VU and
 <strong>starts at 0</strong>, while <code>__VU</code> starts at 1.</p>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Four stages: init per VU, <code>setup()</code> once, <code>default()</code> once per iteration, <code>teardown()</code> once at the end.</li>
+<li>The file body is not program start. It builds a VU context, and k6 builds more than you asked for.</li>
+<li><code>setup()</code>'s return value is the only supported channel into the VU function, and it must be JSON-serialisable.</li>
+<li>Each VU gets a copy of that value, so changing it reaches nobody — not even the next iteration.</li>
+<li><code>open()</code> works in init only, because a file read inside an iteration would show up as service latency.</li>
+<li><code>__VU</code> starts at 1 and <code>__ITER</code> starts at 0. Both bite exactly once.</li>
+<li><code>teardown()</code> runs whatever the verdict, which is what makes it safe for cleanup.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does my console.log at the top of the file print many times?</summary><p>Because init runs once per virtual user, not once per test. Twenty VUs means the module body runs at least twenty times.</p></details><details class="faq__item"><summary>How do I share data between setup and the VU function?</summary><p>Return it from setup. Whatever setup returns arrives as the first argument to the default function and to teardown. That is the only supported channel.</p></details><details class="faq__item"><summary>Can I open a file inside the default function?</summary><p>No. File access only works in init. That is deliberate — a file read per iteration would measure your disk instead of the service.</p></details><details class="faq__item"><summary>Does teardown run if a threshold fails?</summary><p>Yes. It runs after the test whatever the verdict, which is what makes it safe to use for cleaning up data the test created.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20The%20four%20stages%20of%20a%20k6%20script">Report an error on this page</a></div>

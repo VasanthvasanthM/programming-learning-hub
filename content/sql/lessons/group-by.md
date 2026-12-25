@@ -40,6 +40,24 @@ Support     | 2
 
 Ten rows went in, four came out — one per distinct department.
 
+:::syntax
+```sql
+SELECT key_column, COUNT(*)
+FROM table
+GROUP BY key_column;
+```
+:::
+
+**The rule:** every column in `SELECT` must either be **grouped by** or
+**aggregated**. Nothing else is meaningful, because the group is many rows.
+
+| Detail | Behaviour |
+| --- | --- |
+| Nulls | Form **one** group together |
+| A group with no rows | Does not exist — it cannot be returned |
+| Grouping by the primary key | Lets you select the other columns safely |
+| `COUNT(*)` after a `LEFT JOIN` | Gives **1** for unmatched rows, not 0 |
+
 ## What grouping actually does
 
 Think of it as two steps. First the rows are partitioned:
@@ -380,19 +398,13 @@ rather than "are these equal". All the unknowns go in one bucket.
 
 ## Common mistakes
 
-**Selecting an ungrouped, unaggregated column.** Invalid everywhere except
-SQLite and old MySQL, and undefined where it is allowed.
-
-**`COUNT(*)` after a `LEFT JOIN`.** Gives 1 for rows with no match. Count the
-joined column.
-
-**Grouping by a name instead of a key.** Merges two different people who
-share one.
-
-**Expecting absent combinations to appear.** A group exists only if a row
-exists. Generate the combinations and `LEFT JOIN` if you need the zeroes.
-
-**Filtering an aggregate in `WHERE`.** That is `HAVING`, next page.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Selecting an ungrouped, unaggregated column | Invalid everywhere except SQLite and old MySQL — and undefined where allowed | Group it, or aggregate it |
+| `COUNT(*)` after a `LEFT JOIN` | Unmatched rows count as 1 | `COUNT(joined.id)` |
+| Grouping by a name instead of a key | Merges two different people who share one | Group by the key |
+| Expecting absent combinations to appear | A group exists only if a row exists | Generate the combinations and `LEFT JOIN` |
+| Filtering an aggregate in `WHERE` | Not available there | `HAVING` |
 
 ## Practice
 
@@ -426,3 +438,11 @@ lines in the same category would otherwise be counted twice. The moment a
 join multiplies rows, every `COUNT` in the query needs re-reading.
 
 </details>
+
+:::keypoints
+- `GROUP BY` collapses many rows into one per distinct key.
+- Every selected column must be grouped or aggregated — there is no third option.
+- All nulls form a single group.
+- A group only exists if at least one row produced it, so zero-counts never appear.
+- After a `LEFT JOIN`, count the joined column rather than `*`.
+:::

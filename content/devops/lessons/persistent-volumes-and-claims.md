@@ -33,9 +33,29 @@ Kubernetes splits that into two objects deliberately:
 - A **PersistentVolume (PV)** is the *storage itself*: a cloud disk, an NFS
   export, a local directory.
 
-**Your pod mounts the claim, never the volume.** That separation is the whole
-point: the same Deployment manifest works on a laptop cluster and on a cloud
-cluster, because only the claim is in it.
+:::note
+Your pod mounts the claim, never the volume. That separation is the whole point:
+the same Deployment manifest works on a laptop cluster and on a cloud cluster,
+because only the claim is in it.
+:::
+
+On this page you will learn how to:
+
+- tell a claim from a volume, and why your pod only ever names the claim
+- read the four access modes, and why RWO means one **node**
+- avoid the reclaim policy that makes `kubectl delete pvc` destroy a database
+- diagnose a `Pending` claim from the four binding rules
+
+:::syntax
+```yaml
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: shop-data
+```
+
+The pod mounts the **claim**. The volume behind it is the cluster's business.
+:::
 
 ## The commands at a glance
 
@@ -76,9 +96,10 @@ NAME                                       CAPACITY   ACCESS MODES   RECLAIM POL
 pvc-8f3c1a2e-4b7d-4e91-a6c3-2d8f5b1e9c04   20Gi       RWO            Delete           Bound    default/shop-data   standard
 ```
 
-**Nobody created that PV.** The StorageClass did, the moment the claim appeared.
-Its name is generated, and its `CLAIM` column points back at the claim that
-caused it.
+:::note
+Nobody created that PV. The StorageClass did, the moment the claim appeared. Its
+name is generated, and its `CLAIM` column points back at the claim that caused it.
+:::
 
 ```bash
 $ kubectl get storageclass
@@ -86,8 +107,10 @@ NAME                 PROVISIONER             RECLAIMPOLICY   VOLUMEBINDINGMODE  
 standard (default)   rancher.io/local-path   Delete          WaitForFirstConsumer   22d
 ```
 
-`(default)` matters: a claim with no `storageClassName` uses it. A cluster with
-no default and a claim with no class means the claim waits forever.
+:::warning
+`(default)` matters: a claim with no `storageClassName` uses it. A cluster with no
+default and a claim with no class means the claim waits forever.
+:::
 
 ## Using the claim in a pod
 
@@ -138,8 +161,10 @@ base  global  pg_wal  postgresql.conf  PG_VERSION
 
 New pod, different name, **same data**. That is the entire feature.
 
+:::note
 Note the Deployment has `replicas: 1`. With a `ReadWriteOnce` volume that is not
 a coincidence, and the reason is below.
+:::
 
 ## Access modes — the field that causes Pending
 
@@ -152,10 +177,11 @@ a coincidence, and the reason is below.
 | `ReadWriteMany` | RWX | Many nodes, read-write |
 | `ReadWriteOncePod` | RWOP | Exactly one **pod**, cluster-wide |
 
-**`ReadWriteOnce` means one node, not one pod.** Two pods on the *same* node can
-share an RWO volume; two pods on *different* nodes cannot. That distinction is
-why scaling a Deployment with an RWO volume sometimes works and usually does
-not:
+:::warning
+`ReadWriteOnce` means one node, not one pod. Two pods on the *same* node can share
+an RWO volume; two pods on *different* nodes cannot. That distinction is why
+scaling a Deployment with an RWO volume sometimes works and usually does not.
+:::
 
 ```bash
 $ kubectl scale deploy/shop-db --replicas=3
@@ -170,13 +196,15 @@ $ kubectl describe pod shop-db-6c8f4d2a1b-t7k2n | tail -2
            volume "pvc-8f3c1a2e" Volume is already exclusively attached to one node
 ```
 
-**`Multi-Attach error`** is the message, and it is not a bug. Most cloud block
-storage genuinely cannot be attached to two machines at once. If you need
-several replicas each with their own storage, that is a StatefulSet; if you need
-several replicas sharing one volume, you need `ReadWriteMany`, which usually
-means a network filesystem rather than a disk.
+`Multi-Attach error` is the message, and it is not a bug. Most cloud block storage
+genuinely cannot be attached to two machines at once.
 
-**`ReadWriteMany` is not universally available:**
+| What you need | What to use |
+| --- | --- |
+| Several replicas, each with its own storage | A StatefulSet |
+| Several replicas sharing one volume | `ReadWriteMany`, which means a network filesystem |
+
+`ReadWriteMany` is not universally available:
 
 | Storage | RWO | RWX |
 | --- | --- | --- |
@@ -185,8 +213,10 @@ means a network filesystem rather than a disk.
 | CephFS, Longhorn, cloud file services | Yes | Yes |
 | `hostPath`, `local` | Yes | No |
 
+:::warning
 Asking for RWX from a provisioner that cannot supply it leaves the claim
 `Pending`, with the reason in `describe`.
+:::
 
 ## Static provisioning
 
@@ -216,8 +246,10 @@ NAME           CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS      CLAIM   ST
 shop-archive   100Gi      RWX            Retain           Available            
 ```
 
-`Available` means it exists and nothing has claimed it. A claim then binds to
-it if — and only if — **every** requirement is satisfied.
+:::note
+`Available` means it exists and nothing has claimed it. A claim then binds to it
+if — and only if — every requirement is satisfied.
+:::
 
 ## Reclaim policy — what happens to the data
 
@@ -241,14 +273,18 @@ NAME                   CAPACITY   RECLAIM POLICY   STATUS     CLAIM
 shop-archive           100Gi      Retain           Released   default/shop-archive
 ```
 
-**The first volume is gone entirely** — deleting the claim deleted 20 GB of
-database. `Delete` is the default on most StorageClasses, which makes
-`kubectl delete pvc` one of the most destructive commands in Kubernetes.
+:::warning
+The first volume is gone entirely — deleting the claim deleted 20 GB of database.
+`Delete` is the default on most StorageClasses, which makes `kubectl delete pvc`
+one of the most destructive commands in Kubernetes.
+:::
 
-The second survives as `Released`, which means the data is there and no new
-claim can bind to it until somebody clears the old claim reference.
+The second survives as `Released`, which means the data is there and no new claim
+can bind to it until somebody clears the old claim reference.
 
-**For anything you care about, set `Retain`:**
+:::tip
+For anything you care about, set `Retain`.
+:::
 
 ```bash
 $ kubectl patch pv pvc-8f3c1a2e-4b7d -p '{"spec":{"persistentVolumeReclaimPolicy":"Retain"}}'
@@ -347,13 +383,17 @@ Two things worth noticing:
 The four rules in that output are the whole of static binding, and the last two
 lines are the ones that cost people an afternoon.
 
-**A claim is never split and never shrunk.** It binds to the smallest volume that
+:::note
+A claim is never split and never shrunk. It binds to the smallest volume that
 satisfies it, so a 5 GB claim can consume a 100 GB volume and the remaining 95 GB
 is unusable by anything else.
+:::
 
-**`Released` is not `Available`.** A volume whose claim was deleted under a
-`Retain` policy keeps a reference to that old claim, and no new claim can bind
-until somebody removes it:
+:::warning
+`Released` is not `Available`. A volume whose claim was deleted under a `Retain`
+policy keeps a reference to that old claim, and no new claim can bind until
+somebody removes it.
+:::
 
 ```bash
 $ kubectl patch pv shop-archive -p '{"spec":{"claimRef": null}}'
@@ -363,8 +403,10 @@ NAME           CAPACITY   ACCESS MODES   RECLAIM POLICY   STATUS      CLAIM
 shop-archive   100Gi      RWX            Retain           Available   
 ```
 
+:::note
 This is the deliberate safety catch in `Retain`: the data is still there, and the
 cluster will not hand it to a different application by accident.
+:::
 
 ## WaitForFirstConsumer
 
@@ -382,11 +424,12 @@ $ kubectl describe pvc shop-data | tail -2
           waiting for first consumer to be created before binding
 ```
 
-**A `Pending` claim with that message is not broken.** It is waiting for a pod,
-and it will bind the moment one is scheduled. The alternative, `Immediate`,
-creates the volume straight away — and on a multi-zone cluster that can pin it
-to a zone where your pod cannot be scheduled, giving you a volume and a pod that
-can never meet.
+:::note
+A `Pending` claim with that message is not broken. It is waiting for a pod, and it
+will bind the moment one is scheduled. The alternative, `Immediate`, creates the
+volume straight away — and on a multi-zone cluster that can pin it to a zone where
+your pod cannot be scheduled, giving you a volume and a pod that can never meet.
+:::
 
 ## Real-world scenarios
 
@@ -432,24 +475,15 @@ they usually live in the same place as the volume.
 
 ## Common mistakes
 
-**Leaving the reclaim policy at `Delete` for real data.** `kubectl delete pvc`
-then destroys it.
-
-**Scaling a Deployment that has an RWO volume.** `Multi-Attach error`. Use a
-StatefulSet.
-
-**Assuming `ReadWriteOnce` means one pod.** It means one node.
-
-**Requesting `ReadWriteMany` from block storage.** It cannot provide it, and the
-claim stays `Pending`.
-
-**Expecting a `Released` volume to be reusable.** Clear its `claimRef` first.
-
-**Panicking about `WaitForFirstConsumer`.** That `Pending` is normal and resolves
-when a pod appears.
-
-**Treating a snapshot as a backup.** It is usually stored alongside the volume it
-came from.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Leaving the reclaim policy at `Delete` for real data | `kubectl delete pvc` — or deleting a namespace — destroys the volume | Patch the PV to `Retain` |
+| Scaling a Deployment with an RWO volume | `Multi-Attach error` on every replica but the first | Keep `replicas: 1`, or use a StatefulSet |
+| Assuming `ReadWriteOnce` means one pod | Two pods on the same node share it; two on different nodes cannot | It is one node |
+| Requesting `ReadWriteMany` from block storage | The provisioner cannot supply it and the claim stays `Pending` | Use NFS, CephFS or a cloud file service |
+| Expecting a `Released` volume to be reusable | No new claim can bind while the old `claimRef` is set | `kubectl patch pv <name> -p '{"spec":{"claimRef": null}}'` |
+| Panicking about `WaitForFirstConsumer` | That `Pending` is normal and resolves when a pod is scheduled | Read the event message before investigating |
+| Treating a snapshot as a backup | It usually lives alongside the volume it came from | Copy the data somewhere else as well |
 
 ## Practice
 
@@ -470,3 +504,12 @@ The fix is to ask for the class that can actually do it — `storageClassName: n
 — or to reconsider whether the application really needs shared read-write
 storage. A surprising number of RWX requests exist because someone scaled a
 Deployment that should have been a StatefulSet, and that is the next lesson.
+
+:::keypoints
+- A PVC is a request, a PV is the storage. The pod names only the claim, which is what makes one manifest portable.
+- With dynamic provisioning the StorageClass creates the volume the moment the claim appears.
+- `ReadWriteOnce` means one **node**, not one pod — which is why scaling a Deployment gives `Multi-Attach error`.
+- `ReadWriteMany` needs a network filesystem; cloud block storage cannot provide it.
+- The default reclaim policy is `Delete`, so deleting a claim destroys the data. Set `Retain` for anything that matters.
+- Binding needs all four: free, class matches exactly, modes supported, big enough. A claim is a minimum, never an allocation.
+:::

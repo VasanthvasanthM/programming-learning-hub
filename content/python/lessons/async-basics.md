@@ -23,6 +23,21 @@ faq:
 
 `async` is about **waiting efficiently**, not about computing faster.
 
+| Your program spends its time | Use |
+| --- | --- |
+| Waiting on a network or disk | `async` with `gather` |
+| Calculating | `multiprocessing` |
+| Waiting, in existing blocking libraries | Threads |
+
+:::syntax
+```python
+async def name():       # defines a coroutine function
+    await other()       # waits, yielding to the event loop
+
+asyncio.run(name())     # starts the loop, at the top level
+```
+:::
+
 ## Defining and running
 
 ```python wait.py
@@ -43,8 +58,7 @@ asyncio.run(main())
 first done
 ```
 
-`asyncio.run` starts the event loop and runs one coroutine to completion. Inside
-async code you `await`; at the top level you use `run`.
+Inside async code you `await`. At the top level you use `asyncio.run`.
 
 ## Calling without awaiting does nothing
 
@@ -65,8 +79,10 @@ coroutine
 42
 ```
 
-Calling an async function builds a coroutine object and runs none of the body.
-Forgetting the `await` is therefore silent: no error, no work.
+:::warning
+Calling an async function builds a coroutine object and runs **none** of the body.
+Forgetting the `await` is silent: no error, no work.
+:::
 
 ## Why it works — the part that actually matters
 
@@ -103,17 +119,21 @@ overlapped took about 0.05s: True
 overlap is faster: True
 ```
 
-Both versions are `async`. The first is no faster than ordinary blocking code,
-because `await` *waits* — it hands control back to the event loop and asks for
-it again when that one task is done. The second starts all three and then waits
-for the set, so the three waits overlap.
+Both versions are `async`:
 
-This is the whole lesson. `async` on its own buys nothing; `gather` is where
+| Written | Three 50 ms waits take |
+| --- | --- |
+| `for x in items: await task(x)` | ~150 ms — no faster than blocking code |
+| `await asyncio.gather(*tasks)` | ~50 ms — the waits overlap |
+
+:::warning
+This is the whole lesson. `async` on its own buys **nothing**. `gather` is where
 the time comes from.
+:::
 
-The mechanism is cooperative: the event loop runs one task until it hits an
-`await`, then switches to another that is ready. Nothing is pre-empted, so a
-piece of code that never awaits blocks everything:
+The mechanism is **cooperative**: the event loop runs one task until it hits an
+`await`, then switches to another that is ready. Nothing is pre-empted — so code
+that never awaits blocks everything:
 
 ```python
 import asyncio
@@ -145,8 +165,11 @@ asyncio.run(main())
 two blocking calls did not overlap: True
 ```
 
-`time.sleep` inside a coroutine stops the entire event loop. Any blocking
-library call — a synchronous HTTP request, a heavy computation — does the same.
+:::warning
+`time.sleep` inside a coroutine stops the **entire** event loop. So does any
+blocking library call — a synchronous HTTP request, a heavy computation, a
+database driver that is not async.
+:::
 
 ## Results and failures
 
@@ -173,9 +196,11 @@ asyncio.run(main())
 [2, 'ValueError']
 ```
 
-`gather` returns results in the order you passed the tasks, not the order they
-finished. By default the first exception cancels the rest;
-`return_exceptions=True` collects them instead.
+| `gather` behaviour | |
+| --- | --- |
+| Result order | The order you **passed** them, not the order they finished |
+| On the first exception | Cancels the rest and raises |
+| With `return_exceptions=True` | Collects exceptions as results |
 
 ## When not to use it
 
@@ -195,19 +220,17 @@ print(asyncio.run(main()))
 [0, 1, 4, 9, 16]
 ```
 
-Correct, and pointless — there is no waiting to overlap, so this is slower than
-a list comprehension. For calculation, use `multiprocessing`; for waiting, use
-`async`.
+Correct, and pointless — there is no waiting to overlap, so this is **slower**
+than a list comprehension.
 
 ## Common mistakes
 
-**Forgetting `await`.** You get a coroutine object and no work, with no error.
-
-**Awaiting in a loop.** No overlap. Collect and `gather`.
-
-**A blocking call inside a coroutine.** It stalls every other task.
-
-**Using async for CPU-bound work.** It adds overhead and no parallelism.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting `await` | A coroutine object and no work, with no error | `await` it, or `asyncio.run` it |
+| Awaiting in a loop | No overlap at all | Collect them and `asyncio.gather` |
+| A blocking call inside a coroutine | Every other task stalls | An async library, or `asyncio.to_thread` |
+| `async` for CPU-bound work | Overhead and no parallelism | `multiprocessing` |
 
 ## Practice
 
@@ -235,3 +258,11 @@ against 10ms, and on three hundred network calls it is the difference between a
 minute and a second.
 
 </details>
+
+:::keypoints
+- `async` speeds up **waiting**, never computation.
+- Calling an async function without `await` runs nothing, silently.
+- `await` in a loop is as slow as blocking code — `asyncio.gather` is what overlaps.
+- The loop only switches at an `await`, so one blocking call stalls everything.
+- `gather` returns results in call order; `return_exceptions=True` collects failures.
+:::

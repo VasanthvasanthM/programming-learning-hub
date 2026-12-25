@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--error">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -44,7 +44,37 @@ date. Since Node 22 a <code>.js</code> file with no <code>package.json</code> to
 <strong>scanned for module syntax</strong> and run as a module if it finds any. So the
 plain case this error used to cover now works, and the error means something
 more specific than it used to.</p>
-<h2 id="the-three-things-that-decide-it">The three things that decide it</h2>
+<p><strong>The three things that decide it</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Module</th>
+<th>CommonJS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Syntax</td>
+<td><code>import</code> / <code>export</code></td>
+<td><code>require</code> / <code>module.exports</code></td>
+</tr>
+<tr>
+<td>Node needs</td>
+<td><code>&quot;type&quot;: &quot;module&quot;</code>, or a <code>.mjs</code> file</td>
+<td>the default, or <code>.cjs</code></td>
+</tr>
+<tr>
+<td>Browser needs</td>
+<td><code>&lt;script type=&quot;module&quot;&gt;</code></td>
+<td>—</td>
+</tr>
+<tr>
+<td>Has <code>__dirname</code></td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-three-things-that-decide-it">The three things that decide it</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">import</span> { spawnSync } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;node:child_process&quot;</span>;
 <span class="hljs-keyword">import</span> { mkdtempSync, writeFileSync } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;node:fs&quot;</span>;
 <span class="hljs-keyword">import</span> { tmpdir } <span class="hljs-keyword">from</span> <span class="hljs-string">&quot;node:os&quot;</span>;
@@ -89,8 +119,7 @@ the syntax detection — and failed only when a <code>package.json</code> said
 <p><code>.mjs</code> worked throughout, because the extension decides on its own and no
 <code>package.json</code> can override it.</p>
 <h2 id="the-rules-in-one-table">The rules, in one table</h2>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>File</th>
 <th>Nearest package.json</th>
@@ -124,8 +153,7 @@ the syntax detection — and failed only when a <code>package.json</code> said
 <td>CommonJS</td>
 </tr>
 </tbody>
-</table>
-<p>&quot;Nearest&quot; means the first <code>package.json</code> found walking up from the file, which
+</table></div><p>&quot;Nearest&quot; means the first <code>package.json</code> found walking up from the file, which
 is why one folder in a repository can be ESM and another CommonJS.</p>
 <p>So in practice you now meet this error in four situations: a <code>package.json</code>
 with <code>&quot;type&quot;: &quot;commonjs&quot;</code>; a <code>.cjs</code> file; a browser <code>&lt;script&gt;</code> without
@@ -219,7 +247,16 @@ replace <code>require</code> with <code>import</code> and <code>__dirname</code>
 <li>Cannot change the file's type at all? Use <code>await import()</code> instead of
 <code>import</code>.</li>
 </ol>
-</div>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>import</code> works only in a module; <code>require</code> works only in CommonJS.</li>
+<li>In Node, <code>&quot;type&quot;: &quot;module&quot;</code> in package.json decides it for every <code>.js</code> file.</li>
+<li><code>.mjs</code> is always a module, <code>.cjs</code> is always CommonJS, whatever the package says.</li>
+<li>In the browser, a plain <code>&lt;script&gt;</code> is not a module — it needs <code>type=&quot;module&quot;</code>.</li>
+<li><code>__dirname</code> and <code>require</code> do not exist in modules; <code>import.meta.url</code> replaces them.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What decides whether a .js file is a module?</summary><p>The nearest package.json. With &quot;type&quot; set to &quot;module&quot; every .js file in that tree is an ES module, and with &quot;commonjs&quot; none of them are. With no type field at all, Node 22 and later detect it from the syntax. The .mjs and .cjs extensions override all of that per file.</p></details><details class="faq__item"><summary>Can I mix import and require in one file?</summary><p>No. A file is one or the other. An ES module can load a CommonJS package with import, and modern Node can require an ES module, but the syntax in a single file cannot be mixed.</p></details><details class="faq__item"><summary>Why does the browser give this error?</summary><p>Because a plain script tag is not a module. Add type=&quot;module&quot;, which also makes the script deferred and strict by default.</p></details><details class="faq__item"><summary>Does TypeScript change this?</summary><p>Only in what it emits. If the compiler is set to produce CommonJS your import becomes require and the error disappears; if it emits ESM the same package.json rule applies to the output.</p></details></section>
 <section class="related"><h2 id="related">Errors people hit right after this one</h2><div class="chips"><a class="chip" href="/javascript/errors/module-not-found/">Error: Cannot find module</a><a class="chip" href="/javascript/errors/await-only-valid-in-async/">SyntaxError: await is only valid in async functions</a></div></section>
 
@@ -234,7 +271,7 @@ replace <code>require</code> with <code>import</code> and <code>__dirname</code>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"SyntaxError: Cannot use import statement outside a module"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/","name":"SyntaxError: Cannot use import statement outside a module","description":"Why Node reads your .js file as CommonJS, the three ways to tell it otherwise, and how require and import differ underneath.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"Errors","item":"https://programming-learning-hub.pages.dev/javascript/errors/"},{"@type":"ListItem","position":4,"name":"SyntaxError: Cannot use import statement outside a module","item":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#faq-1","name":"What decides whether a .js file is a module?","acceptedAnswer":{"@type":"Answer","text":"The nearest package.json. With \"type\" set to \"module\" every .js file in that tree is an ES module, and with \"commonjs\" none of them are. With no type field at all, Node 22 and later detect it from the syntax. The .mjs and .cjs extensions override all of that per file."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#faq-2","name":"Can I mix import and require in one file?","acceptedAnswer":{"@type":"Answer","text":"No. A file is one or the other. An ES module can load a CommonJS package with import, and modern Node can require an ES module, but the syntax in a single file cannot be mixed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#faq-3","name":"Why does the browser give this error?","acceptedAnswer":{"@type":"Answer","text":"Because a plain script tag is not a module. Add type=\"module\", which also makes the script deferred and strict by default."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-use-import-outside-module/#faq-4","name":"Does TypeScript change this?","acceptedAnswer":{"@type":"Answer","text":"Only in what it emits. If the compiler is set to produce CommonJS your import becomes require and the error disappears; if it emits ESM the same package.json rule applies to the output."}}]}]}</script>
 </body>
 </html>

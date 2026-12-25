@@ -21,8 +21,18 @@ faq:
     answer: Nothing — it is a placeholder so an empty block is valid syntax. Use it while sketching, and replace it with a real body or a raise NotImplementedError.
 ---
 
-A function is a named block of code you can run whenever you want, with
-different inputs each time.
+A function is a named block of code you can run whenever you want, with different
+inputs each time.
+
+:::syntax
+```python
+def name(parameters):
+    body
+    return value        # optional
+
+name(arguments)         # the brackets are what CALL it
+```
+:::
 
 ## Defining and calling
 
@@ -39,9 +49,15 @@ Hello, ana.
 Hello, ravi.
 ```
 
-`def` names it, the brackets list what it needs, the colon opens the block, and
-the indented lines are the body. Nothing in the body runs until the function is
-called.
+| Part | Job |
+| --- | --- |
+| `def` | Names it |
+| `(name)` | Lists what it needs |
+| `:` | Opens the block |
+| The indented lines | The body |
+| `greet("ana")` | Runs it |
+
+Nothing in the body runs until the function is called.
 
 ## Returning a value
 
@@ -59,13 +75,13 @@ print(area(2, 5) + 1)
 11
 ```
 
-`return` hands a value back to whoever called the function, and ends the function
-immediately.
+`return` hands a value back to whoever called the function, **and ends the
+function immediately**.
 
 ## Why it works
 
-`def` does not run the body — it builds a **function object** and points a name
-at it, exactly like any other assignment. Calling is a separate step, and the
+`def` does not run the body. It builds a **function object** and points a name at
+it — exactly like any other assignment. Calling is a separate step, and the
 brackets are what does it.
 
 ```python
@@ -99,8 +115,10 @@ HELLO
 ['HI', 'hi']
 ```
 
-That is also the bug. Forgetting the brackets is not an error — it is a valid
-expression that produces the function:
+:::warning
+That is also the bug. Forgetting the brackets is **not an error** — it is a valid
+expression that produces the function object.
+:::
 
 ```python
 def total():
@@ -116,8 +134,14 @@ print(value + 1 if callable(value) is False else "cannot add a function")
 cannot add a function
 ```
 
-A truthiness test makes it worse: `if total:` is always true, because a function
-object is truthy. `if total():` is what you meant.
+A truthiness test makes it worse: `if total:` is **always** true, because a
+function object is truthy. `if total():` is what you meant.
+
+| Written | Means |
+| --- | --- |
+| `greet` | The function itself |
+| `greet()` | Run it with no arguments |
+| `greet("ana")` | Run it with one argument |
 
 ## A function with no return
 
@@ -134,9 +158,13 @@ print(result)
 None
 ```
 
-The function printed, then returned `None` because it had no `return`. Assigning
-that to a name is where `'NoneType' object is not subscriptable` comes from one
-step later.
+The function printed, then returned `None` because it had no `return`.
+
+:::note
+Assigning that `None` to a name is where `'NoneType' object is not subscriptable`
+comes from, one step later. The traceback points at the second line, but the
+mistake is on the first.
+:::
 
 ## Empty bodies
 
@@ -159,19 +187,19 @@ None
 NotImplementedError: planned for the next version
 ```
 
-`pass` is for a placeholder you will fill in soon. `raise NotImplementedError` is
-better for one that might be called before you get to it.
+| Placeholder | Use when |
+| --- | --- |
+| `pass` | You will fill it in before anything calls it |
+| `raise NotImplementedError` | It might be called first — you want to hear about it |
 
 ## Common mistakes
 
-**Forgetting the brackets.** `greet` is the function; `greet()` runs it.
-
-**Expecting a value from a function that only prints.** It returns `None`.
-
-**Defining a function after the line that calls it.** The call runs first and
-raises `NameError`.
-
-**Using a verb-less name.** `data()` tells a reader nothing; `load_data()` does.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting the brackets | You get the function object, silently | `greet()` runs it |
+| Expecting a value from a function that only prints | You get `None` | `return` the value |
+| Defining a function below the line that calls it | `NameError` | Definitions above the code that calls them |
+| A verb-less name | `data()` tells a reader nothing | `load_data()` |
 
 ## Practice
 
@@ -190,3 +218,10 @@ print(answer)
 the value.
 
 </details>
+
+:::keypoints
+- `def` builds a function object and names it; the body runs only when called.
+- The brackets are the call — `greet` is the function, `greet()` is its result.
+- No `return` means the function returns `None`.
+- A function is an ordinary object, so it can be stored, passed and returned.
+:::

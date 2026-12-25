@@ -21,6 +21,44 @@ faq:
     answer: It adds sequencing and error handling, and nothing else. Deciding what order to reserve and charge in is the facade's job. Deciding how much to charge is not — that belongs to a pricing object the facade calls.
 ---
 
+A facade gives one simple entry point to a subsystem that takes several correctly
+ordered steps. What it hides is the **ordering** — not the classes.
+
+On this page you will learn:
+
+- why the sequence, and not the classes, is the thing being hidden
+- why the undo step is the real content of a facade
+- the line between a facade and a god object
+- what to do when a step cannot be undone
+
+:::syntax
+```python
+class Checkout:
+    def buy(self, ...) -> Result:
+        if not self._inventory.reserve(sku, quantity):
+            return Result(False, "out of stock")
+
+        payment = self._payments.charge(card, cents)
+        if payment is None:
+            self._inventory.release(sku, quantity)     # undo step one
+            return Result(False, "payment declined")
+        ...
+```
+
+One method, one correct ordering, and the compensation for every step that had
+already succeeded.
+:::
+
+| Participant | Here | Its job |
+| --- | --- | --- |
+| Facade | `Checkout` | Owns one correct ordering, and the undo for each step |
+| Subsystem parts | `Inventory`, `Payments`, `Shipping` | Do one thing each — and stay public |
+| Clients | Web handler, mobile API, batch importer | Share one version of the ordering instead of each rebuilding it |
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| Several callers each reconstructing the same multi-step sequence from memory, and each getting the compensation wrong | A subsystem is genuinely awkward to use *correctly*, and more than one caller needs it | There is one caller, or the parts are already easy to order — a facade over two calls is just a rename |
+
 ## Three subsystems, one call
 
 ```python
@@ -267,6 +305,21 @@ third state the adapter page's practice question was about.
 Records give the facade's result a readable `toString` for free, which is why the
 Java output prints `Result[ok=true, ...]` without any formatting code.
 
+The line that keeps a facade from becoming a god object:
+
+| Does it belong in the facade? | Example | Why |
+| --- | --- | --- |
+| Yes — it changes the sequence | Reserve before charging; release the reservation when the charge fails | Only something standing above both subsystems can know this |
+| Yes — error handling across steps | Reporting "out of stock" versus "payment declined" | Neither subsystem can see the other's failure |
+| No — it changes what one step decides | How much to charge, what tax applies, who is eligible | That is a rule, and it belongs inside the step |
+| No — state of its own | A cache, a session | A facade with a lifecycle is a service, and the simplicity it advertised is gone |
+
+:::warning
+The undo is the most commonly missing piece, and it is invisible in the happy
+path: step one succeeded, step two failed, and nothing put step one back. Write
+the failing case first.
+:::
+
 ## When a step cannot be undone
 
 The compensation above is easy because releasing stock is cheap and local. Real
@@ -287,21 +340,13 @@ than noticing the moment.
 
 ## Common mistakes
 
-**Making the subsystem private behind it.** Then every unusual caller forces a new
-facade method, and in a year the facade has forty of them.
-
-**Putting rules in the facade.** Pricing, tax, eligibility, discounting. The
-facade calls the object that decides; it does not decide.
-
-**Giving it state.** A facade with a cache or a session has become a service with
-a lifecycle, and the simplicity it was advertising is gone.
-
-**Forgetting the undo.** The most common real bug, and invisible in the happy
-path. Write the failing case first.
-
-**Confusing it with a layer.** Naming every class in a package `SomethingFacade`
-describes your folders, not your design. One facade exists per subsystem that is
-genuinely awkward to use correctly, not per package.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Making the subsystem private behind it | Every unusual caller forces a new facade method, and in a year there are forty | Leave the parts public — a facade is a door, not a wall |
+| Putting rules in the facade | Pricing, tax, eligibility and discounting end up where nobody looks for them | The facade calls the object that decides; it does not decide |
+| Giving it state | A cache or a session turns it into a service with a lifecycle | Keep it stateless, and let the parts own what they own |
+| Forgetting the undo | The most common real bug, and invisible in the happy path | Write the failing case first |
+| Confusing it with a layer | Naming every class in a package `SomethingFacade` describes your folders, not your design | One facade per subsystem that is genuinely awkward to use correctly |
 
 ## Practice
 
@@ -318,3 +363,12 @@ take payment, label, undo on failure. That is the test for whether something
 belongs in a facade — if it changes the *sequence*, it is the facade's business;
 if it changes what one step *decides*, it belongs inside that step. Keeping that
 line is what prevents the god object the FAQ above warns about.
+
+:::keypoints
+- A facade hides a sequence, not a class — the classes here are four lines each.
+- The compensation when a later step fails is the real content, and only something above both subsystems can own it.
+- The subsystem parts stay public. That is the difference between a facade and a wall.
+- Sequencing and error handling are the facade's business; what any single step *decides* is not.
+- State turns a facade into a service with a lifecycle, which is where it becomes a god object.
+- When the compensation grows its own branches, lift it into a named object and let the facade call that.
+:::

@@ -30,6 +30,26 @@ What operating system? How much memory? How many processors? Which IP address?
 Those answers are **facts**. They let one playbook configure servers that are not
 identical.
 
+On this page you will learn how to:
+
+- find a fact's exact name with `-m setup` and `filter=`
+- decide honestly whether `gather_facts: false` is worth switching off
+- move the gathering cost off every run with fact caching
+- render one template into correct configuration on every machine
+- stop an undefined variable writing a blank value into a config file
+
+:::syntax
+```yaml
+- name: Render <what this file is>
+  ansible.builtin.template:
+    src: <name>.j2
+    dest: <path on the target>
+    mode: '0644'
+```
+
+The source lives in `templates/`. Jinja2 fills it in per host, from facts and variables.
+:::
+
 ## Seeing the facts
 
 ```bash
@@ -75,9 +95,11 @@ Use `-m setup` to find the exact name. Use `filter=` to narrow it down.
 | `ansible_hostname` / `ansible_fqdn` | Labels and log prefixes |
 | `ansible_service_mgr` | Check for systemd |
 
-**Careful:** `ansible_distribution_major_version` is **text**, not a number.
-
-Comparing it with `> 22` fails. Use `| int`, or compare against `'24'`.
+:::warning
+`ansible_distribution_major_version` is **text**, not a number. Comparing it with
+`> 22` does not do what it looks like. Use `| int`, or compare against the string
+`'24'`.
+:::
 
 ## Why it works
 
@@ -155,26 +177,23 @@ what the fleet size changes is the absolute cost: 2s against 144s.
   saved                 :   45.6 minutes
 ```
 
-Two separate things are happening in that table.
+Two separate things are happening in that table. The `share` column depends only
+on how long the playbook is — gathering is 40% of a three-task run and 7% of a
+25-task run, and that is the same 40% and 7% at ten machines as at eight hundred.
+What fleet size changes is the number of actual seconds: the same 40% is 2
+seconds across ten machines and 144 across eight hundred, and nobody bothers
+optimising 2 seconds.
 
-**The `share` column depends only on playbook length.** Gathering is 40% of a
-3-task run and 7% of a 25-task run.
+Which gives a short decision table:
 
-That is the same 40% and 7% at ten servers as at eight hundred. Fleet size does
-not change the proportion.
+| Playbook | Fleet | What to do |
+| --- | --- | --- |
+| Short, uses no facts | Large | `gather_facts: false` — this is where it pays |
+| Short, uses no facts | Small | Leave it on; you would be saving two seconds |
+| Long | Any size | Leave it on; gathering is about 7% of the run |
+| Any, run many times a day | Large | Leave it on and turn on fact caching instead |
 
-**Fleet size changes the actual seconds.** The same 40% is 2 seconds on ten
-servers and 144 seconds on eight hundred.
-
-Nobody bothers optimising 2 seconds.
-
-**So turn gathering off only when both are true:**
-
-- the playbook is short, **and**
-- the fleet is large
-
-A one-task "restart this everywhere" play is the case. A long config playbook
-saves 7% whatever its size — leave facts on there.
+A one-task "restart this everywhere" play is the case for switching it off.
 
 ```yaml
 - name: Restart the agent everywhere
@@ -187,9 +206,11 @@ saves 7% whatever its size — leave facts on there.
         state: restarted
 ```
 
-**If you then use a fact, it fails loudly** with an undefined variable error.
-
-That is good. Better than quietly writing a blank value into a config file.
+:::note
+If that play then uses a fact, it fails loudly with an undefined variable error.
+That is the good outcome — far better than quietly writing a blank value into a
+config file.
+:::
 
 ## Fact caching
 
@@ -211,11 +232,12 @@ fact_caching_timeout = 7200
 Caching moves the cost to the first run only. On 800 servers that saved **45
 minutes a day** in the output above.
 
-**The price is stale data.** A cached IP address is the address the server had
-when the cache was written.
-
-Re-address your servers and a cached run configures them with the old value. Keep
-the timeout shorter than your tolerance for that.
+:::warning
+The price is stale data. A cached IP address is the address the machine had when
+the cache was written — re-address your servers and a cached run configures them
+with the old value. Keep `fact_caching_timeout` shorter than your tolerance for
+that, and reach for `--flush-cache` after any change to the machines themselves.
+:::
 
 ## Templates
 
@@ -265,10 +287,11 @@ server {
 | `{{ name \| int }}` | Turn text into a number |
 | `{# a comment #}` | Not written to the file |
 
-**Start every template with "Managed by Ansible".**
-
-Someone will edit the rendered file on the server and wonder why their change
-vanished. One comment line saves that conversation.
+:::tip
+Start every template with a "Managed by Ansible" comment. Somebody will edit the
+rendered file on the server and wonder why their change vanished at the next run.
+One comment line saves that conversation.
+:::
 
 ### Always use `default()`
 
@@ -287,8 +310,18 @@ That file will not parse. Give it a fallback, or make it required:
     listen {{ app_port | mandatory }};
 ```
 
-**Pair `validate` with `backup`** on anything that can break a service. Validate
-stops a bad file being installed. Backup shows you what the old one was.
+| Filter | Behaviour when the variable is missing |
+| --- | --- |
+| none | Renders as nothing — a blank setting reaches the config file |
+| `\| default(8080)` | Falls back to 8080 |
+| `\| default('', true)` | Falls back when the value is empty as well as undefined |
+| `\| mandatory` | Fails the task with a clear error |
+
+:::tip
+Pair `validate` with `backup: true` on anything that can take a service down.
+`validate` stops a bad file being installed at all; `backup` shows you what the
+previous one said when you need to compare.
+:::
 
 ## Real-world scenarios
 
@@ -319,13 +352,16 @@ That is the stale-data trade. Lower the timeout, or flush the cache.
 
 ## Common mistakes
 
-- Turning gathering off, then using a fact. Undefined variable error.
-- Turning gathering off on a long playbook. The saving is 7%.
-- No `default()` on a template variable. Blank values reach the config.
-- Comparing version facts as numbers. They are text.
-- No managed-by comment. Someone's manual fix vanishes silently.
-- `template` with no `validate` on a service-critical file.
-- A long cache timeout on servers that change addresses.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Turning gathering off, then using a fact | The play fails with an undefined variable | Leave gathering on, or gather only what you need with `gather_subset` |
+| Turning gathering off on a long playbook | You save about 7% and lose every fact | Leave it on; optimise the long playbook some other way |
+| No `default()` on a template variable | A blank value is written into the config and the service will not parse it | `{{ name \| default('8080') }}`, or `\| mandatory` to fail loudly |
+| Comparing a version fact as a number | The comparison is against text and silently does the wrong thing | `{{ ansible_distribution_major_version \| int > 22 }}`, or compare against `'24'` |
+| No managed-by comment at the top of a template | Somebody's manual fix on the server vanishes at the next run, with no explanation | First line of every template: "Managed by Ansible" |
+| `template` with no `validate` on a service-critical file | A broken config reaches disk and the service falls over on reload | `validate: nginx -t -c %s`, and `backup: true` alongside it |
+| A long cache timeout on machines that change addresses | A cached run configures them with an address they no longer have | Keep `fact_caching_timeout` shorter than your tolerance for stale data |
+| Buying a faster control machine to speed up a slow run | Nothing improves, because the time was spent waiting on the network | Raise `forks`, enable `pipelining`, and switch off gathering where it is unused |
 
 ## Practice
 
@@ -349,6 +385,18 @@ Three free changes instead, best first:
    the batch count. Most teams have never touched this.
 3. **Turn on `pipelining`** in `ansible.cfg`. Fewer SSH operations per task.
 
-**Why a faster machine cannot help:** the run time is `batches × network latency`.
-One of those is your fork setting. The other is the network. Neither gets faster
-with more CPU.
+:::note
+A faster machine cannot help because the run time is `batches × network latency`.
+One of those two is your fork setting and the other is the network. Neither gets
+faster with more processors.
+:::
+
+:::keypoints
+- Facts are collected by the `setup` module before the first task, at the cost of one round trip per host.
+- Gathering is a fixed *share* of a run — around 40% of a three-task playbook and 7% of a long one — at any fleet size.
+- Turn gathering off only when all three hold: the playbook is short, it uses no facts, and the fleet is large.
+- Fact caching moves the cost to the first run and pays for it with facts that can be out of date.
+- Version facts are text, not numbers. Compare with `| int`, or against `'24'`.
+- An undefined variable renders as nothing, so a config file gets a blank setting — use `| default(...)` or `| mandatory`.
+- Pair `validate` with `backup` on any file that can take a service down.
+:::

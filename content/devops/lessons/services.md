@@ -29,6 +29,23 @@ address. So nothing can address a pod directly and expect it to keep working.
 A Service fixes that: **one stable name and address, forwarding to whichever
 pods currently match its selector.**
 
+On this page you will learn how to:
+
+- give a set of replaceable pods one stable name and address
+- tell `port` from `targetPort`, and the four Service types apart
+- use cluster DNS, including the `service.namespace` form
+- find the three silent selector failures with a single command
+
+:::syntax
+```bash
+kubectl get svc <name>
+kubectl get endpoints <name>
+```
+
+`get svc` says the Service exists. `get endpoints` says whether it points at
+anything.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -40,9 +57,10 @@ pods currently match its selector.**
 | `kubectl port-forward svc/<name> 8080:80` | Reach it from your machine |
 | `kubectl exec -it <pod> -- wget -qO- <svc>` | Test it from inside the cluster |
 
-**`kubectl get endpoints` is the most useful command on this page.** It answers
-"is this Service pointed at anything?", which is the cause of most Service
-problems.
+:::tip
+`kubectl get endpoints` is the most useful command on this page. It answers "is
+this Service pointed at anything?", which is the cause of most Service problems.
+:::
 
 ## The manifest
 
@@ -84,10 +102,12 @@ Three endpoints, one per ready pod. Those addresses change as pods are replaced;
 | `spec.ports[].name` | Required once there is more than one port |
 | `spec.type` | `ClusterIP`, `NodePort`, `LoadBalancer` or `ExternalName` |
 
-**`port` and `targetPort` are different and frequently confused.** The Service
-listens on 80 and forwards to 3000, so other pods call `shop-api:80` and the
-container keeps listening on 3000. Setting `targetPort` to the wrong number
-gives you a Service with endpoints that refuses every connection.
+:::warning
+`port` and `targetPort` are different and frequently confused. The Service listens
+on 80 and forwards to 3000, so other pods call `shop-api:80` and the container
+keeps listening on 3000. Setting `targetPort` to the wrong number gives you a
+Service with endpoints that refuses every connection.
+:::
 
 ## Service discovery is DNS
 
@@ -116,9 +136,11 @@ Three forms, all valid, in increasing specificity:
 | `shop-api.default` | Anywhere, naming the namespace |
 | `shop-api.default.svc.cluster.local` | Anywhere, fully qualified |
 
+:::tip
 Use the short form inside one namespace, and `service.namespace` when crossing
 one. This is the Kubernetes equivalent of Compose's service names, and it works
 the same way.
+:::
 
 ## The types
 
@@ -147,8 +169,10 @@ shop-edge    LoadBalancer   10.96.88.7      203.0.113.40     80:31420/TCP   2m
 shop-db      ExternalName   <none>          rds.example.com  <none>         1m
 ```
 
-Note that each type **builds on the previous one**: a LoadBalancer still has a
-NodePort and a ClusterIP, which is why its `PORT(S)` column shows `80:31420`.
+:::note
+Each type builds on the previous one: a LoadBalancer still has a NodePort and a
+ClusterIP, which is why its `PORT(S)` column shows `80:31420`.
+:::
 
 | Type | Use it when |
 | --- | --- |
@@ -157,9 +181,11 @@ NodePort and a ClusterIP, which is why its `PORT(S)` column shows `80:31420`.
 | `LoadBalancer` | One public entry point, on a cloud provider |
 | `ExternalName` | Pointing a cluster name at something outside |
 
-**A LoadBalancer per service gets expensive**, because most providers charge per
-load balancer. One Ingress in front of many ClusterIP Services is the usual
-answer, which is the next lesson.
+:::warning
+A LoadBalancer per service gets expensive, because most providers charge per load
+balancer. One Ingress in front of many ClusterIP Services is the usual answer,
+which is the next lesson.
+:::
 
 ```bash
 $ kubectl get svc shop-edge
@@ -167,8 +193,10 @@ NAME        TYPE           CLUSTER-IP   EXTERNAL-IP   PORT(S)        AGE
 shop-edge   LoadBalancer   10.96.88.7   <pending>     80:31420/TCP   4m
 ```
 
+:::note
 `<pending>` forever means nothing is provisioning it — normal on a local cluster,
 which has no cloud provider to ask.
+:::
 
 ## Reaching a Service from your machine
 
@@ -186,9 +214,11 @@ $ curl -s localhost:8080/health
 {"status":"ok"}
 ```
 
+:::tip
 This is the right way to test a ClusterIP Service during development. It needs no
 NodePort, no LoadBalancer and no change to the manifest, and it stops when you
 press Ctrl+C.
+:::
 
 ## Why it works — the selector is a subset test
 
@@ -280,7 +310,9 @@ Three failures in that output, and **none of them produces an error message**:
 The last one is the nastiest, because it passes every test on the day it is
 written and breaks during a deploy weeks later.
 
-**`kubectl get endpoints` is how you catch all three in one command.**
+:::tip
+`kubectl get endpoints` is how you catch all three in one command.
+:::
 
 ## What this looks like when it breaks
 
@@ -371,21 +403,14 @@ gRPC and HTTP/2 clients often need a proxy that balances per request.
 
 ## Common mistakes
 
-**A selector that does not match the labels.** Silent, and the commonest Service
-fault. `kubectl get endpoints` finds it immediately.
-
-**Confusing `port` and `targetPort`.** The Service accepts the connection and
-then cannot deliver it.
-
-**Pinning a selector to a version label.** It works until the next rollout.
-
-**An empty selector.** It matches every pod in the namespace.
-
-**A `LoadBalancer` per service.** Expensive. Use one Ingress in front of
-ClusterIP Services.
-
-**Addressing a pod IP directly.** It changes on every replacement. That is the
-whole reason Services exist.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A selector that does not match the labels | The Service resolves in DNS and refuses every connection, silently | `kubectl get endpoints`, then compare with `kubectl get pods --show-labels` |
+| Confusing `port` and `targetPort` | The Service accepts the connection and then cannot deliver it | The endpoint list shows the port it forwards to |
+| Pinning a selector to a version label | It works perfectly until the next rollout, then empties | Select on `app`, not on `version` |
+| An empty selector | It matches every pod in the namespace | Always name at least one label |
+| A `LoadBalancer` per service | Most providers bill per load balancer | One Ingress in front of ClusterIP Services |
+| Addressing a pod IP directly | It changes on every replacement | That is the whole reason Services exist |
 
 ## Practice
 
@@ -407,3 +432,12 @@ The reason this command comes first is that it splits the problem cleanly in two
 and takes a second to run. A timeout rather than a refusal also hints at the
 answer: a Service with no endpoints usually refuses immediately, while a timeout
 more often means the packets reach a pod that never replies.
+
+:::keypoints
+- A Service is one stable name and IP forwarding to whichever pods currently match its selector.
+- `port` is what the Service listens on; `targetPort` is the port on the pod.
+- A selector matches when **every** pair in it appears in the pod's labels — extra pod labels are fine, missing ones are not.
+- A selector typo, a case difference, or a selector pinned to a version all fail with no error at all.
+- `kubectl get endpoints` catches every one of those in one command.
+- The types build on each other: a LoadBalancer has a NodePort, which has a ClusterIP. One Ingress beats a LoadBalancer per service.
+:::

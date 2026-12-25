@@ -21,30 +21,51 @@ faq:
     answer: Multiple entrances. It turns a single-threaded allocator into a contended one, and the answer has to say where the lock is or how the claim is made atomic.
 ---
 
+A parking lot is a spot-allocation problem wearing a domain costume. Almost
+nothing is graded except how a free spot is found, how a small vehicle is kept
+out of a large bay, and what happens when two cars claim the last space.
+
+On this page you will learn:
+
+- the five questions to ask before drawing a single class
+- why the free list is the design, and a scan is the wrong answer
+- where the last-spot race lives, and three repairs in order of seriousness
+- what to say when the interviewer adds a second entrance
+
+:::syntax
+```python
+class Size(IntEnum):
+    MOTORCYCLE = 1
+    COMPACT = 2
+    LARGE = 3                      # ordered on purpose: a vehicle fits its size or larger
+
+free: dict[Size, list[str]]        # a free list PER SIZE, not a flag per spot
+```
+
+Allocation is the whole problem, and that is the data structure that solves it.
+:::
+
+| What is actually graded | The answer |
+| --- | --- |
+| How a free spot is found | A free list per size, so a claim is constant time — never a scan |
+| How a small vehicle is kept out of a large bay | Always allocate the smallest spot that fits |
+| What happens when two cars claim the last space | One lock, or a conditional update — and say which scales where |
+| Where pricing lives | Behind an interface, from the first minute |
+| What `park` returns when the lot is full | `None`, not an exception: being full is an expected outcome |
+
 ## Clarify first, design second
 
 The sentence you are given is "design a parking lot". Starting to draw classes
 from that is the single most common way to lose the interview. Ask these, in
-this order, and the answers decide most of the design:
+this order — the answers decide most of the design.
 
-**Are there vehicle sizes?** If yes, allocation becomes a fitting problem rather
-than a queue. This is the question that changes the most code.
-
-**Multiple levels, multiple entrances?** Levels are mostly a label on a spot.
-Multiple entrances are the real question, because they make the allocator
-concurrent.
-
-**How is the fee computed?** Per hour, per started hour, daily maximum, free
-first fifteen minutes, different by size. Whatever the answer, it goes behind an
-interface — it is the part most likely to change.
-
-**Is payment on exit or at a machine?** This decides whether a ticket is a claim
-on a spot or also a payment token, which affects nothing else in the design and
-is worth confirming so you can say you asked.
-
-**Who tracks whether a spot is free — a sensor or the ticket?** Honest answer in
-an interview: the ticket. Sensors disagree with the database and reconciliation
-is a separate problem.
+| Ask | Why it matters |
+| --- | --- |
+| Are there vehicle sizes? | It turns allocation from a queue into a fitting problem. This is the question that changes the most code |
+| Multiple levels, multiple entrances? | Levels are mostly a label on a spot. Multiple entrances are the real question, because they make the allocator concurrent |
+| How is the fee computed? | Per hour, per started hour, daily maximum, free first fifteen minutes, different by size — whatever the answer, it goes behind an interface, because it is the part most likely to change |
+| Is payment on exit, or at a machine? | Decides whether a ticket is only a claim on a spot or also a payment token. It affects nothing else, so confirm it and move on |
+| Who tracks whether a spot is free — a sensor, or the ticket? | The honest answer is the ticket. Sensors disagree with the database, and reconciliation is a separate problem |
 
 ## Entities and relationships
 
@@ -276,6 +297,20 @@ spots table, so it must be rebuilt from the table on start-up, not persisted
 separately.** Two sources of truth that can disagree is how a lot ends up selling
 a space twice after a restart.
 
+The three repairs, collected:
+
+| Repair | Scales to | When to say it |
+| --- | --- | --- |
+| One lock around `_claim` plus the ticket write | A single building — tens of arrivals a minute, not thousands | First. It is correct and simple |
+| A conditional `UPDATE ... WHERE taken_by IS NULL`, checking the affected row count | Several application servers, with no lock anyone has to remember to take | Second. This is the one that scales |
+| A queue per entrance with one allocator | Very high arrival rates, at the cost of a single point of failure | Only if the arrival rate genuinely justifies it |
+
+:::warning
+The free list is a **cache** of the spots table, so rebuild it from the table on
+start-up rather than persisting it separately. Two sources of truth that can
+disagree is how a lot sells one space twice after a restart.
+:::
+
 ## The same design in Java, with the race
 
 ```java
@@ -469,25 +504,14 @@ up until somebody renames a spot.
 
 ## Common mistakes
 
-**Scanning spots to find a free one.** Linear per arrival. Keep a free list per
-size, and say that it is a cache rebuilt from the spots table on start-up.
-
-**One `Spot` class per size.** `MotorcycleSpot`, `CompactSpot` and `LargeSpot` as
-subclasses buy nothing — no behaviour differs — and they make the free list a
-type-switch. Size is data, not a type.
-
-**Pricing inside the lot.** It is the requirement most likely to change, so it
-belongs behind an interface from the first minute.
-
-**Forgetting that the ticket and the spot must change together.** Issue a ticket
-without marking the spot and the next arrival takes the same space.
-
-**Modelling the barrier, the sensor, the camera and the receipt printer.** None of
-them change the design; all of them burn interview time. Mention they exist and
-move on.
-
-**Floats for money.** `2.5 hours * 3.00` is a good way to produce
-`7.499999999999999` in front of an interviewer.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Scanning the spots to find a free one | Linear work on every arrival, constantly, in a lot with thousands of spaces | A free list per size — and say it is a cache rebuilt from the spots table on start-up |
+| One `Spot` class per size | `MotorcycleSpot`, `CompactSpot` and `LargeSpot` add no behaviour and turn the free list into a type switch | Size is data, not a type |
+| Pricing inside the lot | The requirement most likely to change is welded to the thing least likely to | Put it behind a `FeeRule` interface from the first minute |
+| Issuing a ticket without marking the spot | The next arrival is given the same space | The ticket and the spot must change together, atomically |
+| Modelling the barrier, sensor, camera and receipt printer | None of them change the design, and all of them burn interview time | Mention they exist, and move on |
+| Floats for money | `2.5 hours * 3.00` produces `7.499999999999999` in front of an interviewer | Whole cents, as an `int` |
 
 ## The extension question
 
@@ -505,3 +529,12 @@ allocator and every display refreshes by locking it too, the displays become the
 contention. Serve counts from a value updated after each claim and accept that it
 is a few seconds stale — a sign that says "7 free" when there are 6 is fine, and
 a lot that stalls at the barrier is not.
+
+:::keypoints
+- Ask about vehicle sizes first: it decides whether allocation is a queue or a fitting problem.
+- Keep a free list per size and take the smallest spot that fits — never scan, and never turn away a van at eighty per cent full.
+- Size is data on a spot, not a subclass of it.
+- The ticket and the spot must change together, or the lot sells one space twice.
+- Fee rules go behind an interface, because pricing is the requirement most likely to change.
+- Multiple entrances add no entities and one hard problem: the claim must become atomic, and the gate sign must not be read under that lock.
+:::

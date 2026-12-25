@@ -21,22 +21,53 @@ faq:
     answer: One-way rental, where the car is dropped at a different branch. It breaks the assumption that a vehicle belongs to one location and turns availability into a question about where the car will be, not only when.
 ---
 
+A vehicle is not available or unavailable — it is available **for a date range**,
+which makes this an interval overlap problem.
+
+On this page you will learn:
+
+- why a boolean on the vehicle cannot express a future booking
+- the overlap condition, and why both comparisons must be strict
+- why half-open ranges remove the day-subtraction everyone forgets
+- why allocating the specific car as late as possible reduces contention
+
+:::syntax
+```python
+# half-open: pickup inclusive, dropoff exclusive
+def overlaps(a_start, a_end, b_start, b_end) -> bool:
+    return a_start < b_end and b_start < a_end      # BOTH comparisons strict
+```
+
+A car returned on the fifth can be collected on the fifth, with no false
+conflict. Loosen either comparison and a same-day handover looks like a double
+booking.
+:::
+
+| What is actually graded | The answer |
+| --- | --- |
+| How availability is modelled | As a range question, never a flag. There is nowhere to put a stale boolean |
+| The overlap condition | `a.start < b.end and b.start < a.end` — both strict |
+| Why half-open | The dropoff day is a boundary, not a day of use. Inclusive ends force a subtraction that gets forgotten in exactly one place |
+| Whether a customer books a car or a category | A category. Which car they get is an allocation decision made as late as possible |
+
+| The question | Car rental | Hotel booking |
+| --- | --- | --- |
+| Is the unit unique? | Yes — this plate, this car | No — rooms of a type are interchangeable |
+| So availability is | Interval overlap, per vehicle | A count of rooms taken, per night |
+| And a conflict is | Two ranges overlapping on one plate | A night whose free count has reached zero |
+
+Same booking problem, two different data structures — and knowing which you have
+is the decision.
+
 ## Clarify first
 
-**Does the customer book a specific car or a class of car?** A class, almost
-always — and that matters, because it means allocation can be deferred.
-
-**Are pickup and dropoff dates or timestamps?** Dates keep the example readable;
-real systems use timestamps plus a turnaround window for cleaning.
-
-**One branch or several?** Several means one-way rentals, which is the extension
-question.
-
-**Is pricing per day, with weekend and seasonal rates?** If so it is a strategy,
-for the same reason as the parking lot's fee.
-
-**What happens when a car is returned late?** It makes the next booking of that
-car unservable, which is a real operational problem and worth naming.
+| Ask | Why it matters |
+| --- | --- |
+| Does the customer book a specific car, or a class of car? | A class, almost always — and that matters, because allocation can then be deferred |
+| Are pickup and dropoff dates or timestamps? | Dates keep the example readable; real systems use timestamps plus a turnaround window for cleaning |
+| One branch or several? | Several means one-way rentals, which is the extension question |
+| Is pricing per day, with weekend and seasonal rates? | Then it is a strategy, for the same reason as the parking lot's fee |
+| What happens when a car is returned late? | It makes the next booking of that car unservable — a real operational problem, and worth naming |
 
 ## Entities and relationships
 
@@ -225,6 +256,15 @@ car exists, the next booking exists, and reality has broken the schedule. The
 design needs a path for it — reassign the next customer to another vehicle in the
 category — which is another reason to allocate late.
 
+Collected:
+
+| The concern | The answer |
+| --- | --- |
+| The booking race | Check-then-act over a *range*. One conditional `INSERT ... WHERE NOT EXISTS (...overlap...)`, where a zero row count means somebody booked first — or an exclusion constraint, which is better still because then no query can get it wrong |
+| Reducing contention | Allocate the plate at pickup, not at booking. Two bookings of one category then never conflict until the fleet is actually full — a per-vehicle race becomes a per-category counter |
+| A late return | Not a concurrency bug and should not be modelled as one. The car exists, the next booking exists, and reality broke the schedule — the design needs a reassignment path, which is another reason to allocate late |
+| The scan over reservations | Honest at this scale, wrong at a large one. An index on `(plate, pickup, dropoff)` turns the overlap into a range query |
+
 ## The same design in Java
 
 ```java
@@ -339,22 +379,14 @@ when you cannot recall which end is exclusive.
 
 ## Common mistakes
 
-**An `is_available` boolean on the vehicle.** Cannot express a future booking, so
-the system can only answer "free right now".
-
-**Inclusive dropoff.** Produces either phantom conflicts on handover days or real
-double bookings, depending on which comparison you loosened.
-
-**Allowing a zero-length range.** It overlaps nothing, so it is bookable against
-every car at once.
-
-**Assigning a specific car at booking time.** Increases contention and removes the
-branch's ability to shuffle its fleet.
-
-**Scanning reservations with no index and calling it done.** Fine on a page,
-quadratic in a fleet.
-
-**Modelling the counter staff, the keys and the car park.** No decisions.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| An `is_available` boolean on the vehicle | It cannot express a future booking, so the system can only answer "free right now" | Make availability a question about a range |
+| An inclusive dropoff date | Either phantom conflicts on handover days, or real double bookings — depending on which comparison you loosened | Half-open: pickup inclusive, dropoff exclusive, both comparisons strict |
+| Allowing a zero-length range | It overlaps nothing, so it is bookable against every car at once | Reject it at the boundary |
+| Assigning a specific car at booking time | More contention, and the branch loses the ability to shuffle its fleet | Book a category; allocate the plate at pickup |
+| Scanning reservations with no index | Fine on a page, quadratic in a fleet | An index on `(plate, pickup, dropoff)`, and a range query |
+| Modelling the counter staff, the keys and the car park | No decisions in any of them | Name them and move on |
 
 ## The extension question
 
@@ -377,3 +409,12 @@ occupy a vehicle without earning anything. Those are reservations too, with no
 customer, and modelling them as such means the availability logic does not need a
 special case. The pricing consequence is the familiar one: one-way fees exist to
 pay for the repositioning, which is why they are sometimes larger than the rental.
+
+:::keypoints
+- A vehicle is available for a range, never simply available — a boolean cannot hold a future booking.
+- Two half-open ranges overlap when `a.start < b.end and b.start < a.end`, with both comparisons strict.
+- Half-open ranges mean the dropoff day is a boundary, so no subtraction is needed anywhere.
+- A zero-length range overlaps nothing and would be bookable against every car, so reject it.
+- Customers book a category; allocate the plate as late as possible, which turns a per-vehicle race into a per-category counter.
+- A late return is reality breaking the schedule, not a race — the design needs a reassignment path for it.
+:::

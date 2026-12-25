@@ -21,6 +21,36 @@ faq:
     answer: Because a Protocol is satisfied by shape, not by inheritance. A class can satisfy four narrow Protocols without importing or naming any of them, so the interfaces can be declared next to the code that needs them rather than next to the implementation.
 ---
 
+No class should be forced to depend on methods it does not use. A wide interface
+makes implementers write stubs that raise, and makes callers depend on methods
+they never call.
+
+On this page you will learn:
+
+- why a wide interface *manufactures* Liskov violations rather than discovering them
+- the three separate costs of depending on a method you never call
+- how to name an interface after the caller's need instead of the implementer
+- where each interface should live, which is the half most teams miss
+
+:::syntax
+```python
+class Printer(Protocol):
+    def print_document(self, text: str) -> str: ...
+
+def print_payslip(printer: Printer) -> str:    # asks for exactly what it uses
+    return printer.print_document("payslip")
+```
+
+One interface per need, named for the verb the caller uses — not for the device
+that happens to implement it.
+:::
+
+| Cost of a wide interface | When it bites | What it looks like |
+| --- | --- | --- |
+| It manufactures Liskov violations | At run time, in production | `scan()` raising `NotImplementedError` because the interface demanded a `scan` |
+| It couples clients to methods they never call | On the next signature change | `print_payslip` is re-read and re-tested because `fax` grew a country code |
+| It narrows what you can pass in | Immediately, and least noticed | A test must build a full three-method fake to print one payslip |
+
 ## One interface, three capabilities, one unhappy implementer
 
 ```python
@@ -220,6 +250,13 @@ there.
 In the "after" drawing, every arrow is a capability something actually has.
 In the "before" drawing, two of them are lies.
 
+:::note
+Single responsibility and interface segregation point at the same seam from
+opposite directions. One asks *why a class changes*; the other asks *what a
+caller is forced to know*. A class can have one clean responsibility and still
+publish a needlessly wide interface.
+:::
+
 ## The same design in Java
 
 Java is where this principle was named, and the `I` in SOLID still carries its
@@ -294,30 +331,24 @@ the driver. Each side depends only on the small shape in the middle, and the
 shape is owned by the side that needs it. This is also how interface segregation
 turns into dependency inversion, which is the next page.
 
+Not every group of methods should be split. Usage decides:
+
+| The interface | Segregate it? | Why |
+| --- | --- | --- |
+| `print_document` + `scan` + `fax` | Yes | Callers use one of them without the other two |
+| `open` + `read` + `close` | No | No caller uses `read` without the other two — the usage is joined |
+| `calculate_pay` + `save` + `report_hours` | Yes | Three callers, three verbs, three owners |
+| `encode` + `decode` | No | A caller that encodes will decode, and a function cannot carry a pair |
+
 ## Common mistakes
 
-**Splitting by implementer instead of by caller.** Three interfaces named
-`IOfficeMachine`, `ICheapPrinter` and `IScannerDevice` are three wide interfaces,
-not narrow ones. The names must come from verbs the caller uses.
-
-**Leaving the wide interface in place "for convenience".** Keeping
-`MultiFunctionDevice` as a union of the three narrow ones is fine only if no
-function ever asks for it. The moment one does, every cost above is back.
-
-**Trusting `runtime_checkable` too far.** It checks that the method names exist,
-not that the signatures match or that the behaviour is right. A class with a
-`scan` method taking three required arguments passes `isinstance(obj, Scanner)`
-and then fails when called. Use it for demonstrations and guards, not as a
-contract.
-
-**Splitting one real responsibility into fragments.** An interface with `open`,
-`read` and `close` is not three interfaces, because no caller uses `read`
-without the other two. Segregation follows actual usage, and here usage is
-joined.
-
-**Adding a capability check instead of a narrow type.** `if device.can_scan:` puts
-the branch back in the caller, where the type system cannot see it. Ask for a
-`Scanner` and let the call site that has no scanner fail to type-check.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Splitting by implementer instead of by caller | `IOfficeMachine`, `ICheapPrinter` and `IScannerDevice` are three wide interfaces wearing narrow names | Name each one after a verb the caller uses |
+| Leaving the wide interface in place "for convenience" | The moment one function takes it as a parameter, every cost above is back | Keep the union only if nothing ever asks for it |
+| Trusting `runtime_checkable` too far | A `scan` with three required arguments passes `isinstance` and then fails when called | Use it for guards and demonstrations, never as a contract |
+| Splitting one real responsibility into fragments | `open`, `read` and `close` become three interfaces no caller ever uses separately | Segregate by actual usage; here the usage is joined |
+| Adding a capability check instead of a narrow type | `if device.can_scan:` puts the branch back where the type system cannot see it | Ask for a `Scanner`, and let the call site without one fail to type-check |
 
 ## Practice
 
@@ -334,3 +365,12 @@ reporting rules change: the timesheet view's interface moves, and payroll — wh
 never called `report_hours` — is outside the blast radius entirely. This is also
 the textbook example of single responsibility and interface segregation pointing
 at the same seam from two directions.
+
+:::keypoints
+- An interface is a statement of what one caller needs, not a description of the implementer.
+- A one-method interface is normal. The question is whether any caller ignores half of it.
+- A wide interface forces honest implementers to write stubs that raise, so the violation is the design's fault.
+- One class may satisfy several narrow interfaces at once, and each caller asks only for the one it uses.
+- Put each interface next to the code that consumes it — which is where this turns into dependency inversion.
+- With narrow types, handing a printer to something that needs a scanner is a build failure, not a production one.
+:::

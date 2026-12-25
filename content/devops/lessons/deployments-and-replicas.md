@@ -27,6 +27,23 @@ A Deployment is the object you will actually write. It says **how many copies of
 a pod you want and what those pods look like**, and it manages the awkward part:
 replacing them without dropping traffic when the template changes.
 
+On this page you will learn how to:
+
+- write the manifest, and see why the selector and the template labels must agree
+- tell the three objects apart — Deployment, ReplicaSet, pods
+- read `READY`, `UP-TO-DATE` and `AVAILABLE` during a rollout
+- set `maxSurge` and `maxUnavailable` deliberately, instead of taking the default
+
+:::syntax
+```bash
+kubectl set image deploy/<name> <container>=<image>
+kubectl rollout status deploy/<name>
+kubectl rollout undo deploy/<name>
+```
+
+Change the template, watch it roll, undo it if it is wrong.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -94,8 +111,11 @@ match template `labels`
 ```
 
 That is one of the few manifest mistakes Kubernetes catches immediately.
-**The selector is also immutable** once created — to change it you delete and
-recreate the Deployment.
+
+:::warning
+The selector is also immutable once created. To change it you delete and recreate
+the Deployment.
+:::
 
 ## Three objects, not one
 
@@ -127,9 +147,11 @@ One `apply` created three kinds of object:
    Pods        shop-api-7d4b8c9f5d-2xk9p, -8mn4w, -qp7vz
 ```
 
+:::note
 The hash in the ReplicaSet name is derived from the pod template, which is why
-**changing the template produces a new ReplicaSet** and changing only `replicas`
-does not.
+changing the template produces a new ReplicaSet and changing only `replicas` does
+not.
+:::
 
 The three columns on a Deployment are worth reading precisely:
 
@@ -139,8 +161,10 @@ The three columns on a Deployment are worth reading precisely:
 | `UP-TO-DATE` | How many run the **current** template |
 | `AVAILABLE` | How many have been ready long enough to count |
 
+:::tip
 During a rollout these disagree, and the pattern of disagreement tells you what
 is happening.
+:::
 
 ## A rolling update
 
@@ -161,8 +185,10 @@ shop-api-6b9c4d7f8e   3         3         3       48s
 shop-api-7d4b8c9f5d   0         0         0       6m
 ```
 
-**The old ReplicaSet is still there, scaled to zero.** That is deliberate — it is
-what makes a rollback instant, because the old pod template is still recorded.
+:::note
+The old ReplicaSet is still there, scaled to zero. That is deliberate — it is what
+makes a rollback instant, because the old pod template is still recorded.
+:::
 
 ```bash
 $ kubectl rollout history deploy/shop-api
@@ -197,9 +223,11 @@ shop-api-7d4b8c9f5d   3         3         3       9m
 The counts have swapped. No image was pulled and nothing was rebuilt — the old
 pods' template was already known.
 
-**`kubectl rollout restart` is the other one worth knowing.** It replaces every
-pod with the same image, which is how you pick up a changed ConfigMap or Secret,
-or clear a bad in-memory state:
+:::tip
+`kubectl rollout restart` is the other one worth knowing. It replaces every pod
+with the same image, which is how you pick up a changed ConfigMap or Secret, or
+clear a bad in-memory state.
+:::
 
 ```bash
 $ kubectl rollout restart deploy/shop-api
@@ -226,10 +254,11 @@ strategy:
 
 Both accept a number or a percentage. The defaults are 25% each.
 
-**`maxUnavailable: 0` is the setting you usually want**, because it guarantees
-full capacity throughout — a new pod must become ready before an old one is
-removed. The cost is that you need room for one extra pod and the rollout takes
-one more step.
+:::tip
+`maxUnavailable: 0` is the setting you usually want, because it guarantees full
+capacity throughout — a new pod must become ready before an old one is removed.
+The cost is room for one extra pod and one more step in the rollout.
+:::
 
 The combination `maxSurge: 0, maxUnavailable: 0` is rejected, because it
 describes a rollout that cannot move:
@@ -333,11 +362,14 @@ Read the `total` column. With `maxUnavailable: 0` it goes *up* before it comes
 down — you are briefly paying for a fourth pod. With `maxSurge: 0` it goes down
 first, so you serve part of the rollout with two pods instead of three.
 
-**Neither is wrong; they are different trades.** Full capacity costs spare
-headroom. No headroom costs capacity during the deploy. The dangerous
-combination is the default 25% on a small deployment: on three replicas that
-rounds to one unavailable, so a third of your capacity disappears during every
-deploy, quietly.
+Neither is wrong; they are different trades. Full capacity costs spare headroom.
+No headroom costs capacity during the deploy.
+
+:::warning
+The dangerous combination is the default 25% on a small deployment. On three
+replicas that rounds to one unavailable, so a third of your capacity disappears
+during every deploy, quietly.
+:::
 
 ## What this looks like when it breaks
 
@@ -354,9 +386,11 @@ shop-api-7d4b8c9f5d-8mn4w   1/1     Running            0             14m
 shop-api-7d4b8c9f5d-qp7vz   1/1     Running            0             14m
 ```
 
-**This is Kubernetes working correctly.** The new pod never became ready, so with
+:::note
+This is Kubernetes working correctly. The new pod never became ready, so with
 `maxUnavailable: 0` it refuses to remove any old pod. Your users are still being
 served by version 1.0 while the broken 1.1 sits there failing.
+:::
 
 Read the new pod's logs, then roll back:
 
@@ -377,8 +411,10 @@ Conditions:
   Progressing      False   ProgressDeadlineExceeded
 ```
 
+:::warning
 Note it stops *reporting progress* — it does not roll back on its own. Automatic
 rollback is something your pipeline has to do.
+:::
 
 ## Real-world scenarios
 
@@ -421,22 +457,15 @@ one extra pod briefly, or accept reduced capacity briefly.
 
 ## Common mistakes
 
-**Leaving `maxUnavailable` at the default on a small deployment.** 25% of three
-is one, so a third of capacity goes during each deploy.
-
-**Expecting an automatic rollback.** Kubernetes stops the rollout; it does not
-reverse it. Your pipeline must.
-
-**Editing pods instead of the Deployment.** The ReplicaSet reverts your change.
-
-**Changing the selector.** It is immutable. Delete and recreate.
-
-**Using `latest` as the image tag.** Nothing in the template changes, so no
-rollout starts — and new pods may pull a different image from old ones. Use real
-tags.
-
-**Setting `revisionHistoryLimit: 0`.** It saves a little storage and removes
-rollback.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Leaving `maxUnavailable` at the default on a small deployment | 25% of four is one, so a quarter of capacity goes during every deploy | Set both values explicitly: `maxSurge: 1`, `maxUnavailable: 0` |
+| Expecting an automatic rollback | Kubernetes stops reporting progress; it never reverses | `kubectl rollout undo`, driven by your pipeline |
+| Editing pods instead of the Deployment | The ReplicaSet reverts your change within seconds | Edit the Deployment's template |
+| Changing the selector | It is immutable and the apply is rejected | Delete and recreate the Deployment |
+| `latest` as the image tag | Nothing in the template changes, so no rollout starts, and new pods may differ from old ones | Use real tags |
+| `revisionHistoryLimit: 0` | You save a little storage and lose rollback entirely | Leave the default of 10 |
+| Two Deployments with overlapping selectors | Both believe they own the same pods and keep correcting each other | Give each one a label nothing else matches |
 
 ## Practice
 
@@ -453,3 +482,12 @@ to 1 and `maxUnavailable: 25%` rounds **down** to 0 — so three replicas
 accidentally get the safe behaviour and four do not. That is a surprising place
 for a capacity decision to live, which is why setting both explicitly is worth
 the two lines.
+
+:::keypoints
+- One `apply` creates three objects: a Deployment owns a ReplicaSet per pod template, which owns the pods.
+- The ReplicaSet's name hash comes from the pod template, so changing the template makes a new one and changing `replicas` does not.
+- The old ReplicaSet stays at zero on purpose — that is what makes a rollback instant.
+- `maxUnavailable: 0` keeps full capacity but needs room for an extra pod. `maxSurge: 0` needs no room and costs capacity during the deploy.
+- The 25% defaults round to one unavailable on four replicas, so a quarter of capacity quietly disappears on every deploy.
+- A hung rollout is Kubernetes protecting you — but it never rolls back on its own. Your pipeline must.
+:::

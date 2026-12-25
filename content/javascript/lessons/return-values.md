@@ -21,6 +21,17 @@ faq:
     answer: Return. console.log shows a value to a person and gives the caller nothing. A function that logs instead of returning cannot be tested or composed.
 ---
 
+| | `console.log` | `return` |
+| --- | --- | --- |
+| Shows text | Yes | No |
+| Gives the caller a value | No — `undefined` | Yes |
+| Usable in an expression | No | Yes |
+
+:::warning
+A line break after `return` inserts a semicolon for you, so the function
+returns `undefined`. Keep the value on the same line as the `return`.
+:::
+
 ## The basics
 
 ```javascript
@@ -206,14 +217,12 @@ from try
 
 ## Common mistakes
 
-**Logging instead of returning.** The caller gets `undefined`.
-
-**A branch with no return.** Falls off the end.
-
-**A line break after `return`.** Returns `undefined` silently.
-
-**Returning `undefined` for "not found".** Return `null` or throw, so the
-absence is deliberate and readable.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Logging instead of returning | The caller gets `undefined` | `return` the value |
+| A branch with no return | Falls off the end as `undefined` | Close every path |
+| A line break after `return` | Returns `undefined`, silently | Keep the value on that line |
+| Returning `undefined` for "not found" | Indistinguishable from a bug | Return `null`, or throw |
 
 ## Practice
 
@@ -233,3 +242,11 @@ function fell off the end. `undefined` is not `"fail"`, and it will not behave
 like a string anywhere downstream.
 
 </details>
+
+:::keypoints
+- `return` ends the function immediately and supplies the call's value.
+- No `return`, or an unclosed branch, means `undefined`.
+- A newline after `return` is the silent version of the same bug.
+- Several values means one object or array, which the caller destructures.
+- `finally` still runs on the way out, even after a `return`.
+:::

@@ -25,6 +25,24 @@ When something breaks, the answer is almost always in a log. The difficulty is
 never a shortage of lines — it is finding the twenty that matter among fifty
 thousand.
 
+On this page you will learn how to:
+
+- follow a live log without losing it to rotation
+- use `grep` context to turn one error line into a story
+- build the "which endpoint fails most" pipeline
+- read a systemd service's logs, which are often not in a file at all
+- why the average response time hides the problem and the p95 shows it
+
+:::syntax
+```bash
+tail -F <file>                  # follow, surviving rotation
+grep -B 5 -A 5 <text> <file>    # the match plus its context
+journalctl -u <service> -f      # the same, for systemd
+```
+
+Pattern first, then the file. `-B` is before, `-A` is after.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -60,9 +78,11 @@ $ tail -f /var/log/shop-api/app.log
 
 It stays open and prints each new line. Press Ctrl+C to stop.
 
-**Use `-F`, not `-f`, on a server.** Logs get rotated — renamed and replaced —
-and lower-case `-f` stays attached to the old file, so it silently stops showing
+:::warning
+Use `-F`, not `-f`, on a server. Logs get rotated — renamed and replaced — and
+lower-case `-f` stays attached to the old file, so it silently stops showing
 you anything. Capital `-F` follows the *name*.
+:::
 
 ```bash
 $ tail -F /var/log/shop-api/app.log
@@ -82,8 +102,10 @@ $ grep -c ERROR /var/log/shop-api/app.log
 3
 ```
 
-**The option that changes everything** is context. An error line alone rarely
-explains itself — the cause is above it and the consequence below:
+:::tip
+The option that changes everything is context. An error line alone rarely
+explains itself — the cause is above it and the consequence below.
+:::
 
 ```bash
 $ grep -B 3 -A 1 "connection lost" /var/log/shop-api/app.log
@@ -124,9 +146,11 @@ $ grep -c " 500 " /var/log/shop-api/app.log
 $ tail -F /var/log/shop-api/app.log | grep --line-buffered ERROR
 ```
 
-**`--line-buffered` matters in that last one.** Without it, `grep` collects
-output into blocks before printing, so a live follow appears frozen for a
-minute at a time.
+:::note
+`--line-buffered` matters in that last one. Without it, `grep` collects output
+into blocks before printing, so a live follow appears frozen for a minute at a
+time.
+:::
 
 Counting which endpoints fail most:
 
@@ -154,9 +178,11 @@ Mar 01 11:14:08 shop-server systemd[1]: shop-api.service: Scheduled restart job,
 Mar 01 11:14:08 shop-server shop-api[1109]: Listening on port 8080
 ```
 
-Notice that the journal interleaves the **service's** output with **systemd's**
-own messages, so you can see the crash and the restart together. A plain log
-file would only show the first half.
+:::note
+The journal interleaves the **service's** output with **systemd's** own
+messages, so you see the crash and the restart together. A plain log file
+would only show the first half.
+:::
 
 | Option | What it does |
 | --- | --- |
@@ -258,23 +284,14 @@ seconds and tells you whether you are looking at a glitch or an outage.
 
 ## Common mistakes
 
-**Using `tail -f` on a rotated log.** It keeps following a file that no longer
-receives anything, and looks like the application went quiet. Use `-F`.
-
-**Reading only the matching line.** The cause is usually a few lines above. Use
-`-B 5 -A 5`.
-
-**Using `cat` on a large log.** It will scroll past everything and can fill your
-terminal buffer. Use `less`, `tail` or `grep`.
-
-**Looking for a log file for a systemd service.** Many write nothing to disk.
-Use `journalctl -u`.
-
-**Reporting the average.** It hides exactly the requests people are complaining
-about. Give the p95 as well, always.
-
-**Forgetting `--line-buffered` when piping a follow into grep.** The output
-appears to stall.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `tail -f` on a rotated log | It follows a file nothing writes to any more, and the app looks silent | `tail -F`, which follows the name |
+| Reading only the matching line | The cause sits a few lines above and you never see it | `grep -B 5 -A 5` |
+| `cat` on a large log | Everything scrolls past and fills the terminal buffer | `less`, `tail` or `grep` |
+| Hunting for a file for a systemd service | Many services write nothing to disk | `journalctl -u <service>` |
+| Reporting the average response time | It hides the exact requests people are complaining about | Give the p95 as well, always |
+| Piping a follow into `grep` unbuffered | The output appears to stall for a minute at a time | `grep --line-buffered` |
 
 ## Practice
 
@@ -300,3 +317,12 @@ $ awk '{print $NF}' /var/log/shop-api/app.log | tr -d 'ms' | sort -n | tail -20
 Finally read the context around the worst one with `grep -B 5 -A 5`. "Sometimes
 slow" almost always turns out to be one endpoint, one query, or one dependency
 timing out — and the warning line just above the error is usually what names it.
+
+:::keypoints
+- `tail -F` follows the **name**, so it survives rotation; `-f` silently stops at the old file.
+- A bare `grep ERROR` hides the cause — `-B 5 -A 5` shows the warning above it that explains it.
+- `grep | awk | sort | uniq -c | sort -rn` answers "which thing fails most" and is worth memorising as a shape.
+- A systemd service often writes no file; `journalctl -u` also interleaves systemd's own crash and restart lines.
+- The average is arithmetic about a system; the percentile is about a user. Report the p95.
+- `--line-buffered` keeps a followed log flowing when you pipe it into `grep`.
+:::

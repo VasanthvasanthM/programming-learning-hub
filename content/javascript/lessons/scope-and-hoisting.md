@@ -21,6 +21,17 @@ faq:
     answer: Any pair of braces — an if, a for, or a bare block. let and const are confined to it; var ignores it and belongs to the whole function.
 ---
 
+**What hoisting actually does**
+
+| Declaration | Hoisted | Readable before its line |
+| --- | --- | --- |
+| `function f() {}` | Yes, whole body | Yes |
+| `var x` | Yes, as `undefined` | Yes — and that is the bug |
+| `let x` / `const x` | Yes, uninitialised | **No** — `ReferenceError` |
+
+That gap, where the name exists but cannot be read, is the **temporal dead
+zone**. It turns a silent `undefined` into an error on the line that is wrong.
+
 ## Scopes nest outwards
 
 ```javascript
@@ -188,14 +199,12 @@ throws — one more reason modules are the default.
 
 ## Common mistakes
 
-**Reading a `let` before its line.** `ReferenceError` — move the declaration up.
-
-**`var` in a loop that creates functions.** All of them share one variable.
-
-**Expecting an inner name to be visible outside.** Scopes look outwards only.
-
-**Assigning without a declaration.** Throws in a module; creates a global in an
-old script.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reading a `let` before its line | `ReferenceError` | Move the declaration above the use |
+| `var` in a loop that creates functions | All of them share **one** variable | `let` |
+| Expecting an inner name to be visible outside | Scopes look outwards only | Return it, or declare it higher |
+| Assigning with no declaration | A global in an old script, a throw in a module | Always declare |
 
 ## Practice
 
@@ -223,3 +232,11 @@ whole function, so the `typeof` on the line above hits the dead zone. This is
 the JavaScript version of Python's `UnboundLocalError`.
 
 </details>
+
+:::keypoints
+- Names are looked up outwards through enclosing scopes, never inwards.
+- All declarations are hoisted; only `var` is pre-filled with `undefined`.
+- `let` and `const` exist but are unreadable until their line runs.
+- `var` ignores blocks, which is why it leaks out of `if` and `for`.
+- `let` in a loop head gives each pass its own binding.
+:::

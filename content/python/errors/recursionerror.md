@@ -49,6 +49,15 @@ Note the line Python inserts to keep the traceback readable:
 `[Previous line repeated 996 more times]`. Three frames plus 996 repeats plus
 the call itself is the thousand-deep limit.
 
+**Which cause is yours?**
+
+| What your function does | Likely cause | Jump to |
+| --- | --- | --- |
+| Calls itself with no stopping condition | No base case | [Cause 1](#cause-1-no-base-case) |
+| Has a base case that never matches | The argument never reaches it | [Cause 2](#cause-2-the-base-case-is-never-reached) |
+| Calls itself without meaning to | A property or `__getattr__` loop | [Cause 3](#cause-3-accidental-recursion) |
+| Walks genuinely deep data | Correct, but too deep for the stack | [The deep-data case](#the-deep-data-case-and-the-real-fix) |
+
 ## The limit
 
 ```python
@@ -235,3 +244,11 @@ on the call stack.
    `==` for numbers that shrink.
 4. If both are fine and the data is just deep, rewrite as a loop with your own
    stack. Raising the limit postpones a crash rather than fixing anything.
+
+:::keypoints
+- Python stops at roughly 1000 frames to protect the process — the limit is a symptom, not the bug.
+- Every recursion needs a base case **and** calls that move towards it.
+- Check the argument actually changes: `f(n)` calling `f(n)` recurses forever despite a base case.
+- Inside a property, `self.x` calls the property again — use a different internal name.
+- Raising the limit converts a clean error into a crash; rewrite as a loop instead.
+:::

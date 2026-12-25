@@ -25,6 +25,24 @@ A selector is a question, and the answer is a set of elements. To predict that
 set, read it **from the right**. The last part names the element being styled.
 Everything before it is a condition.
 
+On this page you will learn:
+
+- what each combinator matches, and which one breaks when markup is wrapped
+- how to style an element because of what is *inside* it, with `:has()`
+- why `:where()` matches the same elements as `:is()` but never wins a fight
+- why reading right to left predicts the result every time
+
+:::syntax
+```css
+ancestor descendant { }   /* a descendant at any depth */
+parent > child { }        /* a direct child only */
+a + b { }                 /* the very next sibling */
+a ~ b { }                 /* any later sibling */
+```
+
+The rightmost part names the element being styled. Everything to its left is a condition on what surrounds it.
+:::
+
 ```html index.html
 <style>
   body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
@@ -55,6 +73,21 @@ Only the first is bold, because `.card > p` wants a *direct child*.
 
 One character is the whole difference. The deeper paragraph is the one that
 breaks later, when somebody wraps the component in another element.
+
+**The combinators, side by side.**
+
+| Written | Name | Matches | Fails when |
+| --- | --- | --- | --- |
+| `.card p` | descendant | any `p` below `.card`, at any depth | a `p` appears in a nested widget you did not mean to style |
+| `.card > p` | child | a `p` whose direct parent is `.card` | somebody wraps the paragraphs in a `<div>` |
+| `h2 + p` | next sibling | the one `p` immediately after an `h2` | an element is inserted between them |
+| `h2 ~ p` | later sibling | every `p` after an `h2`, same parent | you expected it to reach earlier siblings |
+
+:::tip
+Reach for `>` by default and loosen to a space only when you genuinely mean "at
+any depth". A child combinator says what you meant, and it keeps saying it after
+someone adds a wrapper.
+:::
 
 ## Siblings only look forwards
 
@@ -144,6 +177,21 @@ because anything inside `:where()` adds no weight.
 Use `:where()` for defaults you expect people to override. Use `:is()` when
 you want the weight to count.
 
+### The functional pseudo-classes compared
+
+| Selector | Matches | Specificity it contributes | Use it when |
+| --- | --- | --- | --- |
+| `:is(a, b)` | anything matching `a` or `b` | that of its **strongest** argument | shortening a long list of selectors and you want the weight |
+| `:where(a, b)` | the same elements as `:is()` | **always zero** | shipping defaults other people must be able to override |
+| `:not(a)` | everything that is not `a` | that of its strongest argument | excluding a case from a broader rule |
+| `:has(a)` | an element that **contains** `a` | that of its strongest argument | styling a parent because of its contents |
+
+:::note
+`:is()` and `:where()` also forgive invalid arguments: one unknown selector in
+the list does not throw the whole rule away, which is not true of a plain comma
+separated list.
+:::
+
 ## Why it works
 
 Browsers match selectors **right to left**, and that one fact explains most of
@@ -168,17 +216,19 @@ freely — just know it is the one selector that genuinely costs something.
 
 ## Common mistakes
 
-**A space where you meant a child.** `.nav a` reaches into a dropdown three
-levels down. `.nav > ul > li > a` says what you meant.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A space where you meant a child — `.nav a` | Reaches into a dropdown three levels down and restyles it | `.nav > ul > li > a`, which says what you meant |
+| Expecting `+` or `~` to look backwards | Nothing matches; the element above is never selected | There is no previous-sibling combinator — use `:has()` or change the markup |
+| Reaching for `!important` when a rule seems ignored | The next person has to escalate too, and the real cause is still there | Read the selector right to left; usually the rightmost part never matched |
+| `:is(#app)` when you wanted no weight | Carries a whole id (1-0-0) into every rule it appears in | `:where(#app)`, which carries nothing |
+| `p:first-child` for "the first paragraph" | Matches nothing when a heading comes first | `p:first-of-type` counts per tag |
 
-**Expecting `+` or `~` to look backwards.** There is no previous-sibling
-combinator. Use `:has()` or change the markup.
-
-**Reaching for `!important` when a rule seems ignored.** Read the selector
-right to left first. Usually the last part never matched.
-
-**Using `:is()` when you wanted no weight.** `:is(#app)` carries an id into
-every rule it appears in. `:where(#app)` carries nothing.
+:::warning
+`:has()` is the one selector that genuinely costs something: the browser must
+re-check an ancestor whenever a descendant changes. Use it where it saves you a
+class toggle in JavaScript, not as a general-purpose combinator.
+:::
 
 ## Practice
 
@@ -217,3 +267,12 @@ it matched the first `<p>`.
 
 Writing `p:first-child` here would have matched nothing, which is the most
 common selector surprise in CSS.
+
+:::keypoints
+- Read a selector from the right. The last part names the element; everything left of it is a condition.
+- A space matches any descendant; `>` matches a direct child only. One character, and the loose one breaks first.
+- `+` and `~` only look forwards. There is no previous-sibling combinator.
+- `:has()` is the only way to style an element because of what it contains.
+- `:is()` takes the weight of its strongest argument; `:where()` always counts as zero.
+- Browsers match right to left, so the rightmost part is the one that does the rejecting.
+:::

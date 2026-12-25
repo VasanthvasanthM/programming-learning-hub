@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -35,8 +35,7 @@
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A check records whether a response was what you expected, and never fails the test. A threshold is a pass-fail condition on a metric, and it is the only thing that changes the exit code. You almost always want both.</p></div>
 <div class="prose"><p>Two features, constantly confused, doing opposite jobs.</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th></th>
 <th>What it does</th>
@@ -55,10 +54,24 @@
 <td><strong>yes — the only thing that does</strong></td>
 </tr>
 </tbody>
-</table>
-<p>A test with a hundred failed checks and no thresholds exits 0 and reports
+</table></div><p>A test with a hundred failed checks and no thresholds exits 0 and reports
 success. That is not a bug.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why a failed check still exits 0</li>
+<li>how to write a threshold that turns a check rate into a build gate</li>
+<li>which statistic a threshold may use on which metric</li>
+<li>when to reach for <code>fail()</code> instead</li>
+</ul>
 <h2 id="a-failed-check-does-not-fail-the-test">A failed check does not fail the test</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-title function_">check</span>(res, {
+  <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span>,
+});</code></pre></figure>
+<p>A label and a function returning a boolean. The label is what appears in the
+summary, so write it as the thing that should be true.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -159,9 +172,19 @@ the checks already recorded into a <strong>verdict</strong>.</p>
 is instrumentation without a gate.</p>
 </blockquote>
 <h2 id="threshold-syntax">Threshold syntax</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">thresholds</span>: {
+    <span class="hljs-attr">http_req_failed</span>: [<span class="hljs-string">&#x27;rate&lt;0.01&#x27;</span>],
+    <span class="hljs-attr">http_req_duration</span>: [<span class="hljs-string">&#x27;p(95)&lt;200&#x27;</span>, <span class="hljs-string">&#x27;p(99)&lt;500&#x27;</span>],
+  },
+};</code></pre></figure>
+<p>A metric name, then a list of conditions. Every condition in the list must
+hold.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">metric_name: [&#x27;aggregation operator value&#x27;]</code></pre></figure>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Condition</th>
 <th>Use it on</th>
@@ -193,7 +216,39 @@ is instrumentation without a gate.</p>
 <td>Counter metrics</td>
 </tr>
 </tbody>
-</table>
+</table></div><p>The statistic has to be one the metric type keeps, so the metric decides what
+you may write:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Metric type</th>
+<th>Statistics available</th>
+<th>Examples of such metrics</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Counter</td>
+<td><code>count</code>, <code>rate</code></td>
+<td><code>http_reqs</code>, <code>iterations</code>, <code>dropped_iterations</code></td>
+</tr>
+<tr>
+<td>Rate</td>
+<td><code>rate</code></td>
+<td><code>http_req_failed</code>, <code>checks</code></td>
+</tr>
+<tr>
+<td>Trend</td>
+<td><code>avg</code>, <code>min</code>, <code>med</code>, <code>max</code>, <code>p(n)</code></td>
+<td><code>http_req_duration</code>, <code>iteration_duration</code>, <code>group_duration</code></td>
+</tr>
+<tr>
+<td>Gauge</td>
+<td><code>value</code></td>
+<td><code>vus</code>, <code>vus_max</code></td>
+</tr>
+</tbody>
+</table></div><p>Asking for <code>p(95)</code> of a Rate is rejected when the test starts, not at the end
+of the run — which is the one kind of threshold mistake k6 catches for you.</p>
 <p>List two conditions and <strong>both</strong> must hold. It is an AND, not a choice.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -292,8 +347,7 @@ is instrumentation without a gate.</p>
 <p>Sixteen checks, all passing.</p>
 <p>A threshold could not express any of these. It works on aggregated numbers, and
 &quot;is this the right user&quot; is not a number.</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th></th>
 <th>Sees</th>
@@ -312,9 +366,14 @@ is instrumentation without a gate.</p>
 <td>yes, but cannot see a body</td>
 </tr>
 </tbody>
-</table>
-<p>So the split is forced. <strong>Checks say what correct means. Thresholds say how much
+</table></div><p>So the split is forced. <strong>Checks say what correct means. Thresholds say how much
 incorrectness is acceptable.</strong> Neither replaces the other.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Split checks finely rather than combining them. Three named checks tell you
+<em>which</em> property broke; one combined <code>'response is good'</code> check reports 75%
+and sends you looking through the code to find out what that meant.</p>
+</div>
 <h2 id="fail-for-a-broken-precondition">fail, for a broken precondition</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check, fail } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -364,6 +423,45 @@ iteration before the check ran. Three requests instead of six.</p>
 <p>Note what it does <strong>not</strong> do: it does not fail the test either. The iteration is
 marked interrupted and the run continues. You still need a threshold if a broken
 login should stop the build.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Tool</th>
+<th>Scope</th>
+<th>Stops the iteration?</th>
+<th>Changes the exit code?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>check()</code></td>
+<td>one response</td>
+<td>no</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>fail()</code></td>
+<td>the current iteration</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>throw</code> in <code>setup()</code></td>
+<td>the whole test</td>
+<td>— the test never starts</td>
+<td>yes, 104</td>
+</tr>
+<tr>
+<td><code>thresholds</code></td>
+<td>the whole run</td>
+<td>no</td>
+<td><strong>yes, 99</strong></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Three of those four do not fail the build. If a condition must stop a deploy,
+there is exactly one place to express it — a threshold.</p>
+</div>
 <h2 id="why-it-works">Why it works</h2>
 <p>k6 separates these because a load test is a <strong>measurement</strong>, and a measurement
 that stops at its first anomaly is not a measurement.</p>
@@ -383,17 +481,56 @@ individual responses are long gone. The body was available exactly once, in the
 check. So anything you want to assert about content must be asserted there and
 turned into a number for the gate.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong>Checks with no thresholds.</strong> The test reports failures and exits 0.</li>
-<li><strong>Expecting <code>check</code> to stop the test.</strong> It never does.</li>
-<li><strong>Checking only the status code.</strong> A 200 with the wrong body passes.</li>
-<li><strong>Using <code>fail</code> as an assertion.</strong> It ends the iteration, not the test, and
-still needs a threshold behind it.</li>
-<li><strong>A latency threshold on <code>avg</code>.</strong> It hides the tail, which is what users
-notice.</li>
-<li><strong>Putting content assertions in a threshold.</strong> Thresholds cannot see a body.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Checks with no thresholds</td>
+<td>the summary shows failures in full and the process exits 0</td>
+<td>add <code>checks: ['rate&gt;0.95']</code> so the recorded rate becomes a verdict</td>
+</tr>
+<tr>
+<td>Expecting <code>check()</code> to stop the test</td>
+<td>the iteration carries on and later checks run against a body they cannot handle</td>
+<td>checks are counters; use <code>fail()</code> for a broken precondition</td>
+</tr>
+<tr>
+<td>Checking only the status code</td>
+<td>a 200 carrying the wrong body passes every gate</td>
+<td>assert the shape and the contents too</td>
+</tr>
+<tr>
+<td>One combined &quot;response is good&quot; check</td>
+<td>it reports 75% and hides which property broke</td>
+<td>split it into named checks, one per property</td>
+</tr>
+<tr>
+<td>Using <code>fail()</code> as an assertion</td>
+<td>the iteration ends but the build still goes green</td>
+<td>put a threshold behind it</td>
+</tr>
+<tr>
+<td>A latency threshold on <code>avg</code></td>
+<td>the tail is hidden, and the tail is what users feel</td>
+<td>gate on <code>p(95)</code> and <code>p(99)</code></td>
+</tr>
+<tr>
+<td>Putting content assertions in a threshold</td>
+<td>thresholds run on aggregates after the responses are gone</td>
+<td>assert content in a check, gate on the resulting rate</td>
+</tr>
+<tr>
+<td>A statistic the metric does not keep</td>
+<td>k6 rejects the threshold at startup</td>
+<td>match the statistic to the metric type — <code>rate</code> for a Rate, <code>p(n)</code> for a Trend</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>Write a script where the checks are specific, the thresholds are gates, and a flaky dependency fails the build for the right reason.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -460,8 +597,7 @@ level=error msg=&quot;thresholds on metrics &#39;checks, http_req_failed&#39; ha
 <p>Twelve iterations against an endpoint that fails every fourth request. Both
 thresholds are <code>✗</code> and k6 exited 99.</p>
 <p>The useful part is <strong>which</strong> checks failed:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Check</th>
 <th>Passed</th>
@@ -485,8 +621,7 @@ thresholds are <code>✗</code> and k6 exited 99.</p>
 <td>the error body has no <code>status</code> field</td>
 </tr>
 </tbody>
-</table>
-<p>That breakdown is why the checks are split into three instead of one combined
+</table></div><p>That breakdown is why the checks are split into three instead of one combined
 condition. A single <code>'response is good'</code> check would report 75% and tell you
 nothing about whether the problem was the status, the parsing, or the content —
 and those three point at completely different faults.</p>
@@ -501,7 +636,19 @@ should tell you which you have.</p>
 <p>One note on why this example can appear here at all: the practice API fails on a
 counter, not at random. A genuinely random endpoint would give different output
 every run, and it would not be on this page.</p>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>check()</code> records and carries on. It never fails a test, and that is deliberate.</li>
+<li><code>thresholds</code> are the only thing that changes k6's exit code.</li>
+<li>Checks see one response and any logic you like; thresholds see an aggregate number and nothing else.</li>
+<li>Because the check rate is itself a metric, <code>checks: ['rate&gt;0.95']</code> is what turns assertions into a gate.</li>
+<li>Split checks finely — the breakdown tells you which property broke.</li>
+<li><code>fail()</code> ends the current iteration only. It is for preconditions, not for failing a build.</li>
+<li>The statistic in a threshold must be one the metric type keeps, or k6 rejects it at startup.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why did my test pass when a check failed?</summary><p>Because checks do not fail tests, by design. A load test is about overall behaviour, so one bad response in ten thousand should not stop the run. Add a threshold on the checks metric to make a failure rate fail the build.</p></details><details class="faq__item"><summary>What is the difference from an assertion in a unit test?</summary><p>An assertion stops. A check records and carries on, because stopping at the first bad response would end a load test just as it started producing useful data.</p></details><details class="faq__item"><summary>Should I use check or fail?</summary><p>Use check for things you want counted. Use fail for a precondition that makes the rest of the iteration pointless, such as a login that returned no token.</p></details><details class="faq__item"><summary>Can a threshold apply to my own metric?</summary><p>Yes. Any metric k6 collects can carry a threshold, including custom Counters, Rates, Trends and Gauges.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Checks%20and%20thresholds">Report an error on this page</a></div>

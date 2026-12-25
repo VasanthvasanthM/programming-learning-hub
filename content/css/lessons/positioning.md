@@ -21,8 +21,35 @@ faq:
     answer: Shorthand for top, right, bottom and left. inset 0 stretches a positioned element to fill its containing block, which is the shortest way to write an overlay.
 ---
 
-Five values, and each changes a different thing: whether the element keeps its
-space, and what its offsets are measured from.
+Five values, each answering two questions. Does the element keep its space, and
+what are its offsets measured from?
+
+On this page you will learn:
+
+- which values keep the element's space in flow and which remove it
+- what each value measures its offsets from
+- why a `transform` anywhere above a `fixed` element unfixes it
+- what an offset you *do not* set resolves to
+
+:::syntax
+```css
+.thing { position: relative; top: 10px; left: 20px; }  /* nudge, keep the space */
+.thing { position: absolute; inset: 0; }               /* fill the containing block */
+.thing { position: fixed; top: 0; }                    /* pin to the viewport */
+.thing { position: sticky; top: 0; }                   /* flow, then stop */
+```
+
+Two independent questions: does it keep its space, and what are the offsets
+measured from?
+:::
+
+| Value | Keeps its space in flow? | Offsets measured from | Creates a containing block for absolute children? |
+| --- | --- | --- | --- |
+| `static` (default) | yes | offsets are ignored entirely | no |
+| `relative` | **yes** — it leaves a hole and overlaps neighbours | its own static position | **yes** |
+| `absolute` | no | the nearest positioned ancestor, else the page | yes |
+| `fixed` | no | the viewport — unless an ancestor is transformed | yes |
+| `sticky` | **yes** | its scroll container, once scrolling would carry it past | yes |
 
 ```html index.html
 <style>
@@ -50,16 +77,16 @@ absolute, top 10 right 10 | rect.left | 330px
 absolute, top 10 right 10 | rect.top  | 10px
 ```
 
-Read the first and second items together. The relative one moved to (20, 10)
-as asked — and the element after it is at `rect.top: 30px`, exactly where it
-would have been if nothing had moved. **Relative positioning does not change
-layout.** The box keeps its original 0–30px space and is merely painted
-somewhere else, which is why a relatively positioned element leaves a hole
-and overlaps its neighbour instead of pushing it.
+Read the first two items together. The relative one moved to (20, 10) as asked.
+The element after it is at `rect.top: 30px`, exactly where it would have been if
+nothing had moved.
 
-The absolute one is at 330px: `right: 10px` in a 400px frame with a 60px
-element means 400 − 10 − 60. It was removed from flow entirely, which is why
-the two in-flow items ignored it completely.
+**Relative positioning does not change layout.** The box keeps its original
+0–30px space and is merely painted elsewhere. That is why it leaves a hole and
+overlaps its neighbour instead of pushing it.
+
+The absolute one is at 330px: `right: 10px` in a 400px frame with a 60px element
+means 400 − 10 − 60. It left flow entirely, so the two in-flow items ignored it.
 
 ## absolute looks upwards for something positioned
 
@@ -97,24 +124,24 @@ Each parent reports its own position so the children can be read against it.
 All three children ask for the same `top: 20px`, and the parents sit at 0, 100
 and 200.
 
-**A** has a `relative` parent at y=0, and its child is at 20 — twenty pixels
-inside the parent.
+**A** has a `relative` parent at y=0. Its child is at 20, twenty pixels inside
+the parent.
 
-**B** has an *unpositioned* parent at y=100, and its child is at 20 as well.
-Not 120. The parent is not a containing block, so the offset resolved against
-the page instead, and the child is now sitting a hundred pixels above the
-element it is written inside. That pair of numbers is the whole lesson: 20
-against 120 is the difference between the page and the parent, and B took the
-page.
+**B** has an *unpositioned* parent at y=100. Its child is at 20 as well, not
+120.
 
-`position: relative` with no offsets at all is therefore the most useful
-declaration here. It changes nothing visible and makes the element a reference
-point for everything absolute inside it.
+The parent is not a containing block, so the offset resolved against the page.
+The child now sits a hundred pixels above the element it is written inside.
 
-**C** is the case that looks like a bug rather than a rule. Its child sets no
-offsets, so it stayed at its **static position** — y=200, where flow would
-have put it — and nothing appears to have happened, even though it has left
-the flow and stopped affecting its siblings.
+`position: relative` with no offsets is therefore the most useful declaration
+here. It changes nothing visible and makes the element a reference point for
+everything absolute inside it.
+
+**C** looks like a bug rather than a rule. Its child sets no offsets, so it
+stayed at its **static position** of y=200.
+
+Nothing appears to have happened. But it has left the flow and stopped
+affecting its siblings.
 
 ## A transform captures fixed positioning
 
@@ -146,50 +173,22 @@ fixed, inside the transform | rect.left | 30px
 ```
 
 The first fixed element is 20px from the top of the **viewport**, as promised.
-The second is inside an ancestor carrying `transform: translateX(0)` — a
-transform that moves nothing at all — and it is measured from that ancestor
-instead.
+The second sits inside an ancestor carrying `transform: translateX(0)`, a
+transform that moves nothing. It is measured from that ancestor instead.
 
-This is the single most reported "my fixed header broke" cause, and the
-offending declaration is usually `transform`, `filter` or `will-change` added
-for an animation somewhere far away in the stylesheet. A transform makes an
-element the containing block for any `fixed` descendant, and nothing reports
-it.
+This is the single most reported "my fixed header broke". A transform makes an
+element the containing block for any `fixed` descendant, and nothing reports it.
 
-## inset fills the containing block
+**What captures a `fixed` element.** Any of these on an ancestor makes *that*
+ancestor the containing block. The element then scrolls with the page.
 
-```html index.html
-<style>
-  body { margin: 0; }
-  .frame { position: relative; width: 400px; height: 120px; }
-  .overlay { position: absolute; inset: 0; }
-  .inset-some { position: absolute; inset: 10px 20px; }
-</style>
-<div class="frame">
-  <div class="overlay" data-label="inset: 0" data-measure="rect.width,rect.height"></div>
-</div>
-<div class="frame">
-  <div class="inset-some" data-label="inset: 10px 20px" data-measure="rect.width,rect.height,rect.left"></div>
-</div>
-```
-
-```output
-element          | property    | value
------------------+-------------+------
-inset: 0         | rect.width  | 400px
-inset: 0         | rect.height | 120px
-inset: 10px 20px | rect.width  | 360px
-inset: 10px 20px | rect.height | 100px
-inset: 10px 20px | rect.left   | 20px
-```
-
-`inset: 0` sets all four offsets to zero, so the element stretches to its
-containing block's full 400 × 120. It is the shortest correct way to write an
-overlay, and it replaces the `top: 0; right: 0; bottom: 0; left: 0` block that
-everybody used to write.
-
-`inset: 10px 20px` follows the usual two-value pattern — 10px top and bottom,
-20px left and right — leaving 360 × 100.
+| Declaration | Usually added for |
+| --- | --- |
+| `transform` — including `translateX(0)`, which moves nothing | an animation or a GPU hint |
+| `filter`, `backdrop-filter` | a blur or a colour effect |
+| `perspective` | a 3D card flip |
+| `contain: paint`, `contain: strict` | a performance optimisation |
+| `will-change` naming any of the above | making an animation smoother |
 
 ## Why it works
 
@@ -197,43 +196,37 @@ The two questions each value answers are independent, and keeping them apart
 explains everything above.
 
 **Does the element keep its space?** `static` and `relative` do; `absolute` and
-`fixed` do not. Relative was designed as a *paint-time nudge* precisely so
-that moving something slightly would never reflow the page around it — which
-is useful and is also why it leaves a hole.
+`fixed` do not. Relative is a *paint-time nudge*: moving something slightly
+never reflows the page around it. That is useful, and it is also why it leaves
+a hole.
 
-**What are the offsets measured from?** This is the containing block, and the
-rules are short: for `absolute`, the nearest ancestor with a `position` other
-than `static`; for `fixed`, the viewport. Both have the same exception, and it
-is the one worth memorising: an ancestor with a `transform`, `filter`,
-`backdrop-filter`, `perspective`, `contain: paint` or `will-change` naming any
-of those becomes the containing block instead.
+**What are the offsets measured from?** The containing block. For `absolute`
+that is the nearest ancestor whose `position` is not `static`. For `fixed` it is
+the viewport.
+
+Both have the same exception, and it is the one worth memorising. A
+`transform`, `filter`, `backdrop-filter`, `perspective`, `contain: paint` or
+`will-change` on an ancestor makes *that* the containing block.
 
 That exception is not arbitrary. A transform establishes a new coordinate
-system, and a `fixed` descendant has to be drawn in some coordinate system —
-being "fixed to the viewport" inside a rotated parent is not a coherent
-request. The specification resolves it by making the transformed element the
-reference. The practical consequence is that adding `will-change: transform`
-to make an animation smoother can silently unfix a header three components
-away.
+system, and a `fixed` descendant has to be drawn in one. "Fixed to the
+viewport" inside a rotated parent is not a coherent request, so the
+specification makes the transformed element the reference.
 
-`position: sticky` is the fifth value and is genuinely different: the element
-stays in flow and keeps its space, then stops at an offset once scrolling
-would carry it past — covered in
-[overflow and scrolling](/css/overflow-and-scrolling/).
+`position: sticky` is the fifth value and is genuinely different. It stays in
+flow and keeps its space, then stops at an offset once scrolling would carry it
+past. That is covered in [overflow and scrolling](/css/overflow-and-scrolling/).
 
 ## Common mistakes
 
-**Expecting `relative` to move surrounding content.** It never does. Use a
-margin, or a layout that accounts for it.
-
-**Absolute positioning with no positioned ancestor.** The offsets resolve
-against the page. Add `position: relative` to the intended parent.
-
-**A `transform` on an ancestor of a `fixed` element.** The element is now
-fixed to that ancestor and scrolls with the page.
-
-**Writing four offset properties.** `inset` is one declaration and does the
-same thing.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `relative` to move surrounding content | It is a paint-time nudge: the box keeps its original space, so the element leaves a hole and overlaps its neighbour | Use a margin, or a layout that accounts for the offset |
+| Absolute positioning with no positioned ancestor | The offsets resolve against the page, so the child can end up a hundred pixels above the element it is written inside | `position: relative` on the intended parent — no offsets needed |
+| A `transform`, `filter` or `will-change` on an ancestor of a `fixed` element | That ancestor becomes the containing block and the element scrolls with the page | Move the transform, or re-parent the fixed element outside it |
+| Writing four separate offset properties | Four declarations where one does the job | `inset: 0` fills the containing block; `inset: 10px 20px` follows the usual two-value pattern |
+| Expecting `position: absolute` with no offsets to move | An unset offset is `auto`, which means "stay where flow would have put you on this axis" | Set the offsets you actually want — and note it has left the flow regardless |
+| Assuming an absolute element takes both coordinates from the same place | It can take one from its containing block and the other from its static position | That hybrid is deliberate: it is why a dropdown with only `top: 100%` lines up under its trigger |
 
 ## Practice
 
@@ -261,12 +254,22 @@ absolute, only top set | rect.left | 50px
 absolute, only top set | rect.top  | 40px
 ```
 
-The vertical offset came from the containing block — 40px from the frame's top
-— while the horizontal position was **left at its static position**, 50px in,
-inside the padding where it would have sat in flow. An offset you do not set is
-`auto`, and `auto` means "stay where flow would have put you on this axis".
+The vertical offset came from the containing block, 40px from the frame's top.
+The horizontal position was **left at its static position**: 50px in, inside the
+padding, where flow would have put it.
 
-So an absolutely positioned element can take one coordinate from its containing
-block and the other from the flow it has supposedly left. That hybrid is
-deliberate and is why a dropdown with only `top: 100%` set lines up under its
-trigger without any horizontal offset at all.
+An offset you do not set is `auto`. On that axis, `auto` means "stay where flow
+would have put me". So one coordinate can come from the containing block and the
+other from the flow the element supposedly left.
+
+That hybrid is deliberate. It is why a dropdown with only `top: 100%` lines up
+under its trigger, with no horizontal offset.
+
+:::keypoints
+- `static` and `relative` keep the element's space in flow; `absolute` and `fixed` remove it.
+- `relative` is a paint-time nudge — it never reflows anything around it, which is why it leaves a hole.
+- `absolute` offsets resolve against the nearest ancestor whose `position` is not `static`, and against the page when there is none.
+- A `transform`, `filter`, `perspective`, `contain: paint` or `will-change` on an ancestor makes it the containing block for `fixed` descendants.
+- `inset: 0` is the shortest correct overlay; it sets all four offsets at once.
+- An offset you do not set is `auto`, meaning "stay at my static position on this axis" — so one coordinate can come from flow and the other from the containing block.
+:::

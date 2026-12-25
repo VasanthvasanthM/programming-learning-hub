@@ -267,6 +267,16 @@ md.renderer.rules.heading_open = (tokens, idx, options, env, self) => {
   return self.renderToken(tokens, idx, options);
 };
 
+/**
+ * Every table ships inside a scroll container.
+ *
+ * The lessons use reference tables heavily, and a four-column table does not
+ * fit a 360px screen. Without a wrapper the table widens its own grid column,
+ * so the WHOLE page scrolls sideways and the prose goes with it.
+ */
+md.renderer.rules.table_open = () => '<div class="table-wrap"><table>';
+md.renderer.rules.table_close = () => '</table></div>';
+
 /** Outbound links are marked; this site links out a great deal on purpose. */
 md.renderer.rules.link_open = (tokens, idx, options, env, self) => {
   const href = tokens[idx].attrGet('href') || '';
@@ -289,10 +299,63 @@ function substituteAssets(html) {
   return html.replace(/\{\{asset:([^}]+)\}\}/g, (_, logical) => asset(logical.trim()));
 }
 
+/**
+ * `:::note` … `:::` → a labelled callout box.
+ *
+ * The reason this exists: a lesson written as continuous prose is correct and
+ * unreadable. A learner scanning for "the thing that will bite me" needs the
+ * warning to LOOK like a warning, and the aside that is safe to skip to look
+ * skippable. Those are the two boxes doing almost all the work here.
+ *
+ * Expansion is to raw HTML rather than a markdown-it plugin because the div is
+ * closed by a blank line (CommonMark html_block, type 6), which is exactly what
+ * makes the contents parse as ordinary markdown — the same mechanism the
+ * `<details>` blocks in every Practice section already rely on. So a callout
+ * may contain bold, inline code, a list, a table or a fence, and needs no new
+ * dependency to do it.
+ *
+ * `syntax` is the one that is not an aside: it is the shape of the construct,
+ * stated once, before the first example that uses it.
+ */
+const CALLOUT_LABELS = {
+  note: 'Note',
+  tip: 'Tip',
+  warning: 'Watch out',
+  syntax: 'Syntax',
+  keypoints: 'Key points',
+};
+
+function expandCallouts(body) {
+  const expanded = body.replace(
+    /^:::(\w+)[ \t]*\r?\n([\s\S]*?)^:::[ \t]*$/gm,
+    (whole, kind, inner) => {
+      const label = CALLOUT_LABELS[kind];
+      // An unknown name is a typo, and silently leaving `:::waming` in the
+      // page is how a lesson ships with a literal colon-colon-colon in it.
+      if (!label) throw new Error(`unknown callout ":::${kind}" (have: ${Object.keys(CALLOUT_LABELS).join(', ')})`);
+      return [
+        `<div class="callout callout--${kind}">`,
+        `<p class="callout__label">${label}</p>`,
+        '',
+        inner.trim(),
+        '',
+        '</div>',
+      ].join('\n');
+    },
+  );
+
+  // A stray `:::` left over means an unclosed block, which would otherwise
+  // render as a paragraph of three colons.
+  if (/^:::/m.test(expanded)) {
+    throw new Error('an unclosed ::: callout block');
+  }
+  return expanded;
+}
+
 /** Render a body, and report the h2s it contained. */
 export function renderMarkdown(body) {
   const env = {};
-  const html = md.render(body, env);
+  const html = md.render(expandCallouts(body), env);
   return { html: substituteAssets(html), headings: env.headings || [] };
 }
 
@@ -348,6 +411,40 @@ export function adSlot(placement, { ads = true } = {}) {
 }
 
 /**
+ * Where the first example ENDS, ignoring any example nested in a callout.
+ *
+ * A `:::syntax` box states the shape of the construct before the first real
+ * example, and it contains a fence - so a plain indexOf would drop the banner
+ * inside that box, between the label and the syntax it labels. Depth is
+ * counted from the divs alone: a code block and a preview contain none, and
+ * every div the renderer emits is balanced, so depth 0 means the figure sits
+ * directly in the prose.
+ */
+function firstTopLevelExampleEnd(html) {
+  const END = '</figure>';
+  let depth = 0;
+  for (let i = 0; i < html.length; i += 1) {
+    if (html.startsWith('<div', i)) depth += 1;
+    else if (html.startsWith('</div>', i)) depth -= 1;
+    else if (html.startsWith(END, i) && depth === 0) return pastOutputPane(html, i + END.length);
+  }
+  return -1;
+}
+
+/**
+ * An example and the output it produced are one unit, so the banner goes after
+ * the pair. Dropping it between them puts an advertisement exactly where the
+ * reader's eye is travelling from the code to the result it printed.
+ */
+function pastOutputPane(html, at) {
+  const PANE = '<div class="code-output">';
+  const next = at + (html.slice(at).match(/^\s*/) || [''])[0].length;
+  if (!html.startsWith(PANE, next)) return at;
+  const close = html.indexOf('</div>', next);
+  return close === -1 ? at : close + '</div>'.length;
+}
+
+/**
  * Put the primary in-content slot where the plan says: directly after the
  * first worked example, before the explanation begins. Falls back to after the
  * second section when a page has no code block, and renders nothing when the
@@ -357,9 +454,9 @@ export function injectMidSlot(html, { ads }) {
   const slot = adSlot('mid', { ads });
   if (!slot) return html;
 
-  const afterFigure = html.indexOf('</figure>');
+  const afterFigure = firstTopLevelExampleEnd(html);
   if (afterFigure !== -1) {
-    const at = afterFigure + '</figure>'.length;
+    const at = afterFigure;
     return html.slice(0, at) + '\n' + slot + '\n' + html.slice(at);
   }
 

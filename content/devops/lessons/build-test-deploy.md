@@ -27,6 +27,24 @@ Jobs run in parallel by default and share nothing. Turning that into a pipeline
 means two things: declaring **order** with `needs`, and moving **data** between
 machines that have no connection to each other.
 
+On this page you will learn how to:
+
+- declare order with `needs`, and read the graph it produces
+- move strings and files between jobs that share nothing
+- make a cleanup job actually run when things break
+- gate a deploy with `if:`, `environment:` and `concurrency:`
+
+:::syntax
+```yaml
+jobs:
+  deploy:
+    needs: [build, test]
+    if: github.ref == 'refs/heads/main'
+```
+
+No `needs` means "start now". `needs` waits for **all** of them to succeed.
+:::
+
 ## The keys at a glance
 
 | Key | What it does |
@@ -118,8 +136,10 @@ JOBS
 ✓ deploy in 38s (ID 34982203112)
 ```
 
-**Note `lint` has no `needs`.** It started at the same time as `build` and
-finished first. Only `deploy` waited for all three.
+:::note
+`lint` has no `needs`. It started at the same time as `build` and finished first.
+Only `deploy` waited for all three.
+:::
 
 ## needs — declaring order
 
@@ -147,8 +167,10 @@ JOBS
 -  deploy
 ```
 
+:::note
 `deploy` shows `-`, meaning skipped. That distinction matters when reading a run:
 a cross is something that ran and failed, a dash is something that never ran.
+:::
 
 To run a job anyway — a notification, a cleanup — use a status function:
 
@@ -167,9 +189,11 @@ To run a job anyway — a notification, a cleanup — use a status function:
 | `cancelled()` | The run was cancelled |
 | `always()` | **Always**, even on failure or cancellation |
 
-**`if: always()` is how a cleanup job actually cleans up.** Without it, the job
-that tears down your test infrastructure is skipped exactly when the tests failed
-and left it running.
+:::warning
+`if: always()` is how a cleanup job actually cleans up. Without it, the job that
+tears down your test infrastructure is skipped exactly when the tests failed and
+left it running.
+:::
 
 ## Why it works — needs is a dependency graph
 
@@ -260,12 +284,16 @@ Three things from that.
 unmet dependency runs at once. That is why splitting one long job into several
 parallel ones is usually the cheapest speedup available.
 
-**The critical path decides the wall-clock time.** Optimising `lint` saves
-nothing at all, because it is not on the path — a fact worth checking before
-spending a day on the wrong job.
+:::tip
+The critical path decides the wall-clock time. Optimising `lint` saves nothing at
+all, because it is not on the path — worth checking before spending a day on the
+wrong job.
+:::
 
-**A circular `needs` has no valid order**, and the loop above would hit that
-case. GitHub detects it and refuses the workflow rather than deadlocking.
+:::note
+A circular `needs` has no valid order, and the loop above would hit that case.
+GitHub detects it and refuses the workflow rather than deadlocking.
+:::
 
 ## Passing data between jobs
 
@@ -287,10 +315,12 @@ Each job is a different machine, so there are exactly two mechanisms.
       - run: echo "Deploying ${{ needs.build.outputs.version }}"
 ```
 
+:::warning
 Two steps to it, and both are easy to get wrong. The **step** writes to
 `$GITHUB_OUTPUT` and must have an `id`. The **job** then re-exports it under
 `outputs`. Miss the second and `needs.build.outputs.version` is empty with no
 error.
+:::
 
 **`artifacts` for files:**
 
@@ -308,11 +338,15 @@ $ ls dist/
 index.html  assets/
 ```
 
+:::tip
 Artifacts cost storage and are billed, so set `retention-days` rather than taking
 the 90-day default for a build you will never look at.
+:::
 
-**Do not put secrets in either.** An artifact is downloadable by anyone who can
-read the repository, and outputs appear in logs.
+:::warning
+Do not put secrets in either. An artifact is downloadable by anyone who can read
+the repository, and outputs appear in logs.
+:::
 
 ## Gating the deploy
 
@@ -345,8 +379,10 @@ JOBS
 *  deploy  Waiting for approval from 2 reviewers
 ```
 
+:::tip
 That wait is recorded in the run, which makes the environment the right place for
 an approval rather than a manual step somebody has to remember.
+:::
 
 ## concurrency — stopping overlap
 
@@ -364,9 +400,11 @@ other.
 | `cancel-in-progress: true` | Cancel the older run. Right for **tests**. |
 | `cancel-in-progress: false` | Queue behind it. Right for **deploys**. |
 
-**The choice matters.** Cancelling a test run saves money and nothing is lost;
+:::warning
+The choice matters. Cancelling a test run saves money and nothing is lost;
 cancelling a deploy halfway can leave a release half applied, so a deploy should
 queue.
+:::
 
 ## Real-world scenarios
 
@@ -404,19 +442,15 @@ conditional deploy chains need their status functions written deliberately.
 
 ## Common mistakes
 
-**Expecting jobs to share a filesystem.** They never do.
-
-**Declaring a step output and forgetting the job output.** Silently empty.
-
-**Leaving cleanup on the default condition.** It is skipped exactly when needed.
-
-**`cancel-in-progress: true` on a deploy.** A half-applied release.
-
-**No `concurrency` at all on a deploy.** Two runs race.
-
-**Optimising a job that is not on the critical path.** No effect on the total.
-
-**90-day artifact retention by default.** Storage you pay for and never read.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting jobs to share a filesystem | The deploy job cannot find the build output | Upload and download an artifact, or rebuild |
+| A step output with no job output | `needs.build.outputs.version` is empty, with no error | Declare both halves |
+| Cleanup on the default condition | It is skipped exactly when it was needed | `if: always()` |
+| `cancel-in-progress: true` on a deploy | A release is left half applied | `false` for deploys; `true` is for tests |
+| No `concurrency` on a deploy | Two pushes start two deploys that race | A group keyed by the branch |
+| Optimising a job off the critical path | The pipeline is exactly as slow as before | Read per-job timings and find the longest chain |
+| 90-day artifact retention by default | Storage you pay for and never read | Set `retention-days` |
 
 ## Practice
 
@@ -436,3 +470,12 @@ lint gate for free. But if someone later makes `lint` take seven minutes, it
 silently becomes the critical path and the pipeline grows by a minute with no
 obvious cause — which is why reading per-job timings occasionally, rather than
 only when something feels slow, is worth the habit.
+
+:::keypoints
+- Jobs are separate machines: `outputs` carries short strings, artifacts carry files, nothing else crosses.
+- A step output needs an `id` **and** a job-level `outputs:` entry. Miss the second and it is silently empty.
+- A failed dependency **skips** a dependent job — a dash in the run, not a cross.
+- `if: always()` is how a cleanup job cleans up when the tests failed and left things running.
+- The pipeline takes as long as its critical path, so optimising a job off that path changes nothing.
+- `cancel-in-progress: true` for tests, `false` for deploys — a cancelled deploy can leave a release half applied.
+:::

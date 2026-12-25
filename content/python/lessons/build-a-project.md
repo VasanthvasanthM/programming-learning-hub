@@ -23,6 +23,16 @@ faq:
 
 This is the whole track in one small program: an expense tracker you can run.
 
+What it uses from each block:
+
+| Piece | Lesson it comes from |
+| --- | --- |
+| `@dataclass(frozen=True)` | Equality and printing objects |
+| Validation that raises | Raising your own errors |
+| JSON storage with `pathlib` | Reading and writing files |
+| Functions with clear returns | Return values |
+| `if __name__ == "__main__":` | Modules and imports |
+
 ## The layout
 
 ```text
@@ -85,9 +95,11 @@ ValueError: description must not be empty
 ValueError: amount must be positive, got -1.0
 ```
 
-`frozen=True` gives immutability, equality and a hash for free. `__post_init__`
-runs after the generated `__init__`, so validation happens once and no later
-code has to wonder whether an `Expense` is sane.
+:::note
+`frozen=True` gives immutability, equality and a hash for free.
+`__post_init__` runs after the generated `__init__`, so validation happens once —
+and no later code has to wonder whether an `Expense` is sane.
+:::
 
 ## Storage
 
@@ -129,10 +141,14 @@ True
 2
 ```
 
-Two decisions worth copying: a missing file returns an empty list rather than
-raising, because "no expenses yet" is a normal state; and `encoding="utf-8"` is
-named so the file reads the same on every machine. Round-tripping works because
-the dataclass is frozen — equality compares the fields, not identity.
+Two decisions worth copying:
+
+- A **missing file returns an empty list** rather than raising — "no expenses
+  yet" is a normal state, not a failure.
+- `encoding="utf-8"` is named, so the file reads the same on every machine.
+
+Round-tripping works because the dataclass is frozen: equality compares the
+fields, not identity.
 
 ## Reporting
 
@@ -166,8 +182,8 @@ transport    1.80
 total       13.30
 ```
 
-`defaultdict(float)` removes the "first time this key appears" special case,
-and the f-string format specs do the column alignment.
+`defaultdict(float)` removes the "first time this key appears" special case, and
+the f-string format specs do the column alignment.
 
 ## The entry point
 
@@ -196,8 +212,8 @@ print(vars(parser.parse_args(["report"])))
 {'command': 'report'}
 ```
 
-`argparse` is in the standard library and gives you `--help`, type conversion
-and error messages for free. The real file ends with:
+`argparse` is in the standard library and gives you `--help`, type conversion and
+error messages for free. The real file ends with:
 
 ```text
 if __name__ == "__main__":
@@ -230,44 +246,51 @@ PASS one row
 PASS two rows in one category
 ```
 
-That is a real test suite. `unittest` from the standard library or `pytest`
-gives you better failure messages, but the value is in the three cases — empty,
-one, many — not in the framework.
+:::tip
+That is a real test suite. `unittest` or `pytest` gives better failure messages,
+but the value is in the three cases — **empty, one, many** — not in the framework.
+:::
 
 ## Why it works
 
-Every piece of this program is something the track covered, and the structure
-is what makes it possible to test:
+Every piece of this program is something the track covered, and the structure is
+what makes it testable:
 
-- **`model.py` knows nothing about files.** You can validate an `Expense`
-  without touching the disk.
-- **`storage.py` knows nothing about the command line.** You can save and load
-  in a test.
-- **`cli.py` knows nothing about the rules.** It parses arguments and calls the
-  other two.
+| Module | Knows nothing about | So you can |
+| --- | --- | --- |
+| `model.py` | Files | Validate an `Expense` without touching the disk |
+| `storage.py` | The command line | Save and load inside a test |
+| `cli.py` | The rules | Change the interface without touching the logic |
 
-Push the logic down into importable functions and keep the entry point thin.
-That one habit is what separates a script you can maintain from one you rewrite.
+Push the logic down into importable functions and keep the entry point thin. That
+one habit is what separates a script you can maintain from one you rewrite.
 
 ## Common mistakes
 
-**All the logic inside `if __name__ == "__main__":`.** Nothing can be imported
-or tested.
-
-**Validating in three places.** Validate once, at construction, and trust the
-object afterwards.
-
-**Crashing on a missing data file.** First run is a normal case; return empty.
-
-**Writing the file without `encoding="utf-8"`.** Works on your machine; mangles
-accented text on someone else's.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| All the logic inside `if __name__ == "__main__":` | Nothing can be imported or tested | Functions in modules, a thin entry point |
+| Validating in three places | Three chances to disagree | Validate once, at construction |
+| Crashing on a missing data file | The first run always fails | Return empty — it is a normal state |
+| No `encoding="utf-8"` | Works for you, mangles accented text for others | Always name the encoding |
 
 ## Practice
 
-Extend it. In rough order of difficulty: add a `--since DATE` filter to the
-report; write the report as CSV with the `csv` module; add a `delete` command
-that needs an id, which means giving each expense one; then replace the JSON
-file with `sqlite3`, which is also in the standard library and needs no server.
+Extend it, in roughly this order of difficulty:
 
-Each of those forces a decision the lesson did not make for you — which is the
+1. Add a `--since DATE` filter to the report.
+2. Write the report as CSV with the `csv` module.
+3. Add a `delete` command that needs an id — which means giving each expense one.
+4. Replace the JSON file with `sqlite3`, also in the standard library, no server
+   needed.
+
+Each of those forces a decision this lesson did not make for you, which is the
 point.
+
+:::keypoints
+- Keep logic in importable modules and the entry point thin — that is what makes it testable.
+- Validate once at construction, with `__post_init__` on a frozen dataclass.
+- A missing data file on first run is a normal state, not an error.
+- `argparse`, `json`, `pathlib`, `sqlite3` and `csv` ship with Python — no install needed.
+- Three test cases — empty, one, many — are worth more than any framework.
+:::

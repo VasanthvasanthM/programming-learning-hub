@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -35,8 +35,7 @@
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Only thresholds set k6&#39;s exit code — a failing check exits 0 and a failing threshold exits 99. So every assertion you want CI to enforce needs a threshold behind it, and latency thresholds belong on dedicated hardware.</p></div>
 <div class="prose"><p>Start with the fact that decides everything else.</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>What failed</th>
 <th>Exit code</th>
@@ -52,11 +51,55 @@
 <td><strong>0</strong></td>
 </tr>
 </tbody>
-</table>
-<p>Both were measured, and the second is the trap.</p>
+</table></div><p>Both were measured, and the second is the trap.</p>
 <p><strong>A failing check does not fail your build.</strong> It prints a cross, the summary
 shows <code>checks_succeeded: 50.00%</code>, and the pipeline goes green.</p>
-<h2 id="the-gate-is-the-threshold">The gate is the threshold</h2>
+<p>On this page you will learn:</p>
+<ul>
+<li>why only a threshold can fail a build</li>
+<li>which test belongs on a pull request, and which does not</li>
+<li>why latency gates flake on shared runners</li>
+<li>how a test can assert that it ran all of itself</li>
+</ul>
+<p>The full set of codes a pipeline may see:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Exit code</th>
+<th>Meaning</th>
+<th>What CI should conclude</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0</code></td>
+<td>ran, and every threshold passed</td>
+<td>green — including when checks failed</td>
+</tr>
+<tr>
+<td><code>99</code></td>
+<td>a threshold was crossed</td>
+<td>the verdict you configured; read the summary</td>
+</tr>
+<tr>
+<td><code>98</code></td>
+<td>the script threw an exception</td>
+<td>your test is broken, not the service</td>
+</tr>
+<tr>
+<td><code>104</code></td>
+<td><code>setup()</code> or <code>teardown()</code> errored</td>
+<td>the environment or credentials are wrong</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-gate-is-the-threshold">The gate is the threshold</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">thresholds</span>: { <span class="hljs-attr">checks</span>: [<span class="hljs-string">&#x27;rate==1.0&#x27;</span>] },
+};</code></pre></figure>
+<p>The one line that turns every <code>check()</code> in the script into something CI can
+fail on.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -117,8 +160,7 @@ the 50%, the counts — while the exit code becomes 0.</p>
 check is documentation rather than a gate.</p>
 </blockquote>
 <h2 id="what-belongs-on-a-pull-request">What belongs on a pull request</h2>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>When</th>
 <th>What</th>
@@ -142,7 +184,12 @@ check is documentation rather than a gate.</p>
 <td></td>
 </tr>
 </tbody>
-</table>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The third row has no &quot;why&quot; because it is not automation. A capacity run is a
+deliberate experiment with someone watching it, and the value is in the
+reading rather than in the verdict.</p>
+</div>
 <p>The smoke test is the one people skip and the one that earns its place.</p>
 <p>What breaks week to week is rarely capacity. It is the script: a renamed
 endpoint, a changed login flow, a response now wrapped in an envelope. A one-VU
@@ -233,8 +280,7 @@ It gets raised to 500, then to 1000. Once a threshold has been raised twice to
 stop it flaking, it is no longer measuring anything. It has become a timeout
 check wearing a performance gate's clothes.</p>
 <p>Two honest options:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Runner</th>
 <th>What to gate on</th>
@@ -250,7 +296,12 @@ check wearing a performance gate's clothes.</p>
 <td>correctness only — record latency, do not gate on it</td>
 </tr>
 </tbody>
-</table>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Once a threshold has been raised twice to stop it flaking, nobody remembers
+what it was originally promising. It now passes everything it was written to
+catch, and looks exactly like a working gate.</p>
+</div>
 <p>Recording without gating is underrated. Write the summary to a file, keep it, and
 let a person read the trend. A 20% regression is obvious over thirty runs and
 invisible in any single pass or fail.</p>
@@ -290,8 +341,7 @@ invisible in any single pass or fail.</p>
           <span class="hljs-attr">name:</span> <span class="hljs-string">k6-summary</span>
           <span class="hljs-attr">path:</span> <span class="hljs-string">summary.json</span></code></pre></figure>
 <p>Four details matter more than the YAML around them:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Detail</th>
 <th>Why</th>
@@ -315,8 +365,7 @@ invisible in any single pass or fail.</p>
 <td>you want the artifact most when it failed</td>
 </tr>
 </tbody>
-</table>
-<h2 id="why-it-works">Why it works</h2>
+</table></div><h2 id="why-it-works">Why it works</h2>
 <p>k6's exit code comes from threshold evaluation and nothing else. That looks
 arbitrary until you consider what a check is.</p>
 <p>A check records one observation about one response. It is a counter increment
@@ -330,6 +379,13 @@ a problem in the terminal, and nobody reading the log suspects the pipeline
 disagreed.</p>
 <p>That is why <code>checks: ['rate==1.0']</code> belongs in almost every options block. Its
 absence is a bug, not a preference.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Count the work as well as judging it. A <code>Counter</code> incremented once per
+endpoint, gated with <code>count==n</code>, is what catches a smoke test that has quietly
+stopped exercising half of itself — the one failure where every other gate
+stays green.</p>
+</div>
 <p>The flakiness argument has the same shape. A threshold has to be reproducible to
 be useful, and reproducibility belongs to the environment rather than to the
 assertion.</p>
@@ -337,19 +393,56 @@ assertion.</p>
 Not because the number is uninteresting — because a gate that fires at random
 trains everyone to ignore it.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong>Relying on checks to fail the build.</strong> They exit 0.</li>
-<li><strong><code>|| true</code> or <code>continue-on-error</code></strong> on the k6 step. The gate is now
-decorative.</li>
-<li><strong>Latency thresholds on a shared runner.</strong> Flaky, then raised, then
-meaningless.</li>
-<li><strong>The full load test on every pull request.</strong> Slow, noisy, and it teaches
-people to merge through red.</li>
-<li><strong>A hard-coded base URL.</strong> Sooner or later that is production.</li>
-<li><strong>No artifact.</strong> The run that failed is the one whose numbers you wanted.</li>
-<li><strong>Thresholds raised to stop them flaking.</strong> Nobody remembers they were raised.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Relying on checks to fail the build</td>
+<td>k6 exits 0, the cross is printed, and the pipeline goes green</td>
+<td>add <code>checks: ['rate==1.0']</code> to the options block</td>
+</tr>
+<tr>
+<td><code>|| true</code> or <code>continue-on-error</code> on the k6 step</td>
+<td>the exit code is discarded, so the gate is decorative</td>
+<td>let the step fail; the exit code <em>is</em> the result</td>
+</tr>
+<tr>
+<td>Latency thresholds on a shared runner</td>
+<td>the gate fires on unrelated CPU and network noise</td>
+<td>gate correctness on shared runners; gate latency only on dedicated hardware</td>
+</tr>
+<tr>
+<td>The full load test on every pull request</td>
+<td>slow and noisy, and people learn to merge through red</td>
+<td>smoke on every PR, load nightly or on merge</td>
+</tr>
+<tr>
+<td>A hard-coded base URL</td>
+<td>sooner or later a CI job load-tests production</td>
+<td>read it from <code>__ENV</code>, supplied by the pipeline</td>
+</tr>
+<tr>
+<td>No artifact kept</td>
+<td>the run whose numbers you wanted is the one that failed</td>
+<td>upload the summary with <code>if: always()</code></td>
+</tr>
+<tr>
+<td>Thresholds raised to stop them flaking</td>
+<td>the gate passes everything it was written to catch</td>
+<td>fix the environment, or stop gating that metric</td>
+</tr>
+<tr>
+<td>A test that silently stops exercising a path</td>
+<td>every remaining gate stays green over an untested auth flow</td>
+<td>count the work with a <code>Counter</code> and gate <code>count==n</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>Write the smoke test you would actually put on a pull request, and make every assertion enforceable.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -456,8 +549,7 @@ people to merge through red.</li>
 <p>Fourteen checks and six endpoint visits, in a run that takes about as long as the
 checkout step.</p>
 <p>Three choices are the answer to the exercise:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Line</th>
 <th>Job</th>
@@ -477,8 +569,7 @@ checkout step.</p>
 <td>proof the script ran all of itself</td>
 </tr>
 </tbody>
-</table>
-<p>The last one deserves the most thought, because it defends against a failure
+</table></div><p>The last one deserves the most thought, because it defends against a failure
 nobody tests for: <strong>a smoke test that stops doing anything still passes.</strong></p>
 <p>Wrap the login call in a condition that quietly becomes false. Now <code>checks</code> stays
 at <code>rate==1.0</code> over the two checks that remain. <code>http_req_failed</code> stays at zero.</p>
@@ -487,7 +578,19 @@ at <code>rate==1.0</code> over the two checks that remain. <code>http_req_failed
 instinct as the <code>count</code> thresholds in
 <a href="/k6/groups-and-tags/">groups and tags</a>: assert that the samples arrived, not
 only that they looked good.</p>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Only thresholds set k6's exit code. A failing check exits 0 and a green pipeline means nothing without one.</li>
+<li><code>checks: ['rate==1.0']</code> is what makes every assertion in the script enforceable.</li>
+<li>Exit 99 is a verdict about the service; 98 is a broken script; 104 is a broken setup.</li>
+<li>A one-VU smoke test on every pull request catches what actually breaks week to week — the script.</li>
+<li>Latency gates need reproducible hardware. On a shared runner, record the numbers and gate correctness only.</li>
+<li>A threshold raised twice to stop it flaking is no longer measuring anything.</li>
+<li>Count the work as well as checking it, so a test that stops testing cannot pass.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does a failing check fail the build?</summary><p>No. k6 exits 0 when checks fail and 99 when a threshold fails. A check is an observation; a threshold is the gate. Back every check with a checks rate threshold or CI goes green over a broken API.</p></details><details class="faq__item"><summary>What should run on every pull request?</summary><p>A smoke test — one VU, a handful of iterations, correctness thresholds only. It finishes in seconds and catches the thing that actually breaks, which is usually the script rather than the service.</p></details><details class="faq__item"><summary>Why not run the full load test on every PR?</summary><p>Shared CI runners have unpredictable CPU and network, so latency varies for reasons unrelated to your code. The gate flakes, and people learn to ignore it.</p></details><details class="faq__item"><summary>How do I fail the build on a specific condition?</summary><p>Put it in thresholds. Anything else — console output, a failing check, a non-zero custom metric — leaves the exit code at 0.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20k6%20in%20CI">Report an error on this page</a></div>

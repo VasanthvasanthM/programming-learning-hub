@@ -21,6 +21,24 @@ faq:
     answer: Private state, function factories, and anything that must remember something between calls — a counter, a cache, a debounce, an event handler that knows which item it belongs to.
 ---
 
+A **closure** is a function that remembers the variables where it was defined,
+even after that outer function has returned.
+
+| It captures | Not |
+| --- | --- |
+| The **variable** | A snapshot of its value |
+
+That one distinction is both the power and the trap: the closure sees later
+changes to the variable.
+
+**What they are for**
+
+| Pattern | Gives you |
+| --- | --- |
+| [Private state](#pattern-1-private-state) | Data nothing outside can reach |
+| [A function factory](#pattern-2-a-function-factory) | Functions configured once, reused |
+| [Remembering between calls](#pattern-3-remembering-between-calls) | Caches, counters, debounce |
+
 ## The shape
 
 ```javascript
@@ -201,15 +219,12 @@ ran with: third
 
 ## Common mistakes
 
-**Expecting a captured copy.** Closures see later changes.
-
-**`var` in a loop that creates handlers.** Use `let`.
-
-**Capturing something large in a long-lived listener.** The whole object stays
-alive. Remove the listener when you are done with it.
-
-**Creating a closure per render or per row without needing to.** Correct, but
-it allocates — worth knowing when a list has thousands of rows.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting a captured copy | The closure sees later changes | Capture a copy deliberately, or use `let` per pass |
+| `var` in a loop that creates handlers | Every handler shares one variable | `let` |
+| Capturing something large in a long-lived listener | The whole object stays alive | Remove the listener when done |
+| A closure per row without needing one | Correct, but it allocates | Worth knowing at thousands of rows |
 
 ## Practice
 
@@ -231,3 +246,11 @@ decrement act on the same variable — and `n` itself is unreachable from
 outside, because it exists only in the closure.
 
 </details>
+
+:::keypoints
+- A closure keeps the **variable**, not a copy of its value.
+- The outer function returning does not destroy what the closure captured.
+- That is how private state, function factories and debounce all work.
+- `var` in a loop shares one binding; `let` gives one per pass.
+- A long-lived closure keeps everything it captured alive — a real memory cost.
+:::

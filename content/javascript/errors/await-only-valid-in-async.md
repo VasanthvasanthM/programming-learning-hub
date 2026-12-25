@@ -39,6 +39,16 @@ useful errors in the language. Its one weakness is that you may not get it: in
 an ES module the same mistake is reported as the much terser
 `SyntaxError: Unexpected reserved word`, which is the next section's subject.
 
+**Which cause is yours?**
+
+| Where the `await` is | Likely cause | Jump to |
+| --- | --- | --- |
+| In a plain `function` | The enclosing function is not `async` | [Cause 1](#cause-1-the-enclosing-function-is-not-async) |
+| Inside `map`, `forEach`, `then` | The **callback** is not `async` | [Cause 2](#cause-2-a-callback-that-is-not-async) |
+| In a `constructor` | Constructors cannot be async | [Cause 3](#cause-3-a-constructor) |
+| In a getter, or a comparator | Those must stay synchronous | [Cause 4](#cause-4-a-getter-or-an-array-callback-that-must-be-synchronous) |
+| At the top of a file | [Needs a module](#top-level-await-and-what-it-costs) | — |
+
 ## Where await is legal
 
 ```javascript
@@ -241,3 +251,11 @@ your application never starts, with no error to explain why.
 4. At the top level of a file? The file must be an ES module — see
    [Cannot use import statement outside a module](/javascript/errors/cannot-use-import-outside-module/).
 5. In a constructor? Move the awaiting into a `static async` factory method.
+
+:::keypoints
+- `await` is legal only inside an `async` function, or at the top level of a module.
+- Marking the **outer** function async does not help a callback inside it.
+- A constructor cannot be async; use a static async factory method instead.
+- Getters and `sort` comparators must stay synchronous — do the work before.
+- Top-level `await` delays every importer of that module.
+:::

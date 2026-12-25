@@ -25,6 +25,34 @@ A media query asks about the window. A container query asks about **the space
 this component was actually given**, which is almost always the question that
 was meant.
 
+On this page you will learn:
+
+- how a component adapts to the space it was given rather than to the window
+- why an ancestor has to opt in, and what that opt-in costs
+- why naming containers is cheap insurance once they nest
+- the `cq` units, and what `vw` was always being used to fake
+
+:::syntax
+```css
+.wrapper { container-type: inline-size; }       /* opt in */
+.wrapper { container: card / inline-size; }     /* opt in, and name it */
+
+@container (min-width: 400px)      { .card { … } }  /* the nearest container */
+@container card (min-width: 400px) { .card { … } }  /* that named one */
+```
+
+The container must be an **ancestor**. A query can never match the element it styles.
+:::
+
+| | Media query | Container query |
+| --- | --- | --- |
+| Asks about | the viewport and the device | an ancestor that opted in |
+| Knows where the component was placed | no | yes |
+| Needs setup | a viewport meta tag | `container-type` on an ancestor |
+| Can ask about the element itself | no | no — ancestors only |
+| Units | `vw`, `vh`, `vmin`, `vmax` | `cqw`, `cqh`, `cqi`, `cqb`, `cqmin`, `cqmax` |
+| Right for | page-level layout | portable components |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -164,6 +192,27 @@ heading in `cqi` is sized by the sidebar. The family is `cqw`, `cqh`, `cqi`,
 `cqb`, `cqmin` and `cqmax`, and `cqi` — inline size — is the one to reach for
 by default, because it follows the writing direction.
 
+**`container-type` and the container units.**
+
+| `container-type` | What it contains | Use it for |
+| --- | --- | --- |
+| `normal` (default) | nothing — not a query container | everything you have not opted in |
+| `inline-size` | size containment on the inline axis; the width comes entirely from outside | nearly always: a layout wrapper whose width its parent decides |
+| `size` | both axes, so a **known height** is required too | only when you genuinely query height, and have given the element one |
+
+| Unit | 1% of the container's | Note |
+| --- | --- | --- |
+| `cqi` | **inline** size | the default choice — it follows the writing direction |
+| `cqb` | block size | needs `container-type: size` |
+| `cqw` / `cqh` | width / height | physical, so they do not follow writing mode |
+| `cqmin` / `cqmax` | smaller / larger of `cqi` and `cqb` | square things inside a container |
+
+:::tip
+A heading sized in `vw` inside a sidebar is sized by the *window* and comes out
+absurd. The same heading in `cqi` is sized by the sidebar. That substitution
+alone is worth the opt-in.
+:::
+
 ## Why it works
 
 A container query needs a guarantee that a media query does not: that the
@@ -190,17 +239,14 @@ is written, and it removes most of the reason breakpoint conventions existed.
 
 ## Common mistakes
 
-**No `container-type` on the ancestor.** The query silently matches nothing.
-
-**Querying the element that is styled.** A container must be an ancestor; add
-a wrapper.
-
-**`container-type: size` when `inline-size` was meant.** The full `size`
-containment requires a known height too, so the element collapses unless you
-give it one.
-
-**`vw` for type inside a component.** Use `cqi` and the component works
-wherever it is placed.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No `container-type` on the ancestor | The `@container` block finds nothing to measure against and silently matches nothing — the single most common cause | `container-type: inline-size` on the wrapper |
+| Querying the element that is styled | A container must be an ancestor, or the element's styles would feed back into its own size | Add a wrapper whose only job is to be the container |
+| `container-type: size` when `inline-size` was meant | Full containment needs a known height too, so the element collapses unless you give it one | `inline-size` is right for almost every layout container |
+| `vw` for type inside a component | The window sizes it, so it is absurd in a sidebar and fine in a main column | `cqi`, and the component works wherever it is placed |
+| Leaving containers unnamed once they nest | An unnamed query always asks the **nearest** eligible ancestor, so adding a `container-type` between your component and the container you had in mind silently changes the answer | `container: layout / inline-size`, then `@container layout (…)` |
+| `container-type` on an element meant to shrink-wrap | Its width can no longer be determined by its contents — that is exactly what the opt-in buys | Put the container on a wrapper that is sized from outside |
 
 ## Practice
 
@@ -237,3 +283,12 @@ the space it actually occupies. It is also why an unnamed query can start
 behaving differently when somebody adds a `container-type` to an element
 between your component and the container you had in mind, and why naming
 containers is cheap insurance.
+
+:::keypoints
+- A container query styles an element according to the size of an **ancestor** that opted in with `container-type`.
+- It can never match the element it styles, because that would make the element's size depend on its own styles.
+- `container-type: inline-size` applies size containment on the inline axis — the width now comes entirely from outside, which is what makes the query answerable.
+- An unnamed `@container` asks the nearest eligible ancestor; naming containers is how a component reaches past its wrapper.
+- `cqi` is a percentage of the container's inline size — the unit `vw` was always being used to approximate.
+- A component written this way is genuinely portable: it behaves correctly in a sidebar, a modal, a grid cell or a full-width page, with no breakpoints agreed with anyone.
+:::

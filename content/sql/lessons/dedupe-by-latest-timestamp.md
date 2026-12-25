@@ -66,6 +66,31 @@ id | sku   | price_cents | changed_at           | changed_by
 your query is deterministic. Real systems produce these constantly — a batch
 job and a user edit landing in the same second.
 
+:::syntax
+```sql
+WITH ranked AS (
+    SELECT *, ROW_NUMBER() OVER (
+        PARTITION BY key ORDER BY updated_at DESC, id DESC
+    ) AS rn
+    FROM t
+)
+SELECT * FROM ranked WHERE rn = 1;
+```
+:::
+
+:::warning
+The **second** `ORDER BY` term is not decoration. Timestamps repeat — batch jobs
+and manual edits collide routinely — and without a unique tie-break the winner
+varies between runs.
+:::
+
+| Approach | Problem |
+| --- | --- |
+| `ROW_NUMBER ... = 1` | None — the portable answer |
+| `MAX(ts)` joined back | Returns **two** rows when the timestamp repeats |
+| `GROUP BY key` with bare columns | Rejected on PostgreSQL, arbitrary on MySQL |
+| `DISTINCT ON` | PostgreSQL only |
+
 ## What MAX alone gives you
 
 ```sql
@@ -298,21 +323,14 @@ difference only shows up on the data you did not test against.
 
 ## Common mistakes
 
-**`MAX(ts)` joined back to the table.** Returns two rows when the timestamp
-repeats.
-
-**`ROW_NUMBER` with no unique tie-break.** Non-deterministic winner.
-
-**`GROUP BY key` with bare columns.** Rejected on PostgreSQL, arbitrary on
-MySQL.
-
-**Assuming timestamps are unique.** Batch jobs and manual edits collide
-routinely.
-
-**Using `DISTINCT ON` in portable code.** PostgreSQL only.
-
-**Filtering `rn = 1` in the same `SELECT`.** Window functions are not
-available in `WHERE`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `MAX(ts)` joined back to the table | Two rows when the timestamp repeats | `ROW_NUMBER` |
+| `ROW_NUMBER` with no unique tie-break | A non-deterministic winner | Add `, id DESC` |
+| `GROUP BY key` with bare columns | Rejected on PostgreSQL, arbitrary on MySQL | Rank instead |
+| Assuming timestamps are unique | Batch jobs and manual edits collide | Always tie-break |
+| `DISTINCT ON` in portable code | PostgreSQL only | `ROW_NUMBER` |
+| Filtering `rn = 1` in the same `SELECT` | Window functions are not available in `WHERE` | Wrap in a CTE |
 
 ## Practice
 
@@ -376,3 +394,11 @@ A `COALESCE(change_cents, 0)` there would claim the price had held steady,
 which is a different and false statement.
 
 </details>
+
+:::keypoints
+- `ROW_NUMBER() OVER (PARTITION BY key ORDER BY ts DESC, id DESC)` then `rn = 1`.
+- The unique tie-break is required — timestamps are not unique in practice.
+- `MAX(ts)` joined back silently returns duplicates when the timestamp repeats.
+- Window values cannot be filtered in `WHERE`; wrap the query.
+- `DISTINCT ON` is shorter and PostgreSQL-only.
+:::

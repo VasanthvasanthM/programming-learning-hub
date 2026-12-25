@@ -24,6 +24,22 @@ faq:
 Two tools, two jobs. **Cron** runs something on a schedule. **systemd** keeps
 something running and restarts it when it dies. Most servers use both.
 
+On this page you will learn how to:
+
+- read and write the five crontab fields
+- avoid the day-of-month / day-of-week trap
+- reproduce cron's near-empty environment before the job fails at night
+- start, enable and inspect a systemd service, and read its logs
+
+:::syntax
+```text
+# m  h  dom mon dow  command
+  30 2  *   *   *    /usr/local/bin/backup.sh
+```
+
+Five fields, then the command. Always an absolute path.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -82,9 +98,10 @@ Four symbols cover everything you will write:
 | `a,b` | These values | `0,30` is on the hour and half past |
 | `a-b` | A range | `1-5` in day-of-week is Monday to Friday |
 
-**The field that catches people** is day-of-week being `0` for Sunday, and the
-fact that *day of month* and *day of week* are ORed rather than ANDed: if you
-set both, the job runs when **either** matches, not both.
+:::warning
+Day-of-week is `0` for Sunday, and *day of month* and *day of week* are ORed
+rather than ANDed: set both and the job runs when **either** matches, not both.
+:::
 
 Here is a small parser you can read the rules off, checking a few schedules
 against one real moment in time:
@@ -148,8 +165,12 @@ does each schedule run at 02:30 on Sunday 1 March 2026?
 
 Look at the last one. `30 2 1 * 1` reads like "02:30 on the first Monday", and
 it is not — it fires on the 1st of *every* month **and** on *every* Monday,
-which is roughly five times more often than intended. If you need "the first
-Monday", check the date inside the script instead.
+which is roughly five times more often than intended.
+
+:::tip
+For "the first Monday", leave one day field as `*` and check the date inside
+the script.
+:::
 
 ## Why it works — cron gives you almost no environment
 
@@ -201,8 +222,10 @@ $ env -i /bin/sh -c '/usr/local/bin/backup.sh'
 /usr/local/bin/backup.sh: line 6: pg_dump: command not found
 ```
 
+:::tip
 `env -i` empties the environment, so you reproduce cron's conditions in your own
-terminal and see the real error immediately.
+terminal and see the real error immediately — before three in the morning.
+:::
 
 ## systemctl — manage a long-running service
 
@@ -226,9 +249,11 @@ $ systemctl status nginx
 
 Three words in there answer most questions:
 
-- **`enabled`** — it will come back after a reboot.
-- **`active (running)`** — it is up now.
-- **`Main PID: 712`** — the process, if you want to look at it directly.
+| In the output | Question it answers |
+| --- | --- |
+| `enabled` | Will it come back after a reboot? |
+| `active (running)` | Is it up now? |
+| `Main PID: 712` | Which process, if you want to look at it directly |
 
 ```bash
 $ sudo systemctl restart nginx
@@ -237,9 +262,11 @@ $ sudo systemctl start nginx
 $ sudo systemctl reload nginx
 ```
 
-**`reload` and `restart` are different.** Reload re-reads the configuration
-without dropping connections; restart stops and starts, so requests in flight
-are lost. Prefer `reload` for a configuration change.
+:::note
+`reload` and `restart` are different. Reload re-reads the configuration without
+dropping connections; restart stops and starts, so requests in flight are lost.
+Prefer `reload` for a configuration change.
+:::
 
 | Command | What it does |
 | --- | --- |
@@ -300,24 +327,14 @@ lost the database, it exited, and systemd has already restarted it three times.
 
 ## Common mistakes
 
-**Relative paths in a crontab.** Cron's `PATH` is tiny and its working
-directory is your home folder. Write every path in full.
-
-**No output redirection.** Without `>> file 2>&1` a failing cron job is
-completely silent. This is why jobs "stop working" without anyone noticing for
-months.
-
-**Setting both day-of-month and day-of-week.** They are ORed, so the job runs
-far more often than you meant.
-
-**Using `kill` on a systemd service.** It restarts, and you conclude the process
-is immortal. Use `systemctl stop`.
-
-**`start` without `enable`.** It works until the next reboot, then quietly does
-not. Use `enable --now`.
-
-**`restart` for a configuration change.** `reload` keeps connections alive where
-the service supports it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A relative path in a crontab | "command not found" — cron's `PATH` is tiny and its directory is your home folder | Write every path in full |
+| No output redirection | A failing job is completely silent, sometimes for months | `>> /var/log/job.log 2>&1`, and set `MAILTO` |
+| Both day-of-month and day-of-week set | They are ORed, so `30 2 1 * 1` means "the 1st **or** any Monday" | Leave one as `*` and check the date inside the script |
+| `kill` on a systemd service | It restarts and the process looks immortal | `systemctl stop <unit>` |
+| `start` without `enable` | It works until the next reboot, then quietly does not | `systemctl enable --now <unit>` |
+| `restart` for a configuration change | In-flight requests are dropped | `reload`, where the service supports it |
 
 ## Practice
 
@@ -348,3 +365,12 @@ PATH=/usr/local/bin:/usr/bin:/bin
 Then confirm it the way cron will run it, with an emptied environment:
 `env -i /bin/sh -c '/usr/local/bin/backup.sh'`. If it works there, it will work
 at three in the morning.
+
+:::keypoints
+- Cron runs something on a schedule; systemd keeps something running. Most servers use both.
+- The five fields are minute, hour, day-of-month, month, day-of-week — and Sunday is `0`.
+- Setting both day-of-month and day-of-week ORs them, so the job fires far more often than intended.
+- Cron loads no profile: use absolute paths and redirect output with `>> file 2>&1`, or a failure is silent.
+- Test with `env -i /bin/sh -c '...'` to reproduce cron's conditions in your own terminal.
+- `start` and `enable` are separate — `enable --now` does both. Use `systemctl stop`, never `kill`.
+:::

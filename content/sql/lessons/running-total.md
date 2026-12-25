@@ -50,6 +50,31 @@ is `ORDER BY` inside the `OVER`.
 silently changes its frame from *the whole partition* to *everything up to
 and including this row*.
 
+:::syntax
+```sql
+SUM(amount) OVER (
+    ORDER BY day
+    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+)
+```
+:::
+
+| Written | Gives |
+| --- | --- |
+| `SUM(x) OVER ()` | The **grand** total on every row |
+| `SUM(x) OVER (ORDER BY t)` | A **running** total — `ORDER BY` makes the frame cumulative |
+
+| Frame | Means |
+| --- | --- |
+| `ROWS` | A count of rows — what you almost always want |
+| `RANGE` | Rows with equal `ORDER BY` values share a total |
+| `UNBOUNDED PRECEDING` | The start of the **partition**, not the table |
+
+:::warning
+With ties, the implicit `RANGE` frame lumps peers together and the total appears
+to jump. Write `ROWS` explicitly.
+:::
+
 ## The default frames
 
 ```text
@@ -354,19 +379,13 @@ is why a running total over a column with duplicates moves in steps. Writing
 
 ## Common mistakes
 
-**Expecting `SUM OVER (ORDER BY ...)` to be a grand total.** `ORDER BY`
-makes it cumulative.
-
-**Leaving the frame implicit with ties.** `RANGE` lumps peers together.
-
-**`LAST_VALUE` without a frame.** Ends at the current row, so it returns the
-current row.
-
-**`UNBOUNDED PRECEDING` meaning the start of the table.** It is the start of
-the partition.
-
-**Using `RANGE n PRECEDING` on a text column.** It needs a numeric or date
-ordering to subtract from; many databases reject it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `SUM OVER (ORDER BY ...)` to be a grand total | `ORDER BY` makes it cumulative | Drop `ORDER BY`, or set the frame |
+| Leaving the frame implicit with ties | `RANGE` lumps peers together | Write `ROWS BETWEEN ...` |
+| `LAST_VALUE` without a frame | Ends at the current row, so it returns that row | Give it an explicit frame |
+| Reading `UNBOUNDED PRECEDING` as the start of the table | It is the start of the partition | Expected — but worth knowing |
+| `RANGE n PRECEDING` on a text column | Needs a numeric or date ordering | Order by something subtractable |
 
 ## Practice
 
@@ -410,3 +429,11 @@ though months are unique here, because the day the grouping changes to
 something with duplicates, the default would quietly change the answer.
 
 </details>
+
+:::keypoints
+- `ORDER BY` inside `OVER` is what turns a total into a running total.
+- The default frame is `RANGE`, which groups tied rows — write `ROWS` to avoid it.
+- `UNBOUNDED PRECEDING` means the start of the partition.
+- A moving average is the same shape with `ROWS BETWEEN n PRECEDING AND CURRENT ROW`.
+- `LAST_VALUE` is almost always wrong without an explicit frame.
+:::

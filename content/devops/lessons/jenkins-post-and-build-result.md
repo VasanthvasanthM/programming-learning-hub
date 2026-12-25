@@ -27,6 +27,26 @@ A build does not simply pass or fail. Jenkins has four results, they are ordered
 and a build can only ever move down that order — never back up. Once you
 understand that one rule, the `post` section stops being mysterious.
 
+On this page you will learn how to:
+
+- tell the four build results apart, and why `UNSTABLE` is the odd one
+- read which `post` blocks fire for a given result
+- put cleanup, reports and notifications where they will actually run
+- lower a result deliberately with `catchError`
+- wrap the right thing in `retry` and `timeout`
+
+:::syntax
+```groovy
+post {
+  always  { junit '<report.xml>' }
+  failure { mail to: '<address>', subject: '<text>' }
+  cleanup { deleteDir() }
+}
+```
+
+`post` sits beside `stages`, not inside it.
+:::
+
 ## The four results
 
 | Result | Means | Colour |
@@ -36,12 +56,17 @@ understand that one rule, the `post` section stops being mysterious.
 | `FAILURE` | A step failed | Red |
 | `ABORTED` | Cancelled, or timed out | Grey |
 
-**`UNSTABLE` is the one that does not exist in most other CI tools.** It means the
+:::note
+`UNSTABLE` is the one that does not exist in most other CI tools. It means the
 build completed and produced its artifacts, but a quality signal came back bad —
 most commonly, tests failed. The build is yellow, not red.
+:::
 
-That distinction matters because **unstable builds still do things**. They still
-publish artifacts and still trigger downstream jobs unless you explicitly check.
+:::warning
+Unstable builds still do things. They still publish artifacts and still trigger
+downstream jobs unless you explicitly check the result. Yellow is not a warning
+colour in Jenkins; it is a result that runs your deploy stage.
+:::
 
 ## The `post` section
 
@@ -95,10 +120,12 @@ pipeline {
 | `regression` | Previous build was good, this one is worse |
 | `cleanup` | Every time, and **last** of all |
 
-**`always` and `cleanup` both run every time.** The difference is ordering:
-`cleanup` runs after everything else, which makes it the only safe place to
-`deleteDir()`. Put it in `always` and you may delete the workspace before `junit`
-has read the test report out of it.
+:::warning
+`always` and `cleanup` both run every time; the difference is ordering. `cleanup`
+runs after everything else, which makes it the only safe place to `deleteDir()`.
+Put it in `always` and you may delete the workspace before `junit` has read the
+test report out of it.
+:::
 
 ## Why it works — the result only moves downwards
 
@@ -197,20 +224,24 @@ note that 'success' is not among them, even though every stage
 after the test stage succeeded.
 ```
 
-**Row four is the whole lesson.** `Lint` passed, and the build result did not
-change. It *cannot*. By then the result was `UNSTABLE`, and `SUCCESS` is better
-than `UNSTABLE`, so Jenkins ignores it. Every subsequent passing stage is ignored
-the same way.
+Row four is the whole lesson. `Lint` passed, and the build result did not change.
+It *cannot*: by then the result was `UNSTABLE`, and `SUCCESS` is better than
+`UNSTABLE`, so Jenkins ignores it. Every subsequent passing stage is ignored the
+same way.
 
-**This is why people think `post { success { } }` is broken.** Every stage after
-the failing test passed, the console log ends with success messages, and yet the
-`success` block never runs. It is not broken — the build is `UNSTABLE`, so
-`unstable` runs and `success` does not.
+:::warning
+This is why people think `post { success { } }` is broken. Every stage after the
+failing test passed, the console log ends with success messages, and the `success`
+block still never runs. It is not broken — the build is `UNSTABLE`, so `unstable`
+runs instead.
+:::
 
-**And notice `regression` fired.** The previous build was `SUCCESS` and this one
-is worse, which is usually the condition you actually want to notify on. A
-`failure` block tells you about every failed build including the twelfth in a row;
-`regression` tells you about the one where it started.
+:::tip
+Notice `regression` fired. The previous build was `SUCCESS` and this one is worse,
+which is usually the condition you actually want to notify on. A `failure` block
+tells you about every failed build, including the twelfth in a row; `regression`
+tells you about the one where it started.
+:::
 
 | You want to be told | Use |
 | --- | --- |
@@ -235,8 +266,11 @@ This says: if the scan fails, mark the *stage* red so it is visible, but only
 lower the *build* to unstable so the pipeline continues. It is the right tool for
 a check you want to see but not be blocked by.
 
-**Remember it is permanent.** Once that sets `UNSTABLE`, the build ends unstable
-no matter what follows.
+:::warning
+It is permanent. Once `catchError` sets `UNSTABLE`, the build ends unstable no
+matter what follows — including a `post { success { } }` block you were counting
+on.
+:::
 
 ## `retry` and `timeout`
 
@@ -259,17 +293,22 @@ no matter what follows.
 | `sleep(n)` | Wait, in seconds |
 | `waitUntil { }` | Repeat a check until it returns true |
 
-**Wrap the smallest thing that is flaky.** `retry(3)` around an entire deploy
-stage runs the deploy up to three times — and if the deploy partly succeeded, you
-have now done it one and a half times. Wrap only the command whose failure is
-genuinely transient, usually a health check or a network fetch.
+:::warning
+Wrap the smallest thing that is flaky. `retry(3)` around an entire deploy stage
+runs the deploy up to three times — and if the deploy partly succeeded, you have
+now done it one and a half times. Wrap only the command whose failure is genuinely
+transient, usually a health check or a network fetch.
+:::
 
-**Put `timeout` outside `retry`, not inside.** Written as above, the five minutes
-covers all three attempts. The other way round, three attempts each get five
-minutes and a stuck deploy holds the executor for fifteen.
+| Nesting | What the timeout covers |
+| --- | --- |
+| `timeout { retry { } }` | All three attempts together — five minutes total |
+| `retry { timeout { } }` | Each attempt separately — a stuck deploy holds the executor for fifteen |
 
-**`waitUntil` needs its own timeout.** By itself it retries forever, with
-increasing delay. It is only safe inside a `timeout` block.
+:::warning
+`waitUntil` needs its own timeout. By itself it retries forever, with increasing
+delay, so it is only safe inside a `timeout` block.
+:::
 
 ## Real-world scenarios
 
@@ -306,22 +345,17 @@ failure is transient and has no side effects.
 
 ## Common mistakes
 
-**Expecting a later stage to fix the result.** It only moves downwards.
-
-**`deleteDir()` in `always`.** Use `cleanup`, which runs last.
-
-**`junit` inside the stage steps.** It will not run when the tests fail, which is
-exactly when you need it.
-
-**Notifying on `failure` instead of `regression`.** You get an email per build
-rather than per breakage.
-
-**`retry` around a whole stage.** You repeat the side effects too.
-
-**`timeout` inside `retry`.** Each attempt gets the full timeout.
-
-**Treating unstable as safe.** Unstable builds still publish and still trigger
-downstream jobs.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting a later stage to fix the result | Nothing happens — a result only moves downwards | Check `currentBuild.result` if a later stage must know |
+| `deleteDir()` in `always` | The workspace can go before `junit` has read the report out of it | Use `cleanup`, which runs last |
+| `junit` inside the stage steps | It does not run when the tests fail, which is exactly when you need it | `post { always { junit '...' } }` |
+| Notifying on `failure` instead of `regression` | An email per bad build, including the twelfth in a row | `regression` for the breakage, `fixed` for the recovery |
+| `retry` around a whole stage | The side effects repeat — a partly succeeded deploy runs again | Wrap only the transient command |
+| `timeout` inside `retry` | Each attempt gets the full timeout, so three attempts hold an executor three times as long | Put `timeout` on the outside |
+| `waitUntil` with no timeout | It retries forever and holds the executor | Wrap it in `timeout` |
+| Treating unstable as safe | Unstable builds still publish artifacts and still trigger downstream jobs | Guard the deploy on the result, not only the branch |
+| A `when` condition that checks the branch only | A yellow build with failing tests deploys anyway | Add `expression { currentBuild.result == null }` |
 
 ## Practice
 
@@ -361,3 +395,13 @@ it is a result that still runs your deploy stages. If your pipeline treats
 unstable as "mostly fine", decide that deliberately rather than by default, and if
 it should block a deploy, say so in the `when` condition — because no part of
 Jenkins will infer it for you.
+
+:::keypoints
+- A result only ever moves **downwards**. A passing later stage cannot rescue an earlier failure.
+- `UNSTABLE` means the build finished and a quality signal came back bad — and an unstable build still deploys and still triggers downstream jobs.
+- `post { success { } }` not firing almost always means `junit` or `catchError` lowered the result earlier.
+- `junit` belongs in `post { always { } }`; inside the stage it will not run when the tests fail.
+- `cleanup` runs last, which is the only safe place for `deleteDir()`.
+- Notify on `regression` and `fixed` for the transitions; `failure` fires on every bad build.
+- Wrap only the flaky command in `retry`, and keep `timeout` on the outside of it.
+:::

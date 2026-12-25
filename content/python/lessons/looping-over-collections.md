@@ -22,9 +22,19 @@ faq:
 ---
 
 Every collection type in Python is walked the same way, because they all answer
-the same question: "what is the next item?"
+the same question: **what is the next item?**
 
 ## The same loop, different collections
+
+| Looping over | Gives you |
+| --- | --- |
+| A list or tuple | Each item |
+| A string | Each character |
+| A dict | Each **key** |
+| `d.values()` | Each value |
+| `d.items()` | Each `(key, value)` pair |
+| A set | Each item, order unspecified |
+| An open file | Each line, newline included |
 
 ```python walk.py
 for item in ["a", "b"]:
@@ -55,9 +65,6 @@ tuple 1
 tuple 2
 ```
 
-Looping a dictionary gives **keys**. Ask for `.values()` or `.items()` when you
-want the rest.
-
 ## The tools worth knowing
 
 ```python
@@ -79,12 +86,17 @@ print(list(enumerate(items, start=1)))
 [(1, 'a'), (2, 'b'), (3, 'c')]
 ```
 
-Note `zip` stopped at two pairs — the shorter input wins, silently.
+:::warning
+`zip` stopped at two pairs. The shorter input wins, **silently**. Pass
+`strict=True` when differing lengths would be a bug.
+:::
 
 ## Why it works
 
-A `for` loop does two things. It calls `iter(collection)` to get an **iterator**,
-then calls `next()` on that iterator until it says there is nothing left.
+A `for` loop does exactly two things:
+
+1. Calls `iter(collection)` to get an **iterator**.
+2. Calls `next()` on it until it says there is nothing left.
 
 You can do it by hand, which makes the machinery visible:
 
@@ -104,8 +116,8 @@ b
 StopIteration — the loop would end here
 ```
 
-That is the entire protocol. Anything that implements it can be looped over,
-which is why a file works the same way as a list:
+That is the entire protocol. Anything implementing it can be looped over — which
+is why a file works the same way as a list:
 
 ```python
 from io import StringIO
@@ -120,8 +132,9 @@ line one
 line two
 ```
 
-The crucial property is that an iterator is **consumed**. It remembers where it
-is, and when it is done it stays done:
+### Iterators are consumed
+
+An iterator remembers where it is, and when it is done it stays done:
 
 ```python
 numbers = (n for n in range(3))      # a generator
@@ -134,10 +147,19 @@ print(list(numbers))                 # already used up
 []
 ```
 
-The second `list()` is empty, with no error. If you need the items twice, keep
-them in a list.
+The second `list()` is empty, with no error.
 
-## Generators: processing more than fits in memory
+| | Iterable | Iterator |
+| --- | --- | --- |
+| Example | `list`, `str`, `dict` | `zip(...)`, a generator, `iter(x)` |
+| Can be looped twice | Yes | No — it is used up |
+| Knows its length | Usually | No |
+
+:::tip
+If you need the items twice, keep them in a list: `items = list(gen)`.
+:::
+
+## Generators: more data than fits in memory
 
 ```python
 def squares(n):
@@ -156,23 +178,24 @@ generator
 [0, 1, 4, 9]
 ```
 
-`yield` hands back one value and pauses the function until the next item is
+`yield` hands back one value and **pauses** the function until the next item is
 asked for. Nothing is stored, so `squares(10_000_000)` costs the same memory as
-`squares(5)` — which is how a large file or a long query result is processed on
-a small machine.
+`squares(5)`.
+
+| Use a list when | Use a generator when |
+| --- | --- |
+| You need it more than once | One pass is enough |
+| You need `len()` or indexing | The sequence is huge or endless |
+| It is small | It would not fit in memory |
 
 ## Common mistakes
 
-**Looping a dict and expecting values.** You get keys. Use `.items()`.
-
-**Reusing a consumed generator.** It is empty the second time. Convert to a list
-if you need more than one pass.
-
-**`zip` hiding a length mismatch.** It stops at the shorter one; pass
-`strict=True` when that would be a bug.
-
-**Calling `len()` on a generator.** There is no length to know without consuming
-it, so this raises `TypeError`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Looping a dict expecting values | You get keys | `.values()` or `.items()` |
+| Reusing a consumed generator | Empty the second time, no error | `items = list(gen)` |
+| `zip` on different lengths | Silently stops at the shorter | `zip(a, b, strict=True)` |
+| `len(generator)` | `TypeError` | There is no length without consuming it |
 
 ## Practice
 
@@ -189,3 +212,10 @@ shorter input, and `zip` returns an iterator, so the second `list()` finds it
 already consumed.
 
 </details>
+
+:::keypoints
+- A `for` loop calls `iter()` once and `next()` until `StopIteration`.
+- One protocol is why lists, strings, dicts, files and generators all loop alike.
+- An iterator is consumed; an iterable usually is not.
+- `yield` makes a generator that holds one item at a time, so size stops mattering.
+:::

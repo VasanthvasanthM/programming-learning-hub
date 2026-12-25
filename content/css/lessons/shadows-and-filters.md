@@ -24,6 +24,35 @@ faq:
 A shadow is a painted copy of a shape. Which shape depends entirely on which
 property you use, and the computed values show what each one was given.
 
+On this page you will learn:
+
+- which shape each kind of shadow actually draws
+- why the computed `box-shadow` never matches what you wrote
+- why a filter is not inherited and affects every descendant anyway
+- which of these are cheap and which repaint every frame
+
+:::syntax
+```css
+box-shadow: 0 2px 4px rgba(0,0,0,.3);          /* x  y  blur  colour  */
+box-shadow: 0 0 0 3px rgb(0 90 200);           /* spread only — a ring */
+box-shadow: inset 0 2px 4px rgba(0,0,0,.4);    /* inside the padding box */
+filter: drop-shadow(4px 4px 0 rgb(200 0 0));   /* follows the alpha channel */
+```
+
+`box-shadow` copies the **border box**. `drop-shadow` traces the **pixels that were painted**.
+:::
+
+| | `box-shadow` | `filter: drop-shadow()` |
+| --- | --- | --- |
+| Shape | always the border box — a rectangle, or a rounded one | the alpha channel of what was actually painted |
+| A circular logo on a transparent square gets | a **square** shadow | a circular shadow |
+| Supports `inset` | yes | no |
+| Supports spread | yes | no |
+| Multiple layers | yes, comma-separated, painted front to back | yes, by chaining functions |
+| Affects layout | no | no |
+| Starts a stacking context | no | **yes** |
+| Cost | cheap — the shape is already known | needs the rendered pixels first |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -143,6 +172,24 @@ That is also why a filter creates a stacking context, measured in
 a single picture before it can be processed, so nothing inside it can be
 lifted out and painted elsewhere.
 
+**The filter functions, and what each costs.**
+
+| Function | Does | Note |
+| --- | --- | --- |
+| `blur(len)` | gaussian blur | a large radius is genuinely expensive to paint |
+| `brightness(n)`, `contrast(n)`, `saturate(n)` | tone adjustments | `1` is unchanged |
+| `grayscale(n)`, `sepia(n)`, `invert(n)`, `hue-rotate(deg)` | colour adjustments | `0` is unchanged for the first three |
+| `opacity(n)` | fades the rendered result | not the same as the `opacity` property — this one is part of the chain |
+| `drop-shadow(x y blur colour)` | shadow from the alpha channel | no `inset`, no spread |
+| `backdrop-filter: …` | the same machinery pointed at what is **behind** the element | how frosted glass is done; the element must be partly transparent to show any of it |
+
+:::note
+The functions run **in order**, each operating on the result of the last — so
+`blur(2px) brightness(1.2)` is not the same as `brightness(1.2) blur(2px)`.
+That is also why the subtree is affected as a unit: it has to be rendered to a
+single image before anything can be done to it.
+:::
+
 ## Why it works
 
 The two properties answer different questions about the same visual idea.
@@ -175,17 +222,14 @@ animating the shadow itself is not. That distinction is the subject of
 
 ## Common mistakes
 
-**`box-shadow` on a non-rectangular image.** It outlines the box, including
-the transparent corners. Use `filter: drop-shadow`.
-
-**Comparing a computed `box-shadow` to what you wrote.** The computed form
-reorders the colour and fills in the spread.
-
-**Expecting a filter to be inherited.** It is not inherited and it does affect
-descendants — two different statements that are both true.
-
-**Animating a blur or a shadow.** Every frame is a repaint. Animate
-`opacity` or `transform` instead, or cross-fade two pre-rendered states.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `box-shadow` on a non-rectangular image | It outlines the whole border box, transparent corners included — a square shadow behind a round logo | `filter: drop-shadow()`, which traces the alpha channel |
+| Comparing a computed `box-shadow` to what you wrote | The computed form moves the colour to the front and writes out the spread, so `0 2px 4px` becomes `rgba(…) 0px 2px 4px 0px` | Expect the normalisation before concluding something changed it |
+| Expecting a filter to be inherited | It is **not** inherited — the child's computed `filter` is `none` — and it affects descendants anyway, because the subtree is processed as one image | Two different statements, both true |
+| Animating a blur or a shadow | Every frame is a repaint, and a large radius is expensive to begin with | Animate `opacity` or `transform`, or cross-fade two pre-rendered states |
+| Expecting a shadow to cause an overflow | The scrollable overflow area is computed from **boxes**, and a shadow is paint — it can spill well outside its container and never be detected | When hunting the element making a page too wide, it is not this one |
+| Using a border for a focus ring | It takes layout space, so adding it on focus shifts everything | `box-shadow: 0 0 0 3px` is a ring that takes no space; so is `outline` with `outline-offset` |
 
 ## Practice
 
@@ -223,3 +267,13 @@ with `overflow: hidden`, and never be detectable by the overflow check from
 [testing without a device](/css/testing-without-a-device/). That is usually
 what you want, and it is worth knowing before you go looking for the element
 that is making your page too wide: it will not be this one.
+
+:::keypoints
+- `box-shadow` is box decoration: it copies the border box, so it is always a rectangle or a rounded one.
+- `filter: drop-shadow()` is an image operation on the rendered alpha channel, so it follows a circle, a transparent PNG or a `clip-path`.
+- The computed `box-shadow` is normalised — colour first, spread written out — so it never matches what you typed.
+- Shadows stack front to back in the order written; two of them is the standard way to make a believable elevation.
+- A shadow takes no layout space at all, so it can overlap a neighbour and never produces a scrollbar.
+- A filter is not inherited, and it is applied to the element and its whole subtree as one image — which is why it starts a stacking context.
+- Shadows and filters are paint work, not layout work. Animating one repaints every frame; animating `opacity` on an element that already has one is cheap.
+:::

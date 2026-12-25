@@ -69,6 +69,16 @@ console.log(a.value);
 The reason to care is that inference has **rules**, and sometimes they give you
 a wider type than you wanted.
 
+**How inference decides**
+
+| | |
+| --- | --- |
+| Where it looks | The **arguments**, left to right, for the first that settles the type |
+| Then | It checks the remaining arguments against that |
+| An expected type at the call site | Flows **inwards** and can change the result |
+| The return type | Is **not** read — a type parameter only in the return position infers nothing |
+| Callback position | Does **not** have to be last on TypeScript 7.1 |
+
 ## Widening, again
 
 ```ts-errors widened.ts
@@ -274,14 +284,12 @@ type, or stop a literal from widening.
 
 ## Common mistakes
 
-- **Writing type arguments to work around a bad inference.** It hides the
-  problem at every other call site. Fix the signature.
-- **Annotating a variable to "fix" it without knowing why.** It worked because
-  the annotation became the expected type. The same call somewhere with no
-  expected type will infer differently again.
-- **Believing a callback must come last.** Not on 7.1.
-- **Assuming inference reads the return type.** It infers from arguments. A
-  type parameter only in the return position has nothing to infer from.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| Writing type arguments to work around a bad inference | Hides the problem at every other call site | Fix the signature |
+| Annotating a variable to "fix" it without knowing why | It worked as an expected type; elsewhere it will infer differently | Understand which argument settled it |
+| Believing a callback must come last | Out of date | Not on 7.1 |
+| Assuming inference reads the return type | It infers from arguments only | Give it something to infer from |
 
 ## Practice
 
@@ -347,3 +355,11 @@ debug, info
 ```
 
 </details>
+
+:::keypoints
+- Inference reads the arguments, not the return type.
+- The first argument that settles a type parameter wins; the rest are checked against it.
+- An expected type at the call site flows inwards and can change what is inferred.
+- A type parameter appearing only in the return position has nothing to infer from.
+- Explicit type arguments are a workaround; a better signature is the fix.
+:::

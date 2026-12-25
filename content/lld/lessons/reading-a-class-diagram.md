@@ -21,6 +21,44 @@ faq:
     answer: The nouns from the problem statement as empty boxes, then the arrows, and only then the fields and methods. Starting with method signatures is the usual mistake: you commit to detail before you know which objects exist.
 ---
 
+A class diagram has six kinds of line. Five of them you can read straight off the
+code; the sixth records a decision the code is silent about, and that is the
+reason to draw one at all.
+
+On this page you will learn:
+
+- the six lines, and what each one is in real code
+- how to tell a dependency from an association, and which way the arrowhead points
+- why composition and aggregation are identical code and different decisions
+- an order for reading one in ninety seconds, and for drawing one on a whiteboard
+
+:::syntax
+```python
+@dataclass
+class Car:
+    engine: Engine              # a field      -> association, maybe a diamond
+    wheels: list[Wheel]         # a list       -> multiplicity 0..*
+
+    def drive(self, road: Road) -> None:   # a parameter -> dependency only
+        ...
+```
+
+A field is an association and lasts as long as the object. A parameter, a local
+or a return type is only a dependency, and is forgotten when the method returns.
+:::
+
+| Name | Arrow | What it is in code |
+| --- | --- | --- |
+| Association | `-->` | `B` is a field of `A` |
+| Composition | `*--` | `A` owns `B`. Destroy `A` and its `B` objects go too |
+| Aggregation | `o--` | `A` holds `B`, and `B` exists with or without `A` |
+| Dependency | `..>` | `B` appears only in a parameter, a local variable or a return type |
+| Generalisation | solid triangle | `A` is a kind of `B` — class inheritance |
+| Realisation | dashed triangle | `A` implements the interface `B` |
+
+The arrowhead points at the class that is **known**, never at the one that
+matters more. `Order --> Customer` means the order imports the customer.
+
 ## The notation, in one block
 
 These six are the whole vocabulary. The arrow spellings are the ones diagramming
@@ -192,22 +230,19 @@ knowledge flows — in a form someone can disagree with before it is built.
 
 A reliable order, when someone hands you a diagram:
 
-**Find the boxes with no outgoing arrows.** Those are the leaves: the value
-objects and the entities. They hold the rules and depend on nothing, so start
-there — they define the vocabulary everything else uses.
+| Step | Look at | What it tells you |
+| --- | --- | --- |
+| 1 | The boxes with no outgoing arrows | The leaves — value objects and entities. They hold the rules, depend on nothing, and define the vocabulary everything else uses |
+| 2 | The box with the most outgoing arrows | Either the composition root, which is fine, or the god object, which is the first thing to ask about |
+| 3 | Every diamond | Who deletes it. This is where the design either answers or does not |
+| 4 | The multiplicity on every line | A `1` that should be `0..*` is the most common modelling error there is |
+| 5 | The method names, last | The least informative part of the picture, and the part most likely to change |
 
-**Find the box with the most outgoing arrows.** That is either the composition
-root, which is fine, or the god object, which is the first thing to ask about.
-
-**Follow each diamond and ask who deletes it.** This is where the design either
-answers or does not.
-
-**Read the multiplicities on every line.** A `1` that should be `0..*` is the
-most common modelling error there is — a parking spot with one vehicle type, an
-order with one address, a user with one session.
-
-**Only then read the method names.** They are the least informative part of the
-picture and the part most likely to change.
+:::warning
+A `1` where the answer is `0..*` is worth hunting for specifically — a parking
+spot with one vehicle type, an order with one address, a user with one session.
+The `0` is where the bugs live.
+:::
 
 ## Drawing one in an interview
 
@@ -246,25 +281,13 @@ and every ownership question visible on it.
 
 ## Common mistakes
 
-**Drawing data flow instead of dependency.** An arrow from `Database` to
-`Service` because "the data comes back that way" inverts the only thing the arrow
-is for. The service imports the database interface; the arrow goes that way.
-
-**Boxes named for layers.** `ServiceLayer`, `Manager`, `Controller` and `Helper`
-are not entities. A diagram made of them describes your folder structure, not
-your design, and it will be true of every project you ever draw.
-
-**Multiplicity `1` everywhere.** Usually a sign nobody asked the question. Almost
-every real association has a `0..1` or a `*` somewhere, and the `0` is where the
-bugs live.
-
-**Methods before boxes.** Writing `park(vehicle: Vehicle) -> Ticket` before you
-have decided whether a lot or a level owns the spots means committing to the
-answer in a signature, where it is hardest to change.
-
-**Showing inheritance you have not justified.** A generalisation arrow is a
-promise about substitutability. If you cannot say which caller treats the two
-classes identically, use a plain association and move on.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Drawing data flow instead of dependency | An arrow from `Database` to `Service` because "the data comes back that way" inverts the only thing the arrow is for | The service imports the database interface, so the arrow goes that way |
+| Boxes named for layers | `ServiceLayer`, `Manager`, `Controller` and `Helper` describe your folder structure, and will be true of every project you ever draw | Name the boxes after nouns from the problem statement |
+| Multiplicity `1` everywhere | A sign nobody asked the question; almost every real association has a `0..1` or a `*` somewhere | Put the `0` in, because that is where the bugs live |
+| Methods before boxes | `park(vehicle: Vehicle) -> Ticket` commits to whether a lot or a level owns the spots, in a signature, where it is hardest to change | Boxes, then arrows, then a few fields, then methods |
+| Showing inheritance you have not justified | A generalisation arrow is a promise about substitutability you may not be able to defend | If you cannot name the caller that treats both classes identically, draw a plain association |
 
 ## Practice
 
@@ -284,3 +307,12 @@ service, which usually means the price is being fetched during rendering or
 during a total. Either pass the price in when the line is created, or move the
 calculation up to the order — otherwise the total of an order changes depending
 on when you ask.
+
+:::keypoints
+- Six lines: association, composition, aggregation, dependency, generalisation and realisation.
+- A field is an association; a parameter or a return type is only a dependency, which is much weaker and much cheaper.
+- The arrowhead points at the class that is known, not at the one that matters more.
+- Composition and aggregation are the same code and different decisions — which is the information the diagram carries and the code does not.
+- Read it in this order: leaves, the busiest box, the diamonds, the multiplicities, and the methods last.
+- Draw it in this order: nouns as empty boxes, then arrows and multiplicities, then the two or three non-obvious fields, then methods.
+:::

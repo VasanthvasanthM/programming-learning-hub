@@ -1,6 +1,6 @@
 ---
 title: Employees earning more than their manager
-description: The self-join interview question, why an inner join silently drops the employee with no manager, and the three ways to write the same comparison.
+description: The pay-inversion audit that runs before every raise cycle, the self join that finds it, and the greater-than sign that decides whether equal pay counts.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,367 +8,413 @@ order: 62
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Self-join the table on manager_id = manager.id and compare the two salary columns. Use an inner join when people without a manager should be excluded, and say out loud that it excludes them.
+reviewed: 2026-12-25
+answer: Join employees to itself on manager_id = id, then compare the two salary columns. Use an inner join so people with no manager are excluded, and decide deliberately whether equal pay counts as an inversion — greater-than and greater-or-equal give different audits.
 faq:
-  - question: Why does the query need the same table twice?
-    answer: Because the comparison is between two rows of one table. Aliasing it twice gives each row its own name, which is what lets you put both salaries in the same expression.
-  - question: Does an inner join lose anyone?
-    answer: Yes — anyone with a NULL manager_id. That is usually correct here, since someone with no manager cannot out-earn one, but it should be a stated decision rather than an accident.
-  - question: Can I do this without a join?
-    answer: Yes, with a correlated subquery comparing against the manager's salary. It reads well and is usually slower, because the subquery runs once per row.
-  - question: What about ties?
-    answer: Strictly "more than" excludes equal salaries. If the question means "at least as much", use >= and expect the result to change.
+  - question: Why a self join rather than two tables?
+    answer: Because a manager is an employee. The relationship lives inside one table, so the query needs two names for the same table and compares a row against the row it points at.
+  - question: Should I use LEFT JOIN or INNER JOIN?
+    answer: Inner. Somebody with no manager has nothing to be paid more than, so dropping them is correct. A LEFT JOIN keeps them and the comparison against NULL filters them out anyway.
+  - question: Does equal pay count as an inversion?
+    answer: That is a policy question, not a SQL one. Greater-than reports only strict inversions; greater-or-equal also reports compression, where a manager and report are on the same figure.
+  - question: Why does the audit return no rows?
+    answer: Because a clean payroll has no inversions. An audit that finds nothing is working. Run it against proposed raises rather than current pay and it starts earning its keep.
 ---
 
-The standard self-join question. The SQL is four lines; the thing being tested
-is whether you notice who falls out of it.
+**Difficulty: Easy** · Tables: `employees` · Needs: a self join
 
-This page uses the [sample database](/sql/the-sample-database/), whose
-`employees` table points at itself through `manager_id`.
+Every raise cycle, one report runs before anything is approved: has anyone
+been proposed more than the person they report to?
+
+## The problem
+
+Pay inversion is a real governance problem. A manager who earns less than
+their own report cannot be given a raise budget to allocate, and the
+conversation that follows is expensive.
+
+| Rule | Why it is there |
+| --- | --- |
+| Compare each person to *their own* manager | Not to the department head, and not to the average |
+| Skip people with no manager | Dana reports to nobody and so cannot be inverted |
+| Say whether equal pay counts | A manager and report on the same figure is compression, not inversion — and may still need flagging |
+
+## The data
+
+This page uses the [sample database](/sql/the-sample-database/). Every
+employee carries a `manager_id` pointing back into the same table.
 
 ```sql
-SELECT e.id, e.name, e.salary, e.manager_id,
-       m.name AS manager, m.salary AS manager_salary
-FROM employees AS e
-LEFT JOIN employees AS m ON m.id = e.manager_id
-ORDER BY e.id;
+SELECT id, name, manager_id, salary FROM employees ORDER BY id;
 ```
 
 ```output
-id | name           | salary | manager_id | manager     | manager_salary
----+----------------+--------+------------+-------------+---------------
-1  | Dana Reed      | 185000 | NULL       | NULL        | NULL
-2  | Paul Mensah    | 120000 | 1          | Dana Reed   | 185000
-3  | Ines Costa     | 92000  | 2          | Paul Mensah | 120000
-4  | Jon Alvarez    | 92000  | 2          | Paul Mensah | 120000
-5  | Mei Chen       | 140000 | 1          | Dana Reed   | 185000
-6  | Arjun Nair     | 115000 | 5          | Mei Chen    | 140000
-7  | Sara Lindqvist | 128000 | 5          | Mei Chen    | 140000
-8  | Tariq Aziz     | 98000  | 5          | Mei Chen    | 140000
-9  | Nia Mwangi     | 67000  | 1          | Dana Reed   | 185000
-10 | Leo Fischer    | 67000  | 9          | Nia Mwangi  | 67000
+id | name           | manager_id | salary
+---+----------------+------------+-------
+1  | Dana Reed      | NULL       | 185000
+2  | Paul Mensah    | 1          | 120000
+3  | Ines Costa     | 2          | 92000
+4  | Jon Alvarez    | 2          | 92000
+5  | Mei Chen       | 1          | 140000
+6  | Arjun Nair     | 5          | 115000
+7  | Sara Lindqvist | 5          | 128000
+8  | Tariq Aziz     | 5          | 98000
+9  | Nia Mwangi     | 1          | 67000
+10 | Leo Fischer    | 9          | 67000
 (10 rows)
 ```
 
-Ten employees, nine with a manager. **Dana Reed has `NULL`** — the chief
-executive reports to nobody, which is the row that decides whether your
-answer is right.
+Two rows matter before any query is written. Dana Reed has `manager_id`
+`NULL`, and Leo Fischer earns exactly what his manager Nia earns.
 
-## The answer
+:::syntax
+```sql
+SELECT e.name
+FROM employees AS e
+JOIN employees AS m ON m.id = e.manager_id
+WHERE e.salary > m.salary;
+```
+
+"Two names for one table: `e` is the employee, `m` is the row `e` points at."
+:::
+
+## The audit on current pay
 
 ```sql
-SELECT e.name AS employee, e.salary,
-       m.name AS manager, m.salary AS manager_salary
+SELECT e.name AS employee, e.salary AS pay,
+       m.name AS manager,  m.salary AS manager_pay
 FROM employees AS e
 JOIN employees AS m ON m.id = e.manager_id
 WHERE e.salary > m.salary
-ORDER BY e.salary DESC;
+ORDER BY e.name;
 ```
 
 ```output
-employee | salary | manager | manager_salary
----------+--------+---------+---------------
+employee | pay | manager | manager_pay
+---------+-----+---------+------------
 (0 rows)
 ```
 
-**Nobody.** Zero rows — in this organisation every manager out-earns every
-one of their reports.
+**Zero rows, and that is the correct answer.** Current payroll has no
+inversions. An audit that finds nothing is doing its job; the trap is
+concluding your query works because it returned what you expected.
 
-An empty result is the uncomfortable case, because it looks identical to a
-broken query. The next step is not to assume either way; it is to prove the
-query works.
+## Proving the query can find something
 
-## Proving the query is right
+Never ship an audit you have not seen fire. Here are the raises Compensation
+has proposed for the next cycle:
+
+```sql setup
+CREATE TABLE proposed_salary (
+    employee_id INTEGER PRIMARY KEY REFERENCES employees(id),
+    salary      INTEGER NOT NULL
+);
+
+INSERT INTO proposed_salary (employee_id, salary) VALUES
+    (1,  185000),  -- Dana Reed, no change
+    (2,  126000),  -- Paul Mensah
+    (3,   99000),  -- Ines Costa
+    (4,  128000),  -- Jon Alvarez, a large counter-offer
+    (5,  144000),  -- Mei Chen
+    (6,  119000),  -- Arjun Nair
+    (7,  150000),  -- Sara Lindqvist, promoted
+    (8,  101000),  -- Tariq Aziz
+    (9,   69000),  -- Nia Mwangi
+    (10,  69000);  -- Leo Fischer, matched to Nia
+```
+
+Same people, same reporting lines, proposed figures. Now run the audit
+against those instead:
 
 ```sql
-WITH staff(id, name, manager_id, salary) AS (
-    VALUES (1, 'Dana',  NULL, 185000),
-           (2, 'Paul',  1,    120000),
-           (3, 'Ines',  2,    150000),   -- out-earns Paul
-           (4, 'Jon',   2,    120000),   -- equal to Paul
-           (5, 'Mei',   1,    200000)    -- out-earns Dana
-)
-SELECT e.name AS employee, e.salary,
-       m.name AS manager, m.salary AS manager_salary
-FROM staff AS e
-JOIN staff AS m ON m.id = e.manager_id
-WHERE e.salary > m.salary
-ORDER BY e.salary DESC;
+SELECT e.name AS employee, pe.salary AS proposed,
+       m.name AS manager,  pm.salary AS manager_proposed,
+       pe.salary - pm.salary AS over_by
+FROM employees AS e
+JOIN employees AS m        ON m.id = e.manager_id
+JOIN proposed_salary AS pe ON pe.employee_id = e.id
+JOIN proposed_salary AS pm ON pm.employee_id = m.id
+WHERE pe.salary > pm.salary
+ORDER BY over_by DESC;
 ```
 
 ```output
-employee | salary | manager | manager_salary
----------+--------+---------+---------------
-Mei      | 200000 | Dana    | 185000
-Ines     | 150000 | Paul    | 120000
+employee       | proposed | manager     | manager_proposed | over_by
+---------------+----------+-------------+------------------+--------
+Sara Lindqvist | 150000   | Mei Chen    | 144000           | 6000
+Jon Alvarez    | 128000   | Paul Mensah | 126000           | 2000
 (2 rows)
 ```
 
-Two rows, and Jon is correctly absent — equal is not "more than". Now the
-query is demonstrated, and the empty result on the real table is a fact about
-the data rather than a bug.
+Two inversions, caught before approval. Jon Alvarez's counter-offer puts him
+above Paul, who manages him. Sara's promotion puts her above Mei.
 
-**Build the failing case when the answer is empty.** It is the single most
-useful habit this question teaches.
+Four table references, one table. `e` and `m` name the people; `pe` and `pm`
+name their proposed figures. Each alias is a separate row the query is
+looking at.
 
-## The inner join drops someone
+## The sign that decides the policy
 
-```sql
-SELECT
-    (SELECT COUNT(*) FROM employees) AS all_employees,
-    (SELECT COUNT(*) FROM employees AS e
-     JOIN employees AS m ON m.id = e.manager_id) AS considered_by_inner_join;
-```
-
-```output
-all_employees | considered_by_inner_join
---------------+-------------------------
-10            | 9
-(1 row)
-```
-
-Nine of ten. Dana Reed never reaches the `WHERE` clause at all, because an
-inner join requires a matching manager row and `NULL` matches nothing.
-
-Here that is **correct** — a person with no manager cannot out-earn one. But
-it is correct by luck unless you say so, and the same inner join is a bug in
-the neighbouring question:
+Leo Fischer is proposed 69000. So is Nia Mwangi, who manages him. `>` does
+not report that:
 
 ```sql
-SELECT e.name AS employee, COALESCE(m.name, '(no manager)') AS manager
+SELECT e.name AS employee, pe.salary AS proposed,
+       m.name AS manager, pm.salary AS manager_proposed
 FROM employees AS e
-LEFT JOIN employees AS m ON m.id = e.manager_id
-WHERE m.id IS NULL OR e.salary <= m.salary
+JOIN employees AS m        ON m.id = e.manager_id
+JOIN proposed_salary AS pe ON pe.employee_id = e.id
+JOIN proposed_salary AS pm ON pm.employee_id = m.id
+WHERE pe.salary >= pm.salary
 ORDER BY e.name;
 ```
 
 ```output
-employee       | manager
----------------+-------------
-Arjun Nair     | Mei Chen
-Dana Reed      | (no manager)
-Ines Costa     | Paul Mensah
-Jon Alvarez    | Paul Mensah
-Leo Fischer    | Nia Mwangi
-Mei Chen       | Dana Reed
-Nia Mwangi     | Dana Reed
-Paul Mensah    | Dana Reed
-Sara Lindqvist | Mei Chen
-Tariq Aziz     | Mei Chen
-(10 rows)
-```
-
-"Everyone who does *not* out-earn their manager" has ten rows, not nine —
-Dana belongs in it, and an inner join would have lost her. Same two tables,
-same join condition, and the `LEFT JOIN` is now mandatory.
-
-## Three ways to write it
-
-```sql
-SELECT e.name AS employee
-FROM employees AS e
-JOIN employees AS m ON m.id = e.manager_id
-WHERE e.salary > m.salary
-ORDER BY e.name;
-```
-
-```output
-employee
---------
-(0 rows)
-```
-
-```sql
-SELECT e.name AS employee
-FROM employees AS e
-WHERE e.salary > (SELECT m.salary FROM employees AS m WHERE m.id = e.manager_id)
-ORDER BY e.name;
-```
-
-```output
-employee
---------
-(0 rows)
-```
-
-```sql
-SELECT e.name AS employee
-FROM employees AS e
-WHERE EXISTS (
-    SELECT 1 FROM employees AS m
-    WHERE m.id = e.manager_id AND m.salary < e.salary
-)
-ORDER BY e.name;
-```
-
-```output
-employee
---------
-(0 rows)
-```
-
-All three agree. They differ in how they treat the no-manager row, which is
-the part worth understanding:
-
-```text
-JOIN                 Dana excluded — no matching row to join to
-scalar subquery      Dana's subquery returns NULL;
-                     salary > NULL is unknown, so the row is not kept
-EXISTS               Dana's subquery finds nothing, so EXISTS is false
-```
-
-Three different mechanisms arriving at the same exclusion — by missing row,
-by three-valued logic, and by emptiness. That they coincide here is why the
-question is a good one: it looks like one answer and is actually three, and
-only one of them survives a change to the requirement.
-
-## Variations an interviewer adds
-
-```sql
-SELECT e.name AS employee, e.salary, m.salary AS manager_salary,
-       e.salary - m.salary AS gap
-FROM employees AS e
-JOIN employees AS m ON m.id = e.manager_id
-WHERE e.salary >= m.salary
-ORDER BY gap DESC, e.name;
-```
-
-```output
-employee    | salary | manager_salary | gap
-------------+--------+----------------+----
-Leo Fischer | 67000  | 67000          | 0
-(1 row)
-```
-
-`>=` instead of `>` finds nobody here either. And the more interesting
-version, "who earns more than their *department's* average":
-
-```sql
-SELECT name, department, salary,
-       ROUND(AVG(salary) OVER (PARTITION BY department)) AS dept_average
-FROM employees
-WHERE salary > (
-    SELECT AVG(s.salary) FROM employees AS s WHERE s.department = employees.department
-)
-ORDER BY department, salary DESC;
-```
-
-```output
-name           | department  | salary | dept_average
----------------+-------------+--------+-------------
-Mei Chen       | Engineering | 140000 | 134000.0
-Sara Lindqvist | Engineering | 128000 | 134000.0
-Paul Mensah    | Sales       | 120000 | 120000.0
+employee       | proposed | manager     | manager_proposed
+---------------+----------+-------------+-----------------
+Jon Alvarez    | 128000   | Paul Mensah | 126000
+Leo Fischer    | 69000    | Nia Mwangi  | 69000
+Sara Lindqvist | 150000   | Mei Chen    | 144000
 (3 rows)
 ```
 
-Four people. Note this cannot be written as a self join on a key — the
-comparison is against an aggregate of a group, not against another row, which
-is what makes it a window-function or correlated-subquery problem instead.
+Three rows instead of two. Leo appears, flagged at exactly equal pay.
+
+| Sign | Reports | Use when |
+| --- | --- | --- |
+| `>` | Strict inversion | The policy forbids a report out-earning a manager |
+| `>=` | Inversion and compression | The policy also requires a visible gap |
+
+Neither is right in general. Pick one, name it in the column header, and the
+report stops being ambiguous.
+
+## Why the inner join is the right join
+
+A `LEFT JOIN` keeps Dana, who has no manager:
+
+```sql
+SELECT e.name AS employee, m.name AS manager,
+       e.salary > COALESCE(m.salary, 0) AS flagged
+FROM employees AS e
+LEFT JOIN employees AS m ON m.id = e.manager_id
+WHERE e.manager_id IS NULL;
+```
+
+```output
+employee  | manager | flagged
+----------+---------+--------
+Dana Reed | NULL    | 1
+(1 row)
+```
+
+`COALESCE(m.salary, 0)` was needed to get an answer at all, and the answer it
+gives — Dana out-earns a manager who does not exist — is nonsense. Without
+the `COALESCE`:
+
+```sql
+SELECT e.name AS employee,
+       e.salary > m.salary AS flagged
+FROM employees AS e
+LEFT JOIN employees AS m ON m.id = e.manager_id
+WHERE e.manager_id IS NULL;
+```
+
+```output
+employee  | flagged
+----------+--------
+Dana Reed | NULL
+(1 row)
+```
+
+`NULL`, not true and not false. Any comparison against `NULL` is unknown, so
+`WHERE e.salary > m.salary` would discard Dana regardless.
+
+That is the useful fact: the `LEFT JOIN` version and the `JOIN` version
+return the same rows. The inner join just says so in the query instead of
+leaving it to three-valued logic.
+
+:::note
+Writing `JOIN` here is a statement of intent. It tells the next reader that
+excluding the unmanaged is deliberate, not an accident of null handling.
+:::
+
+## Without a join at all
+
+A correlated subquery says the same thing:
+
+```sql
+SELECT e.name AS employee, pe.salary AS proposed
+FROM employees AS e
+JOIN proposed_salary AS pe ON pe.employee_id = e.id
+WHERE pe.salary > (
+    SELECT pm.salary
+    FROM proposed_salary AS pm
+    WHERE pm.employee_id = e.manager_id
+)
+ORDER BY e.name;
+```
+
+```output
+employee       | proposed
+---------------+---------
+Jon Alvarez    | 128000
+Sara Lindqvist | 150000
+(2 rows)
+```
+
+Same two rows. Dana drops out without a word, because the subquery returns no
+row for a `NULL` manager and a comparison to that is unknown.
+
+This form reads well for one comparison and badly for several. Each extra
+column about the manager is another subquery over the same row, where the
+join fetched the whole manager row once.
 
 ## Why it works
 
-A self join exists because the comparison you want is **between two rows of
-one table**, and SQL expressions can only see one row at a time. Aliasing the
-table twice gives the optimiser two independent row sources that happen to
-read the same storage, so `e.salary` and `m.salary` become two columns of one
-result row and an ordinary `>` compares them.
+A self join is one table with two names. Nothing about `employees AS m` makes
+it a manager table — the `ON` clause does that, by saying which row to line
+up beside which.
 
-That framing explains why `manager_id` matters more than the salaries do. The
-join condition is what pairs an employee with the *right* manager; without it
-you get every employee against every employee, and the `WHERE` clause would
-then be comparing unrelated people. The salary comparison is the easy half.
+```text
+e.id  e.name       e.manager_id        m.id  m.name
+  7   Sara Lindqvist     5      ───▶     5   Mei Chen
+  4   Jon Alvarez        2      ───▶     2   Paul Mensah
+  1   Dana Reed        NULL     ───▶   (no match)
+```
 
-The `NULL` behaviour follows from what a join is. An inner join emits a row
-only when the condition is true, and `m.id = NULL` is unknown rather than
-true — so a row with no manager produces no output row and never reaches the
-filter. Nothing special-cases managers; it is the same rule that governs every
-join in SQL.
+Once those pairs exist, the comparison is ordinary: two columns on one row.
+The difficulty was never the comparison. It was getting the manager's salary
+onto the same row as the employee's, and a join is how a row reaches another
+row.
 
-Which leaves the real lesson, the one the question is actually set to find:
-**an inner join is a filter you did not write.** It silently removes rows that
-fail to match, and whether that is the behaviour you want is a question you
-have to ask every time, because the query will not raise it.
+The null then takes care of itself. `NULL` matches nothing in a join
+condition, so Dana has no partner and no row. Beginners reach for
+`WHERE manager_id IS NOT NULL`, which is harmless and redundant — the join
+has already done it.
 
 ## Common mistakes
 
-**Forgetting the join condition.** A cross join of the table with itself, then
-a salary comparison between unrelated people.
-
-**Using an inner join without noticing it excludes the no-manager row.**
-Correct here, wrong for the complementary question.
-
-**`WHERE e.salary > m.salary AND e.id != m.id`.** The second condition is
-redundant once the join is on `manager_id`, and it hides the fact that you
-did not need it.
-
-**Assuming an empty result means a broken query.** Build the failing case and
-check.
-
-**`>=` when the question said "more than".** Equal is not more.
-
-**Comparing against an aggregate with a self join.** Department averages need
-a window or a correlated subquery, not a key join.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Comparing to the department maximum | Finds people below the top earner, not people above their own manager | Join on `m.id = e.manager_id` |
+| `ON m.manager_id = e.id` | The direction is reversed — you get managers paid more than their reports | `m.id = e.manager_id` |
+| `LEFT JOIN` plus `COALESCE(m.salary, 0)` | Everyone with no manager is flagged | Inner join |
+| `>` where the policy meant `>=` | Equal pay passes the audit silently | Decide, then label the column |
+| Shipping an audit that returned zero rows | No evidence it can ever return one | Run it against data that should fire |
+| Forgetting the alias on one side | `Error: ambiguous column name` or a self-comparison | Alias both references |
 
 ## Practice
 
-<details><summary>List every employee with their manager and their skip-level manager, keeping everyone including those who have neither.</summary>
+<details><summary><strong>Medium.</strong> Reviewers want the whole cycle, not just the failures: every employee, their verdict, and the skip-level manager for context. Nobody may be dropped.</summary>
+
+Two hops up the same table, so three aliases: the employee, the manager, and
+the manager's manager.
 
 ```sql
-SELECT e.name                        AS employee,
-       COALESCE(m.name,  '—')        AS manager,
-       COALESCE(mm.name, '—')        AS skip_level,
-       e.salary,
-       m.salary                      AS manager_salary,
+SELECT e.name AS employee, pe.salary AS proposed,
+       m.name AS manager, pm.salary AS manager_proposed,
+       s.name AS skip_level,
        CASE
-           WHEN m.id IS NULL              THEN 'no manager'
-           WHEN e.salary > m.salary       THEN 'earns more'
-           WHEN e.salary = m.salary       THEN 'equal'
-           ELSE                                'earns less'
-       END AS versus_manager
+           WHEN m.id IS NULL          THEN 'no manager'
+           WHEN pe.salary > pm.salary THEN 'inverted'
+           ELSE 'ok'
+       END AS verdict
 FROM employees AS e
-LEFT JOIN employees AS m  ON m.id  = e.manager_id
-LEFT JOIN employees AS mm ON mm.id = m.manager_id
+JOIN proposed_salary AS pe       ON pe.employee_id = e.id
+LEFT JOIN employees AS m         ON m.id = e.manager_id
+LEFT JOIN proposed_salary AS pm  ON pm.employee_id = m.id
+LEFT JOIN employees AS s         ON s.id = m.manager_id
 ORDER BY e.id;
 ```
 
 ```output
-employee       | manager     | skip_level | salary | manager_salary | versus_manager
----------------+-------------+------------+--------+----------------+---------------
-Dana Reed      | —           | —          | 185000 | NULL           | no manager
-Paul Mensah    | Dana Reed   | —          | 120000 | 185000         | earns less
-Ines Costa     | Paul Mensah | Dana Reed  | 92000  | 120000         | earns less
-Jon Alvarez    | Paul Mensah | Dana Reed  | 92000  | 120000         | earns less
-Mei Chen       | Dana Reed   | —          | 140000 | 185000         | earns less
-Arjun Nair     | Mei Chen    | Dana Reed  | 115000 | 140000         | earns less
-Sara Lindqvist | Mei Chen    | Dana Reed  | 128000 | 140000         | earns less
-Tariq Aziz     | Mei Chen    | Dana Reed  | 98000  | 140000         | earns less
-Nia Mwangi     | Dana Reed   | —          | 67000  | 185000         | earns less
-Leo Fischer    | Nia Mwangi  | Dana Reed  | 67000  | 67000          | equal
+employee       | proposed | manager     | manager_proposed | skip_level | verdict
+---------------+----------+-------------+------------------+------------+-----------
+Dana Reed      | 185000   | NULL        | NULL             | NULL       | no manager
+Paul Mensah    | 126000   | Dana Reed   | 185000           | NULL       | ok
+Ines Costa     | 99000    | Paul Mensah | 126000           | Dana Reed  | ok
+Jon Alvarez    | 128000   | Paul Mensah | 126000           | Dana Reed  | inverted
+Mei Chen       | 144000   | Dana Reed   | 185000           | NULL       | ok
+Arjun Nair     | 119000   | Mei Chen    | 144000           | Dana Reed  | ok
+Sara Lindqvist | 150000   | Mei Chen    | 144000           | Dana Reed  | inverted
+Tariq Aziz     | 101000   | Mei Chen    | 144000           | Dana Reed  | ok
+Nia Mwangi     | 69000    | Dana Reed   | 185000           | NULL       | ok
+Leo Fischer    | 69000    | Nia Mwangi  | 69000            | Dana Reed  | ok
 (10 rows)
 ```
 
-Three aliases of one table, chained: `e` → `m` → `mm`. Each `LEFT JOIN` keeps
-the rows that fail to match, which is what lets Dana appear with no manager
-and the second-level reports appear with no skip-level.
+Ten rows for ten employees, two of them `inverted`. The same two the strict
+audit found, now in context.
 
-Two details that make it correct rather than nearly correct:
+The joins are `LEFT` this time because nobody may be dropped. Dana has no
+manager and so no verdict to give. Paul, Mei and Nia report straight to Dana,
+so they have a manager and a blank skip level — a different blank, from a
+different missing row.
 
-```text
-LEFT JOIN on mm.id = m.manager_id   joins from the MANAGER's manager_id,
-                                    not the employee's — chaining, not fanning
-CASE on m.id IS NULL first          distinguishes "no manager" from
-                                    "earns less", which NULL comparison
-                                    would otherwise collapse into neither
-```
+The `CASE` is doing work a `WHERE` cannot. A filter would hide the unmatched
+rows, and the question asked to keep them, so the verdict has to be a column
+rather than a predicate.
 
-That `CASE` ordering is the part people get wrong. Without the `m.id IS NULL`
-branch first, Dana's row evaluates `185000 > NULL` → unknown, `185000 = NULL`
-→ unknown, and falls through to `'earns less'` — a confidently wrong label on
-the one row the question is about.
-
-Chain a third level and the `LEFT JOIN`s stop scaling; that is the point at
-which a [recursive CTE](/sql/hierarchical-manager-chain/) is the right tool.
+Note that `WHEN m.id IS NULL` comes first. Reorder it after the comparison and
+Dana's row falls through to `ELSE 'ok'`, because `185000 > NULL` is unknown
+rather than true. The audit would then report a pass on a check it never
+performed, which is the worst of the three possible answers.
 
 </details>
+
+<details><summary><strong>Hard.</strong> Rank the proposed raise cycle by risk: for each manager, how many of their direct reports end up within 5% of their own proposed pay.</summary>
+
+"Within 5%" is a band, not an equality, so the comparison is arithmetic. And
+the count is per manager, which means grouping by the manager side of the
+self join.
+
+```sql
+SELECT m.name AS manager, pm.salary AS manager_proposed,
+       COUNT(*) AS reports,
+       SUM(CASE WHEN pe.salary >= pm.salary * 0.95 THEN 1 ELSE 0 END) AS within_5pct,
+       MAX(pe.salary) AS highest_report
+FROM employees AS m
+JOIN proposed_salary AS pm ON pm.employee_id = m.id
+JOIN employees AS e        ON e.manager_id = m.id
+JOIN proposed_salary AS pe ON pe.employee_id = e.id
+GROUP BY m.id, m.name, pm.salary
+ORDER BY within_5pct DESC, manager;
+```
+
+```output
+manager     | manager_proposed | reports | within_5pct | highest_report
+------------+------------------+---------+-------------+---------------
+Mei Chen    | 144000           | 3       | 1           | 150000
+Nia Mwangi  | 69000            | 1       | 1           | 69000
+Paul Mensah | 126000           | 2       | 1           | 128000
+Dana Reed   | 185000           | 3       | 0           | 144000
+(4 rows)
+```
+
+Nia's single report is at 100% of her pay. Mei has one of three reports
+inside the band, and Paul one of two.
+
+The join is written from the manager outwards this time — `m` is the driving
+table and `e` the reports — because the result is one row per manager. The
+same join written the other way round would need the `GROUP BY` on the far
+side and reads backwards.
+
+Tariq, Ines, Arjun, Sara, Jon and Leo manage nobody, so they are absent
+rather than present with a zero. Returning them would need the ranking
+`LEFT JOIN`ed onto the employee list, the same shape the
+[top-earner routing table](/sql/department-top-earner/) needed for an
+unstaffed department.
+
+`SUM(CASE WHEN … THEN 1 ELSE 0 END)` is a conditional count. `COUNT(CASE WHEN
+… THEN 1 END)` is the same thing shorter, because `COUNT` ignores nulls —
+the longer form is here only to make the zero explicit.
+
+</details>
+
+:::keypoints
+- A self join gives one table two names; the `ON` clause decides which row sits beside which.
+- `m.id = e.manager_id` is the direction. Reversed, the audit answers the opposite question.
+- An inner join excludes people with no manager, which is what the question wants.
+- `NULL` matches nothing, so the null handling is already done — no `IS NOT NULL` needed.
+- `>` against `>=` is a policy decision about whether equal pay counts. Label it.
+- An audit that has never returned a row is untested, not clean.
+:::

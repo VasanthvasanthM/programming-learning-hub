@@ -30,6 +30,24 @@ is lost.
 Every command below has a plain description and a real example, taken from an
 actual conflicted merge.
 
+On this page you will learn how to:
+
+- find the conflicted files and read what `git status` is telling you
+- read the three conflict markers, and which side is which
+- print all three versions cleanly, including the ancestor most people forget
+- finish a merge, or abandon it with nothing left behind
+
+:::syntax
+```bash
+git status                 # which files, and how to finish or abort
+git show :1:<file>         # the version both sides started from
+git add <file>             # mark one file resolved
+git commit                 # finish the merge
+```
+
+Edit, `add`, `commit`. `git merge --abort` undoes all of it.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -74,8 +92,10 @@ CONFLICT (content): Merge conflict in index.html
 Automatic merge failed; fix conflicts and then commit the result.
 ```
 
-**Auto-merging** means Git tried. It combines changes to different parts of a
-file perfectly well on its own. It only stops when two changes overlap.
+:::note
+"Auto-merging" means Git tried. It combines changes to different parts of a file
+perfectly well on its own. It only stops when two changes overlap.
+:::
 
 ## git status — find out where you are
 
@@ -140,10 +160,11 @@ Three markers, and they divide the file into two versions:
 The lines above and below the markers are untouched, so only the overlapping
 part is in question.
 
-**The thing that catches everyone.** `HEAD` means "where I am standing", not
-"my branch". During a *rebase* you are standing on the branch being replayed
-onto, so `HEAD` is the **other** person's work and the incoming side is yours.
-Check with `git status` before assuming.
+:::warning
+`HEAD` means "where I am standing", not "my branch". During a *rebase* you are
+standing on the branch being replayed onto, so `HEAD` is the **other** person's
+work and the incoming side is yours. Check `git status` before assuming.
+:::
 
 ## git show :1: :2: :3: — see all three versions cleanly
 
@@ -168,9 +189,11 @@ $ git show :3:index.html
 | `:2:` | Your side (the `HEAD` half of the markers) |
 | `:3:` | The incoming side |
 
+:::tip
 `:1:` is the one people forget, and it is the most useful. Seeing where both
 sides started tells you *what each person was trying to change*, which is the
 information you actually need to resolve well.
+:::
 
 Here the ancestor said "Open seven days a week". One person added times, the
 other made the times precise and added a time zone. Neither was reverting the
@@ -202,8 +225,10 @@ The `UU` became `M ` once staged — that is how you know Git accepts the file a
 resolved. Note the resolved line keeps *both* intentions: the times from one
 branch, the precision and time zone from the other.
 
-**In a rebase**, the finishing command is `git rebase --continue` instead of
+:::note
+In a rebase, the finishing command is `git rebase --continue` instead of
 `git commit`.
+:::
 
 ## git merge --abort — undo the whole thing
 
@@ -226,8 +251,10 @@ $ cat index.html
 Clean status, original file, no trace. Use `git rebase --abort` for the same
 effect during a rebase.
 
-**If you already committed the merge** and want it gone, `git reset --hard
-HEAD~1` removes it — safe as long as you have not pushed it.
+:::tip
+If you already committed the merge and want it gone, `git reset --hard HEAD~1`
+removes it — safe as long as you have not pushed it.
+:::
 
 ## git checkout --ours and --theirs — take one side
 
@@ -248,10 +275,12 @@ $ cat index.html
 | `git checkout --ours <file>` | Your version — the branch you are on |
 | `git checkout --theirs <file>` | The incoming version |
 
-**Use this sparingly.** It throws away the other side of the file completely,
+:::warning
+Use this sparingly. It throws away the other side of the file completely,
 including changes that had nothing to do with the conflict. For a hand-written
 source file it is almost always the wrong tool — and remember the labels are
 reversed during a rebase.
+:::
 
 ## Why it works — Git compares three versions, not two
 
@@ -342,9 +371,11 @@ $ grep -rn '<<<<<<<' .
 ./index.html:2:<<<<<<< HEAD
 ```
 
+:::tip
 Run that before committing a resolution. Better, make it impossible: a
 pre-commit hook or a CI step that greps for `<<<<<<<` catches it for the whole
 team, forever.
+:::
 
 **You tried to commit without staging.**
 
@@ -385,23 +416,14 @@ Finish the merge or abort it. You cannot walk away from it half-done.
 
 ## Common mistakes
 
-**Picking a side to make it go away.** `git checkout --theirs` is fast and
-silently discards your colleague's intent. Read `:1:` first and find out what
-each side was trying to do.
-
-**Forgetting to delete the markers.** `git add` does not check for them. Git is
-happy to commit `<<<<<<< HEAD` as ordinary text.
-
-**Resolving, then never testing.** A resolution can be syntactically perfect and
-logically wrong — two changes that each worked alone can break together. Run the
-tests after resolving, not after pushing.
-
-**Assuming `--ours` means "my branch" during a rebase.** It means "the branch
-being replayed onto", which is the other person's work. Check `git status`.
-
-**Letting a branch run for weeks.** Conflicts grow with the distance between
-branches. Merging or rebasing `main` into your branch regularly turns one
-enormous conflict into several trivial ones.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Picking a side to make it go away | `--theirs` silently discards your colleague's intent | Read `:1:` first and find out what each side was changing |
+| Leaving the markers in | Git commits `<<<<<<< HEAD` as ordinary text and it ships | `grep -rn '<<<<<<<' .`, or a pre-commit hook for the whole team |
+| Resolving, then not testing | Two changes that each worked alone can break together | Run the tests after resolving, not after pushing |
+| Assuming `--ours` means "my branch" in a rebase | It means the branch being replayed **onto** — the other person's work | Check `git status` for "rebase in progress" |
+| Letting a branch run for weeks | Conflicts grow with the distance between branches | Bring `main` in regularly: several trivial conflicts beat one enormous one |
+| Committing without staging | `error: Committing is not possible because you have unmerged files` | `git add` each resolved file |
 
 ## Practice
 
@@ -434,3 +456,12 @@ two lines only landed in one conflict because they sit next to each other. The
 answer keeps both increases. Taking `--ours` or `--theirs` here would silently
 throw away a real price change, which is exactly the kind of mistake that
 reaches production.
+
+:::keypoints
+- A conflict is a question, not a breakage — Git stops only where two changes overlap.
+- `UU` in `git status --short` is the code to look for; `--diff-filter=U` lists just the filenames.
+- `:1:` is the common ancestor and the most useful of the three versions: it shows what each side was *trying* to change.
+- `HEAD` means "where I am standing", so during a **rebase** `--ours` is the other person's work.
+- `git add` does not check for markers. Grep for `<<<<<<<` before you commit, or have CI do it.
+- `git merge --abort` and `git rebase --abort` put everything back exactly as it was.
+:::

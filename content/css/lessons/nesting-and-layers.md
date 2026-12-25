@@ -24,6 +24,37 @@ faq:
 Nesting lets a rule contain another rule. It is mostly what you expect from a
 preprocessor, with one real difference.
 
+On this page you will learn:
+
+- what `&` resolves to, and the weight it drags in with it
+- why a nested selector *list* does not raise its own branches
+- why `&__title` cannot work in the browser
+- how nesting and `@layer` divide the job between them
+
+:::syntax
+```css
+.card {
+  padding: 16px;
+
+  & p        { color: blue; }   /* .card p      — a descendant */
+  & > h3     { margin: 0; }     /* .card > h3   — a direct child */
+  &:hover    { color: red; }    /* .card:hover  — the same element */
+  @media (min-width: 600px) { & { color: green; } }
+}
+```
+
+`&` stands for the outer selector. Nesting produces combinators, not scoping.
+:::
+
+| Written inside `.card` | Becomes | Matches |
+| --- | --- | --- |
+| `& p` | `.card p` | a `p` at any depth inside the card |
+| `& > p` | `.card > p` | a `p` that is a direct child |
+| `&:hover` | `.card:hover` | the card itself, hovered |
+| `& .title` | `.card .title` | a descendant with that class |
+| `&.active` | `.card.active` | the card, when it also has `.active` |
+| `&-title` | — | **nothing**. `&` is a selector, not text to glue onto |
+
 ```html index.html
 <style>
   body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
@@ -209,17 +240,19 @@ layer when something needs to win.
 
 ## Common mistakes
 
-**Writing `&__title` or `&-title`.** Native `&` cannot be concatenated. Write
-the full class name.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Writing `&__title` or `&-title` | Silently invalid — the rule never applies, and there is no build step to warn you | Write the full class name: `& .block__title` |
+| An id in the **outer** selector list | `&` means `:is(...)` and takes the strongest branch, so every nested rule picks up 1-0-0 — even ones that matched through a class | Keep ids out of the outer selector; the nested one was never the problem |
+| Nesting three or four levels deep | Produces `.a .b .c .target` at 0-3-1, which nothing but another long selector can beat | Stay at one level, two at the most, and use a layer when something needs to win |
+| Expecting nesting to scope styles | `& p` is a descendant selector, so it reaches into every nested widget | Use `& > p` where you meant a child; nesting creates combinators, not boundaries |
+| Leaving a reset unlayered | Unlayered CSS is the strongest layer, so the reset beats the components it was meant to support | `@layer reset { ... }`, with `reset` first in the order line |
 
-**An id in the outer selector.** Everything nested inside picks up that id's
-weight, including rules that matched through a class.
-
-**Nesting three or four levels deep.** It produces exactly the long,
-unbeatable selectors that `@layer` exists to make unnecessary.
-
-**Leaving a reset unlayered.** Unlayered CSS is the strongest layer, so the
-reset beats the components it was meant to support.
+:::note
+The collapsing goes the way round most articles get wrong: the **outer** list
+is what `:is()` wraps, not the nested one. A nested list such as
+`& p, & #title { }` splits into independent branches, each counted on its own.
+:::
 
 ## Practice
 
@@ -260,3 +293,12 @@ The media query nests inside the rule and `&` still means `.panel`, so at this
 This is the shape worth copying: the breakpoint lives next to the thing it
 changes, instead of in a block at the bottom of the file that everyone forgets
 to update.
+
+:::keypoints
+- `&` stands for the outer selector, and a nested rule is turned into an ordinary one at parse time.
+- Nesting creates combinators, not scoping — `& p` reaches any descendant, however deep.
+- `&` means `:is(<the outer list>)`, so it takes the weight of the strongest selector out there, ids included.
+- `&-title` and `&__title` do not work: there is no build step to join strings for you.
+- One level of nesting, two at the most. Each level adds a combinator and usually a class.
+- Layers decide priority, nesting decides shape. Neither has to be faked with specificity any more.
+:::

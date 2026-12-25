@@ -9,23 +9,24 @@ runtime: java
 version: OpenJDK 21
 tested: yes
 reviewed: 2026-12-24
-answer: A classic switch jumps to the matching label and then keeps running through the labels below it until a break stops it. The arrow form introduced in Java 14 matches one branch only, and a switch expression goes further by producing a value the compiler checks for completeness.
+answer: A classic switch jumps to the matching label and then keeps running through the labels below it until a break stops it. The arrow form matches one branch only, and a switch expression also returns a value the compiler checks for completeness.
 faq:
   - question: Which form should I write in new code?
-    answer: The arrow form, and the expression form when the switch produces a value. Both remove fall-through, and the expression form is checked for completeness, so a new enum constant becomes a compile error instead of a silently missing case.
+    answer: The arrow form, and the expression form when the switch produces a value. Both remove fall-through, and the expression form is checked for completeness.
   - question: Why did my switch run two branches?
-    answer: Because the classic form falls through. A matching case is an entry point, not a box, so execution carries on into the labels below it until it meets a break, a return, or the end of the switch.
+    answer: Because the classic form falls through. A matching case is an entry point, not a box, so execution carries on until it meets a break.
   - question: What can I switch on?
-    answer: The integer types and their wrappers, char, String, enum constants, and in Java 21 type patterns. Not long, not float or double, and not boolean — an if is better for two cases anyway.
+    answer: int and the smaller integer types, char, String, enum constants, and type patterns in Java 21. Not long, not double, not boolean.
   - question: Does a switch on a String compare with equals?
-    answer: Yes, the compiler builds the comparison out of hashCode and equals, so the match is by content. A null value throws NullPointerException unless you handle null in the switch itself, which Java 21 allows with a case null label.
+    answer: Yes, it matches by content. But a null value throws, unless you handle null in the switch itself with a case null label.
   - question: Is default required?
-    answer: Never in a statement, and in an expression only when the cases do not already cover every possible value. A switch expression over an enum that names every constant is complete without one — and leaving default out is what makes a new constant fail the build.
+    answer: Never in a statement. In an expression, only when the cases do not already cover every value. Leaving it out is what makes a new enum constant fail the build.
 ---
 
-A `switch` picks one branch out of many by comparing a value against labels.
-Written in the classic form, it does something nothing else in Java does: once a
-label matches, execution carries on **through the labels below it**.
+A `switch` picks one branch by comparing a value against labels.
+
+The classic form does something nothing else in Java does: once a label matches,
+execution carries on **through the labels below it**.
 
 ```java Days.java
 public class Days {
@@ -52,9 +53,8 @@ Wednesday
 something else
 ```
 
-One value matched and three lines printed. The `case 2:` label was an entry
-point, not a container, and nothing stopped execution running on into `case 3:`
-and `default:`.
+One value matched and three lines printed. `case 2:` is an entry point, not a
+container.
 
 `break` is what stops it:
 
@@ -84,14 +84,37 @@ public class Days {
 Tuesday
 ```
 
-This is the form every older codebase uses, and the forgotten `break` is the bug
-it is famous for. The compiler says nothing: falling through is legal, occasional
-and deliberate, so it cannot be flagged.
+Every older codebase is written this way, and the forgotten `break` is the bug it
+is famous for. The compiler says nothing, because falling through is sometimes
+deliberate.
+
+:::syntax
+```java
+switch (value) {
+    case A -> doThing();          // arrow form: no fall-through
+    default -> other();
+}
+
+String s = switch (value) {       // as an expression
+    case A -> "a";
+    default -> "other";
+};
+```
+:::
+
+| | Arrow form `->` | Classic form `:` |
+| --- | --- | --- |
+| Falls through | **No** | Yes, without `break` |
+| Can produce a value | Yes | Only with `yield` |
+| Case scope | Its own | **All labels share one** |
+
+:::tip
+Use the arrow form. It removes the forgotten-`break` bug entirely.
+:::
 
 ## The arrow form
 
-Since Java 14 a case can use `->`, which runs exactly one branch and never falls
-through:
+Since Java 14 a case can use `->`. It runs one branch and never falls through.
 
 ```java Days.java
 public class Days {
@@ -112,8 +135,9 @@ public class Days {
 Tuesday
 ```
 
-No `break` anywhere, and none possible — there is nothing to break out of. Where
-a branch needs more than one statement, give it a block:
+No `break` anywhere, and none possible.
+
+For more than one statement, use a block. Several labels can share one branch:
 
 ```java Days.java
 public class Days {
@@ -136,14 +160,13 @@ weekend
 no deliveries
 ```
 
-`case 6, 7 ->` is one branch with two labels, which replaces the old trick of
-stacking `case 6:` above `case 7:` and relying on fall-through to reach the
-shared body.
+`case 6, 7 ->` replaces the old trick of stacking `case 6:` above `case 7:` and
+relying on fall-through.
 
 ## A switch that produces a value
 
-Most switches exist to choose a value, and saying so directly removes the
-variable, the assignment in every branch, and the chance of forgetting one:
+Most switches exist to choose a value. Saying so directly removes the variable
+and the assignment in every branch.
 
 ```java Pricing.java
 public class Pricing {
@@ -170,25 +193,25 @@ public class Pricing {
 ```
 
 Each arrow branch gives its value directly. A branch that needs statements uses a
-block ending in `yield`, which is to a switch expression what `return` is to a
-method — it is a separate word precisely because `return` inside a switch
-expression would mean leaving the whole method.
+block ending in `yield`.
 
-Note the semicolon after the closing brace: this is an expression in an
-assignment, so the statement needs terminating like any other.
+`yield` is a separate word because `return` inside a switch expression would mean
+leaving the whole method.
+
+Note the semicolon after the closing brace. This is an expression in an
+assignment, so the statement needs ending.
 
 ## Why it works
 
-The classic form compiles to a jump into a block of statements: the labels mark
-positions, and nothing marks an ending. That is a faithful inheritance from C,
-where the same design allows some genuinely useful patterns, and it is why
-fall-through cannot simply be removed from the language.
+The classic form compiles to a jump into a block of statements. The labels mark
+positions, and nothing marks an ending. That comes from C, and it cannot be
+removed from the language now.
 
-The arrow form is a different construct rather than sugar over the old one: each
-branch is a complete unit, so there is no position to run on from.
+The arrow form is a different construct, not sugar over the old one. Each branch
+is a complete unit, so there is no position to run on from.
 
-The expression form adds the thing that matters most — the compiler checks that
-the branches cover every possible value:
+The expression form adds the part that matters most: the compiler checks that the
+branches cover every possible value.
 
 ```java Orders.java
 public class Orders {
@@ -214,19 +237,21 @@ Orders.java:5: error: the switch expression does not cover all possible input va
 1 error
 ```
 
-`SHIPPED` has no branch, so the file does not compile. This is the single best
-reason to prefer an expression: add a constant to the enum a year from now and
-every incomplete switch over it becomes a build failure, naming the file and the
-line. The same omission in a statement with a `default` branch would compile, run,
-and quietly treat a shipped order as "something else".
+`SHIPPED` has no branch, so the file does not compile.
 
-Which is also the argument against adding `default` out of habit to a switch over
-an enum. A `default` makes the switch complete for ever, and buys you a wrong
-answer later instead of an error now.
+This is the best reason to prefer an expression. Add a constant to the enum next
+year and every incomplete switch becomes a build failure, naming the file and the
+line.
+
+The same omission in a statement with a `default` would compile, run, and treat a
+shipped order as "something else".
+
+So do not add `default` out of habit to a switch over an enum. It makes the switch
+complete for ever, and buys a wrong answer later instead of an error now.
 
 ## Switching on a String
 
-A `String` switch matches by content, not by reference:
+A `String` switch matches by content, not by reference.
 
 ```java Commands.java
 public class Commands {
@@ -252,13 +277,11 @@ stopping
 unknown command: restart
 ```
 
-The `new String("stop")` is deliberate: it is a different object from the literal
-in the `case` label, and it matches anyway, because the compiler builds the switch
-out of `hashCode` and `equals` rather than `==`. A `String` switch is one of the
-few places in Java where comparing text does the right thing without you writing
-`.equals()`.
+The `new String("stop")` is a different object from the label, and it matches
+anyway. A `String` switch is one of the few places where comparing text does the
+right thing without `.equals()`.
 
-Null is the exception to watch:
+Null is the exception:
 
 ```java Commands.java
 public class Commands {
@@ -279,36 +302,22 @@ Exception in thread "main" java.lang.NullPointerException: Cannot invoke "String
 [exit status 1]
 ```
 
-`default` does not catch `null`; the switch throws before any label is
-considered. The message says exactly why, and is worth reading twice: *cannot
-invoke `String.hashCode()`*. That is the switch itself calling a method on the
-value in order to compare it — the mechanism described above, visible in the
-error. The `<local2>` is the compiler's name for an unnamed temporary; a named
-variable would appear by its own name.
+`default` does not catch `null`. The switch throws first, and the message says
+why: it calls `String.hashCode()` on the value in order to compare it.
 
-Guard with an `if` before the switch, or handle it in the switch itself with a
-`case null` label, which Java 21 permits.
+Check for null before the switch, or use a `case null` label, which Java 21
+allows.
 
 ## Common mistakes
 
-**A forgotten `break`.** The next branch runs too. Use the arrow form, where the
-mistake cannot be expressed.
-
-**`default` on an enum switch expression out of habit.** It silences the
-completeness check that would otherwise have told you about the constant someone
-adds next year.
-
-**Expecting `default` to handle `null`.** It does not; the switch throws first.
-
-**`break` inside a switch that is inside a loop.** It ends the switch, not the
-loop.
-
-**Declaring a variable in one classic `case` and using it in another.** All the
-labels share one scope, so it compiles and may be unassigned. Arrow branches with
-blocks each get their own scope.
-
-**Switching on two cases.** With two outcomes an `if` is shorter and reads
-better; a switch starts paying for itself at three or four.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A forgotten `break` | The next branch runs too | Use the arrow form |
+| `default` on an enum switch expression | Silences the check that would flag a new constant | List the constants, drop the `default` |
+| Expecting `default` to handle `null` | The switch throws first | Check for null before, or use `case null` |
+| `break` inside a switch inside a loop | It ends the **switch**, not the loop | A label, or a method with `return` |
+| A variable declared in one classic `case`, used in another | All labels share one scope | Braces per case, or the arrow form |
+| A switch with two cases | An `if` is shorter | Use `if` |
 
 ## Practice
 
@@ -338,11 +347,11 @@ two
 ```
 
 Execution entered at `case 1:`, printed `one`, fell through into `case 2:`,
-printed `two`, and then met the `break` that belonged to case 2.
+printed `two`, and met the `break` belonging to case 2.
 
-`three` never printed, so the switch did stop — just two lines later than the
-author meant. This is why fall-through bugs survive testing: the output is not
-obviously broken, it is merely one line too long.
+`three` never printed, so the switch did stop — just two lines later than
+intended. That is why fall-through bugs survive testing: the output is not
+obviously broken, only one line too long.
 
 </details>
 
@@ -371,14 +380,19 @@ MEDIUM is 400ml
 LARGE is 600ml
 ```
 
-Yes. The three cases name every constant the enum has, so the switch is already
-complete and `default` would be unreachable noise.
+Yes. The three cases name every constant, so the switch is already complete and
+`default` would be unreachable.
 
-Two more things are worth noticing. `Size.values()` returns the constants in
-declaration order, which is specified and therefore safe to print. And `size + "
-is "` prints `SMALL` rather than something like `Size@1b6d3586`, because an
-enum's `toString` returns its constant name — unlike an ordinary class, whose
-default `toString` prints an identity that changes on every run and is the main
-reason this site's examples avoid printing objects that do not define one.
+Two other things worth noting. `Size.values()` returns the constants in
+declaration order, which is guaranteed. And printing `size` gives `SMALL`,
+because an enum's `toString` returns its constant name.
 
 </details>
+
+:::keypoints
+- The arrow form does not fall through, which removes the classic `break` bug.
+- A switch **expression** produces a value and must cover every case.
+- Over an enum with no `default`, the compiler tells you when a constant is added.
+- `break` inside a switch ends the switch, never the enclosing loop.
+- Classic `case` labels share one scope; arrow cases do not.
+:::

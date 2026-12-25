@@ -21,22 +21,50 @@ faq:
     answer: Multiple currencies. It breaks the assumption that balances can be added at all, and the right answer separates the recorded amount from the amount used for settlement.
 ---
 
+Splitting is a strategy per expense, and every strategy must return amounts that
+sum to **exactly** the total. Balances are then derived from the expense list,
+never stored.
+
+On this page you will learn:
+
+- why the remainder, not the division, is what this problem is really testing
+- why balances must be computed from expenses rather than updated in place
+- why the greedy settle-up is good enough, and why claiming it is optimal is wrong
+- what multiple currencies break, and where the exchange rate has to live
+
+:::syntax
+```python
+class Split(Protocol):
+    def shares(self, total: int, members: list[str]) -> dict[str, int]: ...
+    # postcondition: sum(shares.values()) == total, always
+```
+
+Whole cents, as `int`, everywhere. A splitting app built on floats is off by
+fractions of a cent within a week.
+:::
+
+| What is actually graded | The answer |
+| --- | --- |
+| What happens when the total does not divide evenly | Hand the remainder out one cent at a time. Rounding each share independently loses or invents money |
+| Whether balances are stored | No. The expense list is the only truth, so nothing can drift from it |
+| Whether greedy settling is optimal | It is not — minimising transfers is NP-hard. It is fast and never exceeds *people − 1* transfers, which is what the product needs |
+| What a settlement is | Another expense. Otherwise a paid debt reappears |
+
+| Derived balances give you | Why |
+| --- | --- |
+| Concurrent expense entry with no locks | Appends commute: addition is commutative, so order does not matter |
+| Correct edits and deletions for free | An edit is simply a different list, and everything recomputes |
+| One place to be wrong | A stored balance that has drifted cannot be told apart from a correct one |
+
 ## Clarify first
 
-**How can an expense be split?** Equally, by exact amounts, by percentage, by
-shares. Ask, because the answer is "all of them eventually" and that makes it a
-strategy from the first minute.
-
-**Can the person who paid be excluded from the split?** Yes — one person buys the
-taxi they are not in. So the payer and the members are independent.
-
-**Are there groups, or just pairwise friendships?** Groups, usually, and a
-balance is still pairwise underneath.
-
-**One currency?** Say yes for now and flag it as the extension question.
-
-**Do settlements get recorded?** They must, or a paid debt reappears. The elegant
-version is that a settlement is simply another expense.
+| Ask | Why it matters |
+| --- | --- |
+| How can an expense be split? | Equally, by exact amounts, by percentage, by shares. The answer is "all of them eventually", which makes it a strategy from the first minute |
+| Can the person who paid be excluded from the split? | Yes — someone buys the taxi they are not in. So the payer and the members are independent |
+| Are there groups, or just pairwise friendships? | Groups, usually. A balance is still pairwise underneath |
+| One currency? | Say yes for now, and flag it as the extension question |
+| Do settlements get recorded? | They must, or a paid debt reappears. The elegant version is that a settlement is simply another expense |
 
 ## Entities and relationships
 
@@ -236,32 +264,15 @@ mocking to test.
 
 ## Concurrency concerns
 
-This problem has less contention than the others and more consistency risk, which
-is worth saying rather than inventing locks.
+This problem has less contention than the others and more consistency risk,
+which is worth saying rather than inventing locks.
 
-**Two people adding expenses at once is fine.** Expenses are appends to a list.
-They commute: the balances are the same whichever order they land in, because
-addition is commutative. That is a direct benefit of deriving balances instead of
-updating them — an increment-a-stored-balance design would need a lock here, and
-this one does not.
-
-**Settling up is the operation that needs care.** A settlement is recorded against
-balances that were read a moment earlier, so two people settling simultaneously
-can both pay the same debt. Record the settlement as an expense carrying the
-balance version it was computed from, and reject it if the group has moved on —
-optimistic concurrency, which fits because the conflict is rare and the user can
-see the new balance and retry.
-
-**Deleting or editing an old expense changes history.** If balances are derived,
-an edit is simply a different list and everything recomputes correctly. If they
-are stored, an edit has to reverse the old effect and apply the new one, and that
-is where real apps lose money. This is the strongest practical argument for the
-derived design.
-
-**Recomputing from the start does not scale for ever.** A group with ten years of
-expenses should not replay all of them per page load. The fix is a periodic
-snapshot — balances as of a date, plus the expenses since — which keeps the
-expense list authoritative while bounding the work.
+| The concern | The answer |
+| --- | --- |
+| Two people adding expenses at once | Fine, with no lock. Expenses are appends and they commute — a direct benefit of deriving balances instead of incrementing them |
+| Two people settling at once | The real risk: both pay the same debt. Record the settlement with the balance version it was computed from and reject it if the group has moved on — optimistic concurrency, because conflicts are rare and the user can see the new balance and retry |
+| Editing or deleting an old expense | With derived balances it is simply a different list, and everything recomputes. With stored balances you must reverse the old effect and apply the new one, which is where real apps lose money |
+| Ten years of history | Do not replay everything per page load. A periodic snapshot — balances as of a date, plus the expenses since — bounds the work while keeping the expense list authoritative |
 
 ## The same design in Java
 
@@ -434,25 +445,14 @@ check-then-act reason that keeps appearing on this track.
 
 ## Common mistakes
 
-**Floats for money.** Produces groups that are permanently a fraction out.
-
-**Rounding each share independently.** Three shares of 33.33 for a 100.00 bill is
-one cent missing, every time, for ever.
-
-**One `split_type` enum with a `switch`.** The strategies have different *data* —
-exact amounts, weights, percentages — so they are classes, not an enum. This is
-the clearest case on the whole track for strategy over branching.
-
-**Storing balances.** The second source of truth, and editing an old expense then
-becomes a reversal problem.
-
-**Assuming the payer is in the split.** Breaks the taxi somebody else paid for.
-
-**Claiming greedy settle-up is minimal.** It is a good heuristic. Say so, and say
-that the exact problem is NP-hard — getting that right scores better than an
-unjustified claim of optimality.
-
-**Forgetting to record settlements.** The debt comes back on the next page load.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Rounding each share independently | The shares no longer sum to the total: money is lost or invented | Divide, then hand the remainder out one cent at a time |
+| Floats for money | A group is off by fractions of a cent within a week — the most predictable failure in this problem | Whole cents as `int`, everywhere |
+| Storing balances | They drift from the expenses that produced them, and then nothing can say which is right | Derive them; the expense list is the only truth |
+| Not recording settlements | A paid debt reappears on the next recomputation | A settlement is just another expense |
+| Claiming greedy settling is optimal | A confident wrong answer to a question the interviewer knows | Say it is good, bounded by *people − 1* transfers, and that the optimum is NP-hard |
+| Assuming the payer is always in the split | The person who bought a taxi they were not in is charged for it | Payer and members are independent |
 
 ## The extension question
 
@@ -474,3 +474,12 @@ silently every day — a debt agreed last month quietly becomes a different numb
 and no user will ever accept that. Freezing the rate makes the expense immutable,
 which is the same reasoning that keeps balances derived from expenses rather than
 the other way round.
+
+:::keypoints
+- Every split strategy must return shares that sum to exactly the total — the remainder is the real content of this problem.
+- Whole cents as integers, everywhere. Floats drift within a week.
+- Derive balances from the expense list; a stored balance can drift and then nothing can say which is right.
+- Because expenses are appends and addition commutes, concurrent entry needs no locks at all.
+- A settlement is another expense, or a paid debt reappears.
+- Greedy settling is fast and bounded by *people − 1* transfers; the true optimum is NP-hard, so do not claim it.
+:::

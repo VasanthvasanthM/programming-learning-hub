@@ -21,6 +21,40 @@ faq:
     answer: It is exactly that mechanism, used deliberately. The difference is that the overridable steps are declared, documented and named, rather than being an accident of which internal method happened to call which.
 ---
 
+The base class fixes the order of an algorithm and leaves named holes for
+subclasses to fill.
+
+On this page you will learn:
+
+- the three kinds of method a template has, and which distinction earns marks
+- why the template itself must be sealed
+- what the Hollywood principle has to do with it
+- when a concern wants a wrapper rather than a hook
+
+:::syntax
+```python
+class Importer(ABC):
+    def run(self, raw: str) -> str:       # the template — must NOT be overridden
+        rows = self.parse(raw)            # abstract step — must be implemented
+        good = [r for r in rows if self.is_valid(r)]   # hook — has a default
+        self.before_save(good)            # empty hook — usually ignored
+        return ...
+```
+
+The order lives in `run` and nowhere else. The subclass does not call the base
+class; the base class calls the subclass.
+:::
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| The same four-step order rewritten per format, with one of the four eventually wrong — saving before validating writes bad rows to the database | The order is the valuable part and only one or two steps differ | More than three or four holes, or steps that vary independently of each other |
+
+| The step | An abstract step | A hook |
+| --- | --- | --- |
+| What it says to a subclass | "This algorithm is incomplete without you" | "There is an extension point here, and ignoring it is normal" |
+| Default implementation | None | Yes, often empty |
+| Making everything this kind | Every subclass carries methods it does not care about — the fat interface, arriving through inheritance | Nothing forces a subclass to supply the part that genuinely varies |
+
 ## One order, two file formats
 
 ```python
@@ -258,26 +292,30 @@ the row passes validation for the wrong reason. Java's default `split` silently
 discards trailing empties, which is one of the most common quiet bugs in
 file-parsing code.
 
+Which pattern the varying thing actually wants:
+
+| The thing that varies | Use |
+| --- | --- |
+| One or two steps inside a fixed order | Template method — an abstract step, or a hook |
+| The whole algorithm | Strategy — pass an object in |
+| Something wrapping the whole of `run`: a transaction, a retry, an audit | A decorator around the importer, not a hook inside it |
+| Two steps that vary independently | Two injected collaborators — otherwise you get a class per combination |
+
+:::warning
+Never call a hook from a constructor. The base constructor runs before the
+subclass's fields are set, so the hook reads uninitialised state — and `final` on
+the template does not protect you from this.
+:::
+
 ## Common mistakes
 
-**Overriding the template.** It discards the order and nothing reports it. Seal
-it where the language allows, and say so in a comment where it does not.
-
-**Steps that need different data.** If `parse` needs a file handle for one format
-and a URL for another, the signature grows parameters nobody uses. Pass that to
-the subclass's constructor instead.
-
-**Too many holes.** A template with nine abstract steps is not an algorithm, it is
-an interface with a loop. Past three or four, consider strategy — pass in objects
-rather than subclassing.
-
-**Hooks called in the constructor.** The base constructor runs before the
-subclass's fields are set, so a hook called from it reads uninitialised state.
-Call hooks from the template method, never from `__init__`.
-
-**Using inheritance when the steps are independent.** If `parse` and `save` vary
-independently, inheritance forces one class per combination — the class explosion.
-Two injected collaborators handle it with none.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Overriding the template | The order is discarded and nothing reports it | Seal it where the language allows — `final` in Java — and say so in a comment where it does not |
+| Steps that need different data | `parse` wants a file handle for one format and a URL for another, so the signature grows parameters nobody uses | Pass that to the subclass's constructor instead |
+| Too many holes | Nine abstract steps is not an algorithm, it is an interface with a loop | Past three or four, switch to strategy and pass objects in |
+| Hooks called in the constructor | The hook reads fields the subclass has not set yet | Call hooks from the template method, never from `__init__` |
+| Using inheritance when the steps are independent | `parse` and `save` varying separately forces one class per combination | Two injected collaborators handle it with none |
 
 ## Practice
 
@@ -294,3 +332,12 @@ reimplementing a decorator badly. Wrap the importer instead:
 the transaction composes with any importer and applies to the whole algorithm.
 Recognising that a cross-cutting concern wants a wrapper while a varying step
 wants a hook is most of the skill in choosing between these two patterns.
+
+:::keypoints
+- The template fixes the order and makes it unavailable for a subclass to get wrong — a stronger property than writing it down once.
+- Three kinds of method: the template (must not be overridden), abstract steps (must be implemented), hooks (may be).
+- The distinction that earns marks is abstract step versus hook — required versus optional.
+- The base class calls the subclass, not the other way round, which is what makes the ordering enforceable.
+- This is the fragile base class mechanism used deliberately: the difference is that the overridable points are named and documented.
+- A concern that wraps the whole algorithm wants a decorator; only a varying step wants a hook.
+:::

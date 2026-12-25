@@ -34,7 +34,23 @@ No pause. No thinking time. No reading the page.
 A VU sends a request, waits for the response, and immediately sends the next.
 That is why ten VUs push much harder than ten people would.
 
+On this page you will learn:
+
+- why `iterations` is a total and not a per-user count
+- how to get a guaranteed count per VU instead
+- how to work out the VU count from the throughput you want
+- when to fix the work and when to fix the time
+
 ## iterations is a total
+
+:::syntax
+```k6
+export const options = { vus: 4, iterations: 12 };
+```
+
+Four virtual users sharing twelve runs between them — three each, if the
+service answers evenly.
+:::
 
 ```k6
 import http from 'k6/http';
@@ -85,6 +101,12 @@ The VUs also **race** for those twelve. The split is not guaranteed to be even.
 On a slow service, a VU that gets a slow response completes fewer iterations
 than its siblings, because iterations are claimed as VUs finish rather than
 divided up front.
+
+:::note
+So `vus: 4, iterations: 12` does not promise three each. It promises twelve
+in total. If the even split is what matters, the next section is the option
+you want.
+:::
 
 ## Per-VU iterations, when you want them
 
@@ -144,6 +166,15 @@ Same total, different promise:
 Use it when each VU stands for a different account or dataset and all of them
 must be exercised equally. See
 [scenarios and executors](/k6/scenarios-and-executors/) for the rest.
+
+Which to reach for:
+
+| Use this when you want | Option |
+| --- | --- |
+| a fixed amount of total work, split however the timing falls | `vus` + `iterations` |
+| every VU to complete the same count | `per-vu-iterations` |
+| a fixed length of time, as much work as fits | `vus` + `duration` |
+| a fixed throughput whatever the latency | `constant-arrival-rate` |
 
 ## What one VU can produce
 
@@ -205,6 +236,13 @@ same.
 > **Holding VUs constant does not hold load constant.** That is why
 > arrival-rate executors exist.
 
+:::warning
+This is the trap in a stress test. You raise the VU count, the service slows,
+each VU sends less, and the applied load plateaus well below the number you
+think you are generating. The summary reports comfortable throughput for a
+service that is already in trouble.
+:::
+
 ## Duration instead of iterations
 
 ```k6
@@ -243,6 +281,12 @@ holds for ten minutes.
 Most *comparisons* should use iterations, because otherwise you are comparing
 two different amounts of work and calling the difference a performance change.
 
+:::tip
+A VU is a unit of concurrency, not a person. If you want the number to stand
+for people, add [think time](/k6/think-time-and-sleep/) — without it, ten VUs
+generate the traffic of a few hundred users.
+:::
+
 ## Why it works
 
 k6 runs VUs as goroutines, not as processes or threads. That is what makes ten
@@ -267,14 +311,14 @@ You cannot fix both.
 
 ## Common mistakes
 
-- **Reading `iterations` as per-VU.** It is a total.
-- **Choosing a VU count first.** Work back from throughput and latency.
-- **Treating VUs as users.** A VU never pauses.
-- **Comparing two duration-based runs.** Different amounts of work, so the
-  difference is not necessarily a regression.
-- **Assuming constant VUs means constant load.** Throughput falls as latency
-  rises.
-- **Expecting an even per-VU split.** Iterations are claimed, not allocated.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reading `iterations` as per-VU | you expect `vus × iterations` and get `iterations` | it is a total; use `per-vu-iterations` for a per-user guarantee |
+| Choosing a VU count first | the number is arbitrary and the throughput is whatever falls out | pick the throughput, measure the latency, and let the VU count follow |
+| Treating VUs as users | ten VUs apply the load of far more than ten people | add `sleep()` for think time, or model arrivals with a rate executor |
+| Comparing two duration-based runs | the runs did different amounts of work, so the gap is not a regression | fix `iterations` when the question is "did this change help?" |
+| Assuming constant VUs means constant load | throughput quietly falls as the service slows | use `constant-arrival-rate` when the load must hold |
+| Expecting an even per-VU split | a slow response leaves one VU behind its siblings | iterations are claimed as VUs finish, not allocated up front |
 
 ## Practice
 
@@ -376,3 +420,12 @@ Then go and run it, rather than trusting the multiplication. The service's
 latency at 50 VUs is unlikely to match its latency at 1.
 
 </details>
+
+:::keypoints
+- A virtual user is a loop with no pause in it, not a person.
+- `iterations` is a total claimed by whichever VU is free, so the split is never guaranteed.
+- `per-vu-iterations` is how you promise that every VU completes the same count.
+- VU count is a consequence of throughput and latency, not a target you pick.
+- Holding VUs constant does not hold load constant — throughput falls as latency rises.
+- Fix the work (`iterations`) to compare runs; fix the time (`duration`) to ask what the service sustains.
+:::

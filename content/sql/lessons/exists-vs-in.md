@@ -60,6 +60,19 @@ Yuki Tanaka
 Identical. For the **positive** test, pick whichever reads better — and `IN`
 usually does.
 
+| | `IN` | `EXISTS` |
+| --- | --- | --- |
+| Tests | Membership in a value list | Whether a correlated query finds a row |
+| Columns | One (unless row values) | **Any number** |
+| Nulls in the positive test | Harmless | Harmless |
+| Nulls in the **negative** test | `NOT IN` returns **nothing** | `NOT EXISTS` is safe |
+| Performance | Both become semijoins — check the plan | Same |
+
+:::warning
+The asymmetry is the whole lesson: `IN` and `EXISTS` behave alike, but `NOT IN`
+and `NOT EXISTS` do not. The null has to be in the **subquery** to trigger it.
+:::
+
 ## The negative test is not symmetric
 
 ```sql
@@ -275,19 +288,13 @@ whenever no nulls are present.
 
 ## Common mistakes
 
-**`NOT IN` with a nullable subquery.** Empty result, no error.
-
-**Assuming `EXISTS` is always faster.** Both become semijoins; check the
-plan.
-
-**Writing `COUNT(*) > 0` instead of `EXISTS`.** Counts every match when one
-would do.
-
-**Using `IN` for a multi-column match.** Needs row values, unsupported on
-SQL Server.
-
-**Adding `DISTINCT` inside the `EXISTS` subquery.** Pointless work; the
-column list is never evaluated.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `NOT IN` with a nullable subquery | Empty result, no error | `NOT EXISTS` |
+| Assuming `EXISTS` is always faster | Both become semijoins | Check the plan |
+| `COUNT(*) > 0` instead of `EXISTS` | Counts every match when one would do | `EXISTS` |
+| `IN` for a multi-column match | Needs row values, unsupported on SQL Server | `EXISTS` |
+| `DISTINCT` inside an `EXISTS` subquery | Pointless work — the column list is never evaluated | `SELECT 1` |
 
 ## The rule
 
@@ -334,3 +341,11 @@ and worth checking, because a reader could reasonably expect them either way.
 the question as asked.
 
 </details>
+
+:::keypoints
+- For the positive test, `IN` and `EXISTS` are equivalent — pick what reads better.
+- For the negative test they are **not**: use `NOT EXISTS`, always.
+- `EXISTS` can match on several columns; `IN` needs row values for that.
+- The subquery's column list is never evaluated, so `SELECT 1` is conventional.
+- Neither is inherently faster; the plan decides.
+:::

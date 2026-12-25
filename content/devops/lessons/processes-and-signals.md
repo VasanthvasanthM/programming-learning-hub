@@ -25,6 +25,23 @@ A process is simply a running program. Linux gives each one a number, the
 **PID**, and almost everything you do with processes comes down to finding that
 number and sending the process a signal.
 
+On this page you will learn how to:
+
+- find a process by name or by the port it holds
+- read the `STAT` column and know which states you cannot kill
+- send the right signal, and why `-9` is the last one to reach for
+- fix "address already in use"
+
+:::syntax
+```bash
+kill <pid>                 # SIGTERM — please stop
+kill -9 <pid>              # SIGKILL — stop now, no cleanup
+kill -HUP <pid>            # reload configuration
+```
+
+The signal comes before the PID. With no signal, `kill` sends SIGTERM.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -139,8 +156,10 @@ There are around thirty signals. Four of them cover everyday work.
 | 15 | SIGTERM | Please stop (the default for `kill`) | Yes |
 | 9 | SIGKILL | Stop now | **No** |
 
+:::tip
 `SIGHUP` is the useful one nobody knows. Many servers reload their
-configuration on it without dropping a single connection:
+configuration on it without dropping a single connection.
+:::
 
 ```bash
 $ kill -HUP 842
@@ -219,9 +238,11 @@ The last line is the practical lesson. Reaching for `-9` on a misbehaving
 service very often destroys the log lines that would have told you what was
 wrong with it.
 
-**When `-9` is genuinely right:** the process ignored SIGTERM for 30 seconds,
-or it is wedged and serving nothing. Try the polite signal, wait, then
-escalate.
+:::warning
+`-9` is genuinely right in two cases only: the process ignored SIGTERM for
+about thirty seconds, or it is wedged and serving nothing. Try the polite
+signal, wait, then escalate.
+:::
 
 ## lsof — find what is holding a port
 
@@ -239,8 +260,12 @@ $ node server.js
 Listening on 8080
 ```
 
-An old copy of the server was still running. `ss` does the same job and is
-installed more often on small containers:
+An old copy of the server was still running.
+
+:::note
+`ss` does the same job and is installed more often than `lsof` on small
+container images.
+:::
 
 ```bash
 $ ss -ltnp
@@ -257,24 +282,13 @@ LISTEN  0       511                *:8080              *:*      users:(("node",p
 
 ## Common mistakes
 
-**Starting with `kill -9`.** It is the least informative and most destructive
-option. Plain `kill` first, every time, and give it a few seconds.
-
-**Trying to kill a zombie.** A `Z` process is already dead and uses nothing.
-The problem is its parent, which has not collected the exit code. Restart or
-fix the parent.
-
-**Using `kill -9` on a process in `D` state.** It will not work. The process is
-stuck inside the kernel waiting for hardware or a network filesystem, and a
-signal is only delivered when it next runs. Fix the thing it is waiting for.
-
-**`pkill node` on a shared machine.** It kills *every* matching process,
-including ones belonging to other people or other services. Check with
-`pgrep -a node` first and prefer killing by PID.
-
-**Assuming the service is gone because the process is.** Anything managed by
-systemd is usually restarted automatically. Use `systemctl stop` for those,
-not `kill`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Starting with `kill -9` | No cleanup, dropped requests, and the buffered log lines explaining the fault are lost | Plain `kill` first, wait a few seconds, then escalate |
+| Trying to kill a zombie | Nothing happens — a `Z` process is already dead and uses nothing | Restart or fix the **parent**, which has not collected the exit code |
+| `kill -9` on a `D`-state process | The signal queues and is never delivered | Fix what it is waiting on — full disk, dead network mount |
+| `pkill node` on a shared machine | Every matching process dies, including other people's | Check with `pgrep -a node`, then kill by PID |
+| Assuming the service is gone with the process | systemd restarts it seconds later | `systemctl stop <unit>` |
 
 ## Practice
 
@@ -300,3 +314,12 @@ disk is full with `df -h`, whether a network mount has stopped responding, and
 whether the database it is migrating is itself blocked. The process will exit
 on its own the moment the wait clears — and if the mount is dead, no command on
 the machine will free it until that is fixed.
+
+:::keypoints
+- A process is a running program with a PID; almost all work is "find the PID, send a signal".
+- `pgrep -a <name>` beats `ps aux | grep`, and `lsof -i :<port>` answers "address already in use".
+- Plain `kill` is SIGTERM, a request the program can clean up after. `kill -9` is SIGKILL, which it never sees.
+- Reaching for `-9` first usually destroys the buffered log lines that explain the fault.
+- `D` state cannot be killed at all; `Z` is already dead — fix the wait, or the parent.
+- Anything under systemd gets restarted; stop it with `systemctl stop`, not `kill`.
+:::

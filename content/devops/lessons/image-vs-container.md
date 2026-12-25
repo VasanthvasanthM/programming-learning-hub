@@ -33,6 +33,21 @@ instance of that recipe, with a small writable scratch space of its own.
 If you know a language with classes, it is exactly the class-and-object
 relationship: one image, many containers.
 
+On this page you will learn how to:
+
+- hold the one idea that makes the rest of Docker easy: one image, many containers
+- read `docker ps -a` and the `STATUS` column, including `Exited (137)`
+- tell `stop`, `rm` and `rmi` apart, and what each one actually frees
+- work out why ten containers of a 200 MB image do not use 2 GB
+
+:::syntax
+```bash
+docker run --name <name> -d -p 8080:8080 <image>:<tag>
+```
+
+`-d` detaches, `-p host:container` maps a port, `--name` saves you typing an ID.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -87,9 +102,10 @@ Status: Downloaded newer image for node:20-slim
 docker.io/library/node:20-slim
 ```
 
-Each `Pull complete` line is **one layer**. That matters later: if you already
-have an image sharing those layers, Docker says `Already exists` instead and
-downloads nothing.
+:::note
+Each `Pull complete` line is **one layer**. If you already have an image sharing
+those layers, Docker says `Already exists` instead and downloads nothing.
+:::
 
 ```bash
 $ docker images
@@ -97,9 +113,11 @@ REPOSITORY   TAG       IMAGE ID       CREATED       SIZE
 node         20-slim   a3f8e2b1c4d9   2 weeks ago   198MB
 ```
 
-**Always name a tag.** `docker pull node` means `node:latest`, which is whatever
-was pushed most recently — so the same command gives you a different image next
+:::warning
+Always name a tag. `docker pull node` means `node:latest`, which is whatever was
+pushed most recently — so the same command gives you a different image next
 month. `node:20-slim` is reproducible; `node:latest` is not.
+:::
 
 ## docker run — make a container and start it
 
@@ -169,8 +187,10 @@ The `STATUS` column is where you look first:
 | `Exited (137)` | Killed — usually out of memory, or a `docker kill` |
 | `Restarting (1)` | Crashing in a loop, with a restart policy set |
 
-**`Exited (137)` is worth memorising.** 137 is 128 + 9, meaning the process was
+:::tip
+`Exited (137)` is worth memorising. 137 is 128 + 9, meaning the process was
 killed by signal 9 — almost always because it exceeded its memory limit.
+:::
 
 ## docker logs and docker exec — look inside
 
@@ -191,8 +211,10 @@ node_modules  package.json  server.js
 # exit
 ```
 
-**`exec` only works on a running container.** If it has exited, there is nothing
-to attach to:
+:::note
+`exec` only works on a running container. If it has exited, there is nothing to
+attach to.
+:::
 
 ```bash
 $ docker exec -it migrate sh
@@ -247,8 +269,10 @@ Error response from daemon: conflict: unable to remove repository reference
 image a3f8e2b1c4d9
 ```
 
+:::note
 Remove the container first, then the image. That error is Docker protecting you
 from deleting the layers something still depends on.
+:::
 
 ## Why it works — layers are shared, writable layers are not
 
@@ -323,9 +347,11 @@ container so much faster to start than a virtual machine?" — there is nothing 
 copy and nothing to boot. Docker creates an empty writable layer and runs your
 process.
 
-And it explains the data question directly: **your files live in the writable
-layer**, so `docker rm` deletes them. Keeping data means putting it somewhere
-that is not the container, which is what volumes are for.
+:::warning
+It also explains the data question directly: your files live in the writable
+layer, so `docker rm` deletes them. Keeping data means putting it somewhere that
+is not the container, which is what volumes are for.
+:::
 
 ## Real-world scenarios
 
@@ -401,23 +427,14 @@ taken what you need from it.
 
 ## Common mistakes
 
-**Using `latest`.** It is a moving target, so your build is not reproducible.
-Pin a real tag.
-
-**Expecting `docker ps` to show everything.** It shows running containers only.
-Use `-a`.
-
-**Removing a failed container before reading its logs.** The logs and the files
-go with it. `docker logs` and `docker cp` first.
-
-**Thinking `docker stop` frees disk space.** A stopped container keeps its
-writable layer. Only `docker rm` releases it.
-
-**Writing data inside the container.** It is deleted with the container. Use a
-volume.
-
-**Leaving hundreds of exited containers around.** They are the commonest cause
-of a mysteriously full disk. `docker container prune` regularly, or use `--rm`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Using `latest` | You and the server pulled it on different days and have different images | Pin a real tag, or a digest: `node:20-slim@sha256:...` |
+| Expecting `docker ps` to show everything | A crashed container is invisible and looks like it never started | `docker ps -a` |
+| Removing a failed container before reading it | The logs and the files go with it | `docker logs`, then `docker cp`, then `rm` |
+| Thinking `docker stop` frees disk | A stopped container keeps its whole writable layer | Only `docker rm` releases it |
+| Writing data inside the container | It is deleted with the container | Use a volume |
+| Leaving hundreds of exited containers | The commonest cause of a mysteriously full disk | `docker container prune`, or `--rm` on short-lived runs |
 
 ## Practice
 
@@ -438,3 +455,12 @@ Now run `docker rm -f a`. You are left with one image and one container, and the
 198 MB is untouched: container `b` is still using those layers, and even if it
 were not, `docker rm` never removes image layers. Freeing the 198 MB needs
 `docker rmi node:20-slim`, which will refuse until no container references it.
+
+:::keypoints
+- An image is a read-only recipe; a container is one running instance with a thin writable layer of its own.
+- `docker ps` shows only running containers. A finished one still exists, still holds its layer and still owns its name.
+- `stop` keeps the writable layer, `rm` deletes it, `rmi` deletes the image — three separate levels.
+- `Exited (137)` is 128 + 9: killed by signal 9, almost always for exceeding a memory limit.
+- Containers share the image's layers, so starting one copies nothing — which is why it is fast.
+- Files written inside a container die with it. Use a volume for anything you want to keep.
+:::

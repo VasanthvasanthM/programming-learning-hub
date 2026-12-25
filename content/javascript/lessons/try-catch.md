@@ -21,6 +21,31 @@ faq:
     answer: Yes. It runs on every exit path, which makes it the right place for cleanup that must not be skipped.
 ---
 
+:::syntax
+```javascript
+try {
+  ...
+} catch (error) {
+  ...
+} finally {
+  ...            // always, on every way out
+}
+```
+:::
+
+:::warning
+There is only **one** `catch` — JavaScript has no typed catch clauses. You catch
+everything and then check what you caught.
+:::
+
+**What `try` cannot see**
+
+| Thrown from | Caught? |
+| --- | --- |
+| The `try` block itself | Yes |
+| A callback registered inside it, firing later | **No** |
+| An async function called without `await` | **No** |
+
 ## The shape
 
 ```javascript
@@ -212,17 +237,12 @@ wide version reports it as "could not parse", sending you to the wrong place.
 
 ## Common mistakes
 
-**Catching and returning a default without checking.** Hides typos and
-programming errors.
-
-**`catch (e) {}` with an empty body.** Deletes the evidence. Log it or
-rethrow.
-
-**A `try` around a callback registration.** It guards the registration, not the
-callback.
-
-**Calling an async function without `await` inside `try`.** The rejection
-escapes.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Catching and returning a default without checking | Hides typos and programming errors | Check what you caught, rethrow the rest |
+| `catch (e) {}` with an empty body | Deletes the evidence | Log it, or rethrow |
+| A `try` around a callback registration | It guards the registration, not the callback | Put the `try` inside the callback |
+| An async call without `await` inside `try` | The rejection escapes the block | `await` it |
 
 ## Practice
 
@@ -244,3 +264,11 @@ why returning from `finally` is considered a mistake: it can silently discard
 both a value and an exception.
 
 </details>
+
+:::keypoints
+- One `catch` for everything — so check `error instanceof ...` inside it.
+- Rethrow what you did not mean to handle; silence hides real bugs.
+- `try` guards only the code inside it, not callbacks it registers.
+- An unawaited async call throws outside the block entirely.
+- `finally` always runs, even after a `return`.
+:::

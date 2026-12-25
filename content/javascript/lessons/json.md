@@ -21,6 +21,19 @@ faq:
     answer: A circular reference and a BigInt. Everything else either converts or is quietly dropped, which is why the silent cases are the dangerous ones.
 ---
 
+**What the round trip loses**
+
+| Goes in | Comes back |
+| --- | --- |
+| `Date` | A **string** |
+| `undefined` | The key disappears |
+| A function | The key disappears |
+| `Map`, `Set` | `{}` |
+| `Symbol` | The key disappears |
+| `NaN`, `Infinity` | `null` |
+| `BigInt` | **Throws** |
+| A cycle | **Throws** |
+
 ## The round trip
 
 ```javascript
@@ -213,14 +226,12 @@ where the code expected JSON.
 
 ## Common mistakes
 
-**Using JSON for a deep copy.** Five kinds of silent loss. Use
-`structuredClone`.
-
-**Expecting a `Date` back.** You get a string; use a reviver.
-
-**Assuming a `Map` survives.** It becomes `{}`.
-
-**Parsing without a `try`.** One bad response crashes the page.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| JSON for a deep copy | Five kinds of silent loss | `structuredClone(x)` |
+| Expecting a `Date` back | You get a string | Pass a reviver to `JSON.parse` |
+| Assuming a `Map` survives | It becomes `{}` | Convert to an array first |
+| Parsing without a `try` | One bad response crashes the page | Wrap it, and report the failure |
 
 ## Practice
 
@@ -237,3 +248,11 @@ different failures at once: the date became a string, the `Set` became an empty
 object, and `note` disappeared entirely.
 
 </details>
+
+:::keypoints
+- `JSON.stringify` makes text; `JSON.parse` reads it back.
+- The round trip is **lossy** — dates become strings and several types vanish.
+- `BigInt` and circular references throw rather than losing data quietly.
+- Use `structuredClone` for copying, never JSON.
+- Always parse inside a `try`: the input came from somewhere you do not control.
+:::

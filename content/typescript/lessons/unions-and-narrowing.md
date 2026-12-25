@@ -81,6 +81,14 @@ unnarrowed.ts(9,30): error TS2339: Property 'radius' does not exist on type '{ w
 The rule: a union only offers what **every** member has. `string | number` has
 no `toUpperCase`, because a number does not.
 
+| Tool | Narrows by | Good for |
+| --- | --- | --- |
+| `typeof x === 'string'` | Primitive type | Primitives |
+| `x instanceof Error` | Constructor | Classes |
+| `'kind' in x` | Property presence | Shapes that differ |
+| `x.kind === 'a'` | A **literal** tag | Tagged unions — the best option |
+| `isThing(x)` | A type predicate | Reusable checks |
+
 ## The five tools
 
 ```ts tools.ts
@@ -239,46 +247,9 @@ exhaustive.ts(17,13): error TS2322: Type '{ kind: "loading"; }' is not assignabl
 
 Read the message: it names the member you forgot.
 
-That is the whole trick. Once every case is handled, the default branch is
+That is the whole trick. Handle every case and the default branch becomes
 unreachable, so the value there is `never` and the assignment is legal. Add a
-member and every switch that does not know about it stops compiling.
-
-Here it is with the case restored:
-
-```ts complete.ts
-type Result =
-  | { kind: 'ok'; value: number }
-  | { kind: 'error'; message: string }
-  | { kind: 'loading' };
-
-function render(result: Result): string {
-  switch (result.kind) {
-    case 'ok':
-      return `value is ${result.value}`;
-    case 'error':
-      return `failed: ${result.message}`;
-    case 'loading':
-      return 'still working';
-    default: {
-      const unhandled: never = result;
-      return unhandled;
-    }
-  }
-}
-
-const cases: Result[] = [
-  { kind: 'ok', value: 7 },
-  { kind: 'error', message: 'nope' },
-  { kind: 'loading' },
-];
-for (const c of cases) console.log(render(c));
-```
-
-```output
-value is 7
-failed: nope
-still working
-```
+member and every switch that has not been updated stops compiling.
 
 ## Where narrowing stops
 
@@ -325,7 +296,7 @@ established — correctly, because `reset()` really is called on the line before
 
 **C fails**, and this is the surprising one. `box.value` was checked two lines
 earlier and nothing visible changes it. But `box` is a reference someone else
-may hold, so anything in between could have replaced the property.
+may hold. Anything in between could have replaced the property.
 
 The fix for both is to copy the narrowed value into a `const`:
 
@@ -355,22 +326,19 @@ A `typeof` test splits that set in two, and each branch carries on with its
 half. There is no magic and nothing happens at runtime. It is the same
 reasoning you do when you read the code, done mechanically.
 
-Which is also why it gives up when it cannot prove what it knew. A variable a
-callback might change, or a property someone else might replace, is not
-something the compiler can reason about. Discarding the narrowing is the honest
-answer.
+Which is also why it gives up when it cannot prove what it knew. A callback
+might change a variable; someone else might replace a property. Neither is
+something the compiler can reason about, so it discards the narrowing.
 
 ## Common mistakes
 
-- **Using `typeof x === 'object'` to find an object.** `typeof null` is
-  `'object'`, so that branch includes `null`.
-- **Using `in` on members that overlap.** If two members both have the
-  property, nothing is gained. Use a tag.
-- **A `default` that returns a fallback instead of asserting `never`.** The
-  fallback makes a forgotten case compile and misbehave.
-- **Tagging with a non-literal type.** `kind: string` cannot narrow.
-- **Expecting narrowing to survive a reassignment.** It does not, and it
-  should not.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `typeof x === 'object'` to find an object | `typeof null` is `'object'`, so the branch includes `null` | Check `x !== null` too |
+| `in` on members that overlap | If both have the property, nothing is narrowed | Use a tag |
+| A `default` returning a fallback | A forgotten case compiles and misbehaves | Assert `never` in the default |
+| Tagging with `kind: string` | A non-literal type cannot narrow | Literal types for the tag |
+| Expecting narrowing to survive a reassignment | It does not | Re-narrow, or use a `const` |
 
 ## Practice
 
@@ -400,23 +368,30 @@ puzzle.ts(10,62): error TS2339: Property 'height' does not exist on type 'never'
 puzzle.ts(12,9): error TS2322: Type '{ kind: "rect"; width: number; height: number; }' is not assignable to type 'never'.
 ```
 
-The tag is spelled `'rect'`, and the third test asks for `'rectangle'`. Three
-errors follow from that one typo, and none of them says "you misspelled it".
+The tag is spelled `'rect'`, and the third test asks for `'rectangle'`. One
+typo, four errors.
 
-Notice what TypeScript does **not** do: it never complains about the comparison
-itself. `shape.kind === 'rectangle'` is a perfectly legal comparison. It is just
-always false.
+The first puts both spellings side by side. TypeScript can see the comparison
+is always false, because the two literal types have no overlap.
 
-What it does instead is narrow honestly. Inside a branch that can never be
-taken, no member of the union remains, so `shape` is `never` there. That is why
-the first two errors are `Property 'width' does not exist on type 'never'`.
+The next two follow from narrowing honestly. Inside a branch that can never be
+taken, no member of the union is left. So `shape` is `never` there, and `never`
+has no `width`.
 
-The third error is the exhaustiveness check earning its keep. Because the third
-test never matches, `rect` is still unhandled at the bottom, so `shape` is not
+The fourth is the exhaustiveness check earning its keep. Because the third test
+never matches, `rect` is still unhandled at the bottom, so `shape` is not
 `never` and the assignment fails — naming the member that was missed.
 
-Now imagine the same typo with a `default` that returned `0`. The two `never`
+Now imagine the same typo with a `default` that returned `0`. The `never`
 errors would still appear, and if you "fixed" them by deleting the unreachable
 branch, the function would compile and return zero for every rectangle.
 
 </details>
+
+:::keypoints
+- A union says "one of these"; narrowing is the compiler reading your checks.
+- A literal tag is the most reliable discriminator.
+- Assigning the value to `never` in a `default` makes a forgotten case fail the build.
+- Narrowing is lost across a reassignment, and across an `await` on a mutable property.
+- `typeof null === 'object'` catches people inside narrowing too.
+:::

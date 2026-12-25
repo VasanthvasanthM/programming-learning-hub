@@ -55,6 +55,22 @@ cannot run on its own, and it produces a different answer for each row.
 That is the whole definition: a subquery is correlated when it references the
 query containing it.
 
+A subquery is **correlated** when it references a column from the outer query.
+That makes it run once per outer row, conceptually.
+
+| How to spot one | |
+| --- | --- |
+| In the SQL | The subquery names an outer alias |
+| In the plan | A `CORRELATED SCALAR SUBQUERY`, or a repeated scan |
+
+**The three patterns**
+
+| Pattern | Better written as |
+| --- | --- |
+| [The latest related row](#pattern-1-the-latest-related-row) | A window function |
+| [Comparing a row to its group](#pattern-2-comparing-a-row-to-its-group) | A window function |
+| [Existence](#pattern-3-existence) | `EXISTS` — already optimal |
+
 ## Spotting one
 
 ```sql
@@ -368,18 +384,13 @@ the most expensive one.
 
 ## Common mistakes
 
-**Not realising a subquery is correlated.** The plan will say.
-
-**Several correlated subqueries doing the same scan.** Compute once with a
-window function or a CTE.
-
-**Forgetting `COALESCE` when rewriting to a join.** A correlated `COUNT(*)`
-gives zero; a left join gives null.
-
-**Correlating on a column with no index.** One full scan per outer row.
-
-**Using one where `EXISTS` would do.** `COUNT(*) > 0` reads every match;
-`EXISTS` stops at the first.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Not realising a subquery is correlated | Unexplained slowness | Read the plan — it says so |
+| Several correlated subqueries doing the same scan | The same work, repeated | One window function, or a CTE |
+| Forgetting `COALESCE` when rewriting to a join | A correlated `COUNT(*)` gives 0; a left join gives `NULL` | `COALESCE(..., 0)` |
+| Correlating on a column with no index | One full scan per outer row | Index it |
+| A correlated `COUNT(*) > 0` | Reads every match | `EXISTS` stops at the first |
 
 ## Practice
 
@@ -420,3 +431,11 @@ each order carries its own customer's total. A window function
 pass, and that is the next block.
 
 </details>
+
+:::keypoints
+- A correlated subquery references the outer row, so it is evaluated per row.
+- The query plan names it; unexplained slowness usually traces back to one.
+- "Latest related row" and "compare to the group" are window-function jobs.
+- Rewriting to a left join changes `0` into `NULL` — add `COALESCE`.
+- For existence, `EXISTS` beats `COUNT(*) > 0` because it stops at the first match.
+:::

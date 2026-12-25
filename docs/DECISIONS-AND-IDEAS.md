@@ -17,6 +17,32 @@ not adopted*, so neither has to be re-argued or re-invented.
 | 2026-12-18 | **Banner ads are the entire revenue plan.** Placement modelled on LeetCode's banner inside the problem description, under the constraints. |
 | 2026-12-18 | **No paid course, no paid PDF, no YouTube channel.** Proposed and explicitly declined. |
 | 2026-12-18 | **Plan only — implement nothing** until the user says to start. |
+| 2026-12-24 | **Add difficulty labels to the SQL interview pages** — Easy / Medium / Hard, as LeetCode and GeeksforGeeks do. Reverses an earlier session's reading of "do not label them". |
+| 2026-12-24 | **Rewrite the SQL interview problems themselves**, not just their presentation. Original problems from real situations; no LeetCode or GeeksforGeeks wording reproduced. |
+| 2026-12-24 | **Remove the Python simulations from all 74 DevOps pages**, and capture real tool output where the tooling exists locally (Helm, Git, Terraform, Docker, Jenkins). |
+| 2026-12-24 | **Task 1 cuts both words and whole sections.** Git in particular carries unnecessary concepts and commands that should be deleted, not merely tightened. |
+| 2026-12-24 | **Every content session completes one page, then stops for approval** before touching the rest of its track. |
+| 2026-12-25 | **Build a Pandas / NumPy track**, scheduled after the Tier 1 work. See §1.1 below — this overrides the stdlib-only reading of the verification rule. |
+
+### 1.1 The stdlib-only rule, corrected on 2026-12-25
+
+The rule was recorded as "verified examples need stdlib only", and it was
+quoted back as a reason not to build a Pandas track. That reading was too
+strict, and it was wrong on the facts:
+
+- **k6 2.4.0** is an installed binary and a hard build dependency for the k6
+  track. It was installed deliberately, on 2026-12-23, with approval.
+- **sql.js** is pinned at 1.17.0 for the SQL playground.
+- `markdown-it` and `highlight.js` are build dependencies already.
+
+So the real rule is **pin your dependencies**, not **have none**. A Pandas
+track is the same class of decision already taken twice.
+
+The one genuine cost: pandas changes its output formatting between versions,
+so an upgrade can break the expected output on every page of the track at
+once. The mitigation is the one already used everywhere else — pin the
+version, and let `verify-examples.js` catch the break on the commit that
+bumps it rather than in production.
 
 ## 2. The concern that was raised, and how it was resolved
 

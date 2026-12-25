@@ -21,24 +21,51 @@ faq:
     answer: Express zoning, or a fire alarm. Both test whether assignment is behind an interface, because both change only which car answers, and nothing about how a car moves.
 ---
 
+An elevator bank is a scheduling problem, not a modelling one. The entities are
+small and obvious; the dispatcher is the whole exercise.
+
+On this page you will learn:
+
+- the five questions to ask before drawing anything
+- the difference between a hall call and a car call, and why the direction is what matters
+- why LOOK beats SCAN by two lines, and why a lift must not run to the top for nobody
+- why threads are the wrong answer here, and where the one genuine race is
+
+:::syntax
+```python
+class Direction(Enum):
+    UP = 1
+    DOWN = -1
+    IDLE = 0
+
+# cost = distance + a penalty for having to turn round
+```
+
+A car two floors below you travelling *down* is further away, in time, than a
+car five floors below travelling *up*. That sentence is the design.
+:::
+
+| Call type | Comes from | Carries | Why it matters |
+| --- | --- | --- | --- |
+| Hall call | A floor | A floor **and a direction** | The direction is what lets the dispatcher prefer a car already heading that way |
+| Car call | Inside a car | A floor only | It goes straight onto that car's stop set; nothing to dispatch |
+
+| What is actually graded | The answer |
+| --- | --- |
+| Hall call versus car call | Only the hall call needs dispatching, and only it carries a direction |
+| Which car answers | A cost function — distance plus a turn-round penalty — behind a `Dispatcher` interface |
+| When a car reverses | LOOK: keep going while any stop remains ahead, then turn. Never run to the end of the shaft |
+| Whether threads are needed | No. One control loop ticking a handful of state machines |
+
 ## Clarify first
 
-**How many cars and how many floors?** Decides whether the dispatcher can afford
-to score every car on every call. With eight cars it can.
-
-**Hall calls with direction, or just a single button?** The direction button is
-the whole reason modern dispatch works. Confirm it exists.
-
-**Is there a capacity limit?** If yes, a full car must skip a hall call it was
-assigned, which means assignment can be revoked and the design needs a
-reassignment path.
-
-**Are there zones or express cars?** Not yet, almost certainly — but ask, because
-it is the extension question and it is good to have named it first.
-
-**What is being optimised: average wait, longest wait, or energy?** They give
-different cost functions. Say that you are optimising average wait and that the
-function is replaceable.
+| Ask | Why it matters |
+| --- | --- |
+| How many cars and how many floors? | Decides whether the dispatcher can afford to score every car on every call. With eight cars, it can |
+| Hall calls with direction, or a single button? | The direction button is the whole reason modern dispatch works. Confirm it exists |
+| Is there a capacity limit? | If yes, a full car must skip a call it was assigned — so assignment can be revoked, and the design needs a reassignment path |
+| Are there zones or express cars? | Not yet, almost certainly. Ask anyway: it is the extension question, and it is good to have named it first |
+| What is being optimised — average wait, longest wait, or energy? | They give different cost functions. Say you are optimising average wait, and that the function is replaceable |
 
 ## Entities and relationships
 
@@ -186,24 +213,12 @@ controller it returns nothing and emits an event, which is worth saying out loud
 
 Elevators are the problem where candidates reach for threads and should not.
 
-**One control loop, not a thread per car.** Cars are a handful of state machines
-ticked on a timer. A thread per car buys nothing and makes the stop sets shared
-mutable state for no reason. Say this early; it is a design judgement, not an
-evasion.
-
-**Hall calls arrive from outside that loop.** Buttons are pressed by people, so
-calls land on a queue the control loop drains once per tick. That makes the
-assignment single-threaded by construction, which is the real answer to "how do
-you avoid two cars being assigned the same call".
-
-**The one genuine race is assign-then-revoke.** A car assigned a hall call can
-arrive full. The call must go back to the queue rather than be silently dropped,
-so a hall call needs a state — `waiting`, `assigned`, `served` — and reassignment
-has to be idempotent, because the same call may be reassigned several times.
-
-**Doors are the only hard real-time part.** Everything else can be late by a tick
-with no consequence; a door that closes late is a safety issue. In an interview,
-note that door timing belongs in the controller and not in this model.
+| The concern | The answer |
+| --- | --- |
+| A thread per car | No. Cars are a handful of state machines ticked on a timer; threads only turn the stop sets into shared mutable state |
+| Two cars assigned the same hall call | Calls land on a queue the control loop drains once per tick, so assignment is single-threaded by construction |
+| A car arriving full | The genuine race. A hall call needs a state — `waiting`, `assigned`, `served` — and reassignment must be idempotent, because the same call may be reassigned several times |
+| Door timing | The only hard real-time part. Everything else may be a tick late; a door that closes late is a safety issue. Say it belongs in the controller, not in this model |
 
 ## The same design in Java
 
@@ -314,26 +329,14 @@ arithmetic.
 
 ## Common mistakes
 
-**Putting the dispatcher inside the elevator.** The car starts asking "should I
-take this call", which needs it to know about every other car. Assignment belongs
-to the bank.
-
-**Ignoring direction on hall calls.** Reduces the design to nearest-car, which is
-the answer that gets followed up with "and what if that car is going the other
-way?"
-
-**Modelling SCAN instead of LOOK.** Running to the top floor with no stops above
-is a visible waste and a two-line fix, so it is a cheap point to score.
-
-**A thread per elevator.** Adds shared mutable state and real races to a problem
-that has neither.
-
-**Forgetting that an assigned call can be refused.** A full car arriving at a
-hall call has to hand it back, which means a hall call is an entity with a state,
-not a transient message.
-
-**Modelling the motor, the cable and the counterweight.** They exist and they
-change no decision in this design.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Putting the dispatcher inside the elevator | The car starts asking "should I take this?", so every change to assignment is a change to the car | `Dispatcher` is an interface the bank holds — that dotted arrow is the point of the diagram |
+| Ignoring direction on hall calls | The design collapses to nearest-car, which sends a descending car to someone going up | Score distance *plus* a turn-round penalty |
+| Modelling SCAN instead of LOOK | The lift runs to the top floor with no stops above it, for nobody | Keep going while any stop remains ahead, then reverse. Two lines of difference |
+| A thread per elevator | Real races added to a problem that had none | One control loop, ticking every car |
+| Forgetting that an assigned call can be refused | A full car arrives, the call is silently dropped, and the person waits for ever | Give the hall call a state, and make reassignment idempotent |
+| Modelling the motor, cable and counterweight | They exist, they change nothing, and they cost interview time | Name them and move on |
 
 ## The extension question
 
@@ -355,3 +358,12 @@ Then the follow-up worth pre-empting: parking idle cars at the lobby is only
 right if the prediction is right. Say that you would measure it — the honest
 version is that lobby parking is a heuristic with a cost when it is wrong, not a
 free win.
+
+:::keypoints
+- The entities are trivial; the dispatcher is the whole problem, and it belongs behind an interface.
+- A hall call carries a direction and a car call does not — that direction is what makes good dispatch possible.
+- Cost is distance plus a turn-round penalty, so a nearer car heading the wrong way loses.
+- LOOK reverses when nothing remains ahead; SCAN runs to the end of the shaft for nobody.
+- One control loop, not a thread per car: hall calls land on a queue the loop drains each tick.
+- An assigned call can be refused by a full car, so hall calls need a state and reassignment must be idempotent.
+:::

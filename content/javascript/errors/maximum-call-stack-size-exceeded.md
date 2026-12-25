@@ -50,6 +50,16 @@ The repeated line in the trace is the signature of this error: the same
 function, over and over, with nothing that stops it. Node prints only the top
 ten frames, which is plenty — they are all identical.
 
+**Which cause is yours?**
+
+| What your code does | Likely cause | Jump to |
+| --- | --- | --- |
+| Calls itself with no stopping condition | No base case | [Cause 1](#cause-1-no-base-case) |
+| Has a base case that never matches | The argument never reaches it | [Cause 2](#cause-2-the-base-case-exists-but-is-never-reached) |
+| Two functions call each other | Mutual recursion | [Cause 3](#cause-3-two-functions-calling-each-other) |
+| A getter, `toString`, or a proxy | Recursion you did not write as recursion | [Cause 4](#cause-4-recursion-you-did-not-write-as-recursion) |
+| Walks genuinely deep data | Correct, but too deep — [use a loop](#the-fix-for-correct-but-deep-recursion-a-loop) | — |
+
 ## Cause 1 · no base case
 
 ```javascript
@@ -308,3 +318,11 @@ console.log(ids);
    loop with an explicit stack.
 5. If you wrote no recursion at all, look for a getter, setter or `toString`
    that mentions its own name.
+
+:::keypoints
+- The stack holds roughly 10,000 frames — the limit is a symptom, not the bug.
+- Every recursion needs a base case **and** arguments that move towards it.
+- Inside a getter, `this.x` calls the getter again — use a different internal name.
+- JavaScript has no tail-call optimisation in practice, so deep recursion needs a loop.
+- An explicit stack array turns any recursive walk into an iterative one.
+:::

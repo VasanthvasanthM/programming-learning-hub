@@ -39,6 +39,23 @@ The blank line in that output is the text being parsed. There is nothing there,
 which is the whole problem — and it is why this error, unlike its neighbours,
 cannot point at a position or quote the offending character.
 
+**At a glance**
+
+| | |
+| --- | --- |
+| What it means | The input ended before the JSON was complete — usually it was **empty** |
+| `JSON.parse("")` | Throws this exact error |
+| Commonest source | A response with no body, or a storage key never set |
+| The check | Read as text first, then parse only if there is something |
+
+**Which cause is yours?**
+
+| Where the input came from | Jump to |
+| --- | --- |
+| A fetch response | [Cause 1](#cause-1-a-response-with-no-body) |
+| A response you already read | [Cause 2](#cause-2-reading-the-body-twice) |
+| `localStorage` | [Cause 3](#cause-3-a-storage-key-that-was-never-set) |
+
 ## Empty, or truncated
 
 ```javascript
@@ -305,3 +322,11 @@ error message. A failure then tells you how much arrived, which distinguishes
    interrupted, or a proxy with a size limit.
 5. Reading from storage? Treat a missing or empty key as a first run and return
    a default.
+
+:::keypoints
+- `JSON.parse("")` throws this — an empty body is the usual cause.
+- A 204, a 304 and many error responses have no body at all.
+- A `Response` body can be read **once**; the second read gives an empty string.
+- `localStorage.getItem` returns `null` for a key that was never set.
+- Read as text, check it is non-empty, then parse — inside a `try`.
+:::

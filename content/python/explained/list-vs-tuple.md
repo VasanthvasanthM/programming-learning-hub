@@ -37,6 +37,16 @@ print(point, point[0], point[1])
 (3, 4) 3 4
 ```
 
+**The short version**
+
+| | `list` | `tuple` |
+| --- | --- | --- |
+| Can be changed | Yes | No |
+| Written | `[1, 2]` | `(1, 2)` — the **comma** makes it |
+| Means | Many things of one kind | One record of several fields |
+| Works as a dict key | No | Yes, if its contents are hashable |
+| One item | `[5]` | `(5,)` |
+
 ## Side by side
 
 | | `list` | `tuple` |
@@ -221,3 +231,11 @@ Ask what the thing *is*, not how fast it is.
 
 A useful test: if adding an element to it would be nonsense, it is a tuple.
 You cannot append a fourth thing to a (row, column) pair.
+
+:::keypoints
+- The real decision is meaning: a changing collection, or a fixed record.
+- The comma makes a tuple, not the brackets — `(5)` is an integer.
+- Only a tuple can be a dictionary key, and only if everything inside it is hashable.
+- Immutability is shallow: a list inside a tuple can still be modified.
+- A tuple of mixed types usually wants to be a `NamedTuple` or a dataclass.
+:::

@@ -21,6 +21,42 @@ faq:
     answer: Listen for two nouns that are always qualified by the same adjective. A German tax rule and a German address format, a dark-theme button and a dark-theme panel. The repeated adjective is the family.
 ---
 
+An abstract factory creates a family of objects that are only correct together.
+Its value is not that it creates things — it is that a mismatched pair stops
+being expressible.
+
+On this page you will learn:
+
+- the three signals that you are looking at a family rather than a grab bag
+- why removing the place a bug lived beats detecting the bug
+- the one direction this pattern is deliberately bad at
+- when a dictionary of pieces is the honest answer instead
+
+:::syntax
+```python
+class RegionKit(Protocol):
+    """One method per product, all for one region."""
+
+    def tax(self) -> TaxRule: ...
+    def address(self) -> AddressFormat: ...
+```
+
+One interface, one method per product in the family. Choosing the kit chooses
+every part at once.
+:::
+
+| Participant | Here | Its job |
+| --- | --- | --- |
+| Abstract factory | `RegionKit` | Declares one method per product in the family |
+| Concrete factories | `GermanyKit`, `JapanKit` | Hand out matched parts, and only their own family's |
+| Abstract products | `TaxRule`, `AddressFormat` | All the client is allowed to call |
+| Concrete products | `GermanyTax`, `JapanAddress`, … | One per product, per family |
+| Client | `checkout` | Takes a kit and names no country |
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| Two objects that are each individually correct and wrong together — the error review always misses, because either line alone looks fine | Families are added often and the product list has settled | New products arrive more often than new families: adding one means editing every factory |
+
 ## Two products, one region, never mixed
 
 ```python
@@ -151,6 +187,20 @@ until the shape settles.
   +--------------+          +--------------+   family's products
 ```
 
+Three signals that this is the situation:
+
+| Signal | Example |
+| --- | --- |
+| Two or more nouns always carrying the same adjective | German tax and German address; dark button and dark panel |
+| Products that share assumptions, or call each other | A query builder emitting `$1` is only correct beside a driver expecting `$1` |
+| Families arrive often; products rarely | A new country each quarter, a third per-country concept once a year |
+
+:::warning
+Abstract factory is open to new **families** and closed to new **products**. Add
+`currency()` to `RegionKit` and every kit must implement it — a minute with two
+kits, a migration with twenty.
+:::
+
 ## The same pattern in Java
 
 ```java
@@ -208,29 +258,24 @@ In a real Java service the kit itself is usually what gets injected, chosen once
 at start-up from configuration, which is the abstract factory and the composition
 root meeting in one line.
 
+Against the pattern on the previous page:
+
+| Question | Factory method | Abstract factory |
+| --- | --- | --- |
+| How many products? | One | Several, belonging to one family |
+| Where the choice comes from | A subclass overriding a method | Which factory object you were handed |
+| What it protects | An algorithm from naming its product | A pair of products from being mismatched |
+| It grows easily in | New products | New families |
+
 ## Common mistakes
 
-**Calling any class with several `create` methods an abstract factory.** If the
-products have nothing to do with each other, it is a grab bag. The test is
-whether mixing products from two factories would be a bug. If not, you want
-separate factories.
-
-**Letting a product know which family it came from.** `GermanyTax` that reads a
-global region setting has defeated the pattern: the family is now implicit, and
-two families cannot coexist in one process — which breaks the first test that
-checks two regions.
-
-**Growing the interface for one family's needs.** A `reverse_name_order()`
-method on `RegionKit` that only Japan uses forces every other kit to implement
-a no-op. That is the fat-interface mistake, arriving through a factory.
-
-**Using it when there is exactly one family.** One kit, one implementation, four
-extra interfaces. Wait for the second region.
-
-**Creating a new product on every call.** `kit.tax()` returning a fresh object
-each time is harmless for a stateless rule and wasteful for an expensive one.
-If construction costs anything, return the same instance — the family is usually
-immutable, so sharing is safe.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Calling any class with several `create` methods an abstract factory | A grab bag: the products have nothing to do with each other | Ask whether mixing products from two factories would be a bug. If not, use separate factories |
+| Letting a product know which family it came from | `GermanyTax` reading a global region setting makes the family implicit, so two regions cannot coexist in one process | Hand the product what it needs; never let it look the family up |
+| Growing the interface for one family's needs | A `reverse_name_order()` that only Japan uses forces every other kit into a no-op | That is the fat-interface mistake arriving through a factory — keep it out |
+| Using it when there is exactly one family | One kit, one implementation and four extra interfaces | Wait for the second region |
+| Creating a new product on every call | Harmless for a stateless rule, wasteful for an expensive one | Return the same instance — the family is usually immutable, so sharing is safe |
 
 ## Practice
 
@@ -248,3 +293,12 @@ wrong value — which is worse. One `Database` interface with `connect()`,
 here is genuinely fixed — every SQL database needs exactly those three — the
 pattern's weakness does not apply, which is what makes it a good fit rather than
 just a defensible one.
+
+:::keypoints
+- Choose the family once and it hands out matched parts, so the inconsistency has nowhere left to live.
+- The test is whether mixing products from two factories would be a bug. If not, you want separate factories.
+- Listen for two nouns that always carry the same adjective — the repeated adjective is the family.
+- The pattern is open to new families and closed to new products, so reach for it once the product list has settled.
+- A product that reads a global setting to learn its own family defeats the whole arrangement.
+- With single-method products the concrete classes collapse into lambdas: the shape survives, the eight boxes do not.
+:::

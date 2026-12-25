@@ -45,6 +45,20 @@ The subquery returns one row with one column, so it can sit in the select
 list like any other value. The same number appears on every row because the
 subquery does not depend on the row.
 
+A **scalar subquery** returns exactly one row and one column, so it can be used
+anywhere a single value is allowed — in `SELECT`, in `WHERE`, inside a `CASE`.
+
+| Rows returned | Result |
+| --- | --- |
+| Exactly one | That value |
+| **None** | `NULL` — and the null then spreads |
+| More than one | An **error** in most databases; SQLite silently takes the first |
+
+:::warning
+Only an aggregate or a primary-key lookup **guarantees** one row. SQLite will
+not warn you when a subquery returns more.
+:::
+
 ## Where a single value is allowed
 
 ```sql
@@ -291,19 +305,13 @@ shape of the subquery.
 
 ## Common mistakes
 
-**Assuming a subquery returns one row.** Only an aggregate or a key lookup
-guarantees it. SQLite will not tell you.
-
-**Forgetting `COALESCE` on a nullable scalar.** No rows gives null, and null
-spreads through arithmetic.
-
-**Repeating the same subquery.** Compute it once in a CTE.
-
-**Many correlated subqueries over a large table.** One join does the same
-work once.
-
-**Using one in `WHERE` when a join is needed for columns.** A subquery
-returns a value, not a row you can select from.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Assuming a subquery returns one row | Error elsewhere; SQLite silently takes the first | Use an aggregate or a key lookup |
+| Forgetting `COALESCE` on a nullable scalar | No rows gives null, which spreads through arithmetic | `COALESCE(..., 0)` |
+| Repeating the same subquery | Computed more than once | Compute it once in a CTE |
+| Many correlated scalars over a large table | One scan per row, per subquery | One join does the work once |
+| Using one in `WHERE` when you need columns | A subquery returns a value, not a row to select from | A join |
 
 ## Practice
 
@@ -337,3 +345,11 @@ where repeating a subquery costs nothing but readability, and a CTE would
 still read better.
 
 </details>
+
+:::keypoints
+- A scalar subquery stands in for a single value, wherever one is allowed.
+- No rows means `NULL`, not zero — wrap it in `COALESCE` when it feeds arithmetic.
+- More than one row is an error in most databases and silent in SQLite.
+- Only an aggregate or a key lookup guarantees exactly one row.
+- Repeated or many correlated scalars should become a CTE or a join.
+:::

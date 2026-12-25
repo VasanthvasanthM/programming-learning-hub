@@ -27,6 +27,26 @@ Three blocks carry data through a configuration: `variable` in, `local` around,
 `output` out. The part worth measuring rather than assuming is **which value
 wins** when the same variable is set in several places.
 
+On this page you will learn how to:
+
+- declare a typed input, with a default, a description and a `validation` block
+- name a repeated expression with a `local`, and know when not to
+- read the real precedence order — and why `TF_VAR_` loses to a tfvars file
+- use the handful of functions and `for` expressions you will actually reach for
+- mark a value `sensitive`, and understand what that does not protect
+
+:::syntax
+```hcl
+variable "<name>" {
+  type    = string
+  default = "<value>"
+}
+```
+
+A `default` makes the variable optional. Without one it is required, and
+Terraform will prompt for it.
+:::
+
 ## The blocks at a glance
 
 | Block | What it is |
@@ -75,13 +95,18 @@ variable "db_password" {
 | `validation` | Reject bad values with your own message |
 | `nullable = false` | Refuse an explicit null |
 
-**A variable with no `default` is required**, and Terraform prompts for it
-interactively — which hangs a pipeline, so always pass required variables
-explicitly in automation.
+:::warning
+A variable with no `default` is required, and Terraform prompts for it
+interactively — which hangs a pipeline. Always pass required variables
+explicitly in automation, and add `-input=false` so a missing one fails fast
+instead of waiting forever.
+:::
 
-**`validation` is underused and worth the three lines.** It turns "the apply
-failed somewhere deep in a provider" into "environment must be staging or
-production", at plan time.
+:::tip
+`validation` is underused and worth the three lines. It turns "the apply failed
+somewhere deep in a provider" into "environment must be staging or production",
+at plan time.
+:::
 
 ## Why it works — the override order, measured
 
@@ -190,19 +215,28 @@ file. People reach for TF_VAR_ to override a committed file, and it
 silently does nothing.
 ```
 
-**Read line four of that table.** With `terraform.tfvars` and `extra.auto.tfvars`
-present, setting `TF_VAR_environment` changed **nothing** — and the last row
-proves the variable was being read, because once the files are removed it takes
-effect.
+The order that measurement establishes, lowest priority first:
 
-That is the trap. `TF_VAR_` sits just above the default and **below every tfvars
-file**, so using it to override a committed `terraform.tfvars` quietly fails. The
-only things that beat a tfvars file are `-var-file` and `-var` on the command
-line.
+| Priority | Source | Notes |
+| --- | --- | --- |
+| 1 — lowest | `default` in the `variable` block | Used only when nothing else sets the value |
+| 2 | `TF_VAR_<name>` environment variable | **Loses to every tfvars file.** This is the one people get wrong |
+| 3 | `terraform.tfvars` | Loaded automatically, along with `terraform.tfvars.json` |
+| 4 | `*.auto.tfvars` | Loaded automatically, **alphabetically** — so `z.auto.tfvars` beats `a.auto.tfvars` |
+| 5 — highest | `-var-file` and `-var` | Command line. The last one named wins |
 
-Note also that `.auto.tfvars` beats `terraform.tfvars`, and that multiple
-`.auto.tfvars` files are loaded in alphabetical order — so `z.auto.tfvars` wins
-over `a.auto.tfvars`, which is a filename deciding your configuration.
+:::warning
+Read line four of the output. With `terraform.tfvars` and `extra.auto.tfvars`
+present, setting `TF_VAR_environment` changed nothing — and the last row proves
+the variable was being read, because once the files are removed it takes effect.
+Using `TF_VAR_` to override a committed `terraform.tfvars` quietly fails.
+:::
+
+:::note
+A filename deciding your configuration is a fragile arrangement. If you have
+more than one `.auto.tfvars` file, prefer one explicit `-var-file` per
+environment instead.
+:::
 
 ## locals — naming an expression
 
@@ -223,9 +257,12 @@ locals {
 }
 ```
 
-Use a local when an expression appears more than once, or when a nested
-conditional needs a name to be readable. Use a `variable` when a caller should be
-able to change it.
+| | `variable` | `local` |
+| --- | --- | --- |
+| Settable from outside | Yes | No |
+| Has a type and validation | Yes | No — it is whatever the expression returns |
+| Use it when | A caller should be able to change it | An expression appears more than once, or a nested conditional needs a name to be readable |
+| Appears in `-var` and tfvars | Yes | Never |
 
 ## Expressions and functions
 
@@ -294,9 +331,11 @@ The ones worth knowing from that list:
 | `[for x in list : ...]` | Transform a list |
 | `{ for x in list : k => v }` | Build a map from a list |
 
-**`for` expressions are how you avoid repeating yourself** without reaching for
-`count`, and they return a list or a map depending on the brackets — `[` for a
-list, `{` for a map.
+:::note
+`for` expressions are how you avoid repeating yourself without reaching for
+`count`. They return a list or a map depending on the brackets — `[` for a list,
+`{` for a map.
+:::
 
 ## output — returning a value
 
@@ -331,10 +370,12 @@ $ terraform output -json | python -m json.tool
 }
 ```
 
-**`sensitive` hides it from the terminal and not from `-json`**, and not from
+:::warning
+`sensitive` hides the value from the terminal and not from `-json`, and not from
 the state file, where it is stored in plain text. It prevents shoulder-surfing
-and accidental pasting into a chat; it is not encryption. The state lesson covers
-what that means in practice.
+and accidental pasting into a chat; it is not encryption. The state lesson
+covers what that means in practice.
+:::
 
 ## Real-world scenarios
 
@@ -374,22 +415,15 @@ modules.
 
 ## Common mistakes
 
-**Expecting `TF_VAR_` to beat a tfvars file.** It does not.
-
-**Relying on `.auto.tfvars` load order.** It is alphabetical by filename, which
-is a fragile thing to depend on.
-
-**A required variable in automation with no `-input=false`.** The pipeline hangs
-rather than failing.
-
-**Treating `sensitive` as encryption.** It hides output; state still holds the
-value in plain text.
-
-**Using a `variable` where a `local` belongs.** If nobody should set it from
-outside, a local says so.
-
-**Skipping `validation`.** The error then arrives from the provider, far from
-the cause.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `TF_VAR_` to beat a tfvars file | The committed file wins and the environment variable is ignored entirely | `-var` or `-var-file` on the command line, or remove the value from the file |
+| Relying on `.auto.tfvars` load order | A filename decides your configuration — `z.auto.tfvars` beats `a.auto.tfvars` | Use one explicit `-var-file` per environment |
+| A required variable in automation with no `-input=false` | The pipeline hangs on a prompt nobody can answer | Pass every required variable, and add `-input=false` so it fails fast |
+| Treating `sensitive` as encryption | The value is still in `terraform output -json` and in state in plain text | Use it to prevent shoulder-surfing; protect state separately |
+| Using a `variable` where a `local` belongs | Callers can set something nobody should be able to set | A `local` says "computed here, not an input" |
+| Skipping `validation` | The error arrives from the provider API, far from the cause | Three lines of `validation` with your own `error_message` |
+| Repeating the same tag block in every resource | Forty places to edit, and one of them is always missed | One `local` of `common_tags`, then `merge(local.common_tags, { Name = ... })` |
 
 ## Practice
 
@@ -418,3 +452,12 @@ There is a third thing worth doing regardless: a `validation` block on
 `environment`, and separate state per environment. Overriding one variable from a
 laptop is how a staging apply reaches production, and the state lesson covers why
 keeping their state files apart is the real protection.
+
+:::keypoints
+- `variable` is an input a caller sets, `local` is computed inside and cannot be set from outside, `output` is a result.
+- The precedence order, lowest first: default, `TF_VAR_`, `terraform.tfvars`, `*.auto.tfvars` alphabetically, then `-var-file` and `-var`.
+- `TF_VAR_` ranks **below** every tfvars file, so it silently fails to override a committed one.
+- A variable with no `default` is required, and in automation it hangs the pipeline — pass it and use `-input=false`.
+- `validation` turns a deep provider error into a clear message at plan time, for three lines of code.
+- `sensitive` redacts the terminal only. The value is in `-json` output and in state, in plain text.
+:::

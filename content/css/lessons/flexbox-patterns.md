@@ -24,6 +24,34 @@ faq:
 Flexbox answers one question well: *who takes the leftover space?* Each pattern
 below is that question with a different answer.
 
+On this page you will learn:
+
+- five layouts flexbox does better than anything else, each measured
+- the one `flex` value that makes each pattern work
+- the `min-width: 0` detail most write-ups leave out
+- where flexbox stops and grid starts
+
+:::syntax
+```css
+.nav    { display: flex; align-items: center; gap: 16px; }
+.nav    > .last  { margin-left: auto; }   /* push one item to the end  */
+.page   { display: flex; flex-direction: column; min-height: 100dvh; }
+.page   > main   { flex: 1; }             /* absorb the slack          */
+.media  > .avatar{ flex: 0 0 48px; }      /* this size, no negotiation */
+.media  > .body  { flex: 1; min-width: 0; }
+```
+
+Every pattern below is the same question — *who takes the leftover space?* — answered differently.
+:::
+
+| Pattern | Who takes the leftover | The key declaration |
+| --- | --- | --- |
+| Navigation bar | nobody grows; one auto margin takes it all | `margin-left: auto` on the last item |
+| Sticky footer | exactly one item grows | `flex: 1` on `main`, `min-height: 100dvh` on the page |
+| Media object | one item refuses to change, one takes the rest | `flex: 0 0 48px` and `flex: 1; min-width: 0` |
+| Sidebar that wraps | both grow; their **bases** decide when it wraps | `flex-wrap: wrap` plus a basis in each `flex` |
+| Equal-width row | all items start from zero, so growth alone sizes them | `flex: 1` on every child |
+
 ## The navigation bar
 
 ```html index.html
@@ -227,20 +255,35 @@ in advance and has to line up in both directions.** A nav bar is flex. A page
 layout with a header, sidebar, content and footer is grid. A row of tags that
 wrap is flex. A photo gallery is grid.
 
+**Flexbox or grid?**
+
+| The layout | Reach for | Because |
+| --- | --- | --- |
+| A navigation bar | flexbox | one row, sizes driven by content |
+| A row of tags that wrap | flexbox | each line is independent, and that is fine |
+| A page shell — header, sidebar, content, footer | grid | two dimensions, and the regions must line up |
+| A photo gallery | grid | the columns must align across every row |
+| A form of label-and-field pairs | grid | the label column must be one width throughout |
+| A card's internal stack | flexbox | one axis, content-driven |
+| A table-like comparison | grid | both axes matter |
+
+:::note
+The limit is structural, not stylistic: each flex line is sized independently,
+so the third card in row one knows nothing about the third card in row two. No
+amount of flex tuning aligns columns across rows — that is precisely the job
+grid was added for.
+:::
+
 ## Common mistakes
 
-**Forgetting `min-width: 0` on the growing item.** Long content stops it
-shrinking and the layout breaks at the worst moment.
-
-**Using `flex-grow: 1` where `flex: 1` was meant.** The first keeps each
-item's content size and shares only the surplus; the second equalises them.
-
-**Building a two-dimensional grid out of nested flex rows.** The columns will
-not line up, because each row is measured on its own.
-
-**Setting a `height` on the sticky-footer container rather than a
-`min-height`.** With a fixed height the content overflows instead of pushing
-the footer down.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting `min-width: 0` on the growing item | Long content floors the item at its min-content size, so a single unbroken word breaks the card layout | `min-width: 0` on the item that is meant to give way |
+| `flex-grow: 1` where `flex: 1` was meant | Items keep their content size and only the surplus is shared, so the "equal" columns are not equal | `flex: 1`, which is `1 1 0%` |
+| Building a two-dimensional grid out of nested flex rows | The columns do not line up, because each row is measured on its own | Use grid when the structure has to align in both directions |
+| `height` rather than `min-height` on a sticky-footer container | With a lot of content the page overflows instead of pushing the footer down | `min-height: 100dvh` |
+| `flex-shrink: 0` on more than the one item that needs it | Everything else is squeezed to zero before the overflow appears | Keep it for avatars and icons; give anything larger a shrink of 1 and a `min-width` |
+| Relying on a media query for the wrapping sidebar | The component responds to the window rather than to the space it was given | `flex-wrap: wrap` and a basis — the breakpoint becomes the sum of the two bases |
 
 ## Practice
 
@@ -275,3 +318,12 @@ row overflows its 40px container. `flex-shrink: 0` is absolute: the item will
 not give up a pixel, and everything else is reduced to nothing before the
 overflow appears. That is correct for an avatar or an icon, and a good reason
 to give anything larger a `flex-shrink` of 1 and a `min-width` instead.
+
+:::keypoints
+- Flexbox resolves sizes along one axis, then hands the free space to whoever asked for it. Choosing a pattern is choosing who asks.
+- `margin-left: auto` takes free space before `justify-content` sees it — that is the whole navigation bar.
+- `flex: 1` on one child of a `min-height: 100dvh` column is the whole sticky footer.
+- `flex: 0 0 <size>` means "this size, no negotiation"; pair it with `flex: 1; min-width: 0`.
+- `flex-wrap` plus a basis gives a component that reflows on its own container's width, with no media query.
+- Each flex line is sized independently. When columns must line up across rows, that is a grid.
+:::

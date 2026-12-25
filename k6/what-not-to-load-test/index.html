@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -36,7 +36,49 @@
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Do not load test somebody else&#39;s service, an environment that differs from production in a way that matters, or a system whose dependencies are mocked. Each produces numbers that look authoritative and describe something other than your service under real load.</p></div>
 <div class="prose"><p>A load test is cheap to run and expensive to believe.</p>
 <p>These are the ones whose numbers mean something other than they appear to.</p>
-<h2 id="somebody-else-s-service">Somebody else's service</h2>
+<p>On this page you will learn:</p>
+<ul>
+<li>why a third-party API is never a legitimate target</li>
+<li>how a laptop's own ceiling gets reported as your service's</li>
+<li>what a mocked dependency makes impossible to find</li>
+<li>how to report a staging result without lying</li>
+</ul>
+<p>At a glance:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Target</th>
+<th>Verdict</th>
+<th>What the number would actually describe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Your service, production-shaped data</td>
+<td><strong>test it</strong></td>
+<td>your service</td>
+</tr>
+<tr>
+<td>A third-party or vendor API</td>
+<td>refuse</td>
+<td>their rate limiter and their other tenants</td>
+</tr>
+<tr>
+<td>Your service from one laptop, at scale</td>
+<td>not for capacity</td>
+<td>the laptop's CPU, ports and uplink</td>
+</tr>
+<tr>
+<td>Your service with dependencies mocked</td>
+<td>script check only</td>
+<td>a system with no contention in it</td>
+</tr>
+<tr>
+<td>Staging that differs from production</td>
+<td>shape only, never a number</td>
+<td>staging's bottleneck, which is usually a different one</td>
+</tr>
+</tbody>
+</table></div><h2 id="somebody-else-s-service">Somebody else's service</h2>
 <p>Do not point a load test at:</p>
 <ul>
 <li>a third-party API you integrate with</li>
@@ -45,8 +87,7 @@
 <li>any host you do not operate</li>
 </ul>
 <p>Three reasons, each sufficient on its own:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Reason</th>
 <th>Detail</th>
@@ -66,8 +107,13 @@
 <td>many APIs bill per request. A load test is a large bill in somebody else's name</td>
 </tr>
 </tbody>
-</table>
-<p>Fake the dependency instead, and test your own handling of it:</p>
+</table></div><p>Fake the dependency instead, and test your own handling of it:</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">const</span> res = http.<span class="hljs-title function_">get</span>(<span class="hljs-string">`<span class="hljs-subst">${__ENV.BASE}</span>/flaky`</span>);</code></pre></figure>
+<p><code>__ENV.BASE</code> points at a stand-in you operate. The vendor's hostname never
+appears in the script at all.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -140,6 +186,12 @@ reality        your laptop saturates at 1,200 requests/second
 flat, suspect your side of the wire. Connection starvation at the client looks
 identical to slowness at the server.</li>
 </ul>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The generator never announces that it has become the bottleneck. Throughput
+simply stops rising, which is the same curve a saturated service produces. The
+only way to tell them apart is to watch both ends.</p>
+</div>
 <h2 id="a-system-whose-dependencies-are-mocked">A system whose dependencies are mocked</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">mocked dependency   answers in 0 ms, infinite concurrency, never locks
 real dependency     a connection pool, a lock, a disk, a neighbour</code></pre></figure>
@@ -148,9 +200,15 @@ resource</strong> — a pool, a lock, a disk, a cache stampede. Mocks have none 
 by construction, so a load test against mocks cannot find any of them.</p>
 <p>It is still worth running once, to confirm the script works and the pipeline is
 wired up. Just do not report its numbers as capacity.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>A fake is still the right answer for a dependency you do not own. The
+distinction is what you claim afterwards: &quot;our code handles their failures&quot;
+is supported by a mocked run, and &quot;we sustain 400 requests per second&quot; is
+not.</p>
+</div>
 <h2 id="an-environment-that-differs-in-a-way-that-matters">An environment that differs in a way that matters</h2>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Staging</th>
 <th>Production</th>
@@ -174,8 +232,7 @@ wired up. Just do not report its numbers as capacity.</p>
 <td><strong>40M rows, different query plans</strong></td>
 </tr>
 </tbody>
-</table>
-<p>The last row bites hardest. An index that is never used on 10,000 rows is
+</table></div><p>The last row bites hardest. An index that is never used on 10,000 rows is
 essential at 40 million.</p>
 <p>A query plan chosen for an empty table is often the opposite of the one chosen
 for a full one.</p>
@@ -188,9 +245,14 @@ not this        &quot;the service handles 80 concurrent users&quot;</code></pre>
 <p>Say staging is limited by its single app instance, and production by database
 connections. The two fail in different places. No multiplier converts between
 them.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Write the environment into the result, not into a footnote: instance count,
+dataset size, cache state, and what you believe the binding constraint was.
+A figure without those travels on its own and gets quoted for years.</p>
+</div>
 <h2 id="things-that-are-not-load-problems">Things that are not load problems</h2>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Problem</th>
 <th>Better tool</th>
@@ -218,8 +280,7 @@ them.</p>
 <td>measure it directly; it happens once</td>
 </tr>
 </tbody>
-</table>
-<p>Load tests are expensive to set up and noisy to read. If one request with a
+</table></div><p>Load tests are expensive to set up and noisy to read. If one request with a
 profiler attached would answer the question, that is the cheaper and more precise
 tool.</p>
 <h2 id="why-it-works">Why it works</h2>
@@ -242,21 +303,51 @@ real system beats an elaborate test of an approximate one.</strong> Three VUs ag
 production-shaped data will tell you more than three thousand against an empty
 database.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong>Load testing a third-party API.</strong> Measures their rate limiter, consumes
-their capacity, and may be indistinguishable from an attack.</li>
-<li><strong>Generating load from one laptop.</strong> The generator saturates first and the
-flat line reads as the service's ceiling.</li>
-<li><strong>Reporting staging numbers as production capacity.</strong> The bottleneck is
-usually somewhere else.</li>
-<li><strong>Load testing against mocks</strong> and reporting the throughput. There is no
-contention to find.</li>
-<li><strong>Empty or tiny datasets.</strong> Different query plans, so a different system.</li>
-<li><strong>Using load to find a bug a profiler would show in one request.</strong></li>
-<li><strong>No statement of what is being measured.</strong> The number arrives anyway, and
-gets quoted for years.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Load testing a third-party API</td>
+<td>you consume their capacity, measure their rate limiter, and may be indistinguishable from an attack</td>
+<td>fake the dependency locally and ask them for their published limits</td>
+</tr>
+<tr>
+<td>Generating load from one laptop</td>
+<td>the generator saturates first and its flat line reads as the service's ceiling</td>
+<td>watch the generator's CPU and <code>http_req_blocked</code>; use a dedicated generator for capacity work</td>
+</tr>
+<tr>
+<td>Reporting staging numbers as production capacity</td>
+<td>the binding constraint is usually somewhere else entirely</td>
+<td>quote the environment with the figure, and never extrapolate</td>
+</tr>
+<tr>
+<td>Load testing against mocks and reporting the throughput</td>
+<td>there is no pool, lock or disk to contend for, so the real finding cannot appear</td>
+<td>use mocked runs to validate the script, not to produce numbers</td>
+</tr>
+<tr>
+<td>Empty or tiny datasets</td>
+<td>the database picks different query plans, so it is a different system</td>
+<td>seed production-shaped data before measuring anything</td>
+</tr>
+<tr>
+<td>Using load to find a bug a profiler would show in one request</td>
+<td>an expensive, noisy rig answers a question one trace would settle</td>
+<td>profile first; load test what only load reveals</td>
+</tr>
+<tr>
+<td>No statement of what is being measured</td>
+<td>the number arrives regardless and gets quoted for years</td>
+<td>write down what the test is a measurement <em>of</em> before running it</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>You are asked to "load test the checkout flow", which calls a payment provider. Say what you would test, what you would refuse, and why.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -340,8 +431,7 @@ gets quoted for years.</li>
 <p>Twelve checks passing and one provider failure handled, over four checkout
 attempts. Note <code>http_req_failed</code> at 12.5%, exactly as designed.</p>
 <p>The written half of the answer matters more than the script:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Decision</th>
 <th>What</th>
@@ -365,8 +455,7 @@ attempts. Note <code>http_req_failed</code> at 12.5%, exactly as designed.</p>
 <td>the provider's published rate limits and p99 — the only honest source for those numbers</td>
 </tr>
 </tbody>
-</table>
-<p>Two details in the options block are the real lesson.</p>
+</table></div><p>Two details in the options block are the real lesson.</p>
 <p><code>http_req_failed</code> is deliberately <strong>not</strong> gated, because the stand-in fails a
 quarter of the time by design. A global error-rate threshold would turn intended
 behaviour into a red build.</p>
@@ -378,7 +467,19 @@ untested.</p>
 <a href="/k6/groups-and-tags/">groups and tags</a>, applied to a negative path. It is not
 enough for the bad case to be handled — the test has to prove the bad case
 happened.</p>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Every case here is one error in disguise: the system under test is not the system you meant to test.</li>
+<li>Never point load at a service you do not operate — it is their capacity, their rate limiter, and possibly their bill.</li>
+<li>A laptop generator stops scaling without saying so, and the flat line looks exactly like a saturated service.</li>
+<li>Mocks have no contention, and contention is where nearly every real finding lives.</li>
+<li>Empty tables produce different query plans, so staging can be <em>faster</em> than production and still hide the only bug that matters.</li>
+<li>The bottleneck moves between environments, so no multiplier converts a staging figure into a production one.</li>
+<li>A small, honest test of a real system beats an elaborate test of an approximate one.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Can I load test a third-party API?</summary><p>No. It is someone else&#39;s capacity, you have no permission to consume it, and the result measures their rate limiter rather than your code. Test your integration against a local fake instead.</p></details><details class="faq__item"><summary>Why is load testing from my laptop a problem?</summary><p>Because the load generator becomes the bottleneck. One machine&#39;s CPU, file descriptors, ports and home network cap the test well below anything interesting, and you then report your laptop&#39;s limit as your service&#39;s.</p></details><details class="faq__item"><summary>Is it worth load testing against mocks?</summary><p>Only to check the script. A mocked dependency answers instantly and never contends for a connection, so the test cannot find the problem real load causes, which is nearly always contention on a shared resource.</p></details><details class="faq__item"><summary>What about a staging environment smaller than production?</summary><p>Useful for finding the shape of a problem, useless for capacity numbers. Say &quot;staging degraded at N&quot; and never extrapolate, because the bottleneck often moves between the two.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20What%20not%20to%20load%20test">Report an error on this page</a></div>

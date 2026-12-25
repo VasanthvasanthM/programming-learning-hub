@@ -31,6 +31,25 @@ branches with your code, and can be rolled back.
 
 None of that is true of a job clicked together in the web page.
 
+On this page you will learn how to:
+
+- write the smallest Jenkinsfile Jenkins will accept
+- tell the required directives from the optional ones
+- set `options` and `environment` so a build is traceable and bounded
+- run commands with `sh`, and capture output or an exit code
+- choose single or double quotes, and know why it matters for a secret
+
+:::syntax
+```groovy
+pipeline {
+  agent { label '<label>' }
+  stages { stage('<name>') { steps { sh '<command>' } } }
+}
+```
+
+Every Jenkinsfile is that skeleton with more blocks hung off it.
+:::
+
 ## The smallest file that works
 
 ```groovy
@@ -60,8 +79,10 @@ That is every required piece.
 | `options { }` | Build-wide settings | No |
 | `post { }` | What to do afterwards | No |
 
+:::note
 Long Jenkinsfiles look intimidating. They are all just this skeleton with extra
 blocks hung off it.
+:::
 
 ## Growing it into something real
 
@@ -120,10 +141,10 @@ Let's go through the new blocks.
 | `agent none` | Each stage picks its own |
 | `agent { docker { image 'node:20' } }` | Inside a container |
 
-**`agent any` is fine to start and wrong to keep.**
-
-Add a macOS or Windows agent, and `agent any` will eventually run your
-`sh 'npm ci'` on a machine with no `sh`.
+:::warning
+`agent any` is fine to start and wrong to keep. Add a macOS or Windows agent and
+it will eventually run your `sh 'npm ci'` on a machine with no `sh`.
+:::
 
 ## `options` — two settings worth having everywhere
 
@@ -142,8 +163,10 @@ Add a macOS or Windows agent, and `agent any` will eventually run your
 | `skipDefaultCheckout()` | Stops the automatic `git checkout` |
 | `disableConcurrentBuilds()` | One build of this job at a time |
 
-**Set `buildDiscarder` now.** A full disk on the controller is the most common way
-a small Jenkins falls over.
+:::warning
+Set `buildDiscarder` now. Jenkins keeps every build forever, and a full disk on
+the controller is the most common way a small Jenkins falls over.
+:::
 
 ## `environment` — variables for every step
 
@@ -167,8 +190,10 @@ Jenkins also gives you its own:
 | `WORKSPACE` | the folder the build runs in |
 | `BUILD_URL` | a link to this build |
 
-**Use `BUILD_NUMBER` to tag things.** An image called `shop-api:184` can be traced
+:::tip
+Use `BUILD_NUMBER` to tag things. An image called `shop-api:184` can be traced
 back to the exact build that made it. `shop-api:latest` cannot.
+:::
 
 ## `sh` — running commands
 
@@ -188,10 +213,11 @@ back to the exact build that made it. `shop-api:latest` cannot.
 | `sh(script: 'cmd', returnStatus: true)` | the exit code | No |
 | `sh(script: 'cmd', returnStdout: true)` | the output text | Yes |
 
-**`returnStatus: true` handles an expected failure.**
-
-A `grep` that finds nothing exits 1. That is not a broken build — but Jenkins
-treats every non-zero exit as fatal.
+:::note
+`returnStatus: true` is how an expected failure is handled. A `grep` that finds
+nothing exits 1 — not a broken build, but Jenkins treats every non-zero exit as
+fatal.
+:::
 
 ```groovy
     script {
@@ -202,8 +228,10 @@ treats every non-zero exit as fatal.
     }
 ```
 
-**`returnStdout` includes a trailing newline.** Almost every real use ends in
+:::warning
+`returnStdout` includes the trailing newline, so almost every real use ends in
 `.trim()`. Forget it and your image tag has a line break in it.
+:::
 
 ## Single quotes versus double quotes
 
@@ -223,9 +251,12 @@ Both print `184`. They are not the same thing.
 
 For a build number, the difference is invisible.
 
-For a password, it is the difference between a safe pipeline and one that prints
-the secret into the log. That is
-[Credentials in Jenkins](/devops/jenkins-credentials/).
+:::warning
+For a password the difference is everything. Double quotes make Groovy paste the
+value into the command line before the shell sees it, and Jenkins prints that
+command — so the secret lands in the log. Credentials belong in single quotes.
+See [Credentials in Jenkins](/devops/jenkins-credentials/).
+:::
 
 ## Why it works
 
@@ -347,16 +378,18 @@ pipeline  →  stages  →  stage  →  steps  →  sh
 
 There is no shortcut through it.
 
-**File 4 is the subtle one.** It has two stages. The second is perfectly fine.
+File 4 is the subtle one. It has two stages, and the second is perfectly fine.
 
+:::warning
 One empty stage rejects **the whole file**. Jenkins checks the entire structure
 before running anything, so a stage you were still writing stops the stages you
-had finished.
+had finished. Comment out the unfinished stage rather than leaving it hollow.
+:::
 
-Comment out the unfinished stage rather than leaving it hollow.
-
-**The good news:** a structure mistake never reaches an executor. It costs you a
-linter run — if you run the linter.
+:::note
+The good news is that a structure mistake never reaches an executor. It costs you
+a linter run — if you run the linter.
+:::
 
 > A note on how this page was checked: Jenkins itself is a Java application and is
 > not run here, so the Groovy blocks and console transcripts on this page are
@@ -371,11 +404,11 @@ $ java -jar jenkins-cli.jar -s "$JENKINS_URL" -auth bhargav:$TOKEN \
 Jenkinsfile successfully validated.
 ```
 
-**Learn Replay too.** On any build page, *Replay* lets you edit the Jenkinsfile and
-run it straight away, without committing.
-
-It is the fastest way to test a pipeline change. Remember the edit is **not
-saved** — once it works, you still have to commit it.
+:::tip
+Learn *Replay* too. On any build page it lets you edit the Jenkinsfile and run it
+straight away, without committing — the fastest way to test a pipeline change.
+The edit is not saved, so once it works you still have to commit it.
+:::
 
 | Problem | Where to look |
 | --- | --- |
@@ -415,14 +448,18 @@ A step is waiting on something and holding an executor. Add `timeout` to
 
 ## Common mistakes
 
-- `steps` directly inside `pipeline`. Steps belong in a stage.
-- A stage with no `steps`. One empty stage rejects the whole file.
-- Leaving `agent any` in place. It will pick the wrong machine eventually.
-- No `buildDiscarder`. The disk fills and Jenkins stops.
-- No `timeout`. One hung build holds an executor forever.
-- `returnStdout` without `.trim()`.
-- Double quotes where single quotes belong. Harmless for a number, dangerous for
-  a secret.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `steps` directly inside `pipeline` | The file is rejected before anything runs | Steps belong in a `stage`, inside `stages` |
+| A stage with no `steps` | One empty stage rejects the whole file | Give every stage `steps`, `stages`, `parallel` or `matrix` |
+| `sh` sitting directly in a `stage` | Rejected — `sh` is not one of the four allowed blocks | Wrap it in `steps { }` |
+| Leaving `agent any` in place | It eventually runs `sh` on a machine with no shell | Pin it with `agent { label 'linux' }` |
+| No `buildDiscarder` | The controller disk fills and Jenkins stops | `buildDiscarder(logRotator(numToKeepStr: '30'))` |
+| No `timeout` | One hung build holds an executor until somebody notices | `timeout(time: 20, unit: 'MINUTES')` in `options` |
+| `returnStdout` without `.trim()` | The captured value carries a trailing newline into your image tag | Always `.trim()` the result |
+| A non-zero exit you expected | A `grep` that finds nothing fails the build | `returnStatus: true`, then check the number |
+| Double quotes where single quotes belong | Harmless for a build number; prints a secret into the log | Single quotes for anything from `withCredentials` |
+| A stage name that does not match what it does | The linter accepts it, and the next person reads the wrong part of the log | Rename the stage, not the log |
 
 ## Practice
 
@@ -460,3 +497,12 @@ means nothing to Jenkins. It is only a label for the log.
 that lies costs the next person an hour of reading the wrong part of the log.
 
 Rule four protects you automatically. Nothing protects you from a stage name.
+
+:::keypoints
+- The required pieces are `pipeline`, `agent`, `stages`, a named `stage`, and `steps` inside it.
+- A stage holds exactly one of `steps`, `stages`, `parallel` or `matrix` — `sh` cannot sit in a stage directly.
+- `buildDiscarder` and `timeout` belong in `options` on every pipeline you write.
+- Any non-zero exit fails the build; `returnStatus: true` is how an expected failure is handled.
+- `returnStdout` keeps the trailing newline, so almost every real use ends in `.trim()`.
+- Single quotes let the **shell** expand a variable; double quotes let **Groovy** expand it first — which is how a secret reaches the log.
+:::

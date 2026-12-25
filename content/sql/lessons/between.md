@@ -68,6 +68,27 @@ Paul Mensah | 120000
 Identical result, which is the point: `BETWEEN` adds readability and nothing
 else.
 
+:::syntax
+```sql
+WHERE column BETWEEN low AND high
+```
+
+**Inclusive at both ends**, and the bounds must be in that order.
+:::
+
+:::warning
+`BETWEEN` on a **timestamp** column loses the final day: `BETWEEN '2024-01-01'
+AND '2024-01-31'` stops at midnight, so everything later on the 31st is missed.
+Use a half-open range instead.
+:::
+
+| Want | Write |
+| --- | --- |
+| A numeric range | `BETWEEN 10 AND 20` |
+| A whole day | `>= '2024-01-31' AND < '2024-02-01'` |
+| A whole month | `>= '2024-01-01' AND < '2024-02-01'` |
+| A prefix | `LIKE 'S%'`, not `BETWEEN` |
+
 ## The bounds must be in order
 
 ```sql
@@ -265,17 +286,13 @@ never have to name the last representable value.
 
 ## Common mistakes
 
-**`BETWEEN` on a timestamp column.** Loses the final day. Use
-`>= start AND < next_start`.
-
-**Bounds the wrong way round.** Silently empty.
-
-**Expecting an exclusive option.** There is none.
-
-**`BETWEEN` on text as a prefix filter.** Use `LIKE 'S%'` or a half-open
-range.
-
-**Assuming it is faster than two comparisons.** It is the same thing.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `BETWEEN` on a timestamp column | Loses the final day after midnight | `>= start AND < next_start` |
+| Bounds the wrong way round | Silently returns nothing | Low bound first |
+| Expecting an exclusive option | There is none | Write the comparisons out |
+| `BETWEEN` on text as a prefix filter | Surprising boundaries | `LIKE 'S%'`, or a half-open range |
+| Assuming it is faster than two comparisons | It is exactly the same thing | Use whichever reads better |
 
 ## Practice
 
@@ -307,3 +324,11 @@ somebody changes that column to a timestamp, this query is still right and
 the `BETWEEN` version silently loses the 31st of December.
 
 </details>
+
+:::keypoints
+- `BETWEEN` is inclusive at both ends, and has no exclusive form.
+- Reversed bounds match nothing, with no error.
+- On timestamps it silently drops the last day — use `>= start AND < next_start`.
+- The half-open range is correct whatever the column's time precision.
+- It compiles to the same two comparisons, so it costs nothing either way.
+:::

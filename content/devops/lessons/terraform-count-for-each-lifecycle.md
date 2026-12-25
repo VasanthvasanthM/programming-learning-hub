@@ -27,6 +27,25 @@ Two meta-arguments create several copies of a resource, and the choice between
 them decides what happens when the list changes. One of them is almost always
 wrong.
 
+On this page you will learn how to:
+
+- choose between `count` and `for_each`, and see what each does when a list changes
+- read an address as an identity — `name[0]` against `name["api"]`
+- recognise a `-/+` plan and the fields that force replacement
+- use `lifecycle` to protect, reorder or ignore a change
+- recreate one broken resource with `apply -replace`
+
+:::syntax
+```hcl
+resource "<type>" "<name>" {
+  for_each = toset(var.names)
+  input    = each.key
+}
+```
+
+`for_each` takes a set or a map, and addresses each copy by its key.
+:::
+
 ## The meta-arguments at a glance
 
 | Argument | What it does |
@@ -54,7 +73,7 @@ resource "terraform_data" "by_count" {
 Inside the block, `count.index` is the position. The addresses are
 `terraform_data.by_count[0]`, `[1]`, `[2]`.
 
-**`count` is genuinely right for one thing:** a resource that exists or does not.
+`count` is genuinely right for one thing: a resource that exists or does not.
 
 ```hcl
 resource "aws_eip" "public" {
@@ -62,8 +81,11 @@ resource "aws_eip" "public" {
 }
 ```
 
+:::tip
 That is the idiomatic conditional resource, and `count` is the correct tool for
-it.
+it. A 0-or-1 switch has no list to reorder, so none of the trouble below
+applies.
+:::
 
 ## for_each — by key
 
@@ -192,22 +214,34 @@ now remove "web", the middle item. What does the plan do?
 
 Read that plan carefully, because it is the whole argument.
 
-**`count` touched two resources to remove one item.** `by_count[1]` was
-*updated in place* from `"web"` to `"worker"` — the resource that used to be
-"web" has been mutated into the one that used to be "worker" — and `by_count[2]`
-was destroyed because the index no longer exists. For `terraform_data` that is
-harmless; for a database or a disk it means the wrong thing was destroyed.
+| | `count` | `for_each` |
+| --- | --- | --- |
+| Address | `name[0]`, `name[1]`, `name[2]` | `name["api"]`, `name["web"]` |
+| Built from | The position in a list | A key in a set or map |
+| Inside the block | `count.index` | `each.key` and `each.value` |
+| Takes | A number | A set or a map |
+| Removing a middle item | Every later index shifts, so **two** resources moved to remove one | Exactly one resource destroyed; the others keep their keys |
+| Reordering the list | Every address maps to a different thing — changes or replacements across the board | An empty plan. A set has no order |
+| Must be known at plan time | The length | The keys |
+| Right for | A 0-or-1 switch | **Anything you will add to or remove from** |
 
-**`for_each` touched exactly one.** `by_each["web"]` was destroyed and nothing
-else moved, because `api` and `worker` keep their keys regardless of position.
+:::warning
+`count` touched two resources to remove one item. `by_count[1]` was *updated in
+place* from `"web"` to `"worker"` — the resource that used to be "web" has been
+mutated into the one that used to be "worker" — and `by_count[2]` was destroyed
+because the index no longer exists. For `terraform_data` that is harmless; for a
+database or a disk it means the wrong thing was destroyed.
+:::
 
-**That is the rule: use `for_each` for anything you will add to or remove from**,
-and `count` only for a 0-or-1 switch.
+`for_each` touched exactly one. `by_each["web"]` was destroyed and nothing else
+moved, because `api` and `worker` keep their keys regardless of position.
 
+:::note
 Migrating an existing `count` resource to `for_each` is not free — the addresses
 change, so Terraform sees every one as destroyed and recreated. `moved` blocks
 or `terraform state mv` are how you do it without rebuilding, which the state
 lesson covers.
+:::
 
 ## What forces a replacement
 
@@ -265,10 +299,17 @@ The symbol `-/+ destroy and then create replacement` and the comment
 provider the plan also annotates the specific field with
 `# forces replacement`, which tells you *which* attribute caused it.
 
-**Common fields that force replacement:** an EC2 instance's `ami`, a database's
-`engine_version` on some engines, almost anything's `name`, a subnet's
-`cidr_block`, a disk's `availability_zone`. The pattern is that the API has no
-update operation for them.
+Common fields that force replacement, and the pattern behind them:
+
+| Field | Typical resource | Why it cannot change in place |
+| --- | --- | --- |
+| `ami` | An EC2 instance | The image is chosen at launch; there is no API call to swap it |
+| `name` | Almost anything | The name is the identifier the provider stores it under |
+| `cidr_block` | A subnet | The address range is fixed when the subnet is created |
+| `availability_zone` | A disk or an instance | The resource physically lives in one zone |
+| `engine_version` | A database, on some engines | A major upgrade is a new instance, not an edit |
+
+The pattern is that the provider's API has no update operation for them.
 
 ## lifecycle — changing what the plan does
 
@@ -299,20 +340,25 @@ resource "terraform_data" "database" {
 
 Three of those deserve a note.
 
-**`prevent_destroy` is a guard rail, not a lock.** A plan that would destroy the
+:::warning
+`prevent_destroy` is a guard rail, not a lock. A plan that would destroy the
 resource fails with an error — which is exactly what you want on a production
-database. It does **not** stop you deleting the resource block from the
-configuration, and it does not survive `terraform destroy` of the whole
-configuration being forced through after removing the block.
+database. It does not stop you deleting the resource block from the
+configuration, and once the block is gone so is the guard.
+:::
 
-**`create_before_destroy` avoids downtime and demands room.** Both copies exist
-at once, so anything with a globally unique name — a bucket, a DNS record, a
-fixed port — cannot use it without also changing the name.
+:::note
+`create_before_destroy` avoids downtime and demands room. Both copies exist at
+once, so anything with a globally unique name — a bucket, a DNS record, a fixed
+port — cannot use it without also changing the name.
+:::
 
-**`ignore_changes` is how you stop fighting another system.** If an autoscaler
-owns the replica count, listing it here means Terraform stops proposing to reset
-it. Used carelessly it hides real drift, so list specific attributes rather than
+:::warning
+`ignore_changes` is how you stop fighting another system. If an autoscaler owns
+the replica count, listing it here means Terraform stops proposing to reset it.
+Used carelessly it hides real drift, so list specific attributes rather than
 reaching for `ignore_changes = all`.
+:::
 
 ## apply -replace — recreate one resource
 
@@ -372,21 +418,15 @@ before a service can use it, for instance.
 
 ## Common mistakes
 
-**`count` over a list that changes.** Every later index shifts and resources are
-rebuilt.
-
-**`for_each` keys derived from another resource's output.** They must be known
-at plan time.
-
-**`ignore_changes = all`.** Real drift becomes invisible.
-
-**`create_before_destroy` on something with a unique name.** Both copies cannot
-exist, so the replacement fails.
-
-**Trusting `prevent_destroy` as a permission control.** It is a plan-time guard
-rail.
-
-**Using `taint`.** Deprecated; `apply -replace` is reviewable.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `count` over a list that changes | Every later index shifts, so removing one item rebuilds several resources | `for_each` keyed by a stable name, migrated with `moved` blocks |
+| Alphabetising a list under `count` | Nothing was added or removed, and every resource is changed or replaced | `for_each = toset(...)` — a set has no order, so reordering is an empty plan |
+| `for_each` keys derived from another resource's output | `Error: Invalid for_each argument` — keys cannot be determined until apply | Derive keys from variables or locals, or split the apply in two |
+| `ignore_changes = all` | Real drift becomes invisible and no plan ever reports it | List the specific attributes another system owns |
+| `create_before_destroy` on something with a unique name | Both copies cannot exist at once, so the replacement fails | Change the name as part of the same change, or accept the downtime |
+| Trusting `prevent_destroy` as a permission control | Deleting the resource block removes the guard along with the resource | Review, plus provider-side deletion protection |
+| Using `terraform taint` | Deprecated, and the intent is recorded in state before you can read a plan | `terraform apply -replace=<address>`, which is reviewable |
 
 ## Practice
 
@@ -410,3 +450,12 @@ bucket mapping `aws_s3_bucket.this[0]` to `aws_s3_bucket.this["logs"]` and so
 on. Terraform then rewrites the addresses in state and proposes no changes at
 all — which is the only acceptable way to make this change on buckets that hold
 data.
+
+:::keypoints
+- An address is an identity: `count` builds it from a position, `for_each` from a key.
+- Removing or reordering an item under `count` shifts every later index and rebuilds resources.
+- Use `for_each` for anything you will add to or remove from; keep `count` for a 0-or-1 switch.
+- `for_each` keys must be known at plan time, so derive them from variables, not another resource's output.
+- A `-/+` plan means destroy and recreate — find the field annotated `forces replacement`.
+- `prevent_destroy` is a plan-time guard rail, not a permission control, and deleting the block removes it.
+:::

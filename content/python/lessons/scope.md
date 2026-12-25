@@ -21,8 +21,21 @@ faq:
     answer: It binds to a name in the enclosing function rather than the module, which is what you need for a counter kept in a closure. Without it, assigning creates a new local in the inner function.
 ---
 
-A name you create inside a function belongs to that function. Python looks for
-names in a fixed order, and knowing that order explains every surprise here.
+A name you create inside a function belongs to that function.
+
+Python looks for names in a fixed order, and knowing that order explains every
+surprise on this page.
+
+## The LEGB order
+
+Python searches for a name in exactly this sequence, and the **first match wins**:
+
+| Order | Scope | Example |
+| --- | --- | --- |
+| **L** | Local — this function | `inside = 5` |
+| **E** | Enclosing — a function around this one | a closure's variable |
+| **G** | Global — this module | `limit = 10` at the top of the file |
+| **B** | Built-in | `len`, `list`, `print` |
 
 ## Local and global
 
@@ -44,7 +57,7 @@ print("inside" in dir())
 False
 ```
 
-The function could read `limit` from the module. `inside` did not survive the
+The function could **read** `limit` from the module. `inside` did not survive the
 call.
 
 ## The error everyone meets
@@ -70,19 +83,22 @@ Traceback (most recent call last):
 UnboundLocalError: cannot access local variable 'count' where it is not associated with a value
 ```
 
-The `print` is on the line *before* the assignment and it still failed.
+The `print` is on the line **before** the assignment, and it still failed.
 
 ## Why it works
 
 Python decides whether a name is local **when it compiles the function**, not
-while running it. The rule is simple and absolute: if a name is assigned
-anywhere in the function body, it is local for the whole body.
+while running it.
+
+:::warning
+The rule is simple and absolute: **if a name is assigned anywhere in the function
+body, it is local for the whole body** — including the lines above the assignment.
+:::
 
 So in `bump`, the line `count = count + 1` makes `count` local everywhere in the
-function — including the `print` above it, where nothing has been assigned yet.
+function, including the `print` above it, where nothing has been assigned yet.
 
-The search order for a name that is *not* local is **LEGB**: Local, Enclosing
-function, Global (module), Built-in.
+The LEGB search happens for every name that is **not** local:
 
 ```python
 value = "global"
@@ -102,7 +118,9 @@ enclosing
 3
 ```
 
-This also explains a confusing class of error: shadowing a built-in.
+### Shadowing a built-in
+
+The same order explains a confusing class of error:
 
 ```python
 list = [1, 2, 3]            # now 'list' is a list, not the type
@@ -116,8 +134,13 @@ except TypeError as error:
 TypeError: 'list' object is not callable
 ```
 
-The local or global name was found before the built-in. Avoid `list`, `dict`,
-`str`, `sum`, `id` and `type` as variable names.
+The global name was found before the built-in.
+
+:::warning
+Avoid `list`, `dict`, `str`, `set`, `sum`, `id`, `type`, `input` and `next` as
+variable names. The error appears wherever the built-in was needed, which can be
+a long way from where you shadowed it.
+:::
 
 ## global and nonlocal
 
@@ -154,27 +177,28 @@ print(counter(), counter(), counter())
 1 2 3
 ```
 
-`nonlocal` binds to the enclosing *function's* variable; `global` binds to the
-module's. Without `nonlocal`, `total += 1` would create a new local inside
-`step` and raise the same `UnboundLocalError`.
+| Keyword | Binds to |
+| --- | --- |
+| `global x` | The **module's** `x` |
+| `nonlocal x` | The **enclosing function's** `x` |
 
+Without `nonlocal`, `total += 1` would create a new local inside `step` and raise
+the same `UnboundLocalError`.
+
+:::tip
 Both are worth avoiding when a parameter and a return value will do. A function
 that reads its inputs and returns its output can be understood from its
 signature; one that reaches out to a global cannot.
+:::
 
 ## Common mistakes
 
-**`UnboundLocalError`** — you assign to the name somewhere in the function. Add
-`global`/`nonlocal`, or pass it in and return it.
-
-**Shadowing a built-in.** `list = [...]` then `list(...)` fails later, often far
-away.
-
-**Expecting a loop variable to be scoped to the loop.** It is not — it survives
-after the loop ends.
-
-**Using `global` as the normal way to share state.** It makes every call's effect
-invisible at the call site.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Assigning to a module-level name inside a function | `UnboundLocalError` | `global`/`nonlocal`, or better: pass it in and return it |
+| Shadowing a built-in | `'list' object is not callable`, often far away | Rename your variable |
+| Expecting a loop variable to be scoped to the loop | It survives after the loop ends | Do not read it afterwards |
+| `global` as the normal way to share state | Every call's effect becomes invisible at the call site | Parameters and return values |
 
 ## Practice
 
@@ -198,3 +222,11 @@ a local that has no value yet. The clean fix is not `global` — it is
 `def add(total, n): return total + n`, which has no hidden state at all.
 
 </details>
+
+:::keypoints
+- Names are searched Local → Enclosing → Global → Built-in, first match wins.
+- Assigning a name anywhere in a function makes it local **everywhere** in that function.
+- That is what `UnboundLocalError` means, even on a line above the assignment.
+- `global` reaches the module's name, `nonlocal` the enclosing function's — prefer neither.
+- Never name a variable after a built-in.
+:::

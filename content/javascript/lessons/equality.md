@@ -21,6 +21,18 @@ faq:
     answer: Almost the same as === with two differences: it says NaN equals NaN, and it distinguishes 0 from -0. Use it when either of those matters, and === otherwise.
 ---
 
+**Which comparison**
+
+| Written | Compares | Verdict |
+| --- | --- | --- |
+| `===` | Value, **no** conversion | Always use this |
+| `==` | Value, after converting | Never |
+| `Object.is` | Like `===`, but `NaN` equals `NaN` | For `NaN` and `-0` |
+| `===` on objects | **Identity**, never contents | Compare fields yourself |
+
+The three odd values: `NaN` is not equal to itself, `0 === -0` is `true`, and
+`null == undefined` is `true` while `null === undefined` is `false`.
+
 ## === and the three odd values
 
 ```javascript
@@ -191,13 +203,12 @@ and why `sort` needs a comparator.
 
 ## Common mistakes
 
-**Using `==`.** Use `===`.
-
-**Comparing objects with `===` expecting contents.** It compares identity.
-
-**`JSON.stringify` for deep equality.** Key order breaks it.
-
-**`indexOf` to find `NaN`.** Use `includes` or `findIndex` with `Object.is`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Using `==` | Silent conversion, surprising results | `===` |
+| `===` on objects expecting contents | Compares identity | Compare the fields that matter |
+| `JSON.stringify` for deep equality | Key order breaks it | A real deep-equal, or compare fields |
+| `indexOf` to find `NaN` | Never finds it | `includes`, or `findIndex` with `Object.is` |
 
 ## Practice
 
@@ -214,3 +225,11 @@ console.log(Object.is(NaN, NaN), NaN === NaN);
 puzzle, not code — and `===` makes every line of it uninteresting.
 
 </details>
+
+:::keypoints
+- `===` compares without converting — use it everywhere.
+- Objects and arrays compare by identity, so equal contents are not equal values.
+- `NaN` is not equal to itself; `Object.is` and `includes` handle it, `indexOf` does not.
+- `null == undefined` is the one `==` behaviour worth having, and `??` gives it to you safely.
+- For deep equality, compare the fields you care about rather than stringifying.
+:::

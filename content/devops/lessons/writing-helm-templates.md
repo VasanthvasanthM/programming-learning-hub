@@ -26,8 +26,26 @@ faq:
 A Helm template is an ordinary Kubernetes manifest with `{{ }}` placeholders.
 The templating language is Go's, and you need a small part of it.
 
+On this page you will learn how to:
+
+- read values out of `.Values`, `.Release` and `.Chart`
+- apply functions with a pipe, and pick the right one from a short list
+- make a missing value fail loudly with `required`
+- insert a block of YAML at the right indentation with `nindent`
+- see what a template produced even when it will not parse
+
+:::syntax
+```yaml
+key: {{ .Values.some.key | default "fallback" | quote }}
+```
+
+Functions apply left to right through the pipe, like a shell pipeline.
+:::
+
+:::note
 This page renders every example with the real `helm` binary, including the ones
 that fail.
+:::
 
 ## The three built-in objects
 
@@ -142,10 +160,22 @@ cluster and nothing said otherwise. Pass `--namespace shop` and it changes —
 which is why a template that bakes in a namespace is harder to reuse than one
 that reads this.
 
-**`isInstall` is true and `isUpgrade` is false** under `helm template`, because
-Helm assumes a fresh install when rendering. Any template branching on these two
-therefore renders its *install* path under `helm template`, and you will not see
-the upgrade path until a real upgrade.
+**`isInstall` is true and `isUpgrade` is false**, because Helm assumes a fresh
+install when rendering. It is not the only field that rendering has to guess at:
+
+| Field | Under `helm template` | Under a real install |
+| --- | --- | --- |
+| `.Release.Namespace` | `default`, unless you pass `--namespace` | The namespace you installed into |
+| `.Release.IsInstall` | Always `true` | `true` only on the first install |
+| `.Release.IsUpgrade` | Always `false` | `true` on every upgrade |
+| `.Release.Revision` | Always `1` | The real revision number |
+| `.Capabilities.KubeVersion` | Helm's conservative default, unless you pass `--kube-version` | The cluster's actual version |
+
+:::warning
+A template branching on `.Release.IsUpgrade` renders its *install* path under
+`helm template`, every time. You cannot exercise the upgrade branch locally,
+which is a good reason to keep install-versus-upgrade branching to a minimum.
+:::
 
 The full function set is large — Helm ships the Sprig library — but these cover
 most templates:
@@ -191,11 +221,18 @@ data:
   host: "registry.example.com"
 ```
 
-**Without `required`, a missing value renders as nothing**, and you get a
-manifest with an empty field. Kubernetes then rejects it with a message about
-the field rather than about the value, which is a much longer path to the
-answer. `required` turns a confusing Kubernetes error later into a clear Helm
-error now.
+:::note
+Without `required`, a missing value renders as nothing and you get a manifest
+with an empty field. Kubernetes then rejects it with a message about the *field*
+rather than about the value, which is a much longer path to the answer.
+`required` turns a confusing Kubernetes error later into a clear Helm error now.
+:::
+
+| What you want from a missing value | Use |
+| --- | --- |
+| A sensible fallback | `default "value"` |
+| A hard stop with your own message | `required "msg"` |
+| Nothing at all, and the key omitted | An `if` around the whole key |
 
 ## Why it works — nindent, and the bug it prevents
 
@@ -329,9 +366,11 @@ Look at the broken one. `team: platform` is indented 8 spaces and
 the template had *already* placed the first line four columns in. The result is
 a map whose first key is deeper than its siblings, which YAML rejects.
 
-**The rule: `nindent` on an indented line, `indent` at column zero.** Pick
-`nindent` — it keeps the template readable, because the line looks indented
-where the output will be indented.
+:::tip
+The rule is `nindent` on an indented line, `indent` at column zero. Pick
+`nindent`: it keeps the template readable, because the line looks indented where
+the output will be indented.
+:::
 
 **And note the `{{-`.** The dash trims the preceding whitespace, including the
 newline, which is what lets `nindent` supply its own. Without the dash you get a
@@ -358,9 +397,11 @@ $ helm template shop --debug --show-only templates/cfg.yaml
 Error: YAML parse error on shop/templates/cfg.yaml: error converting YAML to JSON: yaml: line 6: did not find expected key
 ```
 
-**Read the rendered text, not the error.** "did not find expected key" is YAML's
-complaint about the misalignment; the misalignment is the bug, and you can only
-see it with `--debug`.
+:::tip
+Read the rendered text, not the error. "did not find expected key" is YAML's
+complaint about the misalignment; the misalignment is the bug, and `--debug` is
+the only way to see it.
+:::
 
 ## Real-world scenarios
 
@@ -403,20 +444,16 @@ ending.
 
 ## Common mistakes
 
-**`indent` on an already-indented line.** Adds its spaces to yours and breaks
-the first line.
-
-**Forgetting `{{-` before `nindent`.** Leaves a blank line and a stray indent.
-
-**Unquoted version-like values.** YAML turns them into numbers.
-
-**No `required` on values the chart cannot work without.** The error surfaces
-later and further away.
-
-**Reading the YAML parse error instead of the rendered text.** Use `--debug`.
-
-**Assuming `helm template` reflects an upgrade.** It always renders the install
-path.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `indent N` on an already-indented line | Its spaces add to yours, so the first line is deeper than its siblings and YAML rejects it | `{{- toYaml x \| nindent N }}` on the indented line |
+| Forgetting `{{-` before `nindent` | A blank line and a stray indent before the block | Add the dash to trim the preceding newline |
+| Unquoted version-like values | `1.0` becomes the float `1`, `yes` becomes `true` | Pipe through `\| quote`, or quote it in `values.yaml` |
+| No `required` on a value the chart cannot work without | It renders as an empty string, and Kubernetes complains about the field | `required "image.registry is required" .Values.image.registry` |
+| Reading the YAML parse error instead of the rendered text | The error names a symptom, never the misaligned line | `helm template --debug` and look at the columns |
+| Assuming `helm template` reflects an upgrade | It always reports `IsInstall`, so the upgrade branch never runs locally | Keep install-versus-upgrade branching minimal and test with a real upgrade |
+| Baking a namespace into a template | The chart only works in one place | Read `.Release.Namespace` |
+| Using a long release name in an object name | Kubernetes rejects names over 63 characters | `{{ .Release.Name \| trunc 63 \| trimSuffix "-" }}` |
 
 ## Practice
 
@@ -452,3 +489,12 @@ what the first version does. Or, better, write
 `{{- toYaml .Values.env | nindent 12 }}` on the indented line: the dash trims the
 template's own whitespace, `nindent` supplies the newline and all twelve spaces,
 and the template now reads at the same depth as its output.
+
+:::keypoints
+- A template is Kubernetes YAML with `{{ }}` placeholders; functions apply left to right through a pipe.
+- `.Values`, `.Release` and `.Chart` are the three objects you reach for daily.
+- `nindent N` on an indented line, `indent N` at column zero — never `indent` on an indented line.
+- `{{-` trims the whitespace before it, including the newline, which is what lets `nindent` supply its own.
+- `required "msg"` turns a confusing Kubernetes error later into a clear Helm error now.
+- `--debug` prints the rendered text even when it will not parse. Read the text, not the parse error.
+:::

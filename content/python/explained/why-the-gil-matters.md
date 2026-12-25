@@ -38,6 +38,14 @@ thread safe by default: True
 One lock, held by whichever thread is currently executing bytecode. Every
 other Python thread waits.
 
+**The short version**
+
+| Your work is | Threads help | Use |
+| --- | --- | --- |
+| Waiting on a network, disk or database | **Yes, a great deal** | Threads, or `asyncio` |
+| Calculating | **No** — one thread runs bytecode at a time | `multiprocessing` |
+| Inside NumPy or a C extension | Often yes — those release the GIL | Threads |
+
 ## CPU work: threads do not help
 
 ```python
@@ -262,3 +270,11 @@ this interpreter is free-threaded: False
 ```
 
 Until that build is the default, the table above is the practical answer.
+
+:::keypoints
+- Only one thread executes Python bytecode at a time, so threads add no CPU.
+- Threads still help whenever the work is **waiting**, because the GIL is released then.
+- The GIL is not a correctness guarantee — `count += 1` across threads still needs a lock.
+- `multiprocessing` uses every core, at the cost of copying data between processes.
+- The free-threaded build removes the GIL, but it is new and not yet the default.
+:::

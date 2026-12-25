@@ -21,6 +21,22 @@ faq:
     answer: Because dependencies have dependencies. That is normal — but every one of them is code that runs on your machine, so the number of direct dependencies you add is worth being deliberate about.
 ---
 
+:::syntax
+```javascript
+export function f() {}          // named export
+export default thing;           // default export
+import { f } from "./util.js";  // named import — note the .js
+import thing from "./util.js";  // default import
+```
+:::
+
+| Fact | Consequence |
+| --- | --- |
+| A module has its own scope | Nothing leaks to the global scope |
+| It runs **once** and is cached | A second import re-uses the result |
+| Imports are **hoisted** | The imported module runs before your first line |
+| Bindings are **live** | An imported value can change after you import it |
+
 ## Exporting and importing
 
 ```javascript
@@ -174,14 +190,12 @@ Installing a package runs its code on your machine, now or later.
 
 ## Common mistakes
 
-**Missing `.js` in the import path.** Works in a bundler, fails in a browser.
-
-**No `"type": "module"` in Node.** `import` becomes a syntax error.
-
-**Expecting a module body to run per import.** It runs once.
-
-**Committing `node_modules`.** Thousands of platform-specific files; commit the
-lockfile instead.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Missing `.js` in the import path | Works in a bundler, fails in a browser | Write the extension |
+| No `"type": "module"` in Node | `import` is a syntax error | Add it, or use `.mjs` |
+| Expecting the module body to run per import | It runs once | Export a function if you need per-call work |
+| Committing `node_modules` | Thousands of platform-specific files | Commit the lockfile instead |
 
 ## Practice
 
@@ -205,3 +219,11 @@ reliable place for shared setup — and what makes side effects in a module body
 run at an unpredictable time.
 
 </details>
+
+:::keypoints
+- A module has its own scope and shares only what it exports.
+- It executes once; later imports get the cached result.
+- Imports are hoisted, so dependencies run before the importing file's first line.
+- Imported bindings are live views, not copies.
+- In the browser, write the `.js` extension and serve over HTTP, not `file://`.
+:::

@@ -21,7 +21,12 @@ faq:
     answer: No. pass does nothing at all and execution carries on to the next line in the same pass. continue abandons the rest of the pass and goes round again.
 ---
 
-`break` leaves a loop. `continue` abandons the current pass and starts the next.
+| Statement | Effect |
+| --- | --- |
+| `break` | Leave the loop **immediately** |
+| `continue` | Abandon this pass, start the next |
+| `pass` | Do nothing; the rest of the pass still runs |
+| `return` | Leave the whole **function**, loops included |
 
 ## break
 
@@ -80,8 +85,12 @@ for row in range(3):
 2 0
 ```
 
-The `break` ended the **inner** loop each time; the outer loop kept going. Python
-has no labelled break, so to leave both, put them in a function:
+The `break` ended the **inner** loop each time. The outer loop kept going.
+
+:::note
+Python has no labelled break. To leave both loops, put them in a function and use
+`return`.
+:::
 
 ```python
 def find_pair(rows, cols, target):
@@ -98,16 +107,17 @@ print(find_pair(4, 4, 6))
 (2, 3)
 ```
 
-`return` leaves everything at once, and the function now has a name that says what
-the nested loops were for.
+`return` leaves everything at once — and the function now has a name that says
+what those nested loops were for.
 
 ## Why it works
 
-`break` and `continue` act on the loop the interpreter is currently executing —
-the innermost one enclosing the statement. There is no syntax to name an outer
-loop, which is a deliberate omission: labelled jumps are the kind of thing that
-makes control flow hard to follow, and extracting a function solves the problem
-while also naming it.
+`break` and `continue` act on the loop the interpreter is currently executing: the
+innermost one enclosing the statement.
+
+There is no syntax to name an outer loop, and that is a deliberate omission.
+Labelled jumps make control flow hard to follow, while extracting a function
+solves the problem *and* names it.
 
 The interaction with `while` is where `continue` bites:
 
@@ -126,9 +136,13 @@ print(seen)
 [1, 2, 4, 5]
 ```
 
+:::warning
 Move `n += 1` below the `continue` and `n` stays 3 forever: the condition never
-becomes false and the program hangs. In a `for` loop this cannot happen, because
-advancing belongs to the loop rather than to your code.
+becomes false and the program hangs with no error.
+
+In a `for` loop this cannot happen, because advancing belongs to the loop rather
+than to your code.
+:::
 
 ## break with else
 
@@ -146,20 +160,16 @@ ravi is not in the list
 ```
 
 The `else` belongs to the `for`, not to an `if`, and runs only when no `break`
-happened. It replaces the "found" flag variable you would otherwise write.
+happened. It replaces the `found = False` flag variable you would otherwise write.
 
 ## Common mistakes
 
-**Expecting `break` to leave both loops.** It leaves one. Use a function and
-`return`.
-
-**`continue` above the increment in a `while`.** Infinite loop, no error.
-
-**Using `break` where `return` is clearer.** Inside a function whose whole job is
-the search, `return` is shorter and ends the work properly.
-
-**Confusing `pass` with `continue`.** `pass` is a placeholder that does nothing;
-the rest of the body still runs.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `break` to leave both loops | Only the inner one ends | A function plus `return` |
+| `continue` placed above the increment in a `while` | Infinite loop, no error | Increment first, or use `for` |
+| `break` where `return` would be clearer | Extra code after the loop to carry the result out | `return` the answer from inside the loop |
+| Confusing `pass` with `continue` | `pass` does nothing — the rest of the body still runs | `continue` to abandon the pass |
 
 ## Practice
 
@@ -180,3 +190,11 @@ print(result)
 appended, and the loop never reaches any value above 4.
 
 </details>
+
+:::keypoints
+- `break` ends the loop; `continue` ends only this pass.
+- Both affect the **innermost** loop only — there is no labelled break in Python.
+- To leave nested loops, extract a function and `return`.
+- In a `while`, put the increment above any `continue` or the loop hangs.
+- `for ... else` runs when the loop finished without a `break`.
+:::

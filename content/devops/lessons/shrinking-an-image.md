@@ -29,6 +29,21 @@ few and they stack.
 
 This page applies six of them to the same application, measuring each.
 
+On this page you will learn how to:
+
+- find where the size actually is, before changing anything
+- apply six techniques in the order that pays, biggest first
+- avoid the Alpine trap and the squash trap
+- recognise the point at which to stop optimising
+
+:::syntax
+```bash
+docker history <image> --format "table {{.Size}}\t{{.CreatedBy}}"
+```
+
+Every size investigation starts here. Read the largest number first.
+:::
+
 ## The techniques at a glance
 
 | Technique | Typical saving |
@@ -60,9 +75,11 @@ SIZE      CREATED BY
 1.12GB    ADD file:... in /
 ```
 
-The bottom line is the base image at 1.12 GB — **79% of the total before you
-wrote a single instruction.** That tells you where to start, and it is the
-answer surprisingly often.
+:::note
+The bottom line is the base image at 1.12 GB — 79% of the total before you wrote
+a single instruction. That tells you where to start, and it is the answer
+surprisingly often.
+:::
 
 ## 1. The base image
 
@@ -94,11 +111,13 @@ shop-api     slim   508MB
 shop-api     1.0    1.42GB
 ```
 
-**About Alpine.** The extra 60 MB saving is real, and so is the risk: Alpine
-uses musl instead of glibc, so native modules may fail to load — sometimes only
-at runtime, sometimes only when one feature is used. For a Node or Python
+:::warning
+The extra 60 MB Alpine saves is real, and so is the risk: Alpine uses musl
+instead of glibc, so native modules may fail to load — sometimes only at
+runtime, sometimes only when one feature is used. For a Node or Python
 application with compiled dependencies, `-slim` is the better trade. Use Alpine
 when you have tested it, not by default.
+:::
 
 ## 2. .dockerignore
 
@@ -119,10 +138,12 @@ Dockerfile
 compose.yaml
 ```
 
+:::warning
 Without this, `COPY . .` copies a `node_modules` built for **your** operating
 system over the one installed inside the image, plus your whole git history.
 That is both a size problem and the source of some genuinely baffling runtime
 errors.
+:::
 
 ```bash
 $ docker build -t shop-api:ignored .
@@ -155,11 +176,11 @@ RUN apt-get update \
 
 Three details in that one instruction:
 
-- **`--no-install-recommends`** skips packages marked as merely suggested, which
-  on a slim base is often more than the packages you asked for.
-- **`rm -rf /var/lib/apt/lists/*`** removes the downloaded package index.
-- **All of it is one `RUN`**, so the deletion lands in the same layer. Split
-  across two `RUN`s it saves nothing at all.
+| Detail | Why it is there |
+| --- | --- |
+| `--no-install-recommends` | Skips merely suggested packages, which on a slim base often outweigh the ones you asked for |
+| `rm -rf /var/lib/apt/lists/*` | Removes the downloaded package index |
+| All of it in one `RUN` | The deletion lands in the same layer; split across two it saves nothing at all |
 
 The equivalents elsewhere:
 
@@ -169,8 +190,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 RUN apk add --no-cache curl
 ```
 
+:::tip
 `--no-cache-dir` and `--no-cache` avoid writing the cache in the first place,
 which is better than writing and deleting it.
+:::
 
 ## 4. Production dependencies only
 
@@ -184,7 +207,7 @@ $ npm ci --omit=dev && du -sh node_modules
 14M     node_modules
 ```
 
-**312 MB to 14 MB.** The same idea in other ecosystems: a separate
+312 MB to 14 MB. The same idea applies in other ecosystems: a separate
 `requirements.txt` from `requirements-dev.txt`, or installing without the
 development group.
 
@@ -235,10 +258,12 @@ api          distroless   14.2MB
 api          slim         212MB
 ```
 
+:::note
 The security argument is as strong as the size one: an attacker who reaches
 execution inside a distroless container has no shell, no `curl` and no package
-manager to work with. The cost is that **you** have none of those either, which
-makes debugging harder — so keep a debug stage you build only when needed.
+manager to work with. The cost is that *you* have none of those either — so keep
+a debug stage you build only when needed.
+:::
 
 ## Why it works — each technique removes a different thing
 
@@ -325,9 +350,11 @@ earlier on this page, and deliberately so: that build already had a
 starts from the genuine worst case, which is what a project looks like before
 anyone has thought about any of this.
 
-**Knowing when to stop matters.** An image under about 250 MB is pulled in a few
+:::tip
+Knowing when to stop matters. An image under about 250 MB is pulled in a few
 seconds and cached on every node afterwards. Going from 214 MB to 180 MB by
 fighting with Alpine is usually not worth the compatibility risk.
+:::
 
 ## Real-world scenarios
 
@@ -375,22 +402,14 @@ BusyBox, so you get a shell without changing what you deploy.
 
 ## Common mistakes
 
-**Optimising layers before the base image.** Combining `RUN` instructions to save
-three layers while sitting on a 1.1 GB base is effort in the wrong place.
-
-**Deleting files in a later layer.** It cannot shrink an image.
-
-**Separate `apt-get update` and cleanup instructions.** The cleanup must be in
-the same `RUN`.
-
-**No `.dockerignore`.** Slow builds, bigger images, and a `node_modules` built
-for the wrong platform.
-
-**Choosing Alpine by default.** Test it first. `-slim` gives most of the benefit
-with none of the musl risk.
-
-**Squashing instead of fixing.** It trades caching for a saving you could get
-properly.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Optimising layers before the base image | Effort spent saving three layers while sitting on 1.1 GB | Read `docker history` and fix the biggest number first |
+| Deleting files in a later layer | The image does not shrink at all | Delete in the same `RUN`, or use a second stage |
+| Cleanup in its own instruction | `rm -rf /var/lib/apt/lists/*` saves nothing from a separate `RUN` | Chain it onto the install |
+| No `.dockerignore` | Slow builds, a bigger image, and a `node_modules` built for the wrong platform | Ignore `node_modules`, `.git`, `.env`, `dist` |
+| Choosing Alpine by default | A native module fails in production only | Test it; `-slim` gives most of the benefit with none of the musl risk |
+| Squashing instead of fixing | You trade layer caching and sharing for a saving you could get properly | Fix the cause — usually the base image |
 
 ## Practice
 
@@ -416,3 +435,12 @@ That gives roughly 125 MB base plus about 198 MB of packages plus 2 MB of
 source, so around **325 MB** — from 980 MB with two changes and no application
 edits. Adding `--no-cache-dir` to the `pip install` would trim more, and at that
 point the packages themselves are the largest item, which is the signal to stop.
+
+:::keypoints
+- Measure first. Four times in five the base image is the largest single item.
+- The techniques stack because each removes a different thing — base, context, caches, dev dependencies, build tools.
+- A cleanup only saves space inside the `RUN` that created the files.
+- `--no-cache-dir` and `--no-cache` avoid writing a cache at all, which beats writing and deleting one.
+- Choose `-slim` over Alpine unless you have tested it: musl and glibc differ, and native modules can fail only at runtime.
+- Under about 250 MB an image pulls in seconds. Fighting for another 30 MB is rarely worth the compatibility risk.
+:::

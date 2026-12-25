@@ -100,6 +100,21 @@ Yuki Tanaka
 Same six customers. The differences are in what happens when you change the
 question slightly.
 
+**Which to reach for**
+
+| The question | Use |
+| --- | --- |
+| "Does a related row exist?" | `EXISTS` |
+| "Does **no** related row exist?" | `NOT EXISTS` |
+| "I need columns from the other table" | A **join** |
+| "One value per outer row" | A scalar subquery, or a join to an aggregate |
+| "An aggregate of the other table" | Aggregate first, then join |
+
+:::tip
+Needing `DISTINCT` to repair a join is the tell: the question was existence, and
+`EXISTS` was the right tool.
+:::
+
 ## The join needs DISTINCT, and that is the tell
 
 ```sql
@@ -420,16 +435,13 @@ need to filter on an aggregate     -> GROUP BY + HAVING, or a CTE
 
 ## Common mistakes
 
-**`DISTINCT` to repair a join.** Usually means `EXISTS` was the right tool.
-
-**`NOT IN` with a nullable subquery.** Returns nothing.
-
-**Assuming subqueries are slower.** Check the plan before rewriting.
-
-**A scalar subquery per row doing joinable work.** Fine for a few columns,
-expensive for many rows.
-
-**Repeating the same subquery several times.** Compute it once in a CTE.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `DISTINCT` to repair a join | Hides that the question was existence | `EXISTS` |
+| `NOT IN` with a nullable subquery | Returns nothing | `NOT EXISTS` |
+| Assuming subqueries are slower | Planners usually rewrite them into joins | Check the plan before rewriting |
+| A scalar subquery per row doing joinable work | Fine for a few, expensive for many rows | One join |
+| Repeating the same subquery | The same work, several times | Compute it once in a CTE |
 
 ## Practice
 
@@ -464,3 +476,11 @@ twice — and the `DISTINCT` would then have to de-duplicate a result that the
 join went to the trouble of producing.
 
 </details>
+
+:::keypoints
+- A join multiplies rows; `EXISTS` filters them — that is the real difference.
+- If you need the other table's **columns**, only a join will do.
+- `DISTINCT` after a join usually means `EXISTS` was wanted.
+- `NOT EXISTS` is the only null-safe negative test.
+- Planners rewrite between these forms, so read the plan before rewriting for speed.
+:::

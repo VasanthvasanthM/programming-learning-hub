@@ -27,6 +27,26 @@ Two separate subjects, joined because they meet in practice: **hooks** run work
 at points in the release lifecycle, and they are among the hardest parts of a
 chart to debug.
 
+On this page you will learn how to:
+
+- run a Job at a lifecycle point with a `helm.sh/hook` annotation
+- order several hooks with `hook-weight`, and clean them up with a delete policy
+- see why a rollback cannot undo a hook
+- reach for `lint`, `template` and `--dry-run` in the right order
+- diff a pending upgrade against the live release
+
+:::syntax
+```yaml
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+```
+
+Three annotations on an ordinary manifest: when it runs, in what order, and when
+it is removed.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -77,9 +97,11 @@ The hook points, in the order they occur:
 | `pre-rollback` / `post-rollback` | Around a rollback |
 | `test` | Only on `helm test` |
 
-**`hook-weight` orders them**, lowest first. It is written as a string and
-compared as a number, so `"-5"` runs before `"0"`. Within the same weight, Helm
-sorts by kind and then by name.
+:::note
+`hook-weight` orders them, lowest first. It is written as a string and compared
+as a number, so `"-5"` runs before `"0"`. Within the same weight, Helm sorts by
+kind and then by name.
+:::
 
 **`hook-delete-policy` cleans them up:**
 
@@ -89,14 +111,16 @@ sorts by kind and then by name.
 | `hook-succeeded` | Delete it after it succeeds |
 | `hook-failed` | Delete it after it fails |
 
+:::tip
 The combination in the example — `before-hook-creation,hook-succeeded` — is the
-one worth copying: it tidies up after success, and still clears a stale one if
-the previous run failed and was left behind for inspection.
+one worth copying. It tidies up after a success, and still clears a stale object
+if the previous run failed and was left behind for inspection.
+:::
 
 ## A hook is not part of the release
 
-**This is the thing to understand.** Hooks are rendered with your chart but are
-not in the release manifest:
+**This is the thing to understand.** Hooks are rendered with your chart but they
+are not in the release manifest:
 
 ```bash
 $ helm get manifest shop -n shop | grep -c "kind: Job"
@@ -116,8 +140,18 @@ Three consequences, all of which surprise people:
   applied at all — which is exactly what you want from a migration that did not
   work.
 
-**`helm template` does render hooks**, which is how you inspect them without a
-cluster, and `--no-hooks` leaves them out. The example below shows both.
+:::warning
+The first consequence is the expensive one. A migration run by a `pre-upgrade`
+hook stays applied after a rollback, because the rollback restores the release
+manifest and the hook was never in it. Helm cannot give you transactionality
+across the database and the cluster, and no annotation changes that.
+:::
+
+:::note
+`helm template` does render hooks, which is how you inspect them without a
+cluster. `--no-hooks` leaves them out, so the two together tell you what belongs
+to the release and what does not. The example below shows both.
+:::
 
 ## Why it works — render, then validate, then order
 
@@ -284,6 +318,14 @@ for, and it costs a second to check.
 **`lint` exits non-zero on `[ERROR]`** — the "1 chart(s) failed" line — which is
 what makes it usable in CI. `[INFO]` and `[WARNING]` do not fail it.
 
+Reach for the three checks in this order, cheapest first:
+
+| Step | Command | Catches | Misses |
+| --- | --- | --- | --- |
+| 1 | `helm lint` | Syntax, nil dereferences, missing required fields | Anything semantic — a `targetPort` that matches no container port |
+| 2 | `helm template --debug` | Template errors, and YAML of the wrong shape | Everything the cluster would object to |
+| 3 | `helm install --dry-run --debug` | Quotas, missing CRDs, admission webhooks, unknown fields | Nothing that happens after the manifests are accepted |
+
 ## helm test
 
 **What it does.** Runs pods annotated `helm.sh/hook: test` against a deployed
@@ -317,8 +359,10 @@ Last Completed: Tue Dec 23 11:48:09 2026
 Phase:          Succeeded
 ```
 
-**It is a smoke test, not a unit test.** It proves the release answers, which is
-genuinely worth having in a pipeline after `helm upgrade --atomic`.
+:::note
+It is a smoke test, not a unit test. It proves the release answers, which is
+genuinely worth having in a pipeline straight after `helm upgrade --atomic`.
+:::
 
 ## helm diff — see the change before you make it
 
@@ -338,8 +382,10 @@ shop, shop, Deployment (apps) has changed:
 +         image: "shop-api:1.1"
 ```
 
-In a review-before-deploy workflow this is the output people actually read —
-`helm template` shows you everything, and a diff shows you only what changes.
+:::tip
+In a review-before-deploy workflow this is the output people actually read.
+`helm template` shows you everything; a diff shows you only what changes.
+:::
 
 ## Real-world scenarios
 
@@ -387,21 +433,16 @@ reflect what Helm applied rather than what the repository currently says.
 
 ## Common mistakes
 
-**No `hook-delete-policy` on a Job hook.** The second upgrade fails because the
-Job already exists.
-
-**Expecting `rollback` to undo a hook.** Hooks are outside the release manifest.
-
-**Trusting `helm template` as validation.** It renders; it does not validate.
-
-**Assuming `post-install` means "ready".** It means "applied", unless you pass
-`--wait`.
-
-**Treating `lint` as sufficient.** It is static and cheap, and it is the first of
-three checks.
-
-**Putting a long migration in a `pre-upgrade` hook with no timeout.** The whole
-upgrade waits on it, and a hung hook blocks the release.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No `hook-delete-policy` on a Job hook | The second upgrade fails with `Job "shop-migrate" ... exists`, because a Job's pod template is immutable | `"helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded` |
+| Expecting `rollback` to undo a hook | The migration stays applied — hooks are outside the release manifest | Write migrations the previous version can run against, or own a tested down-path |
+| Trusting `helm template` as validation | It renders; it never contacts the API server | `helm install --dry-run --debug` |
+| Assuming `post-install` means "ready" | It fires once the manifests are *applied*, not once the pods are running | Pass `--wait`, or make the hook retry |
+| Treating `lint` as sufficient | It is static and cannot see that a `targetPort` matches no container port | Lint, then template, then dry-run |
+| A long migration in a `pre-upgrade` hook with no timeout | The whole upgrade waits on it, and a hung hook blocks the release | Bound the Job with `activeDeadlineSeconds` and set `--timeout` |
+| Looking in `helm get manifest` for a hook | It returns nothing, because hooks are stored separately | `helm get hooks <release>` |
+| Leaving hook objects behind on uninstall | Orphaned Jobs and ConfigMaps stay in the namespace | A delete policy on every hook |
 
 ## Practice
 
@@ -426,3 +467,12 @@ that the previous application version can still run against — add a column, do
 not rename one — or own a tested down-migration. The hook mechanism cannot give
 you transactionality across the database and the cluster, and no annotation
 changes that.
+
+:::keypoints
+- A hook is an ordinary manifest plus a `helm.sh/hook` annotation that moves it out of the release.
+- `hook-weight` orders hooks lowest first; `hook-delete-policy` decides when they are cleaned up.
+- A rollback restores the release manifest, and a hook was never in it — so a migration is not reversed.
+- `helm get manifest` shows the release; `helm get hooks` shows the hooks. They are stored separately.
+- Debug cheapest first: `lint`, then `template --debug`, then `install --dry-run --debug`.
+- `helm diff upgrade` shows only what changes, which is what a reviewer will actually read.
+:::

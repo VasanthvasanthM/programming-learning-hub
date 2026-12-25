@@ -1,6 +1,6 @@
 ---
 title: Java strings and their methods
-description: Why a String can never be changed, what each method returns instead, and the handful of calls that cover almost everything you will do with text.
+description: Why a String can never be changed, what each method returns instead, and the handful of calls that cover almost everything you do with text.
 kind: lesson
 track: java
 block: C · Data structures
@@ -9,22 +9,23 @@ runtime: java
 version: OpenJDK 21
 tested: yes
 reviewed: 2026-12-24
-answer: A Java String cannot be changed after it is made. Every method that looks like it edits text returns a new String and leaves the original alone, so the result has to be assigned or it is thrown away. That one rule explains most string surprises in Java.
+answer: A Java String cannot be changed after it is made. Every method that looks like an edit returns a new String and leaves the original alone, so you have to assign the result or it is thrown away.
 faq:
   - question: Why did toUpperCase not change my string?
-    answer: Because it cannot. It returns a new String with the uppercase text and leaves yours untouched, so you have to assign the result — name = name.toUpperCase(). A string method whose result is not used has done nothing.
+    answer: Because it cannot. It returns a new String, so you must assign it — name = name.toUpperCase(). A string method whose result is unused has done nothing.
   - question: Is it length, length() or size()?
-    answer: A String uses length(), an array uses the field length with no brackets, and a List uses size(). Three spellings for one idea is a genuine wart; the compiler names the one it wanted.
+    answer: A String uses length(), an array uses length with no brackets, and a List uses size(). The compiler names the one it wanted.
   - question: Why is building a string in a loop slow?
-    answer: Because each concatenation makes a whole new string and copies the old contents into it, so a loop over n pieces copies roughly n squared characters. StringBuilder keeps one growing buffer instead and copies once at the end.
+    answer: Because each + makes a whole new string and copies the old contents into it. StringBuilder keeps one buffer and copies once at the end.
   - question: What is the difference between strip and trim?
-    answer: trim removes anything up to and including the space character, which predates Unicode. strip knows what Unicode considers whitespace, so it also removes things like a non-breaking space. Prefer strip in new code.
+    answer: trim only removes characters up to the space character. strip knows what Unicode counts as whitespace. Prefer strip.
   - question: How do I compare two strings?
-    answer: With equals for exact comparison, equalsIgnoreCase to ignore case, and compareTo for ordering. Never with ==, which asks whether they are the same object and is occasionally true by accident.
+    answer: Use equals, or equalsIgnoreCase to ignore case. Never ==, which asks whether they are the same object.
 ---
 
-A `String` holds text, and once it exists its contents can never change. Every
-method that looks like an edit returns a **new** string.
+A `String` holds text. Once it exists, its contents can never change.
+
+Every method that looks like an edit returns a **new** string.
 
 ```java Text.java
 public class Text {
@@ -47,15 +48,33 @@ ANA
 ana
 ```
 
-The first call did nothing observable. It built the string `ANA`, nobody kept it,
-and it was discarded. The second call kept the result. `name` is `ana` in both
-cases, because no method can reach into it and change it.
+The first call did nothing. It built the string `ANA`, nobody kept it, and it was
+thrown away.
 
-This is the single most useful fact about Java strings, and the cause of the
-first bug almost everyone writes: **a string method whose result is not assigned
-has done nothing at all.**
+The second call kept the result. `name` is still `ana` either way.
 
-## The methods that cover most work
+This is the first bug almost everyone writes: **a string method whose result is
+not assigned has done nothing.**
+
+**The methods you will use most**
+
+| Method | Does |
+| --- | --- |
+| `.strip()` | Remove surrounding whitespace |
+| `.toLowerCase()` / `.toUpperCase()` | Change case |
+| `.equals(s)` / `.equalsIgnoreCase(s)` | Compare **contents** |
+| `.contains(s)` | Is it in there? |
+| `.indexOf(s)` | Position, or `-1` |
+| `.substring(a, b)` | A section |
+| `.split(regex)` | Into an array — the argument is a **regex** |
+| `String.join(sep, parts)` | Back into one string |
+
+:::warning
+A `String` is immutable. Every method returns a **new** one, so
+`name.strip();` on its own line does nothing.
+:::
+
+## The methods you will use most
 
 ```java Text.java
 public class Text {
@@ -85,9 +104,8 @@ ababab
 true
 ```
 
-`indexOf` returns the position of the first match, counting from zero, and **−1**
-when there is no match — not an exception, and not zero, which is a real
-position:
+`indexOf` returns the position of the first match, counting from zero. It returns
+**−1** when there is no match:
 
 ```java Text.java
 public class Text {
@@ -109,13 +127,15 @@ public class Text {
 -1
 ```
 
-The guard printed nothing, and it would also print nothing for a string that
-*starts* with `cancelled`, because position 0 is not greater than 0. Test
-`indexOf(...) >= 0`, or use `contains` and say what you mean.
+The guard printed nothing, which is correct here by accident.
 
-## Reading characters and parts
+`> 0` is wrong, because 0 is a real position. A string that *starts* with the
+word would also be missed. Use `>= 0`, or use `contains`.
 
-`charAt` gives one character; `substring` gives a range whose end is **exclusive**.
+## Characters and parts
+
+`charAt` gives one character. `substring` gives a range, and its end is
+**excluded**.
 
 ```java Text.java
 public class Text {
@@ -137,12 +157,12 @@ G
 0417
 ```
 
-`substring(3)` runs to the end. `substring(3, 7)` takes characters 3, 4, 5 and 6
-— four characters, from the start index up to but **not including** the end
-index. Subtracting from `length()` is how you take a fixed number from the right,
-since there is no negative indexing in Java.
+`substring(3)` runs to the end. `substring(3, 7)` takes characters 3, 4, 5 and 6.
 
-An index past the end is an exception rather than a clamp:
+Java has no negative indexing, so to take a fixed number from the right you
+subtract from `length()`.
+
+An index past the end throws:
 
 ```java Text.java
 public class Text {
@@ -171,18 +191,11 @@ Exception in thread "main" java.lang.StringIndexOutOfBoundsException: Range [3, 
 [exit status 1]
 ```
 
-Two things in that output are worth more than the exception itself.
+The message writes the range as `[3, 99)`. The square bracket includes its end,
+the round bracket excludes it — the same rule as above, in one character.
 
-The message writes the range as `[3, 99)`, and that notation is the rule this
-section just described: a square bracket includes its end, a round bracket
-excludes it. The library is telling you, in one character, that `substring` runs
-up to 99 without reaching it.
-
-And the trace is ten frames deep, nine of which are inside `java.base` — code
-you did not write and cannot fix. The bottom frame, `Text.main(Text.java:6)`, is
-the only line in the file you own, and it is the one to read first. A long trace
-is not a worse error than a short one; it just has more library between the
-mistake and the complaint. Lesson 34 is about reading these properly.
+The trace is ten frames deep, and nine of them are library code. The bottom
+frame, `Text.main(Text.java:6)`, is the only line you wrote. Read that one first.
 
 ## Splitting and joining
 
@@ -211,26 +224,27 @@ ana | bo | cy
 2
 ```
 
-The last two lines are the trap worth remembering: `split` takes a **regular
-expression**, not a literal. Splitting `"one   two"` on a single space gives four
-pieces, two of which are empty, because there are three spaces to split on.
-`\\s+` means "one or more whitespace characters" and gives the two pieces you
-wanted. For the same reason, splitting on `"."` matches every character — the
-literal is `"\\."`.
+The last two lines are the trap. `split` takes a **regular expression**, not plain
+text.
+
+`"one   two"` split on one space gives four pieces, two of them empty, because
+there are three spaces to split on. `\\s+` means "one or more spaces" and gives
+the two you wanted.
+
+For the same reason, splitting on `"."` matches every character. The literal dot
+is `"\\."`.
 
 ## Why it works
 
-A `String` is a wrapper around a private array of bytes that nothing can replace.
-Because the contents cannot change, Java can safely do three things that make
-strings cheap:
+A `String` wraps a private array of bytes that nothing can replace. Because the
+contents cannot change, Java can:
 
-- share one object between every reference to the same literal, which is why
-  `"yes" == "yes"` is true and `new String("yes") == "yes"` is false;
-- cache the hash code after computing it once, which is what makes strings fast
-  keys in a `HashMap`;
-- hand the same string to any number of threads with no locking at all.
+- share one object for every copy of the same literal in the source
+- remember the hash code after computing it once, which makes strings fast map
+  keys
+- pass the same string to any number of threads with no locking
 
-The cost is that building text piece by piece makes a new object each time:
+The cost is that building text piece by piece makes a new object each time.
 
 ```java Building.java
 public class Building {
@@ -255,20 +269,22 @@ public class Building {
 1,2,3,4,
 ```
 
-Identical results, different work. The first loop created four intermediate
-strings and copied every character it had so far into each one; over `n` pieces
-that is roughly `n²` character copies. `StringBuilder` keeps one buffer, appends
-into it, and produces a `String` once at the end. For four items it does not
-matter; for forty thousand lines of a report it is the difference between
-instant and a visible pause.
+Same result, different work.
 
-Concatenating a handful of values in one expression needs no builder — the
-compiler already turns `"a" + b + "c"` into a single efficient operation. It is
-the **loop** that is the problem.
+The first loop made four strings and copied everything it had so far into each
+one. Over `n` pieces that is about `n²` character copies.
+
+`StringBuilder` keeps one buffer and makes a `String` once at the end.
+
+For four items it does not matter. For forty thousand it is the difference
+between instant and a visible pause.
+
+One `"a" + b + "c"` expression needs no builder — the compiler already handles it.
+It is the **loop** that is the problem.
 
 ## Text blocks
 
-Multi-line text needs no escaping since Java 15:
+Multi-line text needs no escaping since Java 15.
 
 ```java Blocks.java
 public class Blocks {
@@ -292,33 +308,20 @@ WHERE status = 'paid'
 lines: 3
 ```
 
-The common indentation is stripped automatically — the position of the closing
-`"""` decides how much — so the text lines up with the code around it without
-carrying that indentation into the value.
+The shared indentation is removed automatically. The position of the closing
+`"""` decides how much.
 
 ## Common mistakes
 
-**Discarding the result.** `name.strip();` on its own line does nothing.
-Assign it.
-
-**Comparing with `==`.** It compares references. Two strings with identical
-contents can be different objects, and then `==` is false while `equals` is true.
-
-**`indexOf(...) > 0`.** A match at the very start returns 0, so the guard misses
-it. Use `>= 0` or `contains`.
-
-**Treating `split`'s argument as a literal.** It is a regular expression, so `.`
-and `|` and `\` need escaping.
-
-**Building strings in a loop with `+`.** Correct, and quadratic. Use a
-`StringBuilder` once the loop count is not tiny.
-
-**`substring` with an end index past the end.** It throws rather than clamping;
-the message names `begin`, `end` and `length`.
-
-**Calling a method on a null string.** `name.isEmpty()` when `name` is null
-throws a `NullPointerException`. `"yes".equals(name)` is null-safe the other way
-round.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Discarding the result | `name.strip();` alone changes nothing | `name = name.strip();` |
+| Comparing with `==` | Two strings with the same text can be different objects | `.equals()` |
+| `indexOf(...) > 0` | A match at position 0 is missed | `>= 0` |
+| Treating `split`'s argument as plain text | It is a **regex**, so `.`, `|` and `\` need escaping | Escape, or `Pattern.quote` |
+| Building strings in a loop with `+` | A new string every pass | `StringBuilder` |
+| `substring` past the end | Throws rather than stopping | Check the length |
+| Calling a method on a null string | `NullPointerException` | `"yes".equals(name)` — literal first |
 
 ## Practice
 
@@ -339,11 +342,11 @@ public class Practice {
 [  Ana  ]
 ```
 
-Nothing changed. Both calls built a new string and both results were thrown
-away, so the original — spaces and all — is what prints.
+Nothing changed. Both calls built a new string and both results were thrown away.
 
-Chaining fixes it in one line, because each call is applied to the result of the
-last: `name = name.strip().toUpperCase();`.
+Chaining fixes it, because each call works on the result of the last:
+
+`name = name.strip().toUpperCase();`
 
 </details>
 
@@ -369,14 +372,23 @@ false
 true
 ```
 
-`a == b` is true because both names point at the one object the compiler created
-for the literal `"yes"` and shared between them. `a == c` is false because
-`new String` is an explicit instruction to make a second object with the same
-contents. `equals` is true for both, because it compares the text.
+`a == b` is true because Java stores one copy of the literal `"yes"` and points
+both names at it.
 
-This is the whole argument for never comparing strings with `==`: it is not
-reliably wrong, it is **sometimes right**, which means a test written against
-literals passes and the same code fails on text that arrived from a file or a
-keyboard.
+`a == c` is false because `new String` asks for a second object.
+
+`equals` is true for both, because it compares the text.
+
+This is why `==` on text is dangerous: it is not reliably wrong, it is
+*sometimes right*. A test written with literals passes, and the same code fails
+on text from a file or a keyboard.
 
 </details>
+
+:::keypoints
+- Strings are immutable: every method returns a new one, so keep the result.
+- Compare with `.equals()`; `==` compares references and is sometimes true by luck.
+- `split` takes a regular expression, not literal text.
+- Use `StringBuilder` when building a string in a loop.
+- Putting the literal first — `"yes".equals(name)` — is null-safe.
+:::

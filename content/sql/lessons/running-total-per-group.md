@@ -56,6 +56,24 @@ customer_id | order_id | ordered_on | order_total
 That is the input: one row per order, with a total. The question is the
 cumulative spend per customer over time.
 
+A running total **per group** needs all three parts:
+
+| Part | Without it |
+| --- | --- |
+| `PARTITION BY group` | The total runs across group boundaries |
+| `ORDER BY time` | You get the grand total on every row |
+| A unique tie-break in the `ORDER BY` | Tied rows share a total, and it appears to jump |
+
+:::syntax
+```sql
+SUM(amount) OVER (
+    PARTITION BY customer_id
+    ORDER BY day, id
+    ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+)
+```
+:::
+
 ## The answer
 
 ```sql
@@ -308,20 +326,14 @@ expressive power; it is the same answer at a cost you can afford.
 
 ## Common mistakes
 
-**No `ORDER BY` in the window.** You get the grand total on every row.
-
-**No `PARTITION BY`.** The total runs across group boundaries.
-
-**Leaving the frame default with a non-unique `ORDER BY`.** Tied rows share a
-total and the column appears to jump.
-
-**No tie-break.** Both the totals and the row order become unspecified.
-
-**`WHERE running_total > x`.** Window functions are not available in `WHERE`;
-wrap the query in a CTE and filter outside.
-
-**A correlated subquery on a large partition.** Quadratic, and it will be
-fine in testing.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No `ORDER BY` in the window | The grand total on every row | Add it |
+| No `PARTITION BY` | The total runs across group boundaries | Partition |
+| The default frame with a non-unique `ORDER BY` | Tied rows share a total, so the column jumps | `ROWS BETWEEN ...` |
+| No tie-break | Both the totals and the row order are unspecified | Add a unique column |
+| `WHERE running_total > x` | Not available in `WHERE` | Wrap in a CTE and filter outside |
+| A correlated subquery on a large partition | Quadratic — and fine in testing | The window function |
 
 ## Practice
 
@@ -389,3 +401,11 @@ testing, and it is the same shape as the
 [gaps and islands](/sql/gaps-and-islands/) problem.
 
 </details>
+
+:::keypoints
+- Partition, order, and frame: a per-group running total needs all three.
+- Missing `PARTITION BY` leaks the total across groups; missing `ORDER BY` gives the grand total.
+- A unique tie-break keeps both the order and the totals reproducible.
+- Filter on the result by wrapping the query — never in `WHERE`.
+- The correlated-subquery version is quadratic and looks fine until the data grows.
+:::

@@ -38,6 +38,17 @@ TypeError: 'int' object is not callable
 
 Read the quoted type first. It tells you what the thing actually is.
 
+Something that is not a function was called with brackets after it.
+
+**Which cause is yours?**
+
+| What the name is | Likely cause | Jump to |
+| --- | --- | --- |
+| `list`, `dict`, `str`, `sum`, `id` | A shadowed built-in | [Cause 1](#cause-1-a-shadowed-built-in) |
+| An attribute defined with `@property` | Calling a property | [Cause 2](#cause-2-calling-a-property) |
+| A tuple or list you did not mean to write | A missing comma | [Cause 3](#cause-3-a-missing-comma) |
+| A function you defined earlier | A variable overwrote it | [Cause 4](#cause-4-a-variable-overwriting-a-function) |
+
 ## Cause 1 · a shadowed built-in
 
 ```python
@@ -176,3 +187,11 @@ builds an instance — and an instance is callable only if its class defines
    property.
 4. If the type is `list` or `tuple` and you are looking at a literal, you are
    missing a comma.
+
+:::keypoints
+- The type in the message says what the thing actually is — `'list' object`, `'int' object`.
+- Never name a variable `list`, `dict`, `str`, `set`, `sum`, `id`, `type` or `input`.
+- A `@property` is read without brackets; adding them calls its result.
+- A missing comma between two values makes a call out of what should have been a pair.
+- `callable(x)` answers whether something can be called at all.
+:::

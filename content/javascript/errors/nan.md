@@ -35,6 +35,17 @@ NaN
 No error, no warning, no line number. `NaN` is a value, so it travels until
 something notices.
 
+**At a glance**
+
+| | |
+| --- | --- |
+| What it is | A `number` meaning "not a representable number" |
+| `typeof NaN` | `"number"` |
+| `NaN === NaN` | `false` — it is not equal to itself |
+| How to test | `Number.isNaN(x)`, **never** the global `isNaN` |
+| What it does | [Spreads through every later calculation](#it-spreads) |
+| In JSON | Becomes `null`, silently |
+
 ## Where it comes from
 
 ```javascript
@@ -272,3 +283,11 @@ purpose rather than by habit.
    reject it there with `Number.isFinite`.
 4. Never test with `=== NaN`. Use `Number.isNaN`, or better `Number.isFinite`,
    which also rejects `Infinity`.
+
+:::keypoints
+- `NaN` is a number, and the only value not equal to itself.
+- `Number.isNaN` does not convert; the global `isNaN` does and misleads.
+- One `NaN` turns every later total into `NaN`, so catch it where it enters.
+- `Number("")` is `0` and `Number(" ")` is `0` — empty input often looks valid.
+- `JSON.stringify` turns it into `null`, hiding the problem downstream.
+:::

@@ -21,24 +21,49 @@ faq:
     answer: Two items at once, or a card reader. Both test whether the money handling is separable from the state machine, because a card payment has no change and no escrow.
 ---
 
+A vending machine is a state machine with money attached. The states are the easy
+half; the hard half is that coins, stock and the physical dispenser are three
+things that can disagree.
+
+On this page you will learn:
+
+- why states as objects suit this problem where a table suited the ATM
+- why the coins go into an escrow rather than the coin box
+- why `can_make` must be checked *before* dispensing, not after
+- what a card reader changes, and what it does not
+
+:::syntax
+```python
+class State:
+    def handle(self, machine: Machine, event: str, arg: object) -> tuple[str, State]:
+        ...   # returns what to show, and the next state
+```
+
+Each state class owns its own legal moves, so an illegal action is impossible
+rather than checked.
+:::
+
+| What is actually graded | The answer |
+| --- | --- |
+| States as objects or as a table | Objects, because each state here has substantial behaviour. The ATM is the other way round — knowing *why* you chose is the graded part |
+| Where pending money lives | In escrow, not the coin box: until the item is dispensed the coins must stay returnable |
+| When change is checked | Before dispensing. A machine that takes 200 for a 120 item with no 80 in change must refuse up front |
+| What happens if the item jams | A compensating refund, not a pretended sale — the same physical boundary the ATM has |
+
+| The invariant worth stating | Why |
+| --- | --- |
+| Escrow is empty whenever the state is `Idle` | It makes "refundable money" a property of the design rather than a thing to remember |
+| Stock is decremented after a *confirmed* dispense | The count and the coil can disagree, and only the dispense knows which is right |
+
 ## Clarify first
 
-**Does it give change, and does it know its own coin stock?** The difference
-between a toy and the real problem. A machine that cannot make change must refuse
-the sale before dispensing.
-
-**One item per transaction, or a basket?** Changes the state machine, so ask
-before drawing it.
-
-**Coins only, or cards too?** A card payment has no escrow and no change, so it is
-a different payment strategy behind the same selection flow.
-
-**What happens if the item jams after payment?** Worth raising early, because it
-is the same partial-failure problem the ATM has and it earns credit for knowing it
-exists.
-
-**Who refills it, and does refilling need its own mode?** Usually yes — a service
-state where the normal transitions are suspended.
+| Ask | Why it matters |
+| --- | --- |
+| Does it give change, and does it know its own coin stock? | The difference between a toy and the real problem. A machine that cannot make change must refuse the sale before dispensing |
+| One item per transaction, or a basket? | It changes the state machine, so ask before drawing it |
+| Coins only, or cards too? | A card payment has no escrow and no change, so it is a different payment strategy behind the same selection flow |
+| What happens if the item jams after payment? | Worth raising early — it is the ATM's partial-failure problem again, and knowing it exists earns credit |
+| Who refills it, and does refilling need its own mode? | Usually yes: a service state in which the normal transitions are suspended |
 
 ## Entities and relationships
 
@@ -196,25 +221,12 @@ knows `select` carries a product code and `coin` carries an amount.
 Like the ATM, a single machine has one customer and needs no locks, and saying so
 is better than inventing contention. The interesting failures are elsewhere.
 
-**Escrow versus coin box is the real invariant.** Coins taken for a pending
-selection must stay returnable. Sweeping them into the box on insertion means a
-refund has to take coins back out, and now the box count is wrong if the power
-fails in between. Hold in escrow, settle once, and the invariant becomes
-*escrow is empty whenever the state is Idle*.
-
-**Check `can_make` before dispensing, not after.** Dispensing first and
-discovering you cannot make 80 in change leaves you owing money with the item
-already gone.
-
-**Stock and the physical dispenser can disagree.** The count says one cola, the
-coil is jammed. The repair is the same shape as the ATM's: decrement after a
-confirmed dispense, and treat a jam as a compensating refund rather than
-pretending the sale happened.
-
-**Telemetry is the one genuinely concurrent part.** A machine reporting stock to
-a central service does so while serving customers. Make that a read of a snapshot
-rather than a lock on the inventory, for the same reason the parking lot's gate
-sign is allowed to be a few seconds stale.
+| The concern | What goes wrong | The answer |
+| --- | --- | --- |
+| Escrow versus coin box | Sweeping coins into the box on insertion means a refund takes them back out — and the box count is wrong if the power fails in between | Hold in escrow, settle once. The invariant becomes *escrow is empty whenever the state is `Idle`* |
+| Checking change too late | Dispensing first and then discovering you cannot make 80 leaves you owing money with the item already gone | Call `can_make` before dispensing |
+| Stock versus the physical dispenser | The count says one cola and the coil is jammed | Decrement after a confirmed dispense, and treat a jam as a compensating refund |
+| Telemetry | The one genuinely concurrent part: reporting stock while serving customers | Read a snapshot rather than locking the inventory — a stale count is fine, a stalled machine is not |
 
 ## The same design in Java
 
@@ -335,24 +347,14 @@ works on a `Map` with no risk of a missing key.
 
 ## Common mistakes
 
-**Putting the rules in the machine and the names in the states.** A state class
-whose `handle` immediately calls back into `machine.can_sell(...)` has the
-pattern's structure with none of its benefit.
-
-**Sweeping coins into the box on insertion.** Makes a refund a withdrawal from the
-takings and breaks the only invariant that matters.
-
-**Checking change after dispensing.** The item is gone and you still owe 80.
-
-**Modelling each product as a class.** `Cola extends Product` with no behaviour is
-three files for a row of data.
-
-**Forgetting the service mode.** Every real machine has one, and it is the cheapest
-state to add if the design is right — which is exactly why an interviewer asks for
-it.
-
-**An enum of states plus a `switch` in the machine.** This is the table design
-without the table's advantage: the rules are centralised *and* unreadable.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Sweeping coins straight into the coin box | A refund has to take coins back out, and a power failure in between leaves the count wrong | Hold pending coins in escrow and settle once |
+| Dispensing before checking change | The item is gone and the machine owes 80 it does not have | `can_make` first, always |
+| Branching on a status string | The rules for each state end up spread across every method | Each state class owns its own legal moves |
+| Decrementing stock before the dispense is confirmed | A jam is recorded as a sale | Decrement after confirmation, and refund on a jam |
+| Modelling the coil, the keypad and the display | No decisions, and the clock running | Name them and move on |
+| One `pay(amount)` method for coins and cards | A card payment needs authorise, capture and release, so the single method forces a refund after every failed dispense | Three operations on the payment interface, which coins map onto escrow, sweep and refund |
 
 ## The extension question
 
@@ -371,3 +373,12 @@ authorisation captured. So `PaymentMethod` needs three operations rather than on
 onto escrow, sweep and refund. Model it with a single `pay(amount)` method and
 the card case cannot be expressed without a refund for every failed dispense,
 which is both slower and visible on the customer's statement.
+
+:::keypoints
+- States as objects suit a machine whose states have real behaviour; a transition table suits one whose states mostly move.
+- Pending coins live in escrow, and the invariant to state out loud is that escrow is empty whenever the machine is idle.
+- Check that change can be made *before* dispensing, never after.
+- Decrement stock after a confirmed dispense, and treat a jam as a compensating refund rather than a sale.
+- Telemetry reads a snapshot; it must not lock the inventory while customers are being served.
+- A card reader changes the payment method, not the machine — but it inverts the order of money and goods, so the interface needs authorise, capture and release.
+:::

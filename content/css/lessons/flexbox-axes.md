@@ -25,6 +25,41 @@ Flexbox has exactly two axes and one property that decides which is which.
 Everything else refers to them by name, so once the axes are clear the rest of
 flexbox is bookkeeping.
 
+On this page you will learn:
+
+- what the main and cross axes are, and which property follows which
+- why `justify-content` seems to stop working in a column
+- why an item with no height fills the container
+- why reversing an axis is not a way to reorder content
+
+:::syntax
+```css
+.container {
+  display: flex;
+  flex-direction: row;        /* row | row-reverse | column | column-reverse */
+  justify-content: center;    /* along the MAIN axis  */
+  align-items: center;        /* along the CROSS axis */
+  gap: 12px;
+}
+```
+
+`flex-direction` decides which axis is which. Every other property refers to them by name.
+:::
+
+| `flex-direction` | Main axis | Cross axis | `justify-content` moves things | `align-items` moves things |
+| --- | --- | --- | --- | --- |
+| `row` (default) | left to right | top to bottom | left and right | up and down |
+| `row-reverse` | right to left | top to bottom | left and right, from the right | up and down |
+| `column` | top to bottom | left to right | **up and down** | **left and right** |
+| `column-reverse` | bottom to top | left to right | up and down, from the bottom | left and right |
+
+:::warning
+`justify-content` is not "horizontal alignment" and `align-items` is not
+"vertical alignment". They are main-axis and cross-axis alignment, and in a
+column they refer to the opposite screen directions. This single confusion
+accounts for most of the time people spend fighting flexbox.
+:::
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -167,6 +202,25 @@ item in the DOM first, so a reversed row is tabbed through in the opposite
 order to the one it reads in. Use reversal for genuinely mirrored layouts, not
 to reorder content — if the order matters, change the markup.
 
+**Which property to reach for.**
+
+| Goal | Property | Note |
+| --- | --- | --- |
+| Distribute items along the main axis | `justify-content` | on the **container** |
+| Align every item across the cross axis | `align-items` | on the container; defaults to `stretch` |
+| Align **one** item differently | `align-self` | on the **item** |
+| Distribute wrapped **lines** on the cross axis | `align-content` | does nothing unless `flex-wrap: wrap` and more than one line |
+| Centre on both axes | `justify-content: center` plus `align-items: center` | or `place-content: center` with a single item |
+| Push one item to the far end | `margin-left: auto` in a row | an auto margin still absorbs leftover main-axis space, exactly as in flow |
+| Space between items | `gap` | space the container owns, so it never collapses or doubles |
+
+:::note
+`align-items` has no `space-between`, and that is not an oversight: the cross
+axis of a single-line container holds exactly one line, and distributing space
+between one thing is meaningless. `align-content` is the one that does it, and
+only once the container wraps.
+:::
+
 ## Why it works
 
 The axes exist so that one set of properties can describe layout in any
@@ -197,17 +251,14 @@ the other most common flexbox surprise.
 
 ## Common mistakes
 
-**Reading `justify-content` as horizontal.** It follows the main axis. In a
-column it is vertical.
-
-**Expecting `align-items: space-between` to work.** It does not exist. Use
-`align-content`, and only with `flex-wrap: wrap`.
-
-**Letting `stretch` size an icon.** Give it `align-self: center` or a height.
-
-**Using `row-reverse` or `order` to reorder content.** The visual order
-changes and the focus order does not, which leaves keyboard users tabbing
-backwards.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reading `justify-content` as horizontal | In a column it distributes space top to bottom, and the property looks broken | It follows the **main** axis; `align-items` is the one that moves things sideways in a column |
+| `align-items: space-between` | The value does not exist, so the declaration is dropped silently | `align-content: space-between`, and only with `flex-wrap: wrap` |
+| Letting `stretch` size an icon | A 24px icon beside a paragraph becomes as tall as the row | `align-self: center`, or give the item its own cross size |
+| `align-content` on a single-line container | Nothing happens at all | It distributes *lines* — add `flex-wrap: wrap`, or use `align-items` |
+| `row-reverse` or `order` to reorder content | The visual order changes and the focus order does not, so keyboard users tab backwards through the row | Change the markup; reserve reversal for genuinely mirrored layouts |
+| Expecting `stretch` to override a declared size | An item with `height: 30px` keeps it | Stretch only applies when the cross size is `auto` |
 
 ## Practice
 
@@ -244,3 +295,12 @@ the only item | rect.top  | 90px
 properties did exactly what they always do; the column direction swapped which
 screen direction each one refers to. Read them as main and cross and they
 never surprise you again.
+
+:::keypoints
+- A flex container has a main axis, set by `flex-direction`, and a cross axis at right angles to it.
+- `justify-content` always works along the main axis; `align-items` always works along the cross axis.
+- Setting `flex-direction: column` swaps which screen direction each of those refers to.
+- `align-items` defaults to `stretch`, which is why a row of cards match heights for free and a lone icon becomes enormous.
+- `align-content` distributes wrapped lines, so it does nothing on a single-line container.
+- Reversing an axis moves the start, not the document order — focus still follows the DOM.
+:::

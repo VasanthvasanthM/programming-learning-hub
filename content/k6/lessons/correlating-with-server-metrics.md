@@ -40,6 +40,26 @@ Five different causes produce the same curve:
 All five look like "latency rises with load". Telling them apart needs numbers
 from the other side of the wire.
 
+On this page you will learn:
+
+- which server-side signals explain a latency curve
+- how to tag a run so the two sets of numbers line up
+- how to parse `Server-Timing` into k6 metrics
+- why the unexplained remainder matters more than the reported phases
+
+Each cause leaves a different server-side fingerprint:
+
+| Cause | Where it shows up server-side | k6 symptom on its own |
+| --- | --- | --- |
+| CPU saturation | per-core CPU at 100%, run queue climbing | latency rises with load |
+| Connection pool full | pending acquires, in-use equals max | latency rises with load |
+| GC pauses | pause time, with no matching CPU cost | latency rises with load |
+| A slow query | query time by shape, slow log entries | latency rises with load |
+| A noisy neighbour | steal time, or nothing at all on your host | latency rises with load |
+
+The right-hand column is the whole problem: the client sees one curve for five
+different faults.
+
 ## What to capture
 
 For each resource, three things:
@@ -71,9 +91,14 @@ thread or worker count         if it is fixed, it is a hidden concurrency cap
 
 A test you cannot locate afterwards is a test you cannot correlate.
 
+:::syntax
 ```text
 k6 run --tag testid=checkout-2026-12-24-01 script.js
 ```
+
+A run-wide tag. It is attached to every metric k6 emits, so the run can be
+filtered out of a dashboard or quoted in a ticket later.
+:::
 
 Every metric k6 emits now carries that tag, your dashboards can be filtered to
 the same window, and the run is quotable in a ticket six months later.
@@ -85,6 +110,12 @@ Two rules go with it:
 - **Record the start and end timestamps.** The interesting part of a server
   graph is often the thirty seconds *after* the load stops, where queue drain,
   pool return and GC catch-up show themselves.
+
+:::warning
+Correlating against the wrong hour does not look like an error. It looks like
+a server that was perfectly healthy throughout, which is the most expensive
+wrong answer available here.
+:::
 
 ## Pulling the server's own timings into k6
 
@@ -177,6 +208,12 @@ usually an accept queue, or a wait for a worker.
 Application profiling will never find it. By the server's own clock, it was
 fast.
 
+:::note
+`Server-Timing` is reported by the service, so it is only ever as complete as
+the service's own instrumentation. Treat the phases as a claim and the
+remainder as the thing to investigate.
+:::
+
 ## Why it works
 
 A load test cannot attribute latency, and that is structural rather than a
@@ -195,6 +232,12 @@ That is weaker than tracing — it is association, not causation — but
 **elimination is most of the value**, because it rules out the four explanations
 somebody would otherwise spend a week on.
 
+:::tip
+Decide what you will capture server-side *before* the run, not after reading a
+disappointing summary. The window you need is gone by then, and the second run
+is never quite the same experiment.
+:::
+
 `Server-Timing` gets closer to real attribution, because the server reports its
 own internal spans rather than leaving you to infer them. It is the same idea as
 distributed tracing, shrunk to fit in a response header. Its great virtue is that
@@ -208,20 +251,16 @@ process it never happened.
 
 ## Common mistakes
 
-- **Reporting a load test with no server-side data.** It shows there is a
-  problem and nothing about where.
-- **Averaging CPU across cores.** One pegged core disappears.
-- **Watching utilisation and not saturation.** Utilisation stops being
-  informative at 100%, which is exactly when you need it.
-- **Stopping the capture when the test stops.** Queue drain and GC catch-up
-  happen afterwards.
-- **Mismatched clocks or timezones.** Correlating against the wrong hour finds
-  nothing and looks like a clean bill of health.
-- **No run identifier.** The test cannot be found again, compared, or cited.
-- **Trusting `Server-Timing` as the whole story.** It covers what the server
-  instrumented; the gap is the interesting part.
-- **Putting `count` on a Trend threshold.** Not a supported aggregation — k6
-  refuses to start. Count with a `Counter`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reporting a load test with no server-side data | you can prove there is a problem and say nothing about where | decide what to capture before the run, and capture it over the same window |
+| Averaging CPU across cores | one pegged core disappears into the mean | graph per core |
+| Watching utilisation and not saturation | utilisation stops being informative at exactly 100%, when you need it most | track queue depth and pending acquires — they keep climbing |
+| Stopping the capture when the test stops | queue drain, pool return and GC catch-up all happen afterwards | keep capturing for a minute past the last request |
+| Mismatched clocks or timezones | you correlate against the wrong hour and see a healthy server | keep both sides on UTC and record start and end timestamps |
+| No run identifier | the run cannot be found again, compared, or cited | pass `--tag testid=...` on every run |
+| Trusting `Server-Timing` as the whole story | the phases cover only what the service instrumented | watch the remainder between duration and the sum of the phases |
+| Putting `count` on a Trend threshold | k6 refuses to start — a Trend offers distribution statistics only | count arrivals with a `Counter` beside it |
 
 ## Practice
 
@@ -380,3 +419,13 @@ different work: one is a query to optimise, the other is a pool to resize or a
 queue to find.
 
 </details>
+
+:::keypoints
+- k6 measures from outside, so it can show that latency rose and never which resource caused it.
+- CPU saturation, a full pool, GC pauses, a slow query and a noisy neighbour all produce the same client-side curve.
+- Capture utilisation, saturation and errors per resource — saturation is the one people skip and usually the answer.
+- Tag every run with `--tag testid=...`, keep both sides on UTC, and record the start and end times.
+- `Server-Timing` is the one way the service can report its own breakdown, and k6 can parse it into custom metrics.
+- The residual between `http_req_duration` and the reported phases is the dangerous part: by the server's clock it never happened.
+- Correlation eliminates candidates rather than proving causes, and elimination is most of the value.
+:::

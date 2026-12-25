@@ -38,6 +38,18 @@ false
 Two things are each equal to a third, and not to each other. That is enough to
 show `==` is not an equality relation in the mathematical sense.
 
+**The rules, in order**
+
+| Comparison | What `==` does |
+| --- | --- |
+| `null == undefined` | `true`, and nothing else equals either |
+| number vs string | Converts the **string** to a number |
+| boolean vs anything | Converts the **boolean** to a number first |
+| object vs primitive | Converts the object to a primitive, then retries |
+| Same types | Behaves exactly like `===` |
+
+Four rules — but you have to remember all four, every time you read a `==`.
+
 ## The algorithm, in the order it runs
 
 When the types already match, `==` behaves exactly like `===`. When they do
@@ -249,3 +261,11 @@ difference between a readable comparison and a surprising one.
 Note `Number("42abc")` is `NaN` while `parseInt("42abc", 10)` is `42`.
 `Number` demands the whole string be a number; `parseInt` reads as far as it
 can and stops. Pick deliberately.
+
+:::keypoints
+- `==` converts both sides to a common type using an exactly specified algorithm.
+- It is not random, but it is four rules you must hold in your head to read the code.
+- `"" == 0`, `"0" == false` and `[] == ""` are all `true` as a consequence.
+- `null == undefined` is the only genuinely useful case.
+- `===` costs nothing and removes the whole question.
+:::

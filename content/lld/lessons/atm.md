@@ -21,26 +21,53 @@ faq:
     answer: What happens when the cash is dispensed but the network call confirming the debit times out. It is the hardest part of the problem and it has nothing to do with the class diagram.
 ---
 
+An ATM is two problems in one: a state machine where illegal actions cost no
+`if` statements, and a change-making problem where the obvious greedy algorithm
+quietly fails.
+
+On this page you will learn:
+
+- why the transition table *is* the specification, and what that saves you writing
+- why greedy note dispensing refuses withdrawals the machine could easily pay
+- why `plan` and `commit` must be separate
+- what to say when the cash is out and the network call times out
+
+:::syntax
+```python
+TRANSITIONS: dict[tuple[State, str], State] = {
+    (State.IDLE, "insert_card"): State.CARD_INSERTED,
+    (State.CARD_INSERTED, "enter_pin"): State.AUTHENTICATED,
+    ...
+}
+```
+
+The legal moves, as data. An action absent from this table cannot happen, and
+rejecting it costs no `if` anywhere in the ATM.
+:::
+
+| What is actually graded | The answer |
+| --- | --- |
+| How illegal actions are rejected | A transition table. Anything not in it is refused, with no validation code written for it |
+| How notes are chosen | Not greedily. With a limited supply per denomination, greedy refuses amounts that are perfectly payable |
+| Who checks the balance | The bank. The ATM is a terminal and holds no authority over an account |
+| Where the atomicity lives | At the bank, as one guarded `UPDATE`, and in the cash bin as one guarded decrement |
+| What happens on a timeout after dispensing | Compensation, not rollback — the boundary of the system is physical |
+
+:::warning
+Greedy fails for a concrete reason worth being able to state: with one 500-note
+and three 200-notes, a request for 600 takes the 500 first and then cannot make
+the remaining 100 — even though three 200s match exactly.
+:::
+
 ## Clarify first
 
-**Is this the machine or the bank?** The most important question. An ATM is a
-terminal: it does not own balances and cannot authorise anything. If the
-interviewer wants the account model too, that is a different and larger problem.
-
-**Which denominations, and does the machine know its own stock?** Decides whether
-dispensing is a real algorithm or a stub.
-
-**One card type, or also deposits, transfers and balance queries?** Each is a
-transition in the same state machine, so the shape does not change — but the
-answer tells you how many to draw.
-
-**Is the PIN checked locally or remotely?** Remotely, always. Worth saying so,
-because it means authentication is a network call that can fail and the state
-machine needs a path for that.
-
-**Does cash come out before or after the account is debited?** This is the
-extension question in disguise and it is worth flagging early that you know it is
-the hard part.
+| Ask | Why it matters |
+| --- | --- |
+| Is this the machine, or the bank? | The most important question. An ATM is a terminal: it owns no balances and authorises nothing. The account model is a different and larger problem |
+| Which denominations, and does the machine know its own stock? | Decides whether dispensing is a real algorithm or a stub |
+| One card type, or also deposits, transfers and balance queries? | Each is another transition in the same machine, so the shape does not change — but the answer tells you how many to draw |
+| Is the PIN checked locally or remotely? | Remotely, always. Say so: it means authentication is a network call that can fail, and the machine needs a path for that |
+| Does cash come out before or after the account is debited? | The extension question in disguise. Flag early that you know it is the hard part |
 
 ## Entities and relationships
 
@@ -205,22 +232,12 @@ untraceable.
 
 ## Concurrency concerns
 
-**Inside one machine there is no concurrency worth modelling.** One card slot, one
-customer, one cash bin. A candidate who introduces locks here is solving a problem
-the hardware does not have.
-
-**Between machines there is.** The same account at two ATMs is the classic
-double-spend: both read a balance of 100, both authorise 100, both dispense. The
-check and the debit must be one atomic operation **at the bank**, not at the
-terminal — `UPDATE accounts SET balance = balance - :amount WHERE id = :id AND
-balance >= :amount`, and the withdrawal is authorised only if a row changed.
-
-**The cash bin needs its own atomicity.** `plan` then `commit` is a check-then-act
-pair, so the decrement must be a single guarded operation. Within one machine a
-lock is sufficient and honest.
-
-**The real hazard is partial failure, not contention.** Cash leaving the slot is
-not transactional with a database row. That is the extension question below.
+| Where | Is there a concurrency problem? | What to say |
+| --- | --- | --- |
+| Inside one machine | No. One card slot, one customer, one cash bin | A candidate who introduces locks here is solving a problem the hardware does not have |
+| Between machines | Yes — the classic double-spend: both read 100, both authorise 100, both dispense | The check and the debit are one atomic operation **at the bank**: `UPDATE accounts SET balance = balance - :amount WHERE id = :id AND balance >= :amount`, authorised only if a row changed |
+| The cash bin | Yes. `plan` then `commit` is a check-then-act pair | Within one machine a lock is sufficient and honest |
+| Cash leaving the slot | Not a contention problem at all | It is not transactional with a database row, which is the extension question below |
 
 ## The same design in Java
 
@@ -347,24 +364,14 @@ largest-first.
 
 ## Common mistakes
 
-**Dispensing greedily.** The headline mistake, and the one the problem exists to
-test.
-
-**Branching on state with if statements.** Works for four states, becomes
-unreadable at eight, and nobody can tell from the code which actions are legal.
-
-**Letting the ATM decide whether the balance is sufficient.** It has no authority
-and no consistent view. The bank decides, atomically.
-
-**Fusing plan and commit.** You lose the ability to test the algorithm, and you
-lose the ability to re-plan when a note jams.
-
-**Modelling the card reader, the printer and the screen.** Three classes, no
-decisions.
-
-**Treating "insufficient funds" as an exception.** It is an expected outcome with
-a screen of its own, like the full parking lot. Exceptions are for the ticket that
-does not exist.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Dispensing greedily | The machine refuses 600 while holding one 500 and three 200s | Search the combinations — the whole problem exists to make you notice this |
+| Branching on state with `if` statements | Fine for four states, unreadable at eight, and the specification is nowhere | Keep the transitions as data |
+| Letting the ATM decide whether the balance is sufficient | A terminal with no authority over an account, and two machines can be used at once | The bank checks and debits in one atomic operation |
+| Fusing `plan` and `commit` | The algorithm becomes untestable and the mutation untraceable | Planning is a pure function of stock and amount; committing mutates |
+| Modelling the card reader, printer and screen | Three classes, no decisions, and the clock running | Name them and move on |
+| Treating "insufficient funds" as an exception | An expected outcome rendered as an error | Return it as a result the screen can display |
 
 ## The extension question
 
@@ -391,3 +398,12 @@ The point an interviewer is listening for is the first one. A candidate who trie
 to make the dispenser transactional has missed that the boundary of the system is
 physical, and everything beyond that boundary is compensation rather than
 rollback.
+
+:::keypoints
+- The transition table is the specification: an action absent from it is rejected with no code written for that case.
+- Greedy dispensing assumes unlimited notes. With a real stock it refuses amounts that are perfectly payable.
+- Separate `plan` from `commit` — planning is pure and testable, committing mutates.
+- The ATM is a terminal: the bank checks the balance and debits it in one guarded operation, or two machines double-spend.
+- Debit first and dispense second, because cash out of the slot with no record is unrecoverable.
+- Cash and a database row cannot be made transactional, so the repair is an idempotency key plus end-of-day reconciliation.
+:::

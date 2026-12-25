@@ -39,6 +39,16 @@ ReferenceError: total is not defined
 The engine looked in the current scope, then each scope outside it, then the
 globals, and found nothing called `total`.
 
+**Which cause is yours?**
+
+| What the name is | Likely cause | Jump to |
+| --- | --- | --- |
+| Nearly right | A typo, or the wrong case | [Cause 1](#cause-1-a-typo-or-the-wrong-case) |
+| Declared inside a block you have left | Out of scope | [Cause 2](#cause-2-the-variable-lives-in-a-block-you-have-left) |
+| `document`, `window`, `process`, `require` | The wrong host | [Cause 3](#cause-3-a-browser-global-in-node-or-a-node-global-in-the-browser) |
+| Assigned but never declared | Strict mode refuses it | [Cause 4](#cause-4-assigning-without-declaring-in-strict-mode) |
+| From a library | The script did not load | [Cause 5](#cause-5-a-script-that-did-not-load) |
+
 ## Cause 1 · a typo, or the wrong case
 
 ```javascript
@@ -192,3 +202,11 @@ true
 
 `typeof` is the only operator that accepts a name which may not exist. Code
 that has to run in both a browser and Node uses it.
+
+:::keypoints
+- The name in the message is exactly what was looked for and not found anywhere in scope.
+- JavaScript is case-sensitive, so `getElementByID` is a different name.
+- `let` and `const` are block-scoped: outside the braces, the name does not exist.
+- `document` is the browser's and `process` is Node's — neither exists in the other.
+- `typeof name === "undefined"` is the only safe way to test for an optional global.
+:::

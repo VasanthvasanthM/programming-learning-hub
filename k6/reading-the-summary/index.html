@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -35,8 +35,7 @@
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">k6 2.4.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>The summary has four sections — checks, HTTP, execution and network. http_req_duration is the headline latency, and it equals sending plus waiting plus receiving. It does not include http_req_blocked, which is where connection-pool starvation hides.</p></div>
 <div class="prose"><p>The summary has four sections, and they answer four different questions.</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Section</th>
 <th>Question</th>
@@ -60,7 +59,13 @@
 <td>How much data moved?</td>
 </tr>
 </tbody>
-</table>
+</table></div><p>On this page you will learn:</p>
+<ul>
+<li>what each of the four summary sections answers</li>
+<li>how to print the timing breakdown the default output hides</li>
+<li>what <code>http_req_duration</code> includes, and the one phase it leaves out</li>
+<li>the order to read the numbers in</li>
+</ul>
 <p>Here is the whole thing for a trivial script.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -98,6 +103,12 @@
     data_sent......................: 152 B &lt;rate&gt;</pre></div>
 <p>Three HTTP metrics. For diagnosing anything, that is not enough.</p>
 <h2 id="the-breakdown-the-default-output-hides">The breakdown the default output hides</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">k6 run --summary-mode=full script.js</code></pre></figure>
+<p>The full mode prints every metric k6 already collected, plus a per-scenario
+repeat. It changes the report, never the test.</p>
+</div>
 <p>The same script, with one extra flag:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-comment">// k6-flags: --summary-mode=full</span>
 <span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
@@ -174,9 +185,13 @@ The default summary simply does not print them.</p>
 <p>That matters because the hidden ones are the diagnostic ones.
 <code>http_req_duration</code> tells you there is a problem. <code>http_req_waiting</code> and
 <code>http_req_blocked</code> tell you whose problem it is.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Putting a threshold on a metric also makes it print, so you can surface one
+hidden metric without switching the whole summary to full mode.</p>
+</div>
 <h2 id="what-each-metric-is">What each metric is</h2>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Metric</th>
 <th>What it covers</th>
@@ -212,8 +227,7 @@ The default summary simply does not print them.</p>
 <td><strong>sending + waiting + receiving</strong></td>
 </tr>
 </tbody>
-</table>
-<p>That last row is the one to remember, because of what it leaves out.</p>
+</table></div><p>That last row is the one to remember, because of what it leaves out.</p>
 <p>Every timing on this site is masked as <code>&lt;t&gt;</code>, because a latency figure from the
 build machine is not a fact about your code. So here are the real averages from
 one unmasked run of the script above, purely to show the arithmetic holds:</p>
@@ -245,6 +259,12 @@ not print — or as an unexplained gap between <code>http_req_duration</code> an
 <p>When latency complaints do not match your test results, compare those two
 numbers first.</p>
 </blockquote>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>http_req_blocked</code> is excluded from <code>http_req_duration</code>, so a latency
+threshold on duration alone stays green through complete connection-pool
+starvation. Gate <code>http_req_blocked</code> as well, every time.</p>
+</div>
 <h2 id="reading-http-req-failed">Reading http_req_failed</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">http_req_failed................: 0.00% 0 out of 2</code></pre></figure>
 <p>This counts responses outside the <strong>expected range</strong>, which defaults to 2xx and
@@ -257,6 +277,42 @@ passed — the check and the metric are independent.</li>
 </ul>
 <p><code>http_req_failed</code> is about status codes and transport errors.
 <code>checks_succeeded</code> is about what you asserted.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What happened</th>
+<th><code>http_req_failed</code></th>
+<th><code>checks_succeeded</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>200 with the body you expected</td>
+<td>pass</td>
+<td>pass</td>
+</tr>
+<tr>
+<td>200 with the wrong body</td>
+<td>pass</td>
+<td><strong>fail</strong></td>
+</tr>
+<tr>
+<td>404 your test asked for on purpose</td>
+<td><strong>fail</strong></td>
+<td>pass</td>
+</tr>
+<tr>
+<td>500 with a valid JSON error body</td>
+<td><strong>fail</strong></td>
+<td>depends on what you asserted</td>
+</tr>
+<tr>
+<td>connection refused or timed out</td>
+<td><strong>fail</strong></td>
+<td>fail — there is no response to assert on</td>
+</tr>
+</tbody>
+</table></div><p>The two middle rows are the ones that cause arguments in a post-mortem. They
+are independent metrics measuring independent things.</p>
 <p>A run can have 100% checks passing and a non-zero failure rate. That usually
 means a test deliberately requesting error responses, which is what the
 <a href="/k6/the-practice-api/">practice API</a>'s <code>/error</code> endpoint is for.</p>
@@ -295,21 +351,51 @@ pass of your function — every request's blocked time, every <code>sleep</code>
 your own JavaScript. That makes it the only metric that cannot hide anything,
 and the only one you cannot interpret without knowing what the script does.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong>Reading <code>http_req_duration</code> as the user's wait.</strong> It excludes connection
-blocking.</li>
-<li><strong>Thresholding only <code>http_req_duration</code>.</strong> Green while the pool starves.</li>
-<li><strong>Reading <code>avg</code>.</strong> Use percentiles; the next lesson is about why.</li>
-<li><strong>Assuming <code>http_req_failed: 0%</code> means the checks passed.</strong> They are
-independent.</li>
-<li><strong>Treating a 404 as a pass</strong> because your check for it passed. The metric
-still counts it failed.</li>
-<li><strong>Reporting latency from a run with <code>dropped_iterations &gt; 0</code>.</strong> The load you
-measured is not the load you configured.</li>
-<li><strong>Looking for the timing breakdown in the default summary.</strong> Use
-<code>--summary-mode=full</code>.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading <code>http_req_duration</code> as the user's wait</td>
+<td>connection blocking is excluded, so the real wait can be far longer</td>
+<td>compare it against <code>iteration_duration</code>, minus your own sleeps</td>
+</tr>
+<tr>
+<td>Thresholding only <code>http_req_duration</code></td>
+<td>the gate stays green through connection-pool starvation</td>
+<td>gate <code>http_req_blocked</code> and <code>http_req_waiting</code> as well</td>
+</tr>
+<tr>
+<td>Reading <code>avg</code></td>
+<td>the tail that users actually notice is averaged away</td>
+<td>read <code>p(95)</code> and <code>p(99)</code></td>
+</tr>
+<tr>
+<td>Assuming <code>http_req_failed: 0%</code> means the checks passed</td>
+<td>a 200 with a wrong body satisfies the metric</td>
+<td>they are independent — read both lines</td>
+</tr>
+<tr>
+<td>Treating a 404 as a pass because your check for it passed</td>
+<td>the metric still counts it as failed and the gate goes red</td>
+<td>expect it, or scope the metric with tags</td>
+</tr>
+<tr>
+<td>Reporting latency from a run with <code>dropped_iterations &gt; 0</code></td>
+<td>the figures describe a lighter load than you configured</td>
+<td>fix the shortfall, then re-run before quoting anything</td>
+</tr>
+<tr>
+<td>Looking for the timing breakdown in the default summary</td>
+<td>only three HTTP metrics are printed and the diagnostic ones are missing</td>
+<td>run with <code>--summary-mode=full</code>, or threshold the metric you need</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>Produce a summary that shows the full timing breakdown and gates on each part, so a regression names its own culprit.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-comment">// k6-flags: --summary-mode=full</span>
 <span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
@@ -432,8 +518,7 @@ measured is not the load you configured.</li>
     data_sent..................: 228 B &lt;rate&gt;</pre></div>
 <p>Six green thresholds and six passing checks, with the whole breakdown printed.</p>
 <p>The point is the <strong>shape</strong> of that threshold list, not any single number:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Metric</th>
 <th>What it tells you</th>
@@ -457,8 +542,7 @@ measured is not the load you configured.</li>
 <td>what the user actually waits</td>
 </tr>
 </tbody>
-</table>
-<p>Four metrics, four different culprits. A test that gates only the first can
+</table></div><p>Four metrics, four different culprits. A test that gates only the first can
 tell you something is slow and never which of the three it is.</p>
 <p>On a real service the answer is quite often <code>http_req_blocked</code> — meaning the
 fault was in the load generator's connection pool and the service was fine all
@@ -466,7 +550,19 @@ along.</p>
 <p>Note the second check too. <code>r.json().users.length &gt; 0</code> is what stops this being
 a performance test of an endpoint that returns nothing. An empty 200 is fast,
 passes a status check, and satisfies every latency threshold on the page.</p>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Four sections: checks for correctness, HTTP for speed and errors, EXECUTION for load applied, NETWORK for bytes.</li>
+<li><code>http_req_duration</code> = sending + waiting + receiving. It does <strong>not</strong> include <code>http_req_blocked</code>.</li>
+<li><code>http_req_waiting</code> is time to first byte, and is the closest thing to the server's own thinking.</li>
+<li><code>http_req_blocked</code> is where connection-pool starvation hides, and no duration threshold will catch it.</li>
+<li><code>--summary-mode=full</code> prints metrics k6 was already collecting; a threshold on a metric also makes it print.</li>
+<li><code>http_req_failed</code> counts status codes and transport errors; <code>checks_succeeded</code> counts what you asserted. Neither implies the other.</li>
+<li>Confirm the experiment happened — checks, failures, dropped iterations — before reading any latency figure.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which metric is the response time?</summary><p>http_req_duration. It covers sending the request, waiting for the server, and receiving the response — but not the time spent waiting for a free connection, which is http_req_blocked.</p></details><details class="faq__item"><summary>What is http_req_waiting?</summary><p>Time to first byte, the gap between finishing the request and the first byte of the reply. On most services it is nearly all of http_req_duration and is the closest thing to the server&#39;s own thinking time.</p></details><details class="faq__item"><summary>Why can I not see http_req_waiting in my summary?</summary><p>The default summary shows only duration, failed and reqs. Run with --summary-mode=full for the whole breakdown, or put a threshold on the metric you want displayed.</p></details><details class="faq__item"><summary>What does http_req_failed actually count?</summary><p>Responses outside the expected range, which defaults to 2xx and 3xx. So a 404 counts as a failure, and a connection error always does. It is not the same as a failed check.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Reading%20the%20summary">Report an error on this page</a></div>

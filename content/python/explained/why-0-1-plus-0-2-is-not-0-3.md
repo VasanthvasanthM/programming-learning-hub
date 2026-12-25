@@ -36,6 +36,17 @@ False
 Nothing is broken. The sum of two approximations is not the approximation of
 the sum.
 
+**The short version**
+
+| | |
+| --- | --- |
+| What happened | `0.1` cannot be written exactly in binary, just as ⅓ cannot in decimal |
+| What is stored | The nearest representable binary fraction, slightly off |
+| Why it shows | Adding two approximations makes the error visible |
+| Is it a Python bug | No — every language using IEEE-754 does this |
+| For money | [Whole cents, or `Decimal`](#money-decimal-or-whole-cents) |
+| For comparisons | [`math.isclose`](#comparing-floats) |
+
 ## What Python actually stored
 
 ```python
@@ -222,3 +233,11 @@ leftover cent instead of letting a float hide it.
 `Decimal` is roughly an order of magnitude slower than `float`. That is
 irrelevant for a few thousand invoice lines and relevant for a million-point
 simulation, which is the only reason `float` is still the default.
+
+:::keypoints
+- A float is a binary fraction; one tenth has no exact binary form.
+- Python prints the shortest string that round-trips, which hides the error until it accumulates.
+- Never compare floats with `==` — use `math.isclose`.
+- For money, store whole cents as integers, or use `decimal.Decimal`.
+- `Decimal("0.1") + Decimal("0.2")` is exactly `0.3`, at a cost in speed.
+:::

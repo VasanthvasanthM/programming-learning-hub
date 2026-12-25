@@ -43,6 +43,17 @@ same first values:   0 1 2
 A range of ten million integers is smaller than a list of ten. It stores three
 numbers — start, stop, step — and computes the rest on demand.
 
+**The short version**
+
+| | `range(n)` | `list(range(n))` |
+| --- | --- | --- |
+| Stores | `start`, `stop`, `step` — three numbers | Every value |
+| Memory for 10 million | A few dozen bytes | Hundreds of megabytes |
+| Reusable | Yes — it is not a generator | Yes |
+| `len()`, indexing, slicing | Yes | Yes |
+| `x in it` | Arithmetic, instant | A scan |
+| `.append()` | No | Yes |
+
 ## What a range actually holds
 
 ```python
@@ -226,3 +237,11 @@ itself.
 | Membership on a huge span of integers | `range` — it is O(1) |
 | A one-pass computed sequence | a generator |
 | Random access to lazily produced values | `range` is the only lazy option that allows it |
+
+:::keypoints
+- A range computes each value on demand, so its size costs nothing.
+- It is **not** a generator: it can be looped over repeatedly, indexed and measured.
+- `x in range(...)` is arithmetic, so it is instant even on a huge range.
+- You only need the list when you must change it, shuffle it or store it.
+- `for i in range(n):` never needs `list()` around it.
+:::

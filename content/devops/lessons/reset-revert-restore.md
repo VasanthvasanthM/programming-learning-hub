@@ -27,8 +27,27 @@ Four commands undo four different things in Git, and mixing them up is how
 people lose work. This page shows each one on a real repository so you can see
 precisely what it touched.
 
-The one rule to carry away: **`restore` and `reset` are for work only you have.
-`revert` is the only safe undo for work other people already pulled.**
+:::warning
+The one rule to carry away: `restore` and `reset` are for work only you have.
+`revert` is the only safe undo for work other people already pulled.
+:::
+
+On this page you will learn how to:
+
+- choose between `restore`, `reset`, `revert` and `stash` from one question
+- tell `--soft`, `--mixed` and `--hard` apart, and which one destroys work
+- recover a commit you reset away, using the reflog
+- undo something already pushed without breaking anyone else's copy
+
+:::syntax
+```bash
+git restore <file>          # discard an edit
+git reset --soft HEAD~1     # unmake the last commit, keep the work
+git revert <commit>         # cancel a commit with a new one
+```
+
+`restore` touches files, `reset` moves the branch, `revert` adds a commit.
+:::
 
 ## The commands at a glance
 
@@ -77,8 +96,12 @@ $ cat index.html
 <p>Open seven days a week.</p>
 ```
 
-The typo is gone and the file is back to its committed state. Note there is **no
-undo for this** — the change was never committed, so Git has no copy of it.
+The typo is gone and the file is back to its committed state.
+
+:::warning
+There is no undo for this. The change was never committed, so Git has no copy
+of it.
+:::
 
 | Command | What it does |
 | --- | --- |
@@ -103,10 +126,12 @@ $ git status --short
 Watch the `M` move from the left column to the right. The change is still
 there — it is simply no longer queued for the next commit.
 
-**Tip.** This is the command Git itself suggests in `git status`. Older guides
-say `git reset HEAD <file>`, which does the same thing; `restore --staged` was
-added because the old spelling made people think they were resetting their
-whole branch.
+:::tip
+This is the command Git itself suggests in `git status`. Older guides say
+`git reset HEAD <file>`, which does the same thing; `restore --staged` was added
+because the old spelling made people think they were resetting their whole
+branch.
+:::
 
 ## git reset — move the branch backwards
 
@@ -176,8 +201,12 @@ $ cat index.html
 <p>Open seven days a week.</p>
 ```
 
-Clean status, and the delivery line is gone from the file. **This is the only
-Git command in daily use that destroys work**, so pause before you type it.
+Clean status, and the delivery line is gone from the file.
+
+:::warning
+This is the only Git command in daily use that destroys work. Pause before you
+type it.
+:::
 
 ## git reflog — the safety net
 
@@ -216,12 +245,14 @@ $ cat index.html
 <p>Half finished...</p>
 ```
 
-The commit is back, with its content. **This is the single most reassuring
-command in Git** — learn it before you need it.
+The commit is back, with its content. This is the single most reassuring command
+in Git — learn it before you need it.
 
-The limit worth knowing: the reflog only covers things that were **committed**.
-A `--hard` reset over changes you never committed leaves nothing to find.
-Entries also expire, after about 90 days by default.
+:::note
+The reflog only covers things that were **committed**. A `--hard` reset over
+changes you never committed leaves nothing to find, and entries expire after
+about ninety days by default.
+:::
 
 ## git revert — undo in public, safely
 
@@ -262,8 +293,10 @@ commit too. Nobody has to do anything.
 | `git revert -m 1 <merge>` | Revert a merge, keeping the first parent's side |
 | `git revert --no-commit <commit>` | Stage the reversal without committing it |
 
-**Tip.** Reverting a merge commit needs `-m 1` to say which side to keep,
-because Git cannot tell on its own which parent was the main line.
+:::tip
+Reverting a merge commit needs `-m 1` to say which side to keep, because Git
+cannot tell on its own which parent was the main line.
+:::
 
 ## git stash — put it aside for ten minutes
 
@@ -309,9 +342,11 @@ $ git status --short
 | `git stash apply` | Bring it back but keep it in the list |
 | `git stash drop` | Throw one away |
 
-**The trap.** `git stash` ignores untracked files unless you pass `-u`. People
-stash, switch branch, and find their new file followed them across — because it
-was never stashed at all.
+:::warning
+`git stash` ignores untracked files unless you pass `-u`. People stash, switch
+branch, and find their new file followed them across — because it was never
+stashed at all.
+:::
 
 ## Why it works — undo is just moving a label
 
@@ -448,22 +483,14 @@ it.
 
 ## Common mistakes
 
-**Using `reset` on a shared branch.** It rewrites what the branch contains, so
-everyone else's history disagrees with yours. Use `revert` on anything you have
-pushed.
-
-**Typing `git reset --hard` out of habit.** It is the one command here that
-destroys work. `git stash` gets your folder equally clean and keeps a copy.
-
-**Thinking `revert` undoes a revert badly.** Reverting a revert is completely
-normal and gives you the change back. The history reads honestly: added,
-removed, added again.
-
-**Expecting the reflog to recover uncommitted work.** It records commits only.
-Nothing you never committed is in it.
-
-**Forgetting `-u` with stash.** Untracked files are not stashed by default, and
-then follow you to the branch you switched to.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `reset` on a shared branch | Your history disagrees with everyone else's and the push is rejected | `git revert` for anything already pushed |
+| `git reset --hard` out of habit | The one everyday command that destroys work | `git stash` — equally clean, and it keeps a copy |
+| Thinking reverting a revert is wrong | Nothing is wrong; you get the change back | Revert it again; the history reads honestly |
+| Expecting the reflog to recover uncommitted work | It records commits only, so there is nothing to find | Commit or stash before experimenting |
+| Forgetting `-u` with stash | Untracked files are not stashed and follow you across branches | `git stash -u` |
+| Reverting a merge with no `-m` | `error: commit ... is a merge but no -m option was given` | `git revert -m 1 <merge>` to keep the main line |
 
 ## Practice
 
@@ -480,3 +507,12 @@ touch commits at all, so it cannot undo something already committed.
 pulls, gets the cancelling commit, and nothing on their machine has to be fixed
 by hand. The history then honestly records that the wrong prices were published
 and corrected, which is usually information somebody will want later.
+
+:::keypoints
+- `restore` and `reset` are for work only you have. `revert` is the only safe undo for work others pulled.
+- `--soft` keeps the work staged, `--mixed` (the default) keeps it in your files, `--hard` destroys it.
+- A reset deletes nothing — it moves a label, which is exactly why `git reflog` can put it back.
+- The reflog records **commits**, so nothing you never committed is in it.
+- `git revert` leaves the original commit in the history and adds a cancelling one in front.
+- `git stash` gets your folder as clean as `reset --hard` does, and keeps a copy. Pass `-u` for untracked files.
+:::

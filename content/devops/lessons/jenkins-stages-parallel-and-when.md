@@ -23,21 +23,41 @@ faq:
     answer: No. A skipped stage is reported as skipped and the build can still be a success, which means a condition that silently stopped matching leaves you with green builds that deploy nothing.
 ---
 
-Two directives shape how a pipeline actually spends its time: `parallel`, which
-runs stages at the same time, and `when`, which decides whether a stage runs at
-all.
+Two directives decide how a pipeline spends its time.
 
-Both look simple and both have a behaviour that surprises people. `parallel` is
-capped by something you cannot see in the Jenkinsfile, and `when` can silently
-turn a deploy into a no-op.
+- `parallel` runs stages at the same time.
+- `when` decides whether a stage runs at all.
+
+Both look simple. Both have a surprise.
+
+On this page you will learn how to:
+
+- run stages at the same time with `parallel`
+- work out how many executors a parallel block can actually use
+- stop the other branches with `failFast`, and when not to
+- guard a stage with `when`, and combine conditions
+- stop skipped stages costing you an agent and a checkout
+
+:::syntax
+```groovy
+stage('Checks') {
+  failFast true
+  parallel {
+    stage('<name>') { steps { sh '<command>' } }
+  }
+}
+```
+
+`parallel` holds stages, never steps.
+:::
 
 ## At a glance
 
 | Directive | What it does |
 | --- | --- |
 | `parallel { }` | Run the enclosed stages at the same time |
-| `failFast true` | Cancel the other branches when one fails |
-| `when { }` | Run this stage only if the condition holds |
+| `failFast true` | Cancel the others when one fails |
+| `when { }` | Run this stage only if the condition is true |
 | `when { beforeAgent true }` | Decide **before** claiming an agent |
 | `matrix { }` | Generate parallel stages from combinations |
 | `options { disableConcurrentBuilds() }` | One build of this job at a time |
@@ -72,23 +92,25 @@ pipeline {
 }
 ```
 
-Six checks, running at once. That is the intention. Whether it happens depends
-entirely on how many executors are free.
+Six checks at once. That is the intention.
 
-## Why it works — parallel is capped twice
+:::note
+Whether it happens depends on how many executors are free. Declaring six parallel
+branches does not create six places to run them.
+:::
 
-This is the difference between Jenkins and a hosted service like GitHub Actions.
-A hosted runner pool feels infinite, so adding parallel jobs usually helps. Your
-Jenkins has a fixed number of executors, and parallel branches compete for them
-like any other work.
+## Why it works
 
-So a parallel block is limited by **two** ceilings at the same time:
+This is where Jenkins differs from GitHub Actions.
+
+A hosted runner pool feels endless, so adding parallel jobs usually helps. Your
+Jenkins has a fixed number of executors, and parallel branches queue for them like
+any other work.
+
+So a parallel block has **two** ceilings:
 
 1. **Your executor count.** Six branches on two executors run two at a time.
-2. **Your slowest branch.** No number of executors finishes the build sooner than
-   the longest single branch takes.
-
-Here is the same six checks against different pool sizes:
+2. **Your slowest branch.** No number of executors beats the longest branch.
 
 ```python
 # The six parallel branches and how long each takes, in seconds.
@@ -153,34 +175,43 @@ no executor count beats that, so 1060s / 420s = 2.5x is the most
 this parallel block can ever save you.
 ```
 
-**Look at where the speedup stops: three executors.** Not six. One executor takes
-the 420-second integration tests, and the other five branches — 640 seconds of
-work in total — spread across the two remaining executors and land at 335 and 305
-seconds. Both finish inside the 420 the integration tests need, so the stage is
-already as fast as it can possibly be. Six executors and twelve executors give
-the identical 420 seconds.
+**The speedup stops at three executors.** Not six.
 
-**That is worth separating from the obvious guess.** People assume six parallel
-branches want six executors. These six want three, and you can work out the
-number from the branch timings alone — divide the total work by the longest
-branch and round up: 1060 over 420 is 2.5, so three.
+Here is why. One executor takes the 420-second integration tests. The other five
+branches — 640 seconds of work — spread across the two remaining executors and
+land at 335 and 305 seconds.
 
-**And the floor is not zero.** The integration tests take 420 seconds on their
-own, so no matter how much hardware you throw at this, the `Checks` stage cannot
-finish faster than that. The most this parallel block can ever save is 1060
-divided by 420 — about **2.5×**, and the output says so.
+Both finish inside the 420 seconds the integration tests need. So the stage is
+already as fast as it can be.
 
-**Two executors is the case worth dwelling on**, because it is the most common
-small-Jenkins setup, and there the six "parallel" branches deliver **1.9×**. Not
-six times. Less than two. Anyone who promises a dramatic speedup from a
-`parallel` block without checking the executor count is guessing.
+Six executors and twelve executors give the identical 420 seconds.
 
-**So do the calculation before adding branches.** If one branch dominates,
-splitting *that* branch is worth more than parallelising the other five. Six
-parallel checks where one takes seven minutes is a seven-minute stage with extra
-steps.
+:::tip
+People assume six branches want six executors. These want three. You can work the
+number out from the timings alone: total work divided by the longest branch,
+rounded up — 1060 over 420 is 2.5, so three.
+:::
 
-### `failFast` — stopping the others
+### The floor is not zero
+
+The integration tests take 420 seconds on their own. No amount of hardware beats
+that.
+
+| Executors | Wall clock | Speedup |
+| --- | --- | --- |
+| 2 (common small setup) | 545s | **1.9×** |
+| 3 or more | 420s | **2.5×** — the maximum |
+
+Two executors gives **1.9×** from six "parallel" branches. Not six times. Less
+than two.
+
+:::tip
+Do the arithmetic before adding branches. If one branch dominates, splitting
+*that* branch is worth more than parallelising the other five — six parallel
+checks where one takes seven minutes is a seven-minute stage with extra steps.
+:::
+
+## `failFast` — stopping the others
 
 ```groovy
         stage('Checks') {
@@ -192,17 +223,22 @@ steps.
         }
 ```
 
-`failFast true` cancels the remaining branches the moment one fails. It gives you
-the executor back sooner, at the cost of learning about only one failure per run.
+`failFast true` cancels the other branches as soon as one fails.
 
-**Leave it off while you are fixing something broad.** If a dependency upgrade
-broke four of six checks, you want all four reports, not the first one.
+| Effect | `failFast true` | Left off |
+| --- | --- | --- |
+| Executors | Returned as soon as one fails | Held until every branch finishes |
+| What you learn | One failure per run | Every failure in the stage |
+| Right for | A healthy pipeline on a busy Jenkins | A wide breakage you are still diagnosing |
+
+:::tip
+Leave it off while fixing something broad. If a dependency upgrade broke four of
+six checks, you want all four reports — not four runs.
+:::
 
 ## `when` — running a stage only sometimes
 
-`when` is how a single Jenkinsfile serves every branch. The same file runs on
-`main`, on feature branches, on tags and on pull requests, and `when` decides
-which stages apply.
+`when` is how one Jenkinsfile serves every branch.
 
 | Condition | True when |
 | --- | --- |
@@ -210,8 +246,8 @@ which stages apply.
 | `branch pattern: 'release/*'` | The branch matches a pattern |
 | `tag 'v*'` | The build is for a matching tag |
 | `changeRequest()` | This is a pull request build |
-| `environment name: 'DEPLOY', value: 'yes'` | An environment variable matches |
-| `expression { ... }` | Any Groovy expression returns true |
+| `environment name: 'DEPLOY', value: 'yes'` | A variable matches |
+| `expression { ... }` | Any Groovy expression is true |
 | `allOf { }` / `anyOf { }` / `not { }` | Combine the above |
 
 ```groovy
@@ -228,8 +264,7 @@ which stages apply.
         }
 ```
 
-Here is that whole pipeline evaluated against the four situations it will really
-see:
+Here is the whole pipeline against the four situations it will really see:
 
 ```python
 # What Jenkins knows about the build it is running.
@@ -297,93 +332,104 @@ the code first: 8 x 9s = 72s of executor time
 spent on stages that then do nothing.
 ```
 
-**Every column is the same Jenkinsfile.** That is the point of `when` — you are not
-maintaining four pipelines, you are maintaining one that knows where it is.
+:::note
+Every column is the same Jenkinsfile. That is the point: you maintain one pipeline
+that knows where it is, not four pipelines.
+:::
 
-**`beforeAgent true` is nearly free and almost always right.** Without it, Jenkins
-claims an executor and checks out your repository *before* evaluating the
-condition, then discovers the stage is skipped and releases everything. The output
-counts what that costs across just four builds. On a busy job it is a steady leak
-of the scarce resource measured at the top of this page.
+### Always add `beforeAgent true`
 
-**Put `beforeAgent true` first in the `when` block** as a habit. There is no case
-where you want to allocate an agent to decide not to use it, unless the condition
-itself needs something from the workspace — which is rare, and worth a comment when
-it happens.
+Without it, Jenkins claims an executor and checks out your repository **before**
+checking the condition. Then it discovers the stage is skipped and releases
+everything.
+
+Across just four builds that wasted **72 seconds** of executor time on stages that
+did nothing.
+
+:::warning
+Put `beforeAgent true` first in every `when` block. There is no case where you
+want to allocate an agent and check out the repository in order to decide not to
+use either.
+:::
 
 ## Real-world scenarios
 
 **"We added six parallel checks and the build is barely faster."**
 
-Count your free executors. Six branches on two executors run two at a time, and the
-measurement above shows exactly what that does to the wall clock.
+Count your free executors. Two executors gave 1.9×, not 6×.
 
 **"We have plenty of executors and it is still slow."**
 
-Then you are at the floor: one branch is the whole stage. Split that branch, or
-make it faster. More parallelism cannot help.
+You are at the floor. One branch is the whole stage. Split that branch.
 
 **"Deploy stopped happening and all our builds are green."**
 
-A `when` condition no longer matches — a renamed branch is the usual cause. A
-skipped stage does not fail the build, so the pipeline stays green while deploying
-nothing.
+A `when` condition no longer matches — usually a renamed branch. A skipped stage
+does not fail the build.
 
-**"One parallel branch failed and the others say aborted."**
+**"One branch failed and the others say aborted."**
 
-`failFast true`. Turn it off if you need the full picture of what is broken.
+`failFast true`. Turn it off if you need the full picture.
 
-**"Our deploy stage runs on pull requests and it should not."**
+**"Our deploy stage runs on pull requests."**
 
-`branch 'main'` can be true on a pull request build depending on how the job is
-set up. Add `not { changeRequest() }`, as in the example above.
+Add `not { changeRequest() }`.
 
 **"Skipped stages seem to take time."**
 
-They do, without `beforeAgent true` — each one allocates an executor and checks out
-the repository before deciding to skip.
+They do, without `beforeAgent true`.
 
 ## Common mistakes
 
-**Adding parallel branches without counting executors.** The branches queue.
-
-**Parallelising around the slowest branch instead of splitting it.** The floor
-does not move.
-
-**Omitting `beforeAgent true`.** Every skipped stage still costs an agent and a
-checkout.
-
-**Reading a skipped stage as a passing stage.** It verified nothing.
-
-**`failFast true` while debugging a wide breakage.** You see one failure of four.
-
-**Hard-coded branch names in `when`.** They outlive the branch name.
-
-**`stash` inside parallel branches with the same name.** The last one wins and the
-others are lost.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Adding parallel branches without counting executors | Six branches on two executors run two at a time, for about 1.9× | Count free executors first, then add branches |
+| Parallelising around the slowest branch | The stage still takes as long as that branch, plus overhead | Split the longest branch instead |
+| Omitting `beforeAgent true` | Every skipped stage still claims an agent and checks out the repository | `beforeAgent true` first in every `when` block |
+| Reading a skipped stage as a passing stage | A green build that verified nothing | Check that the `when` condition still matches |
+| `failFast true` while debugging a wide breakage | The other branches abort, so you see one failure per run | Turn it off until the breakage is understood |
+| Hard-coded branch names in `when` | The condition outlives the branch, and the deploy silently stops | A pattern, or a variable the job supplies |
+| `stash` with the same name in parallel branches | The last one to finish wins, silently | One stash name per branch |
+| Steps directly inside `parallel` | The file is rejected — `parallel` holds stages | Wrap each branch in its own `stage` |
 
 ## Practice
 
-A team has 4 executors. Their `Checks` stage runs 6 parallel branches: five take
-about a minute each and one takes seven minutes. They are considering splitting
-the five short branches into ten shorter ones to "use the parallelism better".
+A team has 4 executors. Their `Checks` stage runs 6 parallel branches — five take
+about a minute each, one takes seven minutes.
+
+They want to split the five short branches into ten shorter ones, to "use the
+parallelism better".
+
 Will that help?
 
-**No, and the arithmetic says so before you try it.** The stage already cannot
-finish faster than its longest branch, and that branch is seven minutes. Splitting
-the five one-minute branches into ten thirty-second branches changes nothing about
-the seven-minute one, so the wall clock stays at seven minutes. They would be
-adding scheduling overhead and nine more entries in the pipeline view in exchange
-for zero seconds.
+**No. The arithmetic says so before you try.**
 
-**It can even make things worse.** With 4 executors and 11 branches, the short
-branches now compete with the long one for slots. If the seven-minute branch is
-declared last, it may not start until an executor frees up — turning a
-seven-minute stage into something longer than seven minutes.
+The stage cannot finish faster than its longest branch, and that is seven minutes.
+Splitting five one-minute branches into ten thirty-second branches changes nothing
+about the seven-minute one.
 
-**The useful move is to split the seven-minute branch.** If those are integration
-tests, shard them: four branches of roughly a hundred seconds each brings the
-floor down from 420 seconds to about 105, and *then* the executor count becomes
-the thing worth tuning. The general rule is the one the measurement above makes
-concrete — **look at your longest branch first, because it is the floor, and
-nothing you do to the other branches moves it.**
+The wall clock stays at seven minutes. They would add scheduling overhead and nine
+more rows in the pipeline view for zero seconds.
+
+**It can make things worse.** With 4 executors and 11 branches, the short branches
+now compete with the long one for slots. If the long branch is declared last, it
+may not start until an executor frees up — making the stage *longer* than seven
+minutes.
+
+**The useful move is to split the seven-minute branch.**
+
+If those are integration tests, shard them. Four branches of about 100 seconds
+brings the floor from 420 seconds down to about 105. *Then* the executor count is
+worth tuning.
+
+**The rule: look at your longest branch first. It is the floor, and nothing you do
+to the other branches moves it.**
+
+:::keypoints
+- A parallel block has two ceilings: your executor count, and your slowest branch.
+- The branches a stage can use is total work divided by the longest branch, rounded up — usually fewer than you have branches.
+- Nothing you do to the other branches moves the floor. Split the longest one.
+- `failFast true` returns the executor sooner but reports only one failure per run.
+- `when` is how one Jenkinsfile serves every branch; a skipped stage does not fail the build, and verified nothing.
+- `beforeAgent true` belongs first in every `when` block — otherwise a skipped stage still costs an agent and a checkout.
+:::

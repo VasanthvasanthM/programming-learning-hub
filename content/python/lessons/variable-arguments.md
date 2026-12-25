@@ -21,7 +21,14 @@ faq:
     answer: No. They hide what a function accepts, so editors and readers lose the signature. Use them for wrappers that forward arguments, and for genuinely variable input such as sum-like functions.
 ---
 
-A star in a parameter list means "collect whatever is left".
+A star in a parameter list means **"collect whatever is left"**.
+
+| Where | `*` does | `**` does |
+| --- | --- | --- |
+| In a **definition** | Collects extra positional arguments into a **tuple** | Collects extra keyword arguments into a **dict** |
+| At a **call** | Spreads a collection into separate positional arguments | Spreads a dict into keyword arguments |
+
+Same symbol, opposite directions. That is the whole lesson.
 
 ## Collecting
 
@@ -46,8 +53,11 @@ print(describe(colour="red", size=3))
 {'colour': 'red', 'size': 3}
 ```
 
-`*numbers` is a **tuple** of the extra positional arguments; `**options` is a
-**dict** of the extra keyword arguments.
+:::note
+Only the stars matter — `*values` and `**options` work identically. `args` and
+`kwargs` are a strong convention, so use them unless a better name genuinely
+helps the reader.
+:::
 
 ## Together, in order
 
@@ -65,8 +75,17 @@ print(log("warn", "cpu", 93, sep="/", host="db1", region="eu"))
 [warn] cpu/93 {'host': 'db1', 'region': 'eu'}
 ```
 
-The order in a definition is fixed: normal parameters, `*args`, keyword-only
-parameters, `**kwargs`.
+The order in a definition is fixed:
+
+1. Normal parameters
+2. `*args`
+3. Keyword-only parameters
+4. `**kwargs`
+
+:::warning
+Anything written **after** `*args` is keyword-only, whether you meant it to be or
+not.
+:::
 
 ## Unpacking at a call site
 
@@ -90,13 +109,12 @@ print(point(**options))      # spreads the dict by name
 
 The star is not one feature but two, and they are mirror images.
 
-**In a definition, it collects.** Python gathers whatever arguments are left over
-into a tuple or a dict and binds that one object to the name.
+- **In a definition, it collects.** Python gathers whatever arguments are left
+  into a tuple or a dict and binds that one object to the name.
+- **At a call site, it spreads.** Python takes one collection and hands its items
+  over as separate arguments, as if you had typed them out.
 
-**At a call site, it spreads.** Python takes one collection and hands its items
-over as separate arguments, as if you had typed them out.
-
-That symmetry is what makes forwarding possible — a wrapper can accept anything
+That symmetry is what makes **forwarding** possible. A wrapper can accept anything
 and pass it straight through without knowing what it is:
 
 ```python
@@ -121,23 +139,21 @@ a=1 b=5 c=9
 `wrapper` never names `a`, `b` or `c`, and still passes them correctly. This is
 how decorators, logging wrappers and test helpers are written.
 
+:::warning
 The cost is that the signature disappears. `wrapper(*args, **kwargs)` tells a
-reader nothing about what is acceptable, and editors cannot help. Use it where
-forwarding is the point, not as a default style.
+reader nothing about what is acceptable, and editors cannot help.
+
+Use it where forwarding **is** the point, not as a default style.
+:::
 
 ## Common mistakes
 
-**Forgetting the stars when forwarding.** `actual(args, kwargs)` passes the tuple
-and the dict as two positional arguments — a confusing `TypeError`.
-
-**Putting a normal parameter after `*args`.** It becomes keyword-only, which may
-not be what you intended.
-
-**Unpacking a dict with the wrong keys.** `point(**{"q": 1})` raises
-`TypeError: point() got an unexpected keyword argument 'q'`.
-
-**Using `**kwargs` to avoid deciding what a function takes.** It postpones the
-decision and pushes the error to runtime.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `actual(args, kwargs)` when forwarding | The tuple and dict arrive as two positional arguments — a confusing `TypeError` | `actual(*args, **kwargs)` |
+| A normal parameter after `*args` | It silently becomes keyword-only | Put it before `*args` |
+| `point(**{"q": 1})` | `TypeError: got an unexpected keyword argument 'q'` | Match the parameter names |
+| `**kwargs` to avoid deciding what a function takes | Postpones the decision and moves the error to runtime | Name the parameters |
 
 ## Practice
 
@@ -156,3 +172,11 @@ is spread so `1` fills `a` and `2` lands in `rest`, while the dict becomes a
 keyword argument.
 
 </details>
+
+:::keypoints
+- `*args` is a tuple of extra positional arguments; `**kwargs` is a dict of extra keyword ones.
+- The same stars at a **call site** spread a collection back into arguments.
+- Definition order: normal, `*args`, keyword-only, `**kwargs`.
+- `f(*args, **kwargs)` is how a wrapper forwards everything it was given.
+- The price is a signature that tells readers and editors nothing.
+:::

@@ -21,9 +21,16 @@ faq:
     answer: No. A plain text editor and the interpreter are enough, and this track runs its examples in your browser. An editor with autocomplete helps later, once your programs span several files.
 ---
 
-Python is a **language**, and the thing that runs it is a separate program called
-the **interpreter**. You write instructions in a text file; the interpreter reads
-that file from top to bottom and carries them out.
+Python is a **language**. The program that runs it is called the **interpreter**.
+
+You write instructions in a text file. The interpreter reads that file from top
+to bottom and carries them out.
+
+On this page you will learn:
+
+- what happens when you run a Python file
+- why an error on line 50 still prints lines 1 to 49
+- what Python is a good choice for, and what it is not
 
 ## Your first program
 
@@ -37,27 +44,29 @@ Hello.
 4
 ```
 
-That is a complete Python program. No class to declare, no `main` function to
-define, no semicolons, no compile step. The interpreter started at line 1, did it,
-moved to line 2, did it, and stopped.
+That is a complete program. Compare it with what other languages ask for first:
+
+| Python does not need | Languages that do |
+| --- | --- |
+| A class to wrap the code | Java, C# |
+| A `main` function | C, Java, Go |
+| Semicolons at line ends | C, Java, JavaScript (by habit) |
+| A compile step before running | C, C++, Java, Go, Rust |
+
+The interpreter started at line 1, did it, moved to line 2, did it, and stopped.
 
 ## Why it works
 
-When you run `python hello.py`, three things happen in order.
+Running `python hello.py` does three things, in this order.
 
-First the interpreter **parses** your file — it reads the text and checks that it
-is valid Python. A mistake here is a `SyntaxError`, and nothing runs at all, not
-even the lines before the mistake.
+| Step | What happens | What goes wrong here |
+| --- | --- | --- |
+| 1. Parse | The text is read and checked for valid Python | `SyntaxError` — **nothing** runs, not even line 1 |
+| 2. Compile | The file becomes bytecode, cached in `__pycache__` | Rarely anything |
+| 3. Execute | The bytecode runs, one instruction at a time | Every other error — `NameError`, `TypeError`, and the rest |
 
-Second it **compiles** the file to bytecode, a compact instruction set that is not
-your text and not machine code either. You will see this cached in a `__pycache__`
-folder next to your file. You never run that file yourself; it exists so the next
-start is quicker.
-
-Third it **executes** the bytecode one instruction at a time, which is the part
-people mean by "interpreted". This is why an error in line 50 still lets lines 1
-to 49 run and print their output first — a difference from compiled languages that
-catches people out when they are debugging.
+Step 3 is the part people mean by "interpreted", and it has one consequence worth
+knowing on day one: **the lines before a mistake have already run.**
 
 ```python
 print("this line runs")
@@ -74,37 +83,45 @@ Traceback (most recent call last):
 NameError: name 'undefined_name' is not defined
 ```
 
-Notice the first line printed before the program stopped. The error message names
-the line number and shows you the line.
+The first line printed before the program stopped. The error message names the
+line number and points at the problem with `^^^`.
 
-## What Python is good at, and what it is not
+:::note
+A compiled language would have refused to produce a program at all. Python
+produces output first and fails second, which is why your debugging habit has to
+be "read the last line of the traceback", not "wait for the compiler".
+:::
 
-It is the default choice for **data work, automation, scripting, backend web
-services, and machine learning** — not because it is the fastest, but because the
-libraries for those jobs are mature and the code is short enough to read months
-later.
+## What Python is good at
 
-It is a poor choice when you need **tight control over memory or timing** — an
-operating system kernel, a game engine's inner loop, firmware on a small device.
-It is also not the usual choice for code that runs inside a web page, which is
-JavaScript's territory.
+- **Data work** — tables, analysis, charts
+- **Automation and scripting** — renaming files, calling APIs, glue
+- **Backend web services** — Django, FastAPI, Flask
+- **Machine learning** — the whole field standardised on it
 
-"Slow" needs a caveat. Python is slow per operation, often by a factor of 10 to
-100 against C. Most real programs spend their time waiting for a disk, a database
-or a network, where the language makes no difference, and the heavy numeric
-libraries are C underneath with a Python surface.
+Not because it is fast. Because the libraries are mature and the code is short
+enough to understand months later.
+
+## What Python is poor at
+
+- **Tight control over memory or timing** — kernels, game engine inner loops,
+  firmware on a small device
+- **Code running inside a web page** — that is JavaScript's territory
+
+:::warning
+"Python is slow" needs a caveat. It is slow *per operation*, often 10 to 100 times
+slower than C. That rarely decides anything, because most programs spend their
+time waiting on a disk, a database or a network — and the heavy numeric libraries
+are C underneath with a Python surface.
+:::
 
 ## Common mistakes
 
-**Expecting a compile step to catch your mistakes.** It will not. A misspelled
-name is found when that line runs, which may be minutes into the program — and
-never, if that branch is not taken. This is the real cost of the convenience.
-
-**Following a Python 2 tutorial.** If you see `print "hello"` with no brackets,
-the material predates 2020 and some of it is now wrong.
-
-**Thinking the `__pycache__` folder is yours to manage.** It is generated, safe to
-delete, and belongs in `.gitignore`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting a compile step to catch typos | A misspelled name is found only when that line runs — possibly minutes in, possibly never | Write tests, and use an editor that flags unknown names |
+| Following a Python 2 tutorial | `print "hello"` with no brackets is a `SyntaxError` now | Anything written before 2020 may be wrong; this track uses Python 3.13 |
+| Treating `__pycache__` as yours | It fills with files you did not write | It is generated, safe to delete, and belongs in `.gitignore` |
 
 ## Practice
 
@@ -121,3 +138,10 @@ The interpreter reached line 2, could not carry it out, and gave up — but line
 had already happened.
 
 </details>
+
+:::keypoints
+- Python code is run by the interpreter; there is no separate compile step for you to invoke.
+- A `SyntaxError` stops everything. Every other error stops the program **part-way through**, after earlier lines have already printed.
+- The last line of a traceback names the error; the lines above it say where.
+- Learn the newest Python 3. Python 2 ended in 2020.
+:::

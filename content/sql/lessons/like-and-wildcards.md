@@ -41,6 +41,24 @@ Two wildcards, and that is the whole syntax:
 _   exactly one character
 ```
 
+| Pattern | Matches |
+| --- | --- |
+| `'S%'` | Starts with S |
+| `'%s'` | Ends with s |
+| `'%mouse%'` | Contains mouse |
+| `'_at'` | Exactly three characters ending in "at" |
+
+| Wildcard | Means |
+| --- | --- |
+| `%` | Any number of characters, including none |
+| `_` | Exactly one character |
+
+:::warning
+A **leading** wildcard (`'%term%'`) cannot use an index, so it scans the whole
+table every time. That is fine on a small table and a real problem on a large
+one — use full-text search there.
+:::
+
 ## The four shapes
 
 ```sql
@@ -331,19 +349,13 @@ sorted thing and the queried thing are the same thing again.
 
 ## Common mistakes
 
-**Assuming case sensitivity.** It differs by database and by collation. Be
-explicit, or know your platform.
-
-**Forgetting to escape user input.** A `%` typed into a search box becomes a
-wildcard.
-
-**`LIKE '%term%'` on a large table.** Full scan every time. Use full-text
-search.
-
-**Wrapping the column in `LOWER` without an expression index.** Correct and
-slow.
-
-**Expecting `NOT LIKE` to include nulls.** It does not.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Assuming case sensitivity | It differs by database **and** by collation | Be explicit, or know your platform |
+| Forgetting to escape user input | A `%` typed into a search box becomes a wildcard | Escape it, with `ESCAPE` |
+| `LIKE '%term%'` on a large table | A full scan every time | Full-text search |
+| `LOWER(col) LIKE ...` with no expression index | Correct, and slow | Index the expression |
+| Expecting `NOT LIKE` to include nulls | It does not | `OR col IS NULL` |
 
 ## Practice
 
@@ -369,3 +381,11 @@ Anything more complex than a prefix is usually clearer as a regular
 expression (`REGEXP` in MySQL, `~` in PostgreSQL) or as application code.
 
 </details>
+
+:::keypoints
+- `%` matches any run of characters, `_` matches exactly one.
+- A pattern anchored at the start (`'S%'`) can use an index; a leading `%` cannot.
+- Case sensitivity is a property of the database and collation, not of `LIKE`.
+- User input must be escaped, or a typed `%` silently becomes a wildcard.
+- `NOT LIKE` drops null rows, like every other negated comparison.
+:::

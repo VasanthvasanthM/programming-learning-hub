@@ -28,6 +28,27 @@ Updating every server at once is fine — until the update is broken.
 `serial` makes the play roll through your fleet in batches. A bad change then
 reaches a few servers instead of all of them.
 
+On this page you will learn how to:
+
+- tell `serial` from `forks` — one is safety, the other is only speed
+- size your blast radius, which is the first batch and nothing else
+- read `max_fail_percentage` as a per-batch, strictly-greater comparison
+- plan for the split fleet that a stopped deploy always leaves behind
+- resume a stopped rollout, and tell that apart from rolling back
+
+:::syntax
+```yaml
+- name: <what this deploy does>
+  hosts: <host-pattern>
+  serial: [1, 5, 10]
+  max_fail_percentage: 25
+  tasks:
+    - name: <drain, deploy, health check, undrain>
+```
+
+`serial` sets the batches. `max_fail_percentage` decides whether the next one starts.
+:::
+
 ## `serial` is not `forks`
 
 These two get confused constantly.
@@ -48,8 +69,11 @@ serial: 5                      each batch finishes everything, then the next
   batch 3: █████  ...
 ```
 
-- `forks` is a **speed** setting.
-- `serial` is a **safety** setting.
+:::note
+`forks` is a **speed** setting and `serial` is a **safety** setting. Raising
+`forks` makes a deploy finish sooner without protecting anything; lowering
+`serial` protects the fleet without making anything faster.
+:::
 
 ```yaml
 - name: Deploy shop-api
@@ -85,19 +109,20 @@ serial: 5                      each batch finishes everything, then the next
 | `max_fail_percentage: 25` | Stop if more than 25% of a batch fails |
 | `any_errors_fatal: true` | Stop as soon as any server fails |
 
-**`serial: [1, 5, 10]` is the shape to copy.** The first batch is one server — your
-canary. If the release is broken, exactly one server finds out.
+:::tip
+`serial: [1, 5, 10]` is the shape to copy. The first batch is one machine — your
+canary — so if the release is broken, exactly one machine finds out, and a good
+release still rolls out in a handful of rounds.
+:::
 
 ## Why it works
 
-Two separate questions, two separate answers.
+Two separate questions, two separate answers:
 
-**How much damage can a broken release do?** That is `serial`. The first batch size
-*is* your blast radius.
-
-**When does the play stop?** That is `max_fail_percentage`. It compares the failed
-share of the **current batch**, and stops only when that share is **strictly
-greater** than your number.
+| The question | The setting | What it actually does |
+| --- | --- | --- |
+| How much damage can a broken release do? | `serial` | The *first batch size* is your blast radius |
+| When does the play stop? | `max_fail_percentage` | Compares the failed share of the **current batch**, and aborts only when that share is **strictly greater** than your number |
 
 ```python
 hosts = [f"web-{n}" for n in range(1, 11)]
@@ -215,18 +240,23 @@ extra words.
 One failure out of ten either stops the deploy or does not, on a boundary that is
 easy to get backwards.
 
-**The threshold is per batch, not per play.** On `serial: 2`, one failure is always
-50% of its batch. So almost any threshold under 50 means one bad server stops
-everything.
+:::warning
+The threshold is per batch, not per play. On `serial: 2`, one failure is always
+50% of its batch, so almost any threshold under 50 means a single bad machine
+stops the whole rollout. Size the threshold against the batch, not the fleet.
+:::
 
 ### What an aborted deploy leaves you
 
-- **5 servers** on the new version
-- **1 server** failed
-- **4 servers** still on the old version
+| State | Machines | Which |
+| --- | --- | --- |
+| On the **new** version | 5 | `web-1` … `web-4`, and `web-6` |
+| Failed | 1 | `web-5` |
+| Still on the **old** version | 4 | `web-7` … `web-10` |
 
-Note `web-6` succeeded. It shared the failing batch, so it updated before the
-abort was checked.
+Note that `web-6` succeeded. It shared the failing batch, so it updated before the
+abort was even checked — the threshold is read after a batch finishes, never
+during it.
 
 That split is not a bug. It is what stopping partway means. Plan for it:
 
@@ -237,9 +267,12 @@ That split is not a bug. It is what stopping partway means. Plan for it:
 | `drain` before, `undrain` after | Broken servers never serve traffic |
 | A rollback play you have tested | A way back |
 
-**The health check is what makes the batch size mean anything.** Without it, a
-batch "succeeds" because files copied — and the deploy rolls happily on, installing
-a broken release everywhere.
+:::warning
+The health check is what makes the batch size mean anything. Without one, a batch
+"succeeds" because files copied, no host ever reports failure, and the deploy
+rolls happily on until a broken release is everywhere. `serial` without a health
+check only slows the damage down.
+:::
 
 ## `any_errors_fatal`
 
@@ -251,8 +284,11 @@ a broken release everywhere.
 
 Stops the whole play the moment any server fails.
 
-**Use it when half-applied is worse than not applied** — a schema change, a cluster
-reconfiguration.
+:::tip
+Use it where half-applied is worse than not applied at all — a schema change, a
+cluster reconfiguration, anything where the machines have to agree with each
+other.
+:::
 
 ## Speed, once it is safe
 
@@ -263,11 +299,12 @@ reconfiguration.
 | `gather_facts: false` | One less round trip, when facts are unused |
 | `strategy: free` | Servers run ahead instead of waiting |
 
-**Be careful with `strategy: free`.** It lets each server race ahead. You lose the
-guarantee that task 3 finished everywhere before task 4 starts anywhere.
-
-For a deploy with a drain and a health check, that guarantee is the whole point.
-Keep the default `linear`.
+:::warning
+Be careful with `strategy: free`. It lets each machine race ahead, so you lose the
+guarantee that task 3 finished everywhere before task 4 begins anywhere. For a
+deploy built from a drain, a health check and an undrain, that guarantee is the
+whole point — keep the default `linear`.
+:::
 
 ## The commands
 
@@ -304,8 +341,11 @@ playbook: deploy.yml
 $ ansible-playbook deploy.yml -e app_version=2.1.0 -f 20
 ```
 
-**Run `--list-hosts` first.** It takes two seconds, and a wrong pattern costs more
-on a deploy than anywhere else.
+:::tip
+Run `--list-hosts` first. It takes two seconds, and a wrong pattern costs more on
+a deploy than anywhere else — either nothing is deployed, or something is deployed
+that should not have been.
+:::
 
 ### Resuming after a stop
 
@@ -324,8 +364,11 @@ HOSTS
 $ ansible-playbook deploy.yml -e app_version=2.1.0 --limit @/tmp/remaining.txt
 ```
 
-**`--limit @file` reads the list from a file.** Ansible can write that file for
-you: set `retry_files_enabled = True` in `ansible.cfg`.
+:::tip
+`--limit @file` reads the host list from a file, and Ansible can write that file
+for you — set `retry_files_enabled = True` in `ansible.cfg` and a failed run
+leaves the list of hosts to retry behind it.
+:::
 
 ### Resuming is not rolling back
 
@@ -339,8 +382,11 @@ $ ansible-playbook deploy.yml -e app_version=2.0.9 \
     --limit 'web-1:web-2:web-3:web-4:web-6'
 ```
 
-**Write that command down before you need it.** Working it out during an incident
-turns a ten-minute rollback into an hour.
+:::warning
+Write that command down before you need it. Working out which machines took the
+new version, in the middle of an incident, turns a ten-minute rollback into an
+hour-long one.
+:::
 
 ## Real-world scenarios
 
@@ -372,13 +418,16 @@ No health check. A batch succeeded because files copied. Add a `uri` check befor
 
 ## Common mistakes
 
-- No `serial` on a deploy. The blast radius is the whole fleet.
-- No health check between drain and undrain.
-- Thinking `max_fail_percentage` is per play. It is per batch.
-- Forgetting the comparison is **strictly** greater than.
-- Using `forks` to limit blast radius. It only controls concurrency.
-- `strategy: free` on a rolling deploy. You lose the ordering.
-- No tested rollback. A stopped deploy always leaves a split fleet.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No `serial` on a deploy | The first batch is the entire fleet, so a broken release reaches every machine at once | `serial: [1, 5, 10]` — one canary, then growing batches |
+| No health check between drain and undrain | The batch "succeeds" because files copied, and the rollout carries a broken release onward | A `uri` task with `retries` before `undrain` |
+| Reading `max_fail_percentage` as per play | One failure in a two-host batch is 50%, which aborts thresholds you thought were generous | It is per batch; size the threshold against the batch, not the fleet |
+| Forgetting the comparison is **strictly** greater | 50% failed against a threshold of 50 carries on, which is rarely what was intended | Set the threshold below the share you want to stop at |
+| Using `forks` to limit blast radius | Nothing is limited — every host still runs every task, just fewer at a time | `forks` is speed; `serial` is safety |
+| `strategy: free` on a rolling deploy | Hosts race ahead and you lose the guarantee that drain finished before deploy began | Keep the default `linear` strategy |
+| No tested rollback play | A stopped deploy leaves a split fleet and the recovery is improvised during an incident | Write and rehearse the rollback command before you need it |
+| Treating a resume as a rollback | The broken version stays on every machine that already took it | Resume finishes a rollout you trust; a rollback re-deploys the previous version |
 
 ## Practice
 
@@ -393,15 +442,29 @@ stops — after that first batch.
 
 So a quarter of production is broken, and thirty servers are untouched.
 
-**The `max_fail_percentage: 10` did nothing useful here.** By the time the
-percentage is checked, the batch has already run every task on all ten servers.
+:::warning
+The `max_fail_percentage: 10` did nothing useful here. By the time that percentage
+is checked, the batch has already run every task on all ten machines. The
+threshold decides **whether the next batch starts** — it is not a limit on damage,
+and people read it as one.
+:::
 
-The threshold decides **whether the next batch starts**. It is not a limit on
-damage. People read it as one.
+The fix is `serial: [1, 5, 10, 25]`. The first batch is a single canary, so a
+broken release breaks one machine, and a good release still finishes in four
+rounds.
 
-**The fix is `serial: [1, 5, 10, 25]`.** The first batch is one canary, so a broken
-release breaks one server. A good release still finishes in four rounds.
+:::tip
+Your blast radius is the size of your first batch, and nothing else in the play
+changes it. `max_fail_percentage`, `any_errors_fatal` and health checks only ever
+decide whether to *continue*.
+:::
 
-**The rule:** your blast radius is the size of your first batch. Nothing else in
-the play changes it. `max_fail_percentage`, `any_errors_fatal` and health checks
-only decide whether to *continue*.
+:::keypoints
+- `forks` is a speed setting and `serial` is a safety setting. Only `serial` limits damage.
+- Your blast radius is the size of the **first** batch, and nothing else in the play changes it.
+- `max_fail_percentage` compares the failed share of the *current batch*, and aborts only when it is strictly greater.
+- It decides whether the next batch starts. It is not a limit on damage the current batch has already done.
+- A stopped deploy always leaves a split fleet, so releases have to be backward compatible.
+- `serial: [1, 5, 10]` gives you a canary and a quick rollout from one play.
+- Without a health check between `drain` and `undrain`, a batch "succeeds" because files copied.
+:::

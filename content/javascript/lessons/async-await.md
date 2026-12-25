@@ -21,6 +21,23 @@ faq:
     answer: Yes in a module, no in a plain script or a CommonJS file. That is one more reason to write modules.
 ---
 
+:::syntax
+```javascript
+async function f() {        // always returns a promise
+  const x = await g();      // pauses THIS function, not the program
+}
+```
+:::
+
+| Written | Three 100 ms calls take |
+| --- | --- |
+| `for (const x of xs) await f(x)` | ~300 ms — sequential |
+| `await Promise.all(xs.map(f))` | ~100 ms — parallel |
+
+:::warning
+Use the loop only when each call genuinely needs the previous one's result.
+:::
+
 ## The basics
 
 ```javascript
@@ -221,13 +238,14 @@ first.
 
 ## Common mistakes
 
-**`await` in a loop for independent work.** Use `Promise.all`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `await` in a loop for independent work | Three waits add up | `Promise.all` |
+| Calling an async function without `await` | The rejection escapes and goes unhandled | `await` it, or `.catch` it |
+| `forEach` with an async callback | It ignores the returned promises, so nothing is awaited | `for...of`, or `Promise.all(map(...))` |
+| Marking a function `async` that awaits nothing | Callers now get a promise they did not expect | Drop the `async` |
 
-**Calling an async function without `await`.** The rejection escapes and
-becomes unhandled.
-
-**`forEach` with an async callback.** `forEach` ignores the returned promises,
-so nothing is awaited. Use `for...of` or `Promise.all(map(...))`.
+The `forEach` row is worth seeing run:
 
 ```javascript
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -247,9 +265,6 @@ console.log("later:", done);
 right after forEach: []
 later: [ 1, 2 ]
 ```
-
-**Marking a function `async` that awaits nothing.** It still wraps the result
-in a promise, which surprises callers.
 
 ## Practice
 
@@ -271,3 +286,11 @@ Replacing the `Promise.all` with two separate awaits would take about forty
 milliseconds for exactly the same result.
 
 </details>
+
+:::keypoints
+- An `async` function always returns a promise, whatever you return inside it.
+- `await` pauses that function only; the rest of the program keeps running.
+- Awaiting one call after another is sequential — `Promise.all` is what overlaps.
+- `try`/`catch` around `await` works exactly as it does for synchronous code.
+- `forEach` cannot await anything; use `for...of` or `Promise.all`.
+:::

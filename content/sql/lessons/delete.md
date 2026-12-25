@@ -70,6 +70,24 @@ id | title             | status
 Three drafts gone, the rest untouched, and the table still exists. `DELETE`
 removes **rows**, never the table.
 
+:::syntax
+```sql
+DELETE FROM table WHERE condition;   -- never omit the WHERE
+```
+:::
+
+:::warning
+`DELETE` with no `WHERE` empties the table. Preview with the same `WHERE` as a
+`SELECT` first — always.
+:::
+
+| | `DELETE` | `TRUNCATE` |
+| --- | --- | --- |
+| Takes a `WHERE` | Yes | **No** |
+| Rollback-able | Yes | Not on several databases |
+| Fires triggers and cascades | Yes | Usually not |
+| Use for | Some rows | Emptying a whole table fast |
+
 ## No WHERE means every row
 
 ```sql
@@ -381,21 +399,14 @@ runs out of log space.
 
 ## Common mistakes
 
-**No `WHERE`.** Empties the table. Preview with a `SELECT`.
-
-**Reaching for `TRUNCATE` to delete some rows.** It takes no `WHERE`, and on
-several databases it cannot be rolled back.
-
-**Not knowing the referential action.** `CASCADE` can delete far more than
-you named; `NO ACTION` refuses a delete you expected to work.
-
-**Deleting millions of rows in one statement.** Long locks and a huge undo
-log. Batch it.
-
-**Soft-deleting and then forgetting the filter.** Deleted rows reappear in
-reports. A view over live rows only is the usual fix.
-
-**Soft delete with a plain `UNIQUE` column.** The value can never be reused.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No `WHERE` | The table is emptied | Preview with a `SELECT` |
+| `TRUNCATE` to delete some rows | It takes no `WHERE`, and often cannot be rolled back | `DELETE` |
+| Not knowing the referential action | `CASCADE` deletes far more than you named; `NO ACTION` refuses | Check the foreign keys first |
+| Deleting millions of rows in one statement | Long locks and a huge undo log | Batch it |
+| Soft-deleting and forgetting the filter | Deleted rows reappear in reports | A view over live rows only |
+| Soft delete with a plain `UNIQUE` column | The value can never be reused | A partial unique index |
 
 ## Practice
 
@@ -448,3 +459,11 @@ every "delete rows related to those rows" task is expressed in standard SQL,
 and it is why `DELETE` needs no join syntax of its own.
 
 </details>
+
+:::keypoints
+- Run the `WHERE` as a `SELECT` before you run it as a `DELETE`.
+- Know the foreign keys first — `CASCADE` can remove far more than you named.
+- `TRUNCATE` cannot filter, and on several engines cannot be rolled back.
+- Large deletes should be batched, to keep locks and the undo log small.
+- Soft delete means every later query must filter; a view is the reliable way.
+:::

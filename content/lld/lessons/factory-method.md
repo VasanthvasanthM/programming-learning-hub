@@ -21,6 +21,42 @@ faq:
     answer: Anywhere a base class builds something a subclass must decide. Python's own unittest builds its result object through a method subclasses override, and most web frameworks create their request and response objects the same way.
 ---
 
+A factory method is an overridable creation step *inside* an algorithm, so a base
+class can run a whole process without ever naming the class it builds.
+
+On this page you will learn:
+
+- the two parallel hierarchies this pattern creates, and how to recognise the shape
+- why the hole belongs in the algorithm rather than in the caller
+- how it differs from the static factory everybody actually means
+- when to inject the collaborator instead and skip the pattern entirely
+
+:::syntax
+```python
+class ExportJob(ABC):
+    @abstractmethod
+    def create_writer(self) -> Writer: ...   # the factory method
+
+    def run(self, rows: list[Row]) -> str:
+        writer = self.create_writer()        # the algorithm calls the hole
+        ...
+```
+
+An abstract creation step, called by a concrete algorithm that the base class
+owns and never duplicates.
+:::
+
+| Participant | Here | Its job |
+| --- | --- | --- |
+| Creator (abstract) | `ExportJob` | Owns the algorithm and declares the creation step |
+| Concrete creators | `CsvExport`, `MarkdownExport` | Override the creation step, and nothing else |
+| Product (interface) | `Writer` | All the algorithm is allowed to call |
+| Concrete products | `CsvWriter`, `MarkdownWriter` | One per creator |
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| An algorithm that must not be duplicated, but that has to build an object whose class it should not import | The base class owns the process, only the product varies, and the choice should travel with the type | The subclass would contain nothing but the creation step — pass the collaborator in instead |
+
 ## An algorithm that never names its product
 
 ```python
@@ -291,29 +327,25 @@ possible but gives up compile-time checking, so in Java the registry normally
 holds a `Supplier<Writer>` — `Map.of("csv", CsvWriter::new)` — which is a
 constructor reference and the closest Java gets to a class as a value.
 
+Three things get called "a factory". Only one of them is this pattern:
+
+| Question | Factory method | Static factory | Injection |
+| --- | --- | --- | --- |
+| Who chooses the class? | The subclass, by overriding | The argument | The caller, at construction |
+| What you write | A creator hierarchy | One function and a registry | A constructor parameter |
+| Is it the Gang of Four pattern? | Yes | No | No |
+| Can the choice be named and stored? | Yes — `MarkdownExport` is a type | Yes — a string from configuration | No — it is a live object |
+| Reach for it when | The base class also owns an algorithm | The choice arrives as a string | You simply need the collaborator |
+
 ## Common mistakes
 
-**Using a subclass where a parameter would do.** If the subclass contains only
-`create_writer` and nothing else, you have created a type whose single purpose is
-to encode an argument. Pass the argument.
-
-**Calling the factory method from the constructor.** In both languages this is a
-trap: the subclass that overrides it may not be fully initialised when the base
-constructor runs, so the override reads fields that are still empty. Call it
-from `run`, not from `__init__`.
-
-**A static factory that keeps growing.** When a `make_writer` branch starts
-taking configuration — credentials, buffer sizes, retry counts — it has become a
-composition root wearing a factory's name. Let it take a settings object, or move
-the wiring to where it belongs.
-
-**Returning different interfaces from different branches.** A factory whose
-return type is effectively "one of three unrelated things" forces every caller to
-check what it got, which is the branch you were trying to delete.
-
-**Confusing it with abstract factory.** One factory method creates one product.
-When a design needs several products that must match each other, that is the next
-page, and it is a different shape.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Using a subclass where a parameter would do | You have created a type whose single purpose is to encode an argument | Pass the argument |
+| Calling the factory method from the constructor | The overriding subclass may not be initialised yet, so the override reads fields that are still empty | Call it from `run`, not from `__init__` |
+| A static factory that keeps growing | Credentials, buffer sizes and retry counts turn it into a composition root wearing a factory's name | Give it a settings object, or move the wiring where it belongs |
+| Returning different interfaces from different branches | Every caller must check what it got — the branch you were trying to delete | One return type, or separate functions |
+| Confusing it with abstract factory | One factory method creates one product; a family of matching products is a different shape | Use abstract factory when mixing two families would be a bug |
 
 ## Practice
 
@@ -331,3 +363,12 @@ the list above. The signal that you want a factory method instead is different:
 if the base class needed to create a *fresh* client for every call, because the
 object is short-lived or carries per-request state, then it needs a creation step
 rather than a stored collaborator — and that step is the factory method.
+
+:::keypoints
+- A factory method is an instance method a subclass overrides, called by an algorithm the base class owns.
+- The shape to recognise is two parallel hierarchies — creators and products — with each creator knowing exactly one product.
+- The base class stays closed while the set of products grows, by inheritance rather than by a registry.
+- The choice travels with the type, so a creator can be named, scheduled, and rebuilt from configuration by name.
+- The static factory — one function, one registry, chosen by argument — is not this pattern, and is usually the better choice.
+- Never call the factory method from a constructor: the override may read fields that are still empty.
+:::

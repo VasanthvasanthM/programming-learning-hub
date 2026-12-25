@@ -21,21 +21,56 @@ faq:
     answer: Making the store distributed, which turns key lookup into consistent hashing and raises replication. Or eviction under a memory limit, which is the LRU problem arriving on top of expiry.
 ---
 
+A key past its deadline must read as absent whether or not any cleanup has run.
+So expiry is a comparison on read, and the sweeper exists only to reclaim
+memory.
+
+On this page you will learn:
+
+- why expiry is arithmetic rather than an event, and why a timer per key does not scale
+- why a sweeper is still needed, and why it is never part of correctness
+- why `get` is a write here too, for a different reason than in the LRU cache
+- what an append-only log buys, and why compaction must never happen in place
+
+:::syntax
+```python
+def get(self, key: str) -> str | None:
+    entry = self._data.get(key)
+    if entry is None:
+        return None
+    if entry.deadline is not None and entry.deadline <= self._clock.now():
+        del self._data[key]          # lazy expiry: the read does the work
+        return None
+    return entry.value
+```
+
+One subtraction on read. It costs nothing when the key is never read again, and
+it cannot be wrong because a job did not run.
+:::
+
+| Mechanism | What it is for | Is correctness allowed to depend on it? |
+| --- | --- | --- |
+| Lazy expiry on read | Making an expired key read as absent | **Yes** — this is the invariant |
+| The sweeper | Reclaiming memory for keys nobody reads again | No. It is an optimisation |
+| The append-only log | Surviving a restart | Yes, for durability |
+| Compaction | Stopping the log growing without bound | No — and it must never block writes |
+
+| What is actually graded | The answer |
+| --- | --- |
+| Where expiry lives | On the read path, as a deadline comparison — never in a job alone |
+| Why not a timer per key | A million keys means a million timers |
+| How a restart is survived | Append every write to a log and replay it on start-up |
+| What goes into the snapshot | Absolute deadlines, never relative TTLs |
+
 ## Clarify first
 
-**Is there a size limit, or only expiry?** Two different mechanisms. Expiry is a
-deadline per key; a memory limit needs an eviction policy. Ask which, because
-candidates often build one and get asked about the other.
-
-**Must it survive a restart?** Decides whether the log exists at all.
-
-**Are values opaque bytes or typed structures?** Opaque keeps it simple; typed
-means a command per type and a much larger surface.
-
-**Single node?** Say yes, and name the distributed version as the extension.
-
-**What should a read of an expired key return?** Absent, not stale — and that is
-the invariant the whole design protects.
+| Ask | Why it matters |
+| --- | --- |
+| Is there a size limit, or only expiry? | Two different mechanisms: expiry is a deadline per key, a memory limit needs an eviction policy. Candidates often build one and get asked about the other |
+| Must it survive a restart? | Decides whether the log exists at all |
+| Are values opaque bytes or typed structures? | Opaque keeps it simple; typed means a command per type and a much larger surface |
+| Single node? | Say yes, and name the distributed version as the extension |
+| What should a read of an expired key return? | Absent, not stale — and that is the invariant the whole design protects |
 
 ## Entities and relationships
 
@@ -257,30 +292,13 @@ which is why replaying the log twice is safe.
 
 ## Concurrency concerns
 
-**A single lock, or a single thread, is the right starting point.** Redis is
-famously single-threaded for its command loop, and the reason is that each
-command is microseconds of work on in-memory data — the lock would cost more than
-the operation.
-
-**`get` is a write, because of lazy expiry.** The read path deletes expired keys,
-so it mutates the map. Exactly the LRU cache's trap, arriving for a different
-reason, and the same consequence: a reader-writer lock is wrong unless expiry is
-moved off the read path.
-
-**The sweeper must be incremental and must not stop the world.** Scanning every
-key to find expired ones blocks the store for as long as the scan takes. Sample a
-small random batch, delete the expired ones, and repeat more often if the sample
-was mostly expired. The code above scans everything because it is a page, and
-saying that out loud is the honest version.
-
-**Writing the log is the slow part of a write.** Appending to a file is orders of
-magnitude slower than the map update, so the real decision is how often to flush:
-every command is durable and slow, once a second is fast and loses up to a second.
-That is a trade the operator should choose, not the library.
-
-**Compaction must not block writes.** Rewrite into a new file while continuing to
-append to the old one, then swap. Doing it in place is how a store loses
-everything at the one moment it is most vulnerable.
+| The concern | The answer |
+| --- | --- |
+| What lock | A single lock, or a single thread, is the right starting point. Redis is famously single-threaded for its command loop, because each command is microseconds of work on in-memory data — the lock would cost more than the operation |
+| Is `get` a read? | No. Lazy expiry means the read path deletes keys, so it mutates the map — the LRU cache's trap arriving for a different reason, with the same consequence: a reader-writer lock is wrong |
+| The sweeper | Must be incremental. Scanning every key blocks the store for the length of the scan; sample a small random batch, delete the expired ones, and repeat more often if the sample was mostly expired |
+| Writing the log | The slow part of a write — appending to a file is orders of magnitude slower than the map update. Flushing every command is durable and slow; once a second is fast and loses up to a second. That is the operator's trade, not the library's |
+| Compaction | Rewrite into a new file while still appending to the old one, then swap. Doing it in place is how a store loses everything at the one moment it is most vulnerable |
 
 ## The same design in Java
 
@@ -454,24 +472,15 @@ kind of ordering a `NullPointerException` teaches you once.
 
 ## Common mistakes
 
-**Expiry only in a background job.** Correctness then depends on a cron entry, and
-a stopped sweeper serves stale data indefinitely.
-
-**A timer per key.** Does not survive a few million keys.
-
-**Reading the system clock inside the store.** Expiry becomes untestable without
-sleeping, so it stays untested.
-
-**Writing relative TTLs into the snapshot.** Every key's clock resets on restart.
-The bug appears only after a restart, which is the worst time to find it.
-
-**A reader-writer lock.** `get` deletes expired keys, so it is a write.
-
-**Compacting in place.** A crash mid-rewrite loses the data the rewrite existed to
-protect.
-
-**Treating delete of a missing key as an error.** It must be idempotent, or
-replaying the log twice breaks.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expiry only in a background job | Correctness depends on a cron entry, and a stopped sweeper serves stale data indefinitely | Compare the deadline on read; the sweeper is for memory only |
+| A timer per key | A million keys means a million timers | One subtraction, on read |
+| Reading the system clock inside the store | Expiry becomes untestable without sleeping, so it stays untested | Inject a `Clock` |
+| Writing relative TTLs into the snapshot | Every key's clock resets on restart — and the bug appears only after a restart, which is the worst time to find it | Store absolute deadlines |
+| A reader-writer lock | `get` deletes expired keys, so it is a write | One lock, or move expiry off the read path |
+| Compacting in place | A crash mid-rewrite loses the data the rewrite existed to protect | Write a new file, then swap |
+| Treating a delete of a missing key as an error | Replaying the log twice breaks | `delete` returns whether it existed, appends nothing when it did not, and is therefore idempotent |
 
 ## The extension question
 
@@ -497,3 +506,12 @@ Worth closing with the honest trade: the single-node design on this page is
 correct and simple precisely because one clock and one map agree with each other
 by definition. Every distributed version gives that up, and the question is only
 what you get in return.
+
+:::keypoints
+- Expiry is arithmetic on read, so an expired key is absent whether or not any job has run.
+- The sweeper reclaims memory for keys nobody reads again. It is an optimisation, never part of correctness.
+- A timer per key does not survive a few million keys; a deadline comparison costs one subtraction.
+- `get` deletes expired keys, so it is a write — the same reader-writer-lock trap as the LRU cache, for a different reason.
+- Durability is an append-only log replayed on start-up, with the flush interval left to the operator.
+- Store absolute deadlines, never relative TTLs, or every key's clock resets on restart.
+:::

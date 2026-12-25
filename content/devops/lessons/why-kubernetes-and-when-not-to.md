@@ -31,6 +31,26 @@ right.
 This page is the honest version of the pitch, including the part where the
 answer is "use Compose".
 
+On this page you will learn how to:
+
+- see the one real difference between Compose and Kubernetes
+- read the four fields every manifest has, and why `spec` is not `status`
+- watch the reconciliation loop put back a pod you deleted
+- decide honestly whether you have enough services to amortise the overhead
+
+:::syntax
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop-api
+spec:
+  replicas: 3
+```
+
+Four fields, every time. `spec` is your intent; `status` is reality.
+:::
+
 ## What it actually gives you
 
 | Capability | Docker Compose | Kubernetes |
@@ -103,13 +123,15 @@ shop-api-7d4b8c9f5d-qp7vz   1/1     Running   0          94s
 shop-api-7d4b8c9f5d-xr2bk   1/1     Running   0          3s
 ```
 
-**A new one appeared, three seconds old.** Nobody told Kubernetes to create it.
-You declared `replicas: 3`, a controller noticed there were two, and it fixed
-the difference. That loop — observe, compare, correct — runs continuously and is
-the whole of what Kubernetes is.
+A new one appeared, three seconds old. Nobody told Kubernetes to create it. You
+declared `replicas: 3`, a controller noticed there were two, and it fixed the
+difference. That loop — observe, compare, correct — runs continuously and is the
+whole of what Kubernetes is.
 
-It is also why `kubectl delete pod` is not how you stop something. The
-Deployment will simply put it back.
+:::warning
+It is also why `kubectl delete pod` is not how you stop something. The Deployment
+will simply put it back.
+:::
 
 ## Every manifest has the same four fields
 
@@ -132,16 +154,20 @@ spec:                      # what you want. The content differs per kind.
 | `metadata` | The object's name, its namespace, and its labels |
 | `spec` | The state you want. This is the part that varies. |
 
-Objects you read back from the cluster also have a **`status`** field, which the
+:::note
+Objects you read back from the cluster also have a `status` field, which the
 controller writes and you never set. `spec` is your intent; `status` is reality.
+:::
 
 ```bash
 $ kubectl get deployment shop-api -o jsonpath='{.spec.replicas} desired, {.status.readyReplicas} ready'
 3 desired, 3 ready
 ```
 
-When those two numbers disagree, something is wrong — and that is the first
-thing to check for almost any problem.
+:::tip
+When those two numbers disagree, something is wrong — and that is the first thing
+to check for almost any problem.
+:::
 
 ## The commands at a glance
 
@@ -159,8 +185,10 @@ Nine commands cover most days. The whole block uses these.
 | `kubectl scale deploy/<name> --replicas=5` | Change the count directly |
 | `kubectl get events --sort-by=.lastTimestamp` | What the cluster has been doing |
 
-**`describe` and `events` are the two that solve problems.** `get` tells you
+:::tip
+`describe` and `events` are the two that solve problems. `get` tells you
 something is broken; those two tell you why.
+:::
 
 ## Why it works — reconciliation, and what it costs
 
@@ -253,28 +281,28 @@ never "is Kubernetes good?" but "do I have enough services to amortise it?"
 
 Any two of these and the trade starts to make sense:
 
-- **More than one machine.** A single server has no scheduling problem to solve.
-- **More than a handful of services.** The YAML cost is per service; the cluster
-  cost is paid once.
-- **Deploys several times a day.** Rolling updates with automatic rollback stop
-  being a luxury.
-- **Someone must not be woken up.** Rescheduling a pod when a node dies is the
-  single most valuable thing here.
-- **Load that varies a lot.** Autoscaling needs something to scale.
+| Signal | Why it matters |
+| --- | --- |
+| More than one machine | A single server has no scheduling problem to solve |
+| More than a handful of services | The YAML cost is per service; the cluster cost is paid once |
+| Deploys several times a day | Rolling updates with automatic rollback stop being a luxury |
+| Nobody should be woken up | Rescheduling a pod when a node dies is the single most valuable thing here |
+| Load that varies a lot | Autoscaling needs something to scale |
 
 ## When you do not
 
-- **One server.** Use Compose. Add a restart policy and go home.
-- **A small team with no platform experience.** Somebody has to operate the
-  cluster, and that somebody will not be writing features.
-- **A few services with steady load.** You are paying for elasticity you never
-  use.
-- **A hobby project.** A managed container service or a plain VM will cost less
-  in money and far less in attention.
+| Situation | What to use instead |
+| --- | --- |
+| One server | Compose, with a restart policy |
+| A small team with no platform experience | Whatever you have — somebody must operate a cluster, and they stop writing features |
+| A few services with steady load | A larger VM; you are paying for elasticity you never use |
+| A hobby project | A managed container service or a plain VM |
 
-**Managed Kubernetes changes this calculation, but less than people hope.** The
-provider runs the control plane; you still own the manifests, the networking,
-the resource limits, the probes and the debugging.
+:::note
+Managed Kubernetes changes this calculation, but less than people hope. The
+provider runs the control plane; you still own the manifests, the networking, the
+resource limits, the probes and the debugging.
+:::
 
 ## Real-world scenarios
 
@@ -307,8 +335,12 @@ Events:
 ```
 
 `Pending` means the scheduler cannot place it. The message says exactly why —
-here, no node has enough free CPU for the pod's request. **This is the pattern
-for every Kubernetes problem: `get` to see it, `describe` to read the reason.**
+here, no node has enough free CPU for the pod's request.
+
+:::tip
+This is the pattern for every Kubernetes problem: `get` to see it, `describe` to
+read the reason.
+:::
 
 **"Do we need Kubernetes to use containers?"**
 
@@ -326,21 +358,14 @@ across fifty services and not across five.
 
 ## Common mistakes
 
-**Adopting it for one service.** The overhead is fixed and the benefit is per
-service.
-
-**Using `kubectl delete pod` to stop something.** The Deployment recreates it.
-Scale to zero or delete the Deployment.
-
-**Treating `kubectl run` as the normal way to start things.** It creates an
-unmanaged pod. Write a Deployment.
-
-**Skipping `describe` when something is wrong.** The answer is almost always in
-the events at the bottom of its output.
-
-**Expecting Kubernetes to fix an application that cannot restart cleanly.** It
-will restart it repeatedly and surface the problem faster, which is useful and
-is not a fix.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Adopting it for one service | You pay a fixed overhead for a benefit that is per service | Compose, plus a restart policy |
+| `kubectl delete pod` to stop something | The Deployment puts it straight back | Scale to zero, or delete the Deployment |
+| `kubectl run` as the normal way to start things | You get an unmanaged pod nothing will replace | Write a Deployment |
+| Skipping `describe` when something is wrong | You guess at a cause the cluster already printed | Read the events at the bottom of `describe` |
+| Expecting Kubernetes to fix an app that cannot restart cleanly | It restarts it repeatedly and surfaces the fault faster | That is useful, and it is not a fix |
+| Conflating containers with Kubernetes | A team adopts a cluster to get identical environments | Containers alone give you that on one machine |
 
 ## Practice
 
@@ -359,3 +384,12 @@ deploys on what they have — health checks, a reverse proxy, and starting the n
 container before stopping the old one gets most of the way to zero-downtime
 deploys without a cluster. Revisit when there are three or more machines, or
 when somebody does go on call.
+
+:::keypoints
+- Docker is imperative — you tell it to do things. Kubernetes is declarative — you describe the state and a controller keeps reality matching it.
+- Observe, compare, correct, continuously. That loop is the whole of what Kubernetes is.
+- Every manifest has `apiVersion`, `kind`, `metadata` and `spec`. `status` is written by the controller.
+- When `spec.replicas` and `status.readyReplicas` disagree, that is the first thing to look at.
+- `get` tells you something is broken; `describe` and `get events` tell you why.
+- The cluster's overhead is roughly fixed, so the question is never "is Kubernetes good" but "do I have enough services to amortise it".
+:::

@@ -29,6 +29,22 @@ to **finish**: a database migration, a nightly report, a one-off backfill.
 Run those as a **Job** — pods that run until a set number exit successfully — or
 a **CronJob**, which creates a Job on a schedule.
 
+On this page you will learn how to:
+
+- run work that is supposed to finish, rather than restart forever
+- set `completions`, `parallelism` and `backoffLimit` deliberately
+- read what a failing Job looks like, and why every failed pod is kept
+- avoid the CronJob default that accumulates overlapping runs
+
+:::syntax
+```bash
+kubectl create job --from=cronjob/<name> <name>-manual
+```
+
+The only sane way to test a CronJob: run it now, without waiting for its
+schedule.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -41,8 +57,10 @@ a **CronJob**, which creates a Job on a schedule.
 | `kubectl get cronjobs` | Schedule, last run, whether suspended |
 | `kubectl create job --from=cronjob/<name> <name>-manual` | **Run a CronJob now** |
 
+:::tip
 That last one is the most useful command here: it is how you test a CronJob
 without waiting for its schedule.
+:::
 
 ## The Job manifest
 
@@ -86,8 +104,10 @@ NAME                 READY   STATUS      RESTARTS   AGE
 shop-migrate-k4m2x   0/1     Completed   0          20s
 ```
 
-**`Completed`, not `Running`** — and the pod is kept, so you can still read its
-logs. That is the behaviour a Deployment cannot give you.
+:::note
+`Completed`, not `Running` — and the pod is kept, so you can still read its logs.
+That is the behaviour a Deployment cannot give you.
+:::
 
 | Field | What it does |
 | --- | --- |
@@ -98,8 +118,10 @@ logs. That is the behaviour a Deployment cannot give you.
 | `ttlSecondsAfterFinished` | Delete the Job this long after it finishes |
 | `restartPolicy` | Must be `Never` or `OnFailure` — `Always` is rejected |
 
-**`restartPolicy: Always` is invalid in a Job**, which is Kubernetes refusing a
+:::note
+`restartPolicy: Always` is invalid in a Job, which is Kubernetes refusing a
 contradiction: a pod that always restarts can never complete.
+:::
 
 ```bash
 $ kubectl apply -f job.yaml
@@ -142,12 +164,16 @@ $ kubectl get pods --selector=job-name=shop-thumbnails --no-headers | awk '{prin
 Twelve units of work, four at a time. Each pod does one unit and exits; the Job
 starts another until twelve have succeeded.
 
-**Set `parallelism` to what the dependency can take, not to what the cluster
-can.** Twelve pods writing to one database at once is usually slower than four,
-and sometimes fatal to it.
+:::warning
+Set `parallelism` to what the dependency can take, not to what the cluster can.
+Twelve pods writing to one database at once is usually slower than four, and
+sometimes fatal to it.
+:::
 
-For a work queue, leave `completions` unset and set only `parallelism` — then
-pods run until one exits successfully having found the queue empty.
+:::tip
+For a work queue, leave `completions` unset and set only `parallelism` — then pods
+run until one exits successfully having found the queue empty.
+:::
 
 ## backoffLimit — what failure looks like
 
@@ -168,12 +194,14 @@ $ kubectl describe job shop-migrate | tail -2
            backoff limit
 ```
 
-Four pods for `backoffLimit: 3` — the original attempt plus three retries. Look
-at the ages: 3m41s, 3m31s, 3m11s, 2m21s. The gaps are 10s, 20s, 40s — **the delay
-doubles each time**, capped at six minutes.
+Four pods for `backoffLimit: 3` — the original attempt plus three retries. Look at
+the ages: 3m41s, 3m31s, 3m11s, 2m21s. The gaps are 10s, 20s, 40s — the delay
+doubles each time, capped at six minutes.
 
-**Every failed pod is kept**, which is deliberate and the reason you can debug it
-afterwards:
+:::note
+Every failed pod is kept, which is deliberate and the reason you can debug it
+afterwards.
+:::
 
 ```bash
 $ kubectl logs shop-migrate-k4m2x | tail -2
@@ -218,10 +246,12 @@ shop-report   30 2 * * *    Etc/UTC    False     0        <none>          8s
 The `schedule` is the same five-field cron expression as the Linux lesson, and
 the same traps apply — including day-of-month and day-of-week being ORed.
 
-**Always set `timeZone`.** Without it a CronJob runs in the control plane's
-timezone, which is usually UTC but is not guaranteed and is not visible in the
-manifest. A "nightly" job that silently runs at a different hour on a different
-cluster is a genuinely annoying bug.
+:::warning
+Always set `timeZone`. Without it a CronJob runs in the control plane's timezone,
+which is usually UTC but is not guaranteed and is not visible in the manifest. A
+"nightly" job that silently runs at a different hour on a different cluster is a
+genuinely annoying bug.
+:::
 
 | Field | What it does |
 | --- | --- |
@@ -243,9 +273,11 @@ not finished.
 | `Forbid` | Skip this run |
 | `Replace` | Kill the running Job and start a new one |
 
-**The default is the dangerous one.** A report scheduled every five minutes that
+:::warning
+The default is the dangerous one. A report scheduled every five minutes that
 starts taking seven minutes will, under `Allow`, accumulate concurrent copies —
 all reading the same data, all writing the same output.
+:::
 
 ```bash
 $ kubectl get jobs
@@ -278,8 +310,10 @@ $ kubectl patch cronjob shop-report -p '{"spec":{"suspend":true}}'
 cronjob.batch/shop-report patched
 ```
 
+:::tip
 `suspend` leaves the object and its history in place, which is what you want
 during an incident.
+:::
 
 ## Why it works — completions, parallelism and retries are arithmetic
 
@@ -375,14 +409,16 @@ A CronJob every 5 minutes whose run takes 7 minutes:
 
 Three things that output settles.
 
-**Parallelism buys less than people expect.** Going from 1 to 4 cuts the job
-from 240 seconds to 60; going from 4 to 12 only gets you to 20. The returns
-flatten, while the load on whatever the pods talk to keeps rising — which is why
-twelve is often slower in practice than four.
+**Parallelism buys less than people expect.** Going from 1 to 4 cuts the job from
+240 seconds to 60; going from 4 to 12 only gets you to 20. The returns flatten
+while the load on whatever the pods talk to keeps rising — which is why twelve is
+often slower in practice than four.
 
-**A failing Job takes a long time to give up.** With `backoffLimit: 6` the
-exponential delay means over ten minutes before the Job is marked `Failed`. If
-your pipeline waits on it, that is the timeout you need to allow.
+:::warning
+A failing Job takes a long time to give up. With `backoffLimit: 6` the exponential
+delay means over ten minutes before the Job is marked `Failed`. If your pipeline
+waits on it, that is the timeout you need to allow.
+:::
 
 **`Allow` accumulates.** A seven-minute run on a five-minute schedule means two
 concurrent copies immediately, and the count only grows if the run gets slower.
@@ -416,10 +452,13 @@ local time either runs twice or not at all on the changeover days, which is why
 
 **"A run was missed entirely and never caught up."**
 
-`startingDeadlineSeconds` is how late a missed run may still begin. If the
-control plane was down longer than that, the run is skipped rather than fired
-late. Without the field, a long outage can cause many runs to fire at once when
-it recovers.
+`startingDeadlineSeconds` is how late a missed run may still begin. If the control
+plane was down longer than that, the run is skipped rather than fired late.
+
+:::warning
+Without the field, a long outage can cause many runs to fire at once when it
+recovers.
+:::
 
 **"How do I run a migration before a rollout?"**
 
@@ -432,28 +471,22 @@ job.batch/shop-migrate condition met
 $ kubectl set image deploy/shop-api api=shop-api:1.1
 ```
 
+:::tip
 `kubectl wait` is the piece people miss, and it is what makes the ordering real
 rather than hopeful.
+:::
 
 ## Common mistakes
 
-**Running finite work as a Deployment.** It restarts forever on success.
-
-**Leaving `concurrencyPolicy` at `Allow`.** Overlapping runs accumulate.
-
-**No `timeZone` on a CronJob.** It runs in whatever timezone the control plane
-has.
-
-**Assuming a Job runs once.** `backoffLimit` retries it; make the work
-idempotent.
-
-**No `ttlSecondsAfterFinished` or history limits.** Thousands of `Completed`
-pods.
-
-**`restartPolicy: Always`.** Rejected, because it contradicts completion.
-
-**Setting `parallelism` to the cluster's capacity.** The bottleneck is usually
-the database.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Running finite work as a Deployment | It restarts forever on success | A Job |
+| Leaving `concurrencyPolicy` at `Allow` | Overlapping runs accumulate, all reading and writing the same data | `Forbid` |
+| No `timeZone` on a CronJob | It runs in whatever timezone the control plane has, invisibly | Set it explicitly, usually `Etc/UTC` |
+| Assuming a Job runs once | `backoffLimit` retries it, so a non-idempotent migration runs several times | Make the work idempotent, or `backoffLimit: 0` |
+| No `ttlSecondsAfterFinished` or history limits | Hundreds of `Completed` pods after a few months | `successfulJobsHistoryLimit: 3` plus a TTL |
+| `restartPolicy: Always` | The manifest is rejected outright | `Never` or `OnFailure` |
+| Setting `parallelism` to the cluster's capacity | The database is the bottleneck, and twelve pods are slower than four | Size it to what the dependency can take |
 
 ## Practice
 
@@ -476,3 +509,12 @@ of retrying for ten minutes, which matters because a job that fails immediately
 and identically every time is never going to succeed on retry 6. Add
 `ttlSecondsAfterFinished` and `failedJobsHistoryLimit` so the evidence is kept
 briefly rather than forever.
+
+:::keypoints
+- A Job runs pods until a set number exit successfully; a CronJob creates a Job on a schedule.
+- `restartPolicy: Always` is rejected in a Job — a pod that always restarts can never complete.
+- `backoffLimit` retries with a doubling delay, so a broken Job can take over ten minutes to be marked `Failed`.
+- Every failed pod is kept on purpose, which is how you read the logs afterwards.
+- `concurrencyPolicy` defaults to `Allow`, so a run that outlasts its schedule accumulates copies. `Forbid` is usually what you meant.
+- Always set `timeZone`, and set `ttlSecondsAfterFinished` or history limits unless you want thousands of `Completed` pods.
+:::

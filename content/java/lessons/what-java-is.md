@@ -8,26 +8,39 @@ order: 1
 runtime: java
 version: OpenJDK 21
 tested: yes
-reviewed: 2026-12-23
-answer: Java is a compiled language that runs on a virtual machine. The compiler turns your source file into bytecode, and the JVM executes that bytecode. A whole class of mistake is therefore caught before your program starts rather than halfway through it.
+reviewed: 2026-12-24
+answer: Java is a compiled language that runs on a virtual machine. The compiler turns your file into bytecode, and the JVM runs that bytecode. So a whole class of mistake is caught before your program starts.
 faq:
   - question: Is Java compiled or interpreted?
-    answer: Both, in stages. javac compiles your source to bytecode ahead of time, then the JVM interprets that bytecode and compiles the hot parts to machine code while the program runs. You only ever invoke the first step yourself.
+    answer: Both, in stages. javac compiles your source to bytecode. The JVM then runs that bytecode and compiles the busy parts to machine code as it goes.
   - question: What is the difference between the JDK, the JRE and the JVM?
-    answer: The JVM is the thing that runs bytecode. The JRE was a JVM plus the standard library, for running programs only. The JDK is the JRE plus the compiler and tools — it is what you install to write Java, and modern releases ship only the JDK.
+    answer: The JVM runs bytecode. The JRE was a JVM plus the library, for running programs only. The JDK adds the compiler and tools, and is what you install to write Java.
   - question: Which version should I learn?
-    answer: A current long-term support release. This track uses OpenJDK 21. Code written for Java 8 almost always still compiles, but tutorials written for Java 8 will not show you records, var, switch expressions or text blocks.
+    answer: A current long-term support release. This track uses OpenJDK 21. Tutorials written for Java 8 still compile, but they will not show you records, var or switch expressions.
   - question: Is Java the same thing as JavaScript?
-    answer: No, and they are not related. The name was a marketing decision in 1995. They share some C-like punctuation and nothing else that matters — different type systems, different runtimes, different uses.
+    answer: No, and they are not related. The name was a marketing decision in 1995. They share some punctuation and nothing else that matters.
 ---
 
-Java is a **language**, and two separate programs stand between your text file
-and a running program. `javac` **compiles** your source into bytecode. The `java`
-launcher starts a **virtual machine** that executes that bytecode.
+Java is a **compiled** language that runs on a **virtual machine**.
 
-That two-step shape is the single most important thing to understand about Java,
-because almost everything people find surprising about it follows from one half or
-the other.
+Two steps, and both matter:
+
+1. `javac` turns your source file into **bytecode** — instructions for a machine
+   that does not exist in hardware.
+2. The JVM reads that bytecode and runs it.
+
+The same bytecode runs on Windows, macOS and Linux. The JVM is the part that
+differs.
+
+Java is **compiled**, and it runs on a **virtual machine**.
+
+| Step | What happens | What goes wrong here |
+| --- | --- | --- |
+| 1. `javac` | Your file becomes bytecode, and types are checked | A compile error — **nothing** runs |
+| 2. `java` | The JVM runs the bytecode | Every runtime error |
+
+That first step is the whole difference from Python or JavaScript: a class of
+mistake is caught before your program starts.
 
 ## Your first program
 
@@ -45,34 +58,13 @@ Hello.
 4
 ```
 
-That is a complete Java program, and it is doing more work than the two printed
-lines suggest. Lesson 2 takes the first two lines apart word by word. For now,
-notice what had to happen before anything printed: the file was compiled, and the
-compiler had to be satisfied with every line of it.
+Lesson 2 explains every word of that. For now, notice the shape: code lives
+inside a class, and the program starts at `main`.
 
 ## Why it works
 
-Run `javac Hello.java` and the compiler reads your text, checks it, and writes
-`Hello.class` next to it. That file is **bytecode** — not your text, and not
-machine code for your processor either. It is the instruction set of an imaginary
-computer.
-
-Run `java Hello` and the launcher starts a JVM, loads `Hello.class`, finds
-`main`, and executes the bytecode. "Virtual machine" is a literal description: the
-JVM is a program pretending to be a computer, so the same `.class` file runs
-unchanged on Windows, Linux and macOS. Nothing about your file is specific to the
-machine that compiled it.
-
-The JVM does not stay a plain interpreter. Code that runs often is compiled again,
-this time to real machine code, by a just-in-time compiler inside the JVM. This is
-why a Java program is slow for its first fraction of a second and then is not, and
-why benchmarking a Java loop that runs ten times tells you nothing useful.
-
-### The compiler is a gate, not a suggestion
-
-Here is the part that catches people arriving from Python or JavaScript. A type
-mistake is not a problem for later — it stops the build, and **nothing runs at
-all**:
+Because compiling happens first, the compiler can check your whole file before
+anything runs.
 
 ```java Hello.java
 public class Hello {
@@ -91,23 +83,19 @@ Hello.java:4: error: incompatible types: String cannot be converted to int
 1 error
 ```
 
-Read that carefully. The first `println` did not happen. There was never a program
-to run: `javac` refused the file and produced no `.class`, so `java Hello` has
-nothing to load. The compiler reports the filename, the line number, the line
-itself and a caret under the offending expression, and then counts what it found.
-This is a build failure — in a pipeline it stops the build, which is the whole
-point of it happening here rather than in front of a user.
+Nothing ran at all. Not even the first `println`.
 
-An interpreted language would have printed the first line and then failed on line
-4. Which behaviour you prefer is a genuine trade-off, and it is the trade-off at
-the centre of the language: you pay for it with a compile step and a lot of typing,
-and you get back a large class of mistakes that cannot reach production.
+In Python or JavaScript, that program prints its first line and then fails
+part-way through. In Java there is nothing to run, because the file was never
+accepted.
 
-### What the compiler cannot check
+This is the main practical difference between Java and a scripting language. You
+pay for it up front: more typing, and a build step. You get back a large category
+of mistakes found at your desk rather than by a user.
 
-The gate only catches what can be decided by reading the code. Anything that
-depends on values at run time still fails at run time, and then the output appears
-before the crash:
+## What the compiler cannot catch
+
+Only mistakes about **types**. Everything else still happens at run time:
 
 ```java Hello.java
 public class Hello {
@@ -127,54 +115,10 @@ Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 5 out
 [exit status 1]
 ```
 
-The first line printed, then the JVM stopped the program. Note how much the
-message tells you: the index asked for, the length that existed, the method, the
-file and the line number. Reading those four lines properly is a skill, and lesson
-34 is about nothing else.
+Here the first line did print. The index 5 is a perfectly good `int`, so the
+compiler had no reason to object — the array only has three slots at run time.
 
-The last line is this site's own addition, not Java's. A program that fails leaves
-a non-zero **exit status** behind, which is what a build server or a shell script
-reads to decide whether the run succeeded — so the examples here report it when it
-is not zero. You will not see that line in your terminal; you would see it by
-asking for it, with `echo $?` on Linux or macOS and `echo %ERRORLEVEL%` on
-Windows.
-
-## What Java is good at, and what it is not
-
-It is the default choice for **long-lived server software** — banking, payments,
-logistics, large web backends, anything with a decade-long maintenance life ahead
-of it — and for **Android applications**. The reasons are unglamorous and real:
-the compiler catches a lot before deployment, the tooling for large codebases is
-mature, the JVM is fast under sustained load, and twenty-year-old code still runs.
-
-It is a poor choice for **short scripts** — the ceremony costs more than the task —
-and for **anything that must start instantly**, because JVM startup is measured in
-tens of milliseconds before your first line runs. It is not used for code inside a
-web page, which is JavaScript's territory.
-
-"Java is slow" is out of date by about twenty years. Java is typically within a
-small factor of C for long-running work, and much faster than Python. What is true
-is that it uses considerably more memory, and that its *startup* is slow, which is
-why serverless functions and command-line tools often go elsewhere.
-
-## Common mistakes
-
-**Expecting the program to run after a compiler error.** It cannot: there is no
-`.class` file. If your output is unchanged after an edit, check whether the build
-actually succeeded.
-
-**Running `java Hello.class`.** The launcher wants the class name, not the
-filename: `java Hello`. (Since Java 11 you can also run `java Hello.java`
-directly, which compiles in memory and is handy for single files.)
-
-**Following a Java 8 tutorial.** If a tutorial never mentions `var`, `record` or
-switch expressions, it predates 2018 and will teach you more ceremony than you
-need.
-
-**Assuming JavaScript knowledge transfers.** The names collide, the languages do
-not.
-
-## Practice
+Division is the same:
 
 ```java Hello.java
 public class Hello {
@@ -186,8 +130,6 @@ public class Hello {
 }
 ```
 
-<details><summary>Does this fail at compile time or at run time, and what prints?</summary>
-
 ```output
 a
 Exception in thread "main" java.lang.ArithmeticException: / by zero
@@ -195,15 +137,36 @@ Exception in thread "main" java.lang.ArithmeticException: / by zero
 [exit status 1]
 ```
 
-At run time. `a` is printed, then the program stops, and `b` never runs.
+So the rule is: **the compiler checks shapes, not values.**
 
-Dividing by zero is arithmetic the compiler is happy to describe — the types are
-both `int`, which is all it checks. That the right-hand value happens to be zero is
-a fact about the value, not the type, so it is not the compiler's business. Note
-the contrast with the string-into-int example above, where the mistake was visible
-in the types alone and the build stopped.
+The `[exit status 1]` line is this site's runner reporting how the program ended.
+Java did not print it.
 
-</details>
+## What Java is good at
+
+- **Long-lived server software.** The JVM gets faster as it runs, because it
+  compiles the busy parts of your program to machine code while running.
+- **Large codebases.** Types are checked across the whole program, so a rename
+  that breaks something fails the build rather than a user's request.
+- **Android apps**, where it was the original language and still runs everything
+  Kotlin compiles to.
+- **Interview practice.** It is the most common language in data-structure
+  questions outside the United States.
+
+What it is not good at: short scripts. A ten-line job is quicker in Python, and
+nothing on this page will make that untrue.
+
+## Common mistakes
+
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting output when the file does not compile | **Nothing** runs, not even line 1 | Fix the compile error first |
+| Confusing Java with JavaScript | Nothing transfers | Unrelated languages |
+| Installing a JRE | No `javac` | Install the **JDK** |
+| Reading a Java 8 tutorial | Still valid, but misses ten years of the language | Prefer current material |
+| Expecting the compiler to catch every bug | It checks types, not values | Tests for the rest |
+
+## Practice
 
 ```java Hello.java
 public class Hello {
@@ -215,7 +178,7 @@ public class Hello {
 }
 ```
 
-<details><summary>And this one?</summary>
+<details><summary>Does this print 5, print six, or fail?</summary>
 
 ```output
 Hello.java:4: error: incompatible types: String cannot be converted to int
@@ -224,10 +187,20 @@ Hello.java:4: error: incompatible types: String cannot be converted to int
 1 error
 ```
 
-At compile time. Nothing prints at all.
+It fails to compile, so it prints nothing.
 
-A Java variable has a type that is fixed when it is declared, and the compiler
-knows `total` is an `int` on every line of the file. This is the opposite of
-Python, where a name can point at a number on one line and a string on the next.
+`total` was declared as `int`, and that is fixed for the life of the variable. In
+Python the same code would run and `total` would simply become a string.
+
+That is the trade in one example: Java will not let the variable change kind, and
+in exchange it tells you now instead of later.
 
 </details>
+
+:::keypoints
+- `javac` compiles to bytecode and checks types; `java` runs that bytecode on the JVM.
+- A compile error means nothing runs at all — unlike an interpreted language.
+- The same bytecode runs on any machine with a JVM.
+- The compiler checks types, never values: nulls and bad data are still yours to handle.
+- You need the JDK, not just a JRE.
+:::

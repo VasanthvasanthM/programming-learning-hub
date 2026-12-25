@@ -43,6 +43,16 @@ map returned a new one:       true
 `sort` looks like every other array method and behaves like none of them. It
 reorders your array and hands the same array back.
 
+**Mutating, and the copying version**
+
+| Changes the array | Returns a new one |
+| --- | --- |
+| `sort()` | `toSorted()` |
+| `reverse()` | `toReversed()` |
+| `splice()` | `toSpliced()` |
+| `arr[i] = x` | `with(i, x)` |
+| `push`, `pop`, `shift`, `unshift`, `fill`, `copyWithin` | Spread, `concat`, `slice` |
+
 ## The nine that mutate
 
 ```javascript
@@ -242,3 +252,11 @@ quadratic one. Push into a local array instead, or use `map`.
 3. **Mutate freely inside a function**, on values that cannot escape it.
 4. **If you must mutate a caller's data, say so in the name** — `sortInPlace`,
    not `getSorted`.
+
+:::keypoints
+- Nine array methods mutate; four of them now have copying twins.
+- `toSorted`, `toReversed`, `toSpliced` and `with` leave the original alone.
+- Mutation is cheaper; copying is what makes change detectable, which UI frameworks need.
+- `sort` returns the same array it mutated, which is why assigning its result misleads.
+- Pick one style per module, so a reader does not have to check each call.
+:::

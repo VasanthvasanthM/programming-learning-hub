@@ -25,6 +25,39 @@ A grid is declared, not discovered: you say what the columns and rows are, and
 items are placed into them. The declaration is in `fr` units more often than
 anything else, and `fr` is the part worth measuring.
 
+On this page you will learn:
+
+- what `1fr` resolves to, and why it is not a percentage
+- why `gap` is subtracted before any track is sized
+- where implicit tracks come from, and how to size them
+- why an `fr` track refuses to get smaller, and the one-word fix
+
+:::syntax
+```css
+.grid {
+  display: grid;
+  grid-template-columns: 200px 1fr minmax(0, 1fr);
+  grid-template-rows: 50px;
+  grid-auto-rows: 30px;   /* size for rows the template did not declare */
+  gap: 20px;              /* taken out of the container FIRST           */
+}
+```
+
+An `fr` is a share of what remains after every gap and every fixed track is taken out.
+:::
+
+| Track size | Means | Use it for |
+| --- | --- | --- |
+| `200px`, `10rem` | exactly that | a sidebar of a known width |
+| `1fr` | one share of the **remaining** space, floored at its content | the flexible column, in the common case |
+| `minmax(0, 1fr)` | one share, with **no** content floor | the flexible column that must be allowed to shrink |
+| `auto` | fits the content, but grows into spare space | a track you have not thought about yet |
+| `min-content` | the narrowest it can be without overflowing | a column that should wrap as hard as possible |
+| `max-content` | as wide as its widest content, no wrapping | a label column exactly as wide as its longest label |
+| `minmax(a, b)` | never below `a`, never above `b` | the general form; everything above is a special case |
+| `fit-content(300px)` | `max-content`, capped at 300px | a label column with an upper bound |
+| `repeat(3, 1fr)` | `1fr 1fr 1fr` | saying it once |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -118,6 +151,23 @@ Implicit tracks are why a grid never drops content: there is always another
 row. Without `grid-auto-rows` they are sized `auto`, which means they fit
 their content and are frequently the reason a grid's rows are uneven.
 
+**The order tracks are sized in.** Every result on this page follows from it.
+
+| Step | What happens | Consequence |
+| --- | --- | --- |
+| 1 | The container's size is known | — |
+| 2 | **Gaps are removed** — fixed, and non-negotiable | adding a gap makes every `fr` track narrower |
+| 3 | **Fixed tracks** take their declared sizes | `200px` is 200px whatever else is in the list |
+| 4 | **Content-sized tracks** (`auto`, `min-content`, `max-content`) are measured | they behave like fixed tracks whose size you did not have to know |
+| 5 | Whatever is left is the free space | — |
+| 6 | **`fr` tracks** divide it in proportion to their factors | the sum is always right by construction |
+
+:::tip
+This ordering is why `fr` is reliable where `%` is not. Three `33.33%` tracks
+plus two 20px gaps come to 640px in a 600px container and overflow. Three `1fr`
+tracks always fit, whatever the gap.
+:::
+
 ## An fr track has a content floor
 
 ```html index.html
@@ -183,17 +233,14 @@ eleven photos needs no media query to get a fourth row — and why
 
 ## Common mistakes
 
-**Using `%` instead of `fr` with a gap.** The percentages and the gaps add up
-to more than the container and the grid overflows.
-
-**Expecting `1fr` to be a third of the container.** It is a third of what is
-left after gaps and fixed tracks.
-
-**Fighting a track that will not shrink.** `1fr` is `minmax(auto, 1fr)`. Use
-`minmax(0, 1fr)`.
-
-**Forgetting `grid-auto-rows`.** Implicit rows default to `auto` and size to
-their content, which makes rows uneven for no visible reason.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `%` instead of `fr` with a gap | The percentages and the gaps together exceed the container, and the grid overflows | `fr` is resolved after the gaps are deducted, so it always fits |
+| Expecting `1fr` to be a third of the container | It is a third of what is left after gaps and fixed tracks | Read it as "one share of the remainder" |
+| Fighting a track that will not shrink | `1fr` is shorthand for `minmax(auto, 1fr)`, and that `auto` floors the track at its content | `minmax(0, 1fr)` — the grid counterpart of `min-width: 0` on a flex item |
+| Forgetting `grid-auto-rows` | Implicit rows default to `auto` and size to their content, so the rows come out uneven for no visible reason | Set `grid-auto-rows` whenever the rows should match |
+| Assuming content beyond the template overflows | It does not — grid creates implicit tracks and keeps going | That is the feature: a gallery of eleven photos needs no media query for a fourth row |
+| Reading `grid-template-columns` and expecting your source | The computed value is the **resolved track list in pixels** | Which makes grid the easiest layout in CSS to check |
 
 ## Practice
 
@@ -225,3 +272,12 @@ measured *before* the free space is calculated, so they behave like fixed
 tracks whose size you did not have to know in advance. That is the useful case
 for `max-content`: a label column that is exactly as wide as its longest label
 and no wider.
+
+:::keypoints
+- A grid is declared in advance: you say what the tracks are, and items are placed into them.
+- An `fr` is a share of the space left after every gap and every fixed or content-sized track is taken out.
+- `gap` comes out of the container first, which is why adding one makes every `fr` track narrower.
+- `1fr` is `minmax(auto, 1fr)`, so it will not shrink below its content. `minmax(0, 1fr)` removes that floor.
+- Items beyond the declared template land in implicit tracks, sized by `grid-auto-rows` or `grid-auto-columns`.
+- The computed `grid-template-columns` is the resolved pixel track list — the easiest layout in CSS to verify.
+:::

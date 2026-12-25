@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -34,7 +34,48 @@
 <main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/javascript/">Learn JavaScript, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">JSON</span></nav><h1>JSON</h1>
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Node 24 / ES2024</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>JSON.stringify turns a value into text and JSON.parse turns it back. The round trip is lossy — undefined, functions, Map, Set and Symbol disappear, and dates come back as strings.</p></div>
-<div class="prose"><h2 id="the-round-trip">The round trip</h2>
+<div class="prose"><p><strong>What the round trip loses</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Goes in</th>
+<th>Comes back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Date</code></td>
+<td>A <strong>string</strong></td>
+</tr>
+<tr>
+<td><code>undefined</code></td>
+<td>The key disappears</td>
+</tr>
+<tr>
+<td>A function</td>
+<td>The key disappears</td>
+</tr>
+<tr>
+<td><code>Map</code>, <code>Set</code></td>
+<td><code>{}</code></td>
+</tr>
+<tr>
+<td><code>Symbol</code></td>
+<td>The key disappears</td>
+</tr>
+<tr>
+<td><code>NaN</code>, <code>Infinity</code></td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td><code>BigInt</code></td>
+<td><strong>Throws</strong></td>
+</tr>
+<tr>
+<td>A cycle</td>
+<td><strong>Throws</strong></td>
+</tr>
+</tbody>
+</table></div><h2 id="the-round-trip">The round trip</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> user = { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;ana&quot;</span>, <span class="hljs-attr">age</span>: <span class="hljs-number">31</span>, <span class="hljs-attr">tags</span>: [<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>] };
 
 <span class="hljs-keyword">const</span> text = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(user);
@@ -170,21 +211,54 @@ SyntaxError: Unexpected token &#39;&lt;&#39;, &quot;&lt;html&gt;&quot; is not va
 <p><code>Unexpected token '&lt;'</code> nearly always means a server returned an HTML error page
 where the code expected JSON.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>Using JSON for a deep copy.</strong> Five kinds of silent loss. Use
-<code>structuredClone</code>.</p>
-<p><strong>Expecting a <code>Date</code> back.</strong> You get a string; use a reviver.</p>
-<p><strong>Assuming a <code>Map</code> survives.</strong> It becomes <code>{}</code>.</p>
-<p><strong>Parsing without a <code>try</code>.</strong> One bad response crashes the page.</p>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JSON for a deep copy</td>
+<td>Five kinds of silent loss</td>
+<td><code>structuredClone(x)</code></td>
+</tr>
+<tr>
+<td>Expecting a <code>Date</code> back</td>
+<td>You get a string</td>
+<td>Pass a reviver to <code>JSON.parse</code></td>
+</tr>
+<tr>
+<td>Assuming a <code>Map</code> survives</td>
+<td>It becomes <code>{}</code></td>
+<td>Convert to an array first</td>
+</tr>
+<tr>
+<td>Parsing without a <code>try</code></td>
+<td>One bad response crashes the page</td>
+<td>Wrap it, and report the failure</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> data = { <span class="hljs-attr">id</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">when</span>: <span class="hljs-keyword">new</span> <span class="hljs-title class_">Date</span>(<span class="hljs-number">0</span>), <span class="hljs-attr">tags</span>: <span class="hljs-keyword">new</span> <span class="hljs-title class_">Set</span>([<span class="hljs-string">&quot;a&quot;</span>]), <span class="hljs-attr">note</span>: <span class="hljs-literal">undefined</span> };
 <span class="hljs-keyword">const</span> copy = <span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">parse</span>(<span class="hljs-title class_">JSON</span>.<span class="hljs-title function_">stringify</span>(data));
 <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(copy, <span class="hljs-title class_">Object</span>.<span class="hljs-title function_">keys</span>(data).<span class="hljs-property">length</span>, <span class="hljs-title class_">Object</span>.<span class="hljs-title function_">keys</span>(copy).<span class="hljs-property">length</span>);</code></pre></figure>
-<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<details><summary>Answer</summary>
 <p><code>{ id: 1, when: '1970-01-01T00:00:00.000Z', tags: {} }</code>, then <code>4 3</code>. Three
 different failures at once: the date became a string, the <code>Set</code> became an empty
 object, and <code>note</code> disappeared entirely.</p>
-<p>&lt;/details&gt;</p>
-</div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>JSON.stringify</code> makes text; <code>JSON.parse</code> reads it back.</li>
+<li>The round trip is <strong>lossy</strong> — dates become strings and several types vanish.</li>
+<li><code>BigInt</code> and circular references throw rather than losing data quietly.</li>
+<li>Use <code>structuredClone</code> for copying, never JSON.</li>
+<li>Always parse inside a <code>try</code>: the input came from somewhere you do not control.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why is my date a string after parsing?</summary><p>Because JSON has no date type. stringify calls toJSON, which produces an ISO string, and parse has no way to know it was a date. Convert it back yourself, usually in a reviver.</p></details><details class="faq__item"><summary>Why did my undefined property vanish?</summary><p>Because JSON has no undefined. In an object the key is dropped entirely; in an array it becomes null, which is a different kind of surprise.</p></details><details class="faq__item"><summary>How do I pretty-print JSON?</summary><p>Pass a third argument — JSON.stringify(value, null, 2) indents with two spaces. The second argument is a replacer, which is why null sits in the middle.</p></details><details class="faq__item"><summary>What throws when stringifying?</summary><p>A circular reference and a BigInt. Everything else either converts or is quietly dropped, which is why the silent cases are the dangerous ones.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20JSON">Report an error on this page</a></div>
@@ -199,7 +273,7 @@ object, and <code>note</code> disappeared entirely.</p>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/json/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"JSON"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/json/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/json/","name":"JSON","description":"Converting objects to text and back, the five things stringify silently drops, and why a parsed date is a string.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/json/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/json/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/json/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/json/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"JSON","item":"https://programming-learning-hub.pages.dev/javascript/json/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/json/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/json/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/json/#faq-1","name":"Why is my date a string after parsing?","acceptedAnswer":{"@type":"Answer","text":"Because JSON has no date type. stringify calls toJSON, which produces an ISO string, and parse has no way to know it was a date. Convert it back yourself, usually in a reviver."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/json/#faq-2","name":"Why did my undefined property vanish?","acceptedAnswer":{"@type":"Answer","text":"Because JSON has no undefined. In an object the key is dropped entirely; in an array it becomes null, which is a different kind of surprise."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/json/#faq-3","name":"How do I pretty-print JSON?","acceptedAnswer":{"@type":"Answer","text":"Pass a third argument — JSON.stringify(value, null, 2) indents with two spaces. The second argument is a replacer, which is why null sits in the middle."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/json/#faq-4","name":"What throws when stringifying?","acceptedAnswer":{"@type":"Answer","text":"A circular reference and a BigInt. Everything else either converts or is quietly dropped, which is why the silent cases are the dangerous ones."}}]}]}</script>
 </body>
 </html>

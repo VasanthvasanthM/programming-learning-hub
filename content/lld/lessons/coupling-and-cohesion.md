@@ -21,6 +21,37 @@ faq:
     answer: Content coupling — one module reaching into another's internals. It is worst because nothing in the other module's published interface protects you, so a refactor that changes no signatures can still break you.
 ---
 
+Both words have real definitions you can compute. Cohesion asks whether a
+module's parts belong together; coupling asks how many files one change forces
+you to open.
+
+On this page you will learn:
+
+- how to count cohesion by grouping a class's methods by the fields they touch
+- how to count coupling as instability, and what a score of zero is for
+- the five kinds of coupling, worst first
+- why the two measures trade against each other on purpose
+
+:::syntax
+```python
+instability = uses / (uses + used_by)     # 0.00 = depended on, depends on nothing
+```
+
+Compute it per module. The module holding your rules should score `0.00`; the
+one wiring everything together should score `1.00`.
+:::
+
+| Measure | What it asks | How to count it | What good looks like |
+| --- | --- | --- | --- |
+| Cohesion | Do this module's parts belong together? | Group the methods by the fields they touch | One group, or groups joined by calls rather than by nothing |
+| Coupling | How many files must a person read and re-test? | Count imports in and imports out, per module | The rules depend on nothing; the wiring depends on everything |
+
+:::note
+What you are minimising is coupling to things that **change**, not connections in
+general. Everything depends on the standard library and that is free, because it
+does not change and does not need faking.
+:::
+
 ## Two words with real definitions
 
 **Cohesion** is about the inside of a module: do its parts belong together?
@@ -251,6 +282,15 @@ for real code, and ArchUnit lets you write the rule as a failing test
 ("nothing in `orders.policy` may import `orders.store_sql`"), which is the
 version worth having because it runs in CI rather than in an argument.
 
+What to do about each reading:
+
+| What the numbers show | What it means | What to do |
+| --- | --- | --- |
+| A method group that shares nothing with any other | A method that is here only because there was nowhere else to put it | Move it out — this is the finding worth acting on |
+| Two groups joined only by a call | A field-based measure cannot see calls, so this is a false positive | Read it and leave it alone |
+| Low instability *and* many outgoing dependencies | Every change below it propagates to everything above it | Invert the volatile dependencies |
+| Instability `1.00` with no dependants | The composition root, doing its job | Correct — leave it |
+
 ## The kinds of coupling, worst first
 
 Useful vocabulary, because an interviewer will recognise the names.
@@ -269,24 +309,13 @@ a full order and every change to `Order` a change to that function's blast radiu
 
 ## Common mistakes
 
-**Minimising connections instead of volatility.** Depending on `json`, `datetime`
-and `list` is coupling, and it is free, because they do not change. Spend your
-effort on the dependencies that have a release cycle and an owner.
-
-**Chasing the metric.** A class refactored until every method touches every field
-is not well designed, it is tangled. The number is a prompt to look, not a target.
-
-**Splitting until everything is tiny.** Eleven one-method classes that call each
-other in a fixed order have not reduced coupling; they have hidden a single
-procedure inside a call graph.
-
-**Counting imports instead of knowledge.** Two modules with no import between them
-are still coupled if both encode the same date format, the same queue name, or the
-same column order. That coupling has no arrow on any diagram and breaks in
-production.
-
-**Passing a flag and calling it a parameter.** Control coupling is the easiest to
-introduce and the hardest to see later, because it looks exactly like data.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Minimising connections instead of volatility | Effort spent wrapping `json`, `datetime` and `list`, none of which were going to change | Spend it on the dependencies that have a release cycle and an owner |
+| Chasing the metric | A class refactored until every method touches every field is tangled, not cohesive | The number is a prompt to look, not a target |
+| Splitting until everything is tiny | Eleven one-method classes calling each other in a fixed order — one procedure hidden inside a call graph | Keep the things that change together, together |
+| Counting imports instead of knowledge | Two modules with no import between them still break together if both encode the same queue name or column order | That coupling has no arrow on any diagram, so write it down somewhere it will be seen |
+| Passing a flag and calling it a parameter | Control coupling, the easiest to introduce and the hardest to see later, because it looks exactly like data | Split the function, or pass the behaviour instead of a selector for it |
 
 ## Practice
 
@@ -303,3 +332,12 @@ arguments into a `Mailer` object built once at the composition root, and the
 signature becomes `send_invoice(address, pdf_bytes)` against an injected mailer.
 The call sites stop knowing about TLS, and the retry policy stops being a
 decision each caller makes differently.
+
+:::keypoints
+- Cohesion is about the inside of a module and coupling about the outside, and both are countable.
+- Group a class's methods by the fields they touch: a group that shares nothing is the method to move out.
+- Instability is `uses / (uses + used_by)` — the rules should score `0.00`, the wiring `1.00`.
+- The warning sign is many dependants *and* many dependencies: every change below propagates above.
+- Coupling kinds, worst first: content, common, control, stamp, data.
+- The target is not the maximum of either measure — things that change together live together, and nothing else knows about them.
+:::

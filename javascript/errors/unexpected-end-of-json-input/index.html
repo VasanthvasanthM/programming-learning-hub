@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--error">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -43,7 +43,53 @@ SyntaxError: Unexpected end of JSON input
 <p>The blank line in that output is the text being parsed. There is nothing there,
 which is the whole problem — and it is why this error, unlike its neighbours,
 cannot point at a position or quote the offending character.</p>
-<h2 id="empty-or-truncated">Empty, or truncated</h2>
+<p><strong>At a glance</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What it means</td>
+<td>The input ended before the JSON was complete — usually it was <strong>empty</strong></td>
+</tr>
+<tr>
+<td><code>JSON.parse(&quot;&quot;)</code></td>
+<td>Throws this exact error</td>
+</tr>
+<tr>
+<td>Commonest source</td>
+<td>A response with no body, or a storage key never set</td>
+</tr>
+<tr>
+<td>The check</td>
+<td>Read as text first, then parse only if there is something</td>
+</tr>
+</tbody>
+</table></div><p><strong>Which cause is yours?</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Where the input came from</th>
+<th>Jump to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A fetch response</td>
+<td><a href="#cause-1-a-response-with-no-body">Cause 1</a></td>
+</tr>
+<tr>
+<td>A response you already read</td>
+<td><a href="#cause-2-reading-the-body-twice">Cause 2</a></td>
+</tr>
+<tr>
+<td><code>localStorage</code></td>
+<td><a href="#cause-3-a-storage-key-that-was-never-set">Cause 3</a></td>
+</tr>
+</tbody>
+</table></div><h2 id="empty-or-truncated">Empty, or truncated</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> inputs = [
   [<span class="hljs-string">&quot;empty string&quot;</span>, <span class="hljs-string">&quot;&quot;</span>],
   [<span class="hljs-string">&quot;whitespace only&quot;</span>, <span class="hljs-string">&quot;   \n  &quot;</span>],
@@ -253,7 +299,16 @@ interrupted, or a proxy with a size limit.</li>
 <li>Reading from storage? Treat a missing or empty key as a first run and return
 a default.</li>
 </ol>
-</div>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>JSON.parse(&quot;&quot;)</code> throws this — an empty body is the usual cause.</li>
+<li>A 204, a 304 and many error responses have no body at all.</li>
+<li>A <code>Response</code> body can be read <strong>once</strong>; the second read gives an empty string.</li>
+<li><code>localStorage.getItem</code> returns <code>null</code> for a key that was never set.</li>
+<li>Read as text, check it is non-empty, then parse — inside a <code>try</code>.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How is this different from &quot;Unexpected token&quot;?</summary><p>That one means a character appeared that cannot be there. This one means the text simply stopped. An empty string gives this error, not that one.</p></details><details class="faq__item"><summary>Why do I get it on a 204 response?</summary><p>Because 204 means No Content, so the body is empty by design. Check the status before parsing, and return null or an empty object for 204.</p></details><details class="faq__item"><summary>Why does it happen the second time I read a response?</summary><p>A fetch body is a stream and can be read once. After response.text() the body is used up, so response.json() sees nothing.</p></details><details class="faq__item"><summary>Can a truncated file cause it?</summary><p>Yes, though it is rarer than an empty body. A write interrupted part-way, or a file read with the wrong encoding, both leave JSON that stops mid-structure.</p></details></section>
 <section class="related"><h2 id="related">Errors people hit right after this one</h2><div class="chips"><a class="chip" href="/javascript/errors/unexpected-token-json/">SyntaxError: Unexpected token in JSON</a><a class="chip" href="/javascript/errors/cors-policy/">Blocked by CORS policy: No Access-Control-Allow-Origin</a></div></section>
 
@@ -268,7 +323,7 @@ a default.</li>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"SyntaxError: Unexpected end of JSON input"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/","name":"SyntaxError: Unexpected end of JSON input","description":"Why an empty or truncated response breaks JSON.parse, the four things that produce one, and how to tell an empty body from a broken one.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"Errors","item":"https://programming-learning-hub.pages.dev/javascript/errors/"},{"@type":"ListItem","position":4,"name":"SyntaxError: Unexpected end of JSON input","item":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#faq-1","name":"How is this different from \"Unexpected token\"?","acceptedAnswer":{"@type":"Answer","text":"That one means a character appeared that cannot be there. This one means the text simply stopped. An empty string gives this error, not that one."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#faq-2","name":"Why do I get it on a 204 response?","acceptedAnswer":{"@type":"Answer","text":"Because 204 means No Content, so the body is empty by design. Check the status before parsing, and return null or an empty object for 204."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#faq-3","name":"Why does it happen the second time I read a response?","acceptedAnswer":{"@type":"Answer","text":"A fetch body is a stream and can be read once. After response.text() the body is used up, so response.json() sees nothing."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/unexpected-end-of-json-input/#faq-4","name":"Can a truncated file cause it?","acceptedAnswer":{"@type":"Answer","text":"Yes, though it is rarer than an empty body. A write interrupted part-way, or a file read with the wrong encoding, both leave JSON that stops mid-structure."}}]}]}</script>
 </body>
 </html>

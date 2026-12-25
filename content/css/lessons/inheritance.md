@@ -25,6 +25,37 @@ Inheritance is why you can set a font once on `<body>` and the whole page
 follows. It applies to some properties and not others, and the split makes
 sense once you see it.
 
+On this page you will learn:
+
+- which properties pass down to children and which never do
+- what `inherit`, `initial`, `unset` and `revert` each resolve to
+- why `unset` on a border width gives you 3px rather than zero
+- why a unitless `line-height` is the only sane way to write one
+
+:::syntax
+```css
+.child {
+  color: inherit;    /* take the parent's value */
+  color: initial;    /* the property's own specified default */
+  color: unset;      /* inherit if inheritable, else initial */
+  color: revert;     /* undo my rule — fall back to the browser's */
+}
+```
+
+Any property can be forced either way. The usual behaviour is only what happens when you say nothing.
+:::
+
+**What inherits, and what does not.**
+
+| Group | Examples | Inherits? |
+| --- | --- | --- |
+| Text | `color`, `font-family`, `font-size`, `font-style`, `font-weight`, `line-height`, `letter-spacing`, `text-align`, `text-indent`, `white-space` | Yes |
+| Lists and tables | `list-style`, `border-collapse`, `border-spacing` | Yes |
+| Interaction | `cursor`, `visibility`, `pointer-events` | Yes |
+| Box | `margin`, `padding`, `border`, `width`, `height`, `display`, `position`, `overflow` | No |
+| Paint | `background`, `box-shadow`, `opacity`, `filter`, `transform` | No |
+| Custom properties | `--anything` | Yes — which is what makes them a theming tool |
+
 ```html index.html
 <style>
   body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
@@ -105,6 +136,21 @@ Four links, four different colours, one property:
 
 `revert` is the one worth remembering. It is the only one that means "undo my
 rule" instead of "replace it with a fixed value".
+
+**The four keywords at a glance.**
+
+| Keyword | On an inherited property | On a non-inherited property | Reach for it when |
+| --- | --- | --- | --- |
+| `inherit` | the parent's computed value | the parent's computed value | you want a child to track its parent on a property that would not normally follow |
+| `initial` | the specification's default (`color` → black) | the specification's default (`display` → `inline`) | you want the specified default and know what it is |
+| `unset` | same as `inherit` | same as `initial` | writing `all: unset` on a component you are rebuilding from scratch |
+| `revert` | the previous origin's value — from your stylesheet, the browser's | the previous origin's value | you want to **undo your own rule**, not replace it with a fixed value |
+
+:::tip
+`revert` is the one worth remembering. The other three replace your declaration
+with a value; `revert` removes it from the contest and lets whatever was
+underneath apply.
+:::
 
 ## unset on a box property is not zero
 
@@ -210,18 +256,14 @@ exception is why you write `line-height: 1.5` and almost never
 
 ## Common mistakes
 
-**Expecting padding or border to inherit.** They never do. A nested component
-needs its own rule, and that is what makes nesting workable.
-
-**Putting a unit on a container's `line-height`.** Every descendant inherits
-that exact length, whatever size its own text is, and big text overlaps.
-
-**Using `initial` to mean "back to normal".** `initial` is the specification
-default, not the browser's. `color: initial` is black, and `display: initial`
-is `inline` — even on a `<div>`.
-
-**Reaching for `all: inherit`.** Background, border, padding and width come
-along with it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `padding` or `border` to inherit | They never do — a nested component draws nothing of its own | Give the component its own rule; this is the behaviour that makes nesting workable at all |
+| A unit on a container's `line-height` | Every descendant inherits that exact length, so 40px text inside a `line-height: 24px` parent overlaps | Write it unitless — `line-height: 1.5` inherits as a *number* and each element multiplies by its own size |
+| Using `initial` to mean "back to normal" | `color: initial` is black, and `display: initial` is `inline` even on a `<div>` | `revert` is "back to the browser's normal"; `initial` is the specification's default |
+| `all: inherit` to make a component follow its parent | Background, border, padding and width come along and the box falls apart | Name the few properties you actually meant |
+| Expecting `unset` on a border width to mean zero | Borders do not inherit, so `unset` means `initial`, and `border-width: initial` is `medium` — 3px | A border has no width because it has no `border-style`, not because the width is zero |
+| A form control ignoring the page font | The browser's own stylesheet sets a font on it, and an explicit value always beats an inherited one | `button, input, select, textarea { font: inherit; }` |
 
 ## Practice
 
@@ -262,3 +304,12 @@ Each `80%` resolves against its own parent, so the sizes compound: 20, then
 
 Percentages are worked out where they are written. That is why three nested
 components, each shrinking text by a fifth, end up with text nobody can read.
+
+:::keypoints
+- Text properties inherit; box and paint properties do not. Text is a hierarchy, a box belongs to one element.
+- Inheritance is the last step, not part of the cascade — a property only inherits when no declaration applies at all.
+- `inherit` takes the parent value, `initial` the specification default, `unset` whichever of those fits the property, and `revert` the previous origin.
+- `initial` is not "the browser default". `color: initial` is black and `display: initial` is `inline`.
+- What travels is the *computed* value — with the deliberate exception of a unitless `line-height`, which stays a number.
+- Custom properties inherit, which is the whole mechanism behind theming with them.
+:::

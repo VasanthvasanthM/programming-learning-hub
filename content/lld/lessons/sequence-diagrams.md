@@ -21,6 +21,32 @@ faq:
     answer: No, only the ones this scenario touches. An object that appears in no sequence diagram for any important use case is worth questioning — it may exist only because the noun was in the problem statement.
 ---
 
+A class diagram says what exists. A sequence diagram says whether a use case is
+actually possible with it.
+
+On this page you will learn:
+
+- what one message looks like, and which marks on a lifeline are worth knowing
+- the four ways walking a scenario breaks a class diagram
+- the difference between `alt`, `opt`, `loop` and `par`
+- which scenario to draw second, which is the half that gets graded
+
+:::syntax
+```text
+  sender --message()--> receiver        solid arrow out, dashed arrow back
+```
+
+One labelled arrow per message, with lifelines in the order they are first
+spoken to. If arrows cross, the order is usually wrong — not the drawing.
+:::
+
+| What walking a scenario finds | What you see | What it usually means |
+| --- | --- | --- |
+| A missing method | You want to draw an arrow and the receiver has nothing to call | The most common finding — and two minutes of drawing beats twenty of coding |
+| A missing reference | The arrow has somewhere to land, but the sender cannot reach the receiver | A field is missing, or more often the message is coming from the wrong object |
+| An object with no incoming arrows | Something is never spoken to, in any scenario you draw | A noun from the problem statement that turned out not to be an object |
+| An ordering that is wrong under failure | The card is charged before the seat is held | Every "what if this fails halfway" question lives here |
+
 ## A sequence diagram the program drew itself
 
 The clearest way to see what these diagrams record is to make a running program
@@ -249,6 +275,22 @@ not wait for its reply, every question about ordering, retries and duplicate
 delivery is in scope — so use it deliberately, and be ready to say what happens
 when the reply never comes.
 
+The four fragments, and the code each one stands for:
+
+| Fragment | Meaning | In code |
+| --- | --- | --- |
+| `alt` | A choice where exactly one branch runs | `if` / `else` |
+| `opt` | A single branch that may not run at all | `if` with no `else` |
+| `loop` | Repetition | `for`, `while` |
+| `par` | Branches that run at the same time | Two threads, or two messages nobody waits on |
+
+:::warning
+An open arrowhead means the sender does not wait for a reply. The moment a
+message is asynchronous, ordering, retries and duplicate delivery are all in
+scope — so use it deliberately, and be ready to say what happens when the reply
+never comes.
+:::
+
 ## Drawing one in an interview
 
 **Pick one scenario and name it.** "A customer books the last seat." Not "booking"
@@ -271,25 +313,13 @@ is for.
 
 ## Common mistakes
 
-**Drawing the happy path only.** The happy path is rarely where the design is
-decided. Two sequences — success and the most interesting failure — say more than
-one perfect one.
-
-**Turning it into a flowchart.** Boxes with conditions inside are a flowchart. A
-sequence diagram's branching lives in `alt` and `opt` fragments, and if you need
-many of them, the logic probably belongs inside one object rather than spread
-across the conversation.
-
-**Showing every getter.** Twenty arrows of which eighteen read a field. The
-diagram is for the conversation between objects, not for every attribute access.
-
-**Putting a database at the right-hand end and leaving it there.** If every
-lifeline ends up talking to the database, there is no domain model — just
-procedures over tables. That is a real finding, and this diagram is how you see
-it.
-
-**Forgetting the actor.** Without the left-hand lifeline it is unclear what
-started the exchange, and "what triggers this" is the first question anyone asks.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Drawing the happy path only | The happy path is rarely where the design is decided | Draw two — success, and the most interesting failure |
+| Turning it into a flowchart | Boxes with conditions inside describe control flow, not a conversation between objects | Branch with `alt` and `opt`; needing many of them means the logic belongs inside one object |
+| Showing every getter | Twenty arrows of which eighteen read a field | Draw only the messages that change state or make a decision |
+| A database at the right-hand end that every lifeline talks to | There is no domain model — just procedures over tables | That is a real finding, and this diagram is how you see it. Say it out loud |
+| Forgetting the actor | Nothing says what started the exchange, which is the first question anyone asks | Actor on the left, always |
 
 ## Practice
 
@@ -307,3 +337,12 @@ and is exactly the ordering you want to be able to point at. Second, `Controller
 adds a lifeline and no decision — it forwards and returns. That is fine if it is
 translating a transport into a call, and it is a layer with no purpose if it is
 doing anything more interesting than that, so be ready to say which.
+
+:::keypoints
+- A sequence diagram tests a class diagram by walking one real scenario across it.
+- It fails in four ways: a missing method, a missing reference, an object nobody speaks to, and an ordering that is wrong under failure.
+- Lifelines go left to right in the order they are first spoken to; crossing arrows usually mean the order is wrong.
+- `alt` is if/else, `opt` is an if with no else, `loop` repeats, and `par` is where the concurrency questions start.
+- Draw the failure scenario as well as the happy one — that is the half that gets graded.
+- Say the invariant the ordering protects out loud, such as "no two tickets for one seat".
+:::

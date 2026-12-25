@@ -21,6 +21,16 @@ faq:
     answer: When the subclass is not usable everywhere the parent is, and whenever you are inheriting to reuse two methods. Holding the other object is almost always clearer.
 ---
 
+Every object has a hidden link to another object — its **prototype**. A property
+not found on the object is looked up along that chain.
+
+| | |
+| --- | --- |
+| The chain | `instance` → `Class.prototype` → `Object.prototype` → `null` |
+| `class` and `extends` | Syntax over exactly that mechanism |
+| `Object.keys` | **Own** properties only — never inherited methods |
+| `super()` | Must run before you touch `this` |
+
 ## The chain, without classes
 
 ```javascript
@@ -199,16 +209,12 @@ parent and can be used wherever it can.
 
 ## Common mistakes
 
-**Touching `this` before `super()`.** `ReferenceError`.
-
-**Deep hierarchies.** Three levels and nobody can tell where a method comes
-from.
-
-**Adding to a built-in prototype.** `Array.prototype.last = ...` affects every
-array in the program, including library code. Do not.
-
-**Expecting `Object.keys` to show inherited methods.** It shows own properties
-only.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Touching `this` before `super()` | `ReferenceError` | Call `super()` first, always |
+| Hierarchies three levels deep | Nobody can tell where a method comes from | Flatten, or compose |
+| Adding to a built-in prototype | Affects **every** array in the program, library code included | Never do it |
+| Expecting `Object.keys` to list inherited methods | It lists own properties only | Walk the prototype if you really need it |
 
 ## Practice
 
@@ -228,3 +234,11 @@ console.log(new C() instanceof A, Object.hasOwn(new C(), "who"));
 property of the instance — it lives on `B.prototype`, two links up the chain.
 
 </details>
+
+:::keypoints
+- A missing property is looked up along the prototype chain until `null`.
+- `class` and `extends` are syntax over that one mechanism.
+- `super()` must come first in a subclass constructor, before any use of `this`.
+- Modifying a built-in prototype changes the whole program — including libraries.
+- Prefer composition over a deep chain.
+:::

@@ -26,6 +26,31 @@ its row and its column. That is the test, and layout never passes it.
 
 Start with the structure, because one element in it is always a surprise.
 
+On this page you will learn:
+
+- which parts of a table the parser supplies for you
+- why `border-spacing` still reports 2px after you collapse the borders
+- the difference between a fixed and an automatic layout
+- the one attribute that decides whether a table can be read without sight
+
+:::syntax
+```html
+<table>
+  <caption>Orders by region</caption>
+  <thead>
+    <tr><th scope="col">Region</th><th scope="col">Orders</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">North</th><td>120</td></tr>
+  </tbody>
+</table>
+```
+
+Header cells are `th` with a `scope`; data cells are `td`. The `scope` is what
+ties a value to the labels that give it meaning.
+:::
+
+
 ```html index.html
 <table data-measure="children,display,border-collapse,border-spacing">
   <thead data-measure="display">
@@ -50,11 +75,29 @@ td      | display         | table-cell
 td      | parent          | tr
 ```
 
-Two things to read. The `<thead>` is in the children list and so is a `tbody`
-nobody wrote — the parser inserted it around the loose row, which is covered
-in [what the parser silently fixes](/html/what-the-parser-fixes/). And
-`border-collapse` is `separate` with 2px of spacing, which is the gap between
-cells that everybody tries to remove with `margin` first.
+Two things to read. The `<thead>` is in the children list, and so is a `tbody`
+nobody wrote. The parser inserted it around the loose row, which is covered in
+[what the parser silently fixes](/html/what-the-parser-fixes/).
+
+Second, `border-collapse` is `separate` with 2px of spacing. That is the gap
+between cells everybody tries to remove with `margin` first.
+
+| Part | What it is for | Required? |
+| --- | --- | --- |
+| `<caption>` | The table's name, announced before its contents | No, but it is the cheapest accessibility win available |
+| `<colgroup>`, `<col>` | Styling whole columns without touching every cell | No |
+| `<thead>` | The header row group | No — but it is what lets headers repeat when printed |
+| `<tbody>` | The body row group | **Inserted for you** if you leave it out |
+| `<tfoot>` | A summary row group, such as totals | No |
+| `<tr>` | One row | Yes |
+| `<th>` | A header cell, naming a row or a column | Yes, if the table has labels — and it does |
+| `<td>` | A data cell | Yes |
+
+:::note
+`<tbody>` is the surprise. A `<tr>` written straight inside a `<table>` gets
+one inserted around it. That is why the selector `table > tr` matches nothing
+on any page you have ever written.
+:::
 
 ## Collapsing the borders
 
@@ -118,11 +161,12 @@ divided equally between them: 600 ÷ 3 = 200px each. A cell with `colspan="2"`
 is then exactly the width of two columns, 400px, with no measuring of its
 contents at all.
 
-The default, `table-layout: auto`, does the opposite: the browser reads every
-cell in the table, works out the narrowest and widest each column could be,
-and distributes the space accordingly. It gives better-looking results and it
-cannot start drawing until it has seen the whole table — which is why a long
-table feels slower to appear than a long list.
+The default, `table-layout: auto`, does the opposite. The browser reads every
+cell, works out the narrowest and widest each column could be, and shares out
+the space accordingly.
+
+The results look better, but nothing can be drawn until the whole table has
+been read. That is why a long table feels slower to appear than a long list.
 
 ## Why it works
 
@@ -138,11 +182,12 @@ adjusting a table, you are replacing that whole algorithm, which is why rows
 and cells stop behaving.
 
 **Borders belong to the model, not to the cells.** In `separate` mode every
-cell has its own border box and `border-spacing` sits between them. In
-`collapse` mode the table resolves conflicts between neighbouring borders and
-draws one, using a defined precedence — a wider border wins, and a border on
-the cell beats one on the row. That resolution is why you cannot set a margin
-on a cell: in collapse mode there is nowhere for it to go.
+cell has its own border box, and `border-spacing` sits between them.
+
+In `collapse` mode the table draws one border where two meet. A defined
+precedence resolves the conflict: a wider border wins, and a border on the
+cell beats one on the row. That is also why you cannot set a margin on a
+cell. In collapse mode there is nowhere for it to go.
 
 **Width is either declared or discovered.** `fixed` takes the widths from the
 first row and divides the rest equally, which is predictable and fast.
@@ -151,24 +196,45 @@ Both are correct; they answer different questions, and `fixed` is the one to
 reach for whenever a table is wide and the content is uniform.
 
 Headers are the part none of this measures. `<th scope="col">` and
-`<th scope="row">` build the relationship between a cell and its labels, and a
+`<th scope="row">` build the relationship between a cell and its labels. A
 screen reader uses it to announce "Region, North, Orders, 120" instead of
-"North, 120". It is one attribute and it is the difference between a readable
-table and a grid of numbers.
+"North, 120". One attribute separates a readable table from a grid of
+numbers.
+
+Nothing above can be measured, because it is not layout. These are the
+attributes that decide whether the table means anything.
+
+| Attribute | Goes on | Does | Accessibility note |
+| --- | --- | --- | --- |
+| `scope="col"` | `<th>` | Names the column below it | Lets a cell be announced as "Orders, 120" instead of "120" |
+| `scope="row"` | `<th>` | Names the row beside it | The same, for the other axis |
+| `colspan` | `<th>`, `<td>` | Stretches a cell across columns | Keep it in the header; spanned data cells are hard to follow |
+| `rowspan` | `<th>`, `<td>` | Stretches a cell down rows | As above |
+| `headers` | `<td>` | Points at the `id`s of its header cells | The escape hatch for tables too irregular for `scope` |
+| `<caption>` | `<table>` | Names the whole table | Announced first, so a listener knows what they have landed in |
+
+:::tip
+If a table is complex enough to need `headers` and `id` on every cell, that is
+usually a sign it should be two simpler tables. The simplest table a reader can
+understand is the one that needs no escape hatch.
+:::
 
 ## Common mistakes
 
-**Using a table for layout.** It announces rows and columns that carry no
-meaning, and grid does the same job without lying about the content.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Using a table for layout | Rows and columns are announced that carry no meaning, and the reader has to ignore them | Use grid; it does the same job without lying about the content |
+| Fighting the 2px gap with margins | Cells cannot have margins, so nothing happens | The gap is `border-spacing`; `border-collapse: collapse` removes it |
+| Setting `border-spacing: 0` to fix a collapsed table | It was never the problem — the property keeps its computed value and simply does not apply | Collapse the borders and leave the spacing alone |
+| No `<th>` and no `scope` | The table renders perfectly and is unusable without sight | Mark header cells as `<th>` and give each one a `scope` |
+| Expecting `table > tr` to match | The row sits inside the inserted `tbody` | Write the `tbody` yourself, or select `table tr` |
+| Reaching for `table-layout: fixed` without setting a width | There is nothing to divide, so the layout falls back to measuring content | Give the table a `width` whenever you set `fixed` |
 
-**Fighting the 2px gap with margins.** Cells cannot have margins. The gap is
-`border-spacing`, and `border-collapse: collapse` removes it.
-
-**No `<th>` and no `scope`.** The table renders and is unusable without sight.
-This is the most common accessibility failure in data-heavy pages.
-
-**Expecting `table > tr` to match.** The row is inside the inserted `tbody`,
-so that selector matches nothing.
+:::warning
+A missing `scope` is the commonest accessibility failure in data-heavy pages,
+and the least likely to be caught in review. The table looks completely
+correct. A listener hears a grid of numbers with no labels.
+:::
 
 ## Practice
 
@@ -204,7 +270,15 @@ instead, which is the behaviour most people expect and the reason a wide table
 breaks a narrow layout.
 
 Only `overflowing` is reported here, deliberately. How far the word overflows
-depends on the width of each glyph in the installed font, and a number that
-changes with the font is a number this site will not publish — that it
-overflows at all is a fact about the layout algorithm, which is the claim the
-page is making.
+depends on the width of each glyph in the installed font. This site does not
+publish a number that changes with the font. That it overflows at all is a
+fact about the layout algorithm, and that is the claim being made.
+
+:::keypoints
+- Use a table when a value means something because of both its row and its column; layout never passes that test.
+- A `<tbody>` is inserted around loose rows, which is why `table > tr` matches nothing.
+- The default is `border-collapse: separate` with 2px of `border-spacing` — the gap people try to remove with margins.
+- After collapsing, `border-spacing` still reports 2px: the value is computed, it just does not apply.
+- `table-layout: fixed` divides the declared width equally and never measures content; `auto` measures everything first.
+- `<th scope="…">` and a `<caption>` are what make a table readable without sight, and neither shows up in any measurement.
+:::

@@ -46,6 +46,16 @@ deep:     [[1, 2], [3, 4]]
 The shallow copy is a new outer list holding **the same two inner lists**.
 Changing one of those inner lists is visible through both names.
 
+**The short version**
+
+| | Assignment | Shallow copy | Deep copy |
+| --- | --- | --- | --- |
+| Written | `b = a` | `a.copy()`, `list(a)`, `a[:]` | `copy.deepcopy(a)` |
+| New container | No | Yes | Yes |
+| New inner objects | No | **No** | Yes |
+| Changing `b[0].x` affects `a` | Yes | **Yes** | No |
+| Cost | Nothing | One level | Everything, recursively |
+
 ## Three levels of copying
 
 ```python
@@ -288,3 +298,11 @@ rebuilt:  [[1, 2, 99], [3, 4]]
 ```
 
 One level of nesting, one line, no import, and far faster than `deepcopy`.
+
+:::keypoints
+- Assignment makes a second name, not a second object.
+- Every built-in copy is **shallow** — the items inside stay shared.
+- One level deep, shallow is all you need; nested data needs `deepcopy`.
+- `deepcopy` also handles cycles and shared references correctly, which hand-rolled copying does not.
+- `__copy__` and `__deepcopy__` let your own classes control both.
+:::

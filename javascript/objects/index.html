@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -34,7 +34,21 @@
 <main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/javascript/">Learn JavaScript, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">JavaScript objects</span></nav><h1>JavaScript objects</h1>
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Node 24 / ES2024</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An object maps string keys to values. Reading a missing key gives undefined rather than throwing, which is convenient and hides typos — so use optional chaining for nested reads and the in operator when absence matters.</p></div>
-<div class="prose"><h2 id="making-and-reading">Making and reading</h2>
+<div class="prose"><div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> obj = { <span class="hljs-attr">key</span>: <span class="hljs-string">&quot;value&quot;</span>, <span class="hljs-attr">other</span>: <span class="hljs-number">1</span> };
+obj.<span class="hljs-property">key</span>           <span class="hljs-comment">// read — undefined if absent, never an error</span>
+obj[<span class="hljs-string">&quot;key&quot;</span>]        <span class="hljs-comment">// the same, with a computed name</span>
+obj.<span class="hljs-property">a</span>?.<span class="hljs-property">b</span>          <span class="hljs-comment">// safe read through a possibly-missing a</span>
+<span class="hljs-string">&quot;key&quot;</span> <span class="hljs-keyword">in</span> obj      <span class="hljs-comment">// does it exist at all?</span>
+<span class="hljs-keyword">delete</span> obj.<span class="hljs-property">key</span>    <span class="hljs-comment">// remove it</span></code></pre></figure>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Reading a missing key gives <code>undefined</code> rather than throwing. Convenient — and
+it hides typos until something downstream fails.</p>
+</div>
+<h2 id="making-and-reading">Making and reading</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> user = {
   <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;ana&quot;</span>,
   <span class="hljs-attr">age</span>: <span class="hljs-number">31</span>,
@@ -133,21 +147,54 @@ need keys that are not strings — objects, or numbers kept as numbers — use a
 <div class="code-output"><span class="code-output__label">Output</span><pre>{ name: &#39;ana&#39;, age: 31, city: &#39;Lisbon&#39; }
 ana { age: 31, city: &#39;Lisbon&#39; }</pre></div>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>Assuming a typo will throw.</strong> It gives <code>undefined</code> and fails later.</p>
-<p><strong><code>obj.a.b</code> without <code>?.</code></strong> when <code>a</code> may be missing.</p>
-<p><strong><code>value === undefined</code> to test presence.</strong> Use <code>in</code> or <code>Object.hasOwn</code>.</p>
-<p><strong>Using an object where a <code>Map</code> belongs</strong> — non-string keys, frequent additions
-and deletions, or when order matters.</p>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assuming a typo will throw</td>
+<td>You get <code>undefined</code>, and it fails later somewhere else</td>
+<td>Optional chaining, and types</td>
+</tr>
+<tr>
+<td><code>obj.a.b</code> where <code>a</code> may be missing</td>
+<td><code>Cannot read properties of undefined</code></td>
+<td><code>obj.a?.b</code></td>
+</tr>
+<tr>
+<td><code>value === undefined</code> to test presence</td>
+<td>A key set <strong>to</strong> <code>undefined</code> looks absent</td>
+<td><code>&quot;key&quot; in obj</code>, or <code>Object.hasOwn</code></td>
+</tr>
+<tr>
+<td>An object where a <code>Map</code> belongs</td>
+<td>Non-string keys, order and size all go wrong</td>
+<td>Use a <code>Map</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> config = { <span class="hljs-attr">retries</span>: <span class="hljs-number">0</span> };
 <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(config.<span class="hljs-property">retries</span> || <span class="hljs-number">3</span>, config.<span class="hljs-property">retries</span> ?? <span class="hljs-number">3</span>);
 <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(config.<span class="hljs-property">timeout</span>?.<span class="hljs-property">value</span>, <span class="hljs-string">&quot;timeout&quot;</span> <span class="hljs-keyword">in</span> config);</code></pre></figure>
-<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<details><summary>Answer</summary>
 <p><code>3 0</code> then <code>undefined false</code>. <code>||</code> replaced a legitimate zero; <code>??</code> kept it.
 The second line shows <code>?.</code> returning <code>undefined</code> instead of throwing, and <code>in</code>
 confirming the key is genuinely absent.</p>
-<p>&lt;/details&gt;</p>
-</div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>An object maps <strong>string</strong> keys to values; any other key is converted to a string.</li>
+<li>A missing key reads as <code>undefined</code> — no error, which is why typos survive.</li>
+<li><code>?.</code> stops a nested read safely; <code>in</code> and <code>Object.hasOwn</code> test presence properly.</li>
+<li>Shorthand <code>{ name }</code> and computed <code>{ [key]: value }</code> are everyday syntax.</li>
+<li>Reach for a <code>Map</code> when keys are not strings, or when order and size matter.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does reading a missing property not throw?</summary><p>Because the language returns undefined for any key that is not there. It only throws when you read a property OF undefined, which is one level deeper — that is the famous &quot;cannot read properties of undefined&quot; error.</p></details><details class="faq__item"><summary>Dot or bracket notation?</summary><p>Dot when you know the name and it is a valid identifier. Brackets when the name is in a variable, has spaces, or is a number.</p></details><details class="faq__item"><summary>Are object keys ordered?</summary><p>Integer-like keys come first in ascending order, then string keys in insertion order. Do not rely on it for anything meaningful — use a Map or an array if order matters.</p></details><details class="faq__item"><summary>How do I check whether a property exists?</summary><p>&quot;name&quot; in obj, or Object.hasOwn(obj, &quot;name&quot;) to ignore inherited ones. Comparing to undefined cannot tell a missing key from one deliberately set to undefined.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20JavaScript%20objects">Report an error on this page</a></div>
@@ -162,7 +209,7 @@ confirming the key is genuinely absent.</p>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/objects/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"JavaScript objects"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/objects/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/objects/","name":"JavaScript objects","description":"Making objects, reading properties safely, why keys are always strings, and the difference between a missing property and one set to undefined.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/objects/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/objects/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/objects/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/objects/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"JavaScript objects","item":"https://programming-learning-hub.pages.dev/javascript/objects/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/objects/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/objects/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/objects/#faq-1","name":"Why does reading a missing property not throw?","acceptedAnswer":{"@type":"Answer","text":"Because the language returns undefined for any key that is not there. It only throws when you read a property OF undefined, which is one level deeper — that is the famous \"cannot read properties of undefined\" error."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/objects/#faq-2","name":"Dot or bracket notation?","acceptedAnswer":{"@type":"Answer","text":"Dot when you know the name and it is a valid identifier. Brackets when the name is in a variable, has spaces, or is a number."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/objects/#faq-3","name":"Are object keys ordered?","acceptedAnswer":{"@type":"Answer","text":"Integer-like keys come first in ascending order, then string keys in insertion order. Do not rely on it for anything meaningful — use a Map or an array if order matters."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/objects/#faq-4","name":"How do I check whether a property exists?","acceptedAnswer":{"@type":"Answer","text":"\"name\" in obj, or Object.hasOwn(obj, \"name\") to ignore inherited ones. Comparing to undefined cannot tell a missing key from one deliberately set to undefined."}}]}]}</script>
 </body>
 </html>

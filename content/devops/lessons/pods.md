@@ -30,6 +30,24 @@ You will mostly meet pods as things a Deployment created for you, but
 understanding the pod manifest matters, because the Deployment's `template:`
 section *is* a pod manifest.
 
+On this page you will learn how to:
+
+- read a pod manifest field by field, including the `template:` a Deployment uses
+- use labels, which is how everything in Kubernetes finds everything else
+- tell `requests` from `limits`, and why one kills a container and the other only slows it
+- read every `STATUS` value, and reach for `describe` and `logs --previous`
+
+:::syntax
+```bash
+kubectl get pods
+kubectl describe pod <name>
+kubectl logs <pod> --previous
+```
+
+`get` to see it, `describe` to read why. `--previous` shows the container that
+died, not the one starting now.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -111,8 +129,10 @@ $ kubectl get pods -l app=worker
 No resources found in default namespace.
 ```
 
-That is the whole mechanism, and it is why a typo in a label is such a common
-and confusing failure: nothing errors, the selector simply matches nothing.
+:::warning
+That is the whole mechanism, and it is why a typo in a label is such a common and
+confusing failure: nothing errors, the selector simply matches nothing.
+:::
 
 ## requests and limits are different things
 
@@ -138,10 +158,12 @@ resources:
 | **Memory** | The container is **killed** — `OOMKilled`, exit 137 |
 | **CPU** | The container is **throttled** — slowed, not killed |
 
+:::note
 Memory is not compressible, so the only way to enforce a memory limit is to kill
 the process. CPU is compressible, so the kernel just gives it fewer slices. That
 is why a pod with too little memory dies and a pod with too little CPU merely
 gets slow — two very different symptoms from the same kind of mistake.
+:::
 
 ```bash
 $ kubectl get pods
@@ -154,8 +176,10 @@ $ kubectl describe pod shop-api | grep -A3 "Last State"
       Started:      Sun, 01 Mar 2026 09:14:02 +0000
 ```
 
+:::note
 Exit code 137 again — the same 128 + 9 from the Docker lesson. The container was
 killed by signal 9 for exceeding its memory limit.
+:::
 
 ## Reading pod status
 
@@ -173,10 +197,12 @@ points at a different layer.
 | `Completed` | Exited 0 — normal for a Job | — |
 | `Terminating` | Shutting down | Stuck here means a slow or ignored SIGTERM |
 
-**`READY 1/1` is a separate thing from `STATUS Running`.** The status says the
+:::warning
+`READY 1/1` is a separate thing from `STATUS Running`. The status says the
 container started; `READY` says its readiness probe passes. A pod can be
 `Running` and `0/1` forever, and then receives no traffic — which is the subject
 of the probes lesson.
+:::
 
 ## describe and logs — the two that solve problems
 
@@ -214,8 +240,10 @@ Events:
   Normal  Started    2m    kubelet            Started container api
 ```
 
-**Read `describe` from the bottom.** The `Events` section is a timeline of what
-the cluster tried, and for a broken pod the last event is usually the answer.
+:::tip
+Read `describe` from the bottom. The `Events` section is a timeline of what the
+cluster tried, and for a broken pod the last event is usually the answer.
+:::
 
 ```bash
 $ kubectl logs shop-api
@@ -225,9 +253,11 @@ Error: connect ECONNREFUSED 10.96.142.88:5432
     at TCPConnectWrap.afterConnect
 ```
 
-**`--previous` is the flag worth memorising.** For a crash-looping pod, plain
-`logs` shows the container that is starting right now, which has usually printed
-nothing yet. `--previous` shows the one that died, which is where the error is.
+:::tip
+`--previous` is the flag worth memorising. For a crash-looping pod, plain `logs`
+shows the container that is starting right now, which has usually printed nothing
+yet. `--previous` shows the one that died, which is where the error is.
+:::
 
 ## Multi-container pods
 
@@ -267,19 +297,22 @@ $ kubectl logs shop-api -c log-shipper
 [info] [fluent-bit] version=3.1.4
 ```
 
+:::note
 `READY 2/2` counts containers. With more than one, `kubectl logs` needs
 `-c <container>` to say which.
+:::
 
 Two patterns worth knowing:
 
-- **initContainers** run to completion *before* the main containers start, in
-  order. The example waits for the database, which is the Kubernetes answer to
-  Compose's `depends_on` problem.
-- **Sidecars** run alongside, sharing the network and volumes — a log shipper, a
-  proxy, a metrics exporter.
+| Pattern | When it runs | Typical use |
+| --- | --- | --- |
+| `initContainers` | To completion, in order, **before** the main containers start | Waiting for a database — the Kubernetes answer to Compose's `depends_on` problem |
+| Sidecars | Alongside the main container, sharing its network and volumes | A log shipper, a proxy, a metrics exporter |
 
-**Do not put your app and its database in one pod.** They scale together, restart
+:::warning
+Do not put your app and its database in one pod. They scale together, restart
 together and die together. One pod is one unit of scaling.
+:::
 
 ## Why it works — the scheduler packs requests, not usage
 
@@ -356,13 +389,15 @@ The scheduler adds up REQUESTS, not usage. Oversized requests
 reserve capacity nobody is using and nobody else can have.
 ```
 
-That gap between reserved and busy is the single most common Kubernetes
-capacity problem. Somebody copies `cpu: 500m` into every manifest, nothing uses
-it, and the cluster fills up at 14% utilisation.
+That gap between reserved and busy is the single most common Kubernetes capacity
+problem. Somebody copies `cpu: 500m` into every manifest, nothing uses it, and
+the cluster fills up at 14% utilisation.
 
-**The fix is to set requests from measurement**, not from habit — look at what
-the pod actually uses under load and request a little above that, leaving the
-limit higher for bursts.
+:::tip
+Set requests from measurement, not from habit — look at what the pod actually
+uses under load and request a little above that, leaving the limit higher for
+bursts.
+:::
 
 ## Real-world scenarios
 
@@ -424,25 +459,15 @@ instead.
 
 ## Common mistakes
 
-**Writing bare pods.** Nothing replaces them when a node dies. Use a Deployment.
-
-**Depending on a pod's name or IP.** Both change on every replacement. Use a
-Service.
-
-**Copying the same requests into every manifest.** It reserves capacity nothing
-uses and fills the cluster at low utilisation.
-
-**Setting a memory limit far above the request.** The pod gets scheduled
-somewhere that cannot actually satisfy its peak, and is killed there.
-
-**Forgetting `--previous` on a crash loop.** You read the logs of the container
-that has not failed yet.
-
-**Putting an app and its database in one pod.** They then scale and fail as one
-unit.
-
-**Expecting `ports:` to publish something.** Like `EXPOSE`, it is documentation.
-A Service publishes.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Writing bare pods | Nothing replaces them when a node dies, because nothing is watching | Write a Deployment |
+| Depending on a pod's name or IP | Both change on every replacement | Use a Service |
+| The same `requests` copied into every manifest | Capacity is reserved that nothing uses, and the cluster fills at low utilisation | Measure what the pod actually uses under load |
+| A memory limit far above the request | The pod is scheduled somewhere that cannot satisfy its peak, and is killed there | Keep the gap small, and size the request from measurement |
+| Forgetting `--previous` on a crash loop | You read the logs of the container that has not failed yet | `kubectl logs <pod> --previous` |
+| An app and its database in one pod | They scale, restart and die as one unit | One pod is one unit of scaling |
+| Expecting `ports:` to publish something | Like `EXPOSE`, it is documentation | A Service publishes |
 
 ## Practice
 
@@ -462,3 +487,12 @@ You will see the restart count climb in `kubectl get pods`.
 The lesson is that these two failures look nothing alike from the outside. A
 slow service with no errors points at CPU; a restarting service with exit 137
 points at memory. Knowing which is which saves you looking in the wrong place.
+
+:::keypoints
+- A pod is one or more containers sharing an IP address, a port range and any volumes — the smallest thing Kubernetes runs.
+- You rarely write one: a Deployment's `template:` section *is* a pod manifest.
+- Nothing is wired by name. Services find pods by **label selector**, so a label typo fails silently.
+- A `request` decides placement; a `limit` is enforced at runtime. Over a memory limit the container is **killed** (`OOMKilled`, exit 137); over a CPU limit it is merely **throttled**.
+- `STATUS Running` and `READY 1/1` are different claims — a pod can be Running and `0/1` forever, receiving no traffic.
+- The scheduler adds up **requests**, not usage, which is why a cluster fills up at 20% utilisation.
+:::

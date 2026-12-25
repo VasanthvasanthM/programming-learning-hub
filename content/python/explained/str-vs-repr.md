@@ -52,6 +52,16 @@ user ana / User(name='ana')
 `print` used `__str__`. The list used `__repr__` for its element. `!r` forced
 `__repr__` inside the f-string.
 
+**The short version**
+
+| | `__repr__` | `__str__` |
+| --- | --- | --- |
+| Audience | You, the programmer | The person using the program |
+| Goal | Unambiguous, ideally pasteable back into Python | Readable |
+| Called by | `repr()`, the REPL, **every container** | `print()`, `str()`, f-strings |
+| If only one is defined | `str()` falls back to it | `repr()` does **not** fall back to it |
+| Write it | Always | Only when it should differ |
+
 ## Who calls which
 
 ```python
@@ -275,3 +285,11 @@ genuinely different.
 | Used by | `repr()`, containers, the REPL, debuggers, `%r`, `!r` | `print()`, `str()`, f-strings, `format()` |
 | Fallback | none needed | falls back to `__repr__` |
 | Write it? | always | only when it differs |
+
+:::keypoints
+- Write `__repr__` first — a list, dict or log line always uses it, never `__str__`.
+- `__str__` falls back to `__repr__`, so defining only `__repr__` gives you both.
+- The goal for `__repr__` is `eval(repr(x)) == x`, even where that is not literally achievable.
+- Use `!r` in error messages, so `'5 '` and `'5'` are distinguishable.
+- `@dataclass` writes a good `__repr__` for you.
+:::

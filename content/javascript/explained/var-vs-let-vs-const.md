@@ -48,6 +48,16 @@ ReferenceError: blockScoped is not defined
 `var` leaked out of the `if` block. `let` did not. That is the first of three
 differences.
 
+**The short version**
+
+| | `const` | `let` | `var` |
+| --- | --- | --- | --- |
+| Scope | Block | Block | **Function** |
+| Before its line | Throws | Throws | `undefined` |
+| Can be redeclared | No | No | **Yes** |
+| Can be reassigned | No | Yes | Yes |
+| Use it | By default | When reassigning | Never |
+
 ## The three differences
 
 | | `var` | `let` | `const` |
@@ -253,3 +263,11 @@ frozen: TypeError: Cannot add property 2, object is not extensible
 
 `const` is about the binding. `Object.freeze` is about the value. They are
 separate tools and you often want both.
+
+:::keypoints
+- `const` by default, `let` when you reassign, `var` never in new code.
+- `const` protects the binding, not the contents of what it points at.
+- `var` leaks out of blocks, reads as `undefined` early, and can be silently redeclared.
+- `let` in a loop head makes one binding per pass; `var` makes one for the function.
+- The dead zone is a feature — it reports the mistake on the line that is wrong.
+:::

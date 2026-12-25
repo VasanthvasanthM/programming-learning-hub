@@ -29,6 +29,31 @@ means ten load balancers and ten bills.
 An Ingress is the alternative: **one entry point that routes by hostname and
 path to many ClusterIP Services.**
 
+On this page you will learn how to:
+
+- see why an Ingress on its own routes nothing at all
+- write host and path rules, and read which one wins
+- understand `pathType: Prefix` as segments rather than characters
+- terminate TLS, and find out why a certificate was never issued
+
+:::syntax
+```yaml
+  rules:
+    - host: shop.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: shop-api
+                port:
+                  number: 80
+```
+
+Host, then path, then the **Service** port — not the container port.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -41,9 +66,11 @@ path to many ClusterIP Services.**
 
 ## An Ingress is only rules
 
-**This is the thing to understand first.** An Ingress object describes routing.
-It does not route anything. A separate component — the **ingress controller** —
-watches Ingress objects and configures a real proxy.
+:::warning
+An Ingress object describes routing. It does not route anything. A separate
+component — the ingress controller — watches Ingress objects and configures a
+real proxy.
+:::
 
 ```text
    internet
@@ -69,8 +96,10 @@ NAME        CLASS    HOSTS              ADDRESS   PORTS   AGE
 shop-edge   <none>   shop.example.com             80      4m
 ```
 
-**`ADDRESS` is empty and `CLASS` is `<none>`.** The object is valid and inert.
-Install a controller and it fills in:
+:::note
+`ADDRESS` is empty and `CLASS` is `<none>`. The object is valid and inert.
+Install a controller and it fills in.
+:::
 
 ```bash
 $ kubectl get ingressclass
@@ -129,9 +158,11 @@ Events:
   Normal  Sync    30s   nginx-ingress-controller  Scheduled for sync
 ```
 
-The `Backends` column shows the **resolved endpoint IPs**, which makes
-`describe ingress` a good second stop after `get endpoints`: if a backend shows
-no addresses, the problem is in the Service, not the Ingress.
+:::tip
+The `Backends` column shows the resolved endpoint IPs, which makes
+`describe ingress` a good second stop after `get endpoints`: if a backend shows no
+addresses, the problem is in the Service, not the Ingress.
+:::
 
 | Field | What it does |
 | --- | --- |
@@ -151,8 +182,9 @@ no addresses, the problem is in the Service, not the Ingress.
 | `Exact` | Match this path and nothing else |
 | `ImplementationSpecific` | Up to the controller — avoid it |
 
-**`Prefix` compares segments, not characters.** This is the part people get
-wrong:
+:::warning
+`Prefix` compares segments, not characters. This is the part people get wrong.
+:::
 
 | Rule | Request | Match? |
 | --- | --- | --- |
@@ -162,8 +194,10 @@ wrong:
 | `/api` Exact | `/api/users` | **No** |
 | `/api/` Prefix | `/api` | Yes — a trailing slash is ignored |
 
-When two rules both match, **the longest path wins**, and `Exact` beats `Prefix`
-at equal length. That is what lets a specific rule coexist with a catch-all `/`.
+:::note
+When two rules both match, the longest path wins, and `Exact` beats `Prefix` at
+equal length. That is what lets a specific rule coexist with a catch-all `/`.
+:::
 
 ## TLS
 
@@ -207,12 +241,10 @@ shop-edge   nginx   shop.example.com   203.0.113.40   80, 443   3m
 
 `PORTS` now lists 443. Two details:
 
-- **The Secret must be `kubernetes.io/tls`** with `tls.crt` and `tls.key` keys,
-  and it must be in the **same namespace** as the Ingress. A Secret in another
-  namespace is simply not found.
-- **The `cert-manager.io/cluster-issuer` annotation** is cert-manager's, not
-  Kubernetes'. With cert-manager installed, it obtains and renews the
-  certificate for you; without it, the annotation does nothing at all.
+| Detail | Why it matters |
+| --- | --- |
+| The Secret must be type `kubernetes.io/tls`, with `tls.crt` and `tls.key` | And in the **same namespace** as the Ingress — one elsewhere is simply not found |
+| `cert-manager.io/cluster-issuer` is cert-manager's annotation, not Kubernetes' | With cert-manager installed it obtains and renews the certificate; without it the annotation does nothing at all |
 
 ## Why it works — longest match wins
 
@@ -304,9 +336,12 @@ Three results in that table are the ones worth remembering.
 which is usually what you want for a probe endpoint.
 
 **`other.example.com` is a 404.** Every rule names a host, so an unmatched
-hostname matches nothing. A rule with **no** `host` would catch it — which is how
-people accidentally serve their application on every domain pointed at the
-cluster.
+hostname matches nothing.
+
+:::warning
+A rule with **no** `host` would catch it — which is how people accidentally serve
+their application on every domain pointed at the cluster.
+:::
 
 ## Real-world scenarios
 
@@ -317,9 +352,11 @@ $ kubectl get ingressclass
 No resources found
 ```
 
-No controller is installed. Install one — ingress-nginx is the usual choice —
-and the `ADDRESS` column fills in. This is the single most common first
-experience with Ingress.
+:::note
+No controller is installed. Install one — ingress-nginx is the usual choice — and
+the `ADDRESS` column fills in. This is the single most common first experience
+with Ingress.
+:::
 
 **"404 from the ingress controller, but the Service works."**
 
@@ -355,9 +392,11 @@ $ kubectl describe certificate shop-tls | tail -3
            acme: error presenting challenge: no configured challenge solvers
 ```
 
-Reading the Certificate object rather than the Ingress is the shortcut here.
-The usual causes are DNS not yet pointing at the load balancer, or the HTTP-01
+:::tip
+Reading the Certificate object rather than the Ingress is the shortcut here. The
+usual causes are DNS not yet pointing at the load balancer, or the HTTP-01
 challenge path being intercepted by a catch-all rule.
+:::
 
 **"One application is being served on every domain."**
 
@@ -372,21 +411,15 @@ designed to replace Ingress for exactly this reason.
 
 ## Common mistakes
 
-**Expecting an Ingress to work with no controller.** It is only rules.
-
-**Assuming `Prefix` matches characters.** It matches whole segments.
-
-**Putting the TLS Secret in another namespace.** It must be alongside the
-Ingress.
-
-**Naming the container port in the backend.** The backend takes the **Service**
-port.
-
-**Omitting `host:` and then wondering why every domain serves your app.**
-
-**One Ingress per service with conflicting annotations.** Controller annotations
-often apply per Ingress; split applications across namespaces or consolidate the
-rules.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting an Ingress to work with no controller | The object is valid, inert, and `ADDRESS` stays empty | Install a controller; `kubectl get ingressclass` confirms it |
+| Assuming `Prefix` matches characters | You expect `/api` to catch `/apifoo`, or you are surprised it does not | It matches whole segments |
+| The TLS Secret in another namespace | It is simply not found, with no useful error | Keep it alongside the Ingress |
+| Naming the container port in the backend | The controller returns 502 | The backend takes the **Service** port |
+| Omitting `host:` | Every domain pointed at the cluster serves your app | Name the host on every rule |
+| One Ingress per service with conflicting annotations | Controller annotations often apply per Ingress and fight each other | Consolidate the rules, or split across namespaces |
+| Debugging the Ingress when the Service is empty | You tune routing while nothing is behind it | `kubectl describe ingress` shows resolved endpoints — empty means go back to the Service |
 
 ## Practice
 
@@ -406,3 +439,12 @@ the backend endpoints — but note the clue in the symptom: a *web application's
 404 page means `shop-web` served it, whereas a missing backend would give you the
 controller's own plain 502 or 404. The page that answers tells you which hop
 failed.
+
+:::keypoints
+- An Ingress object is only rules. A separate ingress controller watches those objects and configures a real proxy.
+- One Ingress in front of many ClusterIP Services replaces one cloud load balancer per service.
+- `pathType: Prefix` compares whole **segments**, so `/api` never matches `/apifoo`.
+- When two rules match, the longest path wins, and `Exact` beats `Prefix` at equal length.
+- A rule with no `host:` matches every hostname — which is how one application ends up served on every domain.
+- The TLS Secret must be type `kubernetes.io/tls` and in the **same namespace** as the Ingress.
+:::

@@ -46,6 +46,25 @@ ordered_on | order_id | previous_order | next_order
 Each row can see its neighbours. The first row's `previous_order` is null,
 because there is nothing before it.
 
+:::syntax
+```sql
+LAG(column, 1, default)  OVER (PARTITION BY g ORDER BY t)   -- the previous row
+LEAD(column, 1, default) OVER (PARTITION BY g ORDER BY t)   -- the next row
+```
+:::
+
+| Function | Gives |
+| --- | --- |
+| `LAG(x)` | `x` from the previous row — `NULL` on the first |
+| `LEAD(x)` | `x` from the next row — `NULL` on the last |
+| `FIRST_VALUE(x)` | The first in the frame |
+| `LAST_VALUE(x)` | The last in the frame — **needs an explicit frame** |
+
+:::warning
+`LAG` compares **adjacent rows**, not adjacent periods. A missing month is
+invisible to it.
+:::
+
 ## Differences between rows
 
 ```sql
@@ -353,19 +372,13 @@ established, so the whole thing is one ordered pass.
 
 ## Common mistakes
 
-**Forgetting `PARTITION BY`.** The first row of each group reads the previous
-group's last row.
-
-**No `ORDER BY` inside `OVER`.** Meaningless, and usually an error.
-
-**Dividing by a `LAG` without guarding.** The first row's lag is null, so the
-percentage is null — and if a previous value can be zero, it is a division by
-zero.
-
-**`LAST_VALUE` without an explicit frame.** Returns the current row.
-
-**Assuming consecutive rows mean consecutive periods.** Gaps in the data are
-invisible to `LAG`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting `PARTITION BY` | The first row of each group reads the previous group's last row | Partition |
+| No `ORDER BY` inside `OVER` | Meaningless, and usually an error | Add one |
+| Dividing by a `LAG` without guarding | The first row's lag is null; a zero previous value divides by zero | `NULLIF`, and handle the null |
+| `LAST_VALUE` without an explicit frame | Returns the current row | `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING` |
+| Assuming consecutive rows mean consecutive periods | Gaps are invisible | Join against a generated calendar |
 
 ## Practice
 
@@ -409,3 +422,11 @@ which is correct and worth noticing, since a report that silently dropped
 them would overstate how quickly customers reorder.
 
 </details>
+
+:::keypoints
+- `LAG` and `LEAD` read a neighbouring row without a self-join.
+- Always `PARTITION BY` the group, or the calculation leaks across boundaries.
+- The first `LAG` and the last `LEAD` are null — supply a default or handle it.
+- `LAST_VALUE` needs an explicit frame, or it stops at the current row.
+- They step by **row**, not by time: gaps in the data need a generated calendar.
+:::

@@ -43,6 +43,27 @@ Mechanical keys | 110.0      | 88.0
 An alias is a name that exists for the length of one query. It renames
 nothing in the database.
 
+**Two kinds of alias**
+
+| Kind | Written | Purpose |
+| --- | --- | --- |
+| Column | `price * 0.8 AS sale` | Names a computed column |
+| Table | `FROM customers AS c` | Shortens a qualified name |
+
+**Where a column alias works**
+
+| Clause | Alias usable | Why |
+| --- | --- | --- |
+| `WHERE` | **No** | Runs before `SELECT` |
+| `GROUP BY` | Sometimes | Dialect-dependent |
+| `HAVING` | Sometimes | Dialect-dependent |
+| `ORDER BY` | **Yes** | Runs after `SELECT` |
+
+:::warning
+SQLite lets you use a column alias in `WHERE`; PostgreSQL, MySQL and SQL Server
+do not. So the mistake survives local testing and fails in production.
+:::
+
 ## Two kinds
 
 **Column aliases** rename what comes back:
@@ -275,24 +296,13 @@ consequence of the model, and the model is what is portable.
 
 ## Common mistakes
 
-**Using a column alias in `WHERE`.** By the standard it does not exist yet.
-SQLite lets you get away with it and PostgreSQL, MySQL and SQL Server do not,
-so the mistake survives local testing and fails in production. Repeat the
-expression or wrap the query.
-
-**Omitting `AS` and losing a comma.** `SELECT name price` is one column
-called `price`.
-
-**Aliasing a table and then not using the alias.** Once a table has an alias,
-the original name is no longer valid in most databases:
-`FROM customers AS c WHERE customers.id = 1` is an error.
-
-**Single quotes for an alias.** `AS 'total'` is a string literal in standard
-SQL. Use double quotes, or no quotes at all.
-
-**One-letter aliases on a long query.** `a`, `b`, `c` save nothing and cost
-the reader everything. `c` for customers is fine; `c` for the third table is
-not.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A column alias in `WHERE` | Works in SQLite, fails elsewhere | Repeat the expression, or wrap the query |
+| Omitting `AS` and losing a comma | `SELECT name price` is one column called `price` | Always write `AS` |
+| Aliasing a table then using its real name | `FROM customers AS c WHERE customers.id = 1` is an error | Use the alias everywhere |
+| Single quotes for an alias | `AS 'total'` is a string literal in standard SQL | Double quotes, or none |
+| One-letter aliases on a long query | `a`, `b`, `c` cost the reader everything | `c` for customers is fine; `c` for the third table is not |
 
 ## Practice
 
@@ -325,3 +335,11 @@ renamed, and one computed column given a name it could not otherwise have.
 `DATE '2025-01-01' - o.ordered_on` and MySQL `DATEDIFF('2025-01-01', o.ordered_on)`.
 
 </details>
+
+:::keypoints
+- A column alias names a result column; a table alias shortens qualified names.
+- `WHERE` cannot see a column alias, because it runs before `SELECT`.
+- `ORDER BY` can, because it runs after.
+- Once a table has an alias, its original name stops being valid.
+- Always write `AS` — it turns a missing comma into a visible mistake.
+:::

@@ -40,6 +40,17 @@ TypeError: user.getName is not a function
 The message is precise. `user` was fine. `user.getName` was `undefined`, and
 `undefined` cannot be called.
 
+**Which cause is yours?**
+
+| What you know | Likely cause | Jump to |
+| --- | --- | --- |
+| The name looks nearly right | Misspelled, or wrong case | [Cause 1](#cause-1-the-name-is-misspelled-or-the-case-is-wrong) |
+| The method exists on another type | The value is not what you think | [Cause 2](#cause-2-the-value-is-not-the-type-you-think) |
+| `.map` or `.forEach` on a DOM result | It looks like an array but is not | [Cause 3](#cause-3-it-looks-like-an-array-but-is-not-one) |
+| `undefined is not a function` | The property does not exist at all | [Cause 4](#cause-4-the-property-does-not-exist-at-all) |
+| You wrote `f()()` | The result was called too | [Cause 5](#cause-5-you-called-the-result-as-well) |
+| A class | Called without `new` | [Cause 6](#cause-6-a-class-called-without-new) |
+
 ## Cause 1 · the name is misspelled, or the case is wrong
 
 ```javascript
@@ -222,3 +233,11 @@ callback is a undefined, not a function
 
 Use `typeof x === "function"` when you must branch, and `x?.()` when a missing
 callback simply means "do nothing".
+
+:::keypoints
+- The message names what the value actually is — read that half carefully.
+- `undefined is not a function` means the property was never there, not that it failed.
+- `querySelectorAll` and `arguments` are array-**like**: spread them, or use `Array.from`.
+- A class must be called with `new`.
+- `typeof x === "function"` is the check, when you genuinely do not know.
+:::

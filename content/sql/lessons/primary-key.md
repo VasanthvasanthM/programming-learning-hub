@@ -76,6 +76,22 @@ table can hold — though SQLite's non-`STRICT` tables famously allow a null in
 an ordinary `PRIMARY KEY` column, a long-standing bug kept for compatibility,
 which is another reason to use `STRICT`.
 
+A primary key is what makes a row **addressable**. Without one, a duplicate row
+cannot be told apart or deleted individually.
+
+| | `PRIMARY KEY` | `UNIQUE` |
+| --- | --- | --- |
+| Allows nulls | **No** | Yes — any number of them |
+| One per table | Yes | No |
+| Identifies the row | Yes | Not necessarily |
+
+| Key choice | Verdict |
+| --- | --- |
+| A surrogate integer / sequence | The safe default |
+| UUIDv7, or a sequence | Fine as a clustered key |
+| **Random** UUIDv4 clustered | Scattered inserts, page splits |
+| A natural key that can change | Email, phone, username — **all change** |
+
 ## Surrogate keys versus natural keys
 
 A **natural key** is data that already identifies the thing: an email
@@ -404,22 +420,14 @@ throughput.
 
 ## Common mistakes
 
-**A natural key that can change.** Email addresses, phone numbers, usernames,
-company names. All of them change.
-
-**No primary key at all.** Duplicate rows become possible and unfixable, and
-many replication tools refuse to handle the table.
-
-**Treating ids as a count.** Gaps are normal; rollbacks consume ids.
-
-**Assuming `UNIQUE` is as strong as `PRIMARY KEY`.** Nulls slip through,
-repeatedly.
-
-**Random UUIDs as a clustered key.** Scattered inserts and page splits. Use
-UUIDv7 or a sequence.
-
-**Reusing ids after deletion.** Fine internally, dangerous once the id has
-been published.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| A natural key that can change | Email addresses, usernames and company names all change | A surrogate key, with a `UNIQUE` on the natural one |
+| No primary key at all | Duplicates become possible **and unfixable**; replication tools refuse the table | Always declare one |
+| Treating ids as a count | Gaps are normal — rollbacks consume ids | `COUNT(*)` for counts |
+| Assuming `UNIQUE` is as strong as `PRIMARY KEY` | Nulls slip through | `PRIMARY KEY`, or `UNIQUE` + `NOT NULL` |
+| Random UUIDs as a clustered key | Scattered inserts and page splits | UUIDv7, or a sequence |
+| Reusing ids after deletion | Dangerous once the id has been published | Never reuse |
 
 ## Practice
 
@@ -527,3 +535,11 @@ Starring twice is not an error the application has to prevent. It is a state
 the database cannot represent.
 
 </details>
+
+:::keypoints
+- A primary key is `UNIQUE` **and** `NOT NULL`, and there is one per table.
+- Without one, identical rows cannot be distinguished or deleted individually.
+- Prefer a surrogate key; put a `UNIQUE` constraint on the natural one as well.
+- Id gaps are normal and carry no meaning — never read them as a count.
+- A published id should never be reused.
+:::

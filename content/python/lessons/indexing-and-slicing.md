@@ -21,7 +21,15 @@ faq:
     answer: Reverses the sequence — the third number is the step, and -1 walks backwards. It works on strings, lists and tuples alike.
 ---
 
-Indexing gets one item. Slicing gets a run of them. Both count from zero.
+Indexing gets **one** item. Slicing gets a **run** of them. Both count from zero.
+
+:::syntax
+```python
+a[i]                # one item
+a[start:stop]       # from start, up to but NOT including stop
+a[start:stop:step]  # every step-th item
+```
+:::
 
 ## Indexing
 
@@ -39,8 +47,16 @@ d c
 e
 ```
 
-Negative indexes count from the end, so `-1` is the last item. Going past either
-end is an error:
+Negative indexes count from the end:
+
+| Index | `["a", "b", "c", "d"]` |
+| --- | --- |
+| `0` | `"a"` |
+| `1` | `"b"` |
+| `-2` | `"c"` |
+| `-1` | `"d"` |
+
+Going past either end is an error:
 
 ```python
 letters = ["a", "b", "c"]
@@ -56,6 +72,16 @@ IndexError: list index out of range
 ```
 
 ## Slicing
+
+| Slice | Gives |
+| --- | --- |
+| `a[1:3]` | Items 1 and 2 |
+| `a[:2]` | From the start |
+| `a[3:]` | To the end |
+| `a[:]` | A shallow copy |
+| `a[::2]` | Every second item |
+| `a[::-1]` | Reversed |
+| `a[-2:]` | The last two |
 
 ```python
 letters = ["a", "b", "c", "d", "e"]
@@ -92,12 +118,11 @@ ell olleh he
 
 ## Why it works
 
-The end being excluded is the convention that makes everything else tidy, and it
-buys two properties worth knowing by heart.
+The end being **excluded** is the convention that makes everything else tidy. It
+buys two properties worth knowing by heart:
 
-**The length of `a[start:stop]` is `stop - start`.** No mental arithmetic.
-
-**`a[:n]` and `a[n:]` split with nothing lost and nothing repeated.**
+1. The length of `a[start:stop]` is exactly `stop - start`. No mental arithmetic.
+2. `a[:n]` and `a[n:]` split with nothing lost and nothing repeated.
 
 ```python
 letters = ["a", "b", "c", "d", "e"]
@@ -111,9 +136,12 @@ print(len(letters[1:4]) == 4 - 1)
 True
 ```
 
-The second difference from indexing is what a slice *is*. Indexing asks for one
-specific item, so a missing one is an error. A slice describes a **region**, and
-the overlap between that region and your data can legitimately be empty:
+### Why a slice never raises
+
+Indexing asks for **one specific item**, so a missing one is a real error.
+
+A slice describes a **region**, and the overlap between that region and your data
+can legitimately be empty:
 
 ```python
 letters = ["a", "b", "c"]
@@ -128,13 +156,20 @@ print(repr("abc"[99:]))   # repr, or an empty string prints as a blank line
 ''
 ```
 
-No errors. This is useful — `page = items[start:start + 20]` works on the last
-partial page without a special case — and it is also a trap, because a typo in a
-slice produces an empty result instead of a complaint.
+| | Out of range |
+| --- | --- |
+| `a[99]` | `IndexError` |
+| `a[99:]` | `[]` — no error |
+
+:::warning
+This is useful — `page = items[start:start + 20]` handles the last partial page
+with no special case — and it is also a trap: a typo in a slice gives you an
+empty result instead of a complaint.
+:::
 
 ## Slices on the left-hand side
 
-For lists, a slice can be assigned to, replacing a whole region at once:
+For lists, a slice can be **assigned to**, replacing a whole region at once:
 
 ```python
 letters = ["a", "b", "c", "d"]
@@ -150,23 +185,21 @@ print(letters)
 ['new', 'contents']
 ```
 
-The replacement does not need to be the same length. `letters[:] = ...` is worth
-knowing: it changes the existing list rather than rebinding the name, so other
-references to that list see the change.
+The replacement need not be the same length.
+
+:::tip
+`letters[:] = ...` is worth knowing: it changes the **existing** list rather than
+rebinding the name, so every other reference to that list sees the change.
+:::
 
 ## Common mistakes
 
-**Off by one at the end.** `items[0:3]` gives three items, not four. Think of the
-stop as "up to".
-
-**Expecting a slice to error.** It will not. If a slice is unexpectedly empty,
-check the numbers rather than waiting for an exception.
-
-**Thinking `a[:]` is a deep copy.** It copies the list, not the items inside it.
-Nested lists are still shared.
-
-**Using `a[::-1]` on a dict.** Dictionaries are not sequences; there is nothing
-to slice. Use `reversed(d)` over its keys.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Off by one at the end | `items[0:3]` gives three items, not four | Read the stop as "up to" |
+| Expecting a slice to error | It silently gives `[]` | Check the numbers when a result is unexpectedly empty |
+| Thinking `a[:]` is a deep copy | It copies the list, not the items inside | `copy.deepcopy()` for nested data |
+| `a[::-1]` on a dict | `TypeError` — not a sequence | `reversed(d)` over its keys |
 
 ## Practice
 
@@ -183,3 +216,11 @@ The second starts at `-2` (`'d'`) and walks backwards, stopping before `-4`
 (`'b'`) — so it collects `'d'` and `'c'`.
 
 </details>
+
+:::keypoints
+- Indexing counts from zero; `-1` is the last item.
+- A slice **excludes** its stop, so its length is `stop - start`.
+- `a[:n]` and `a[n:]` split cleanly with nothing lost or repeated.
+- Indexing out of range raises; slicing out of range gives an empty result.
+- `a[:] = ...` replaces the contents of the existing list.
+:::

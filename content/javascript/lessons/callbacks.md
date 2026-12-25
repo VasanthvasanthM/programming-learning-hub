@@ -21,6 +21,15 @@ faq:
     answer: No. Event handlers, array methods and observers are all callbacks and always will be. It is specifically the asynchronous result-returning kind that promises replaced.
 ---
 
+A **callback** is a function you hand to another function, to be called later.
+
+| Kind | Runs | Is the result ready on the next line? |
+| --- | --- | --- |
+| Synchronous — `map`, `sort` | Immediately | Yes |
+| Asynchronous — `setTimeout`, a request | After the current code finishes | **No** |
+
+That second row is the whole difficulty, and the reason promises exist.
+
 ## A callback is just a function you pass
 
 ```javascript
@@ -184,16 +193,12 @@ Flat, and one place to handle failure.
 
 ## Common mistakes
 
-**Reading the result on the next line.** It is not set yet.
-
-**Forgetting `return` before a callback call in an error branch.** Both paths
-then run.
-
-**Calling the callback twice.** Nothing stops you, and the caller usually
-assumes once.
-
-**Mixing callbacks and promises in one API.** Pick one; wrap the other at the
-boundary.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reading the result on the next line | It is not set yet | Do the work **inside** the callback |
+| No `return` before the callback in an error branch | Both paths run | `return callback(error)` |
+| Calling the callback twice | The caller assumes once | Return after calling it |
+| Mixing callbacks and promises in one API | Two styles for every caller | Pick one; wrap the other at the boundary |
 
 ## Practice
 
@@ -215,3 +220,11 @@ microtask, then the timer. Changing the timeout to 1000 would not change the
 order — only how long the last one takes.
 
 </details>
+
+:::keypoints
+- A callback is an ordinary function passed as an argument.
+- A synchronous callback runs now; an asynchronous one runs after the stack empties.
+- So a value set inside an async callback is not available on the next line.
+- The error-first convention — `callback(error, result)` — is the Node standard.
+- Deep nesting is what promises and `async`/`await` were invented to flatten.
+:::

@@ -40,6 +40,17 @@ id | name            | category    | price
 Six rows, four columns. Every row has exactly those four columns, and every
 value in the `price` column is a number. That is the deal a table makes.
 
+A table is a named set of **rows**, each with the same named, typed **columns**.
+
+| Idea | What it means |
+| --- | --- |
+| Column | A name **and** a type, fixed for every row |
+| Row | One fact about one thing |
+| Row order | **Does not exist** — only `ORDER BY` creates one |
+| `NULL` | A third state: not a value, not empty |
+| Primary key | What tells two rows apart |
+| Foreign key | A column pointing at another table's key |
+
 ## Columns are named and typed
 
 A column has a name and a declared type, and that type applies to the whole
@@ -209,19 +220,12 @@ outlived every language that competed with it.
 
 ## Common mistakes
 
-**Relying on the order rows come back.** It works until the table grows. Write
-`ORDER BY` whenever the order matters, every time.
-
-**Treating null as empty.** `country = ''` will not find Tom Becker and
-neither will `country <> 'Japan'`. Nulls need `IS NULL`.
-
-**Storing a value in two places.** If a customer's name is in `customers` and
-also copied into `orders`, the two will disagree eventually. Store it once and
-refer to it.
-
-**Assuming a table has a key.** Nothing forces one. A table without a primary
-key can hold two identical rows, and no query can tell them apart or delete
-just one.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Relying on the order rows come back | Works until the table grows, then changes | `ORDER BY`, every time order matters |
+| Treating `NULL` as empty | `country = ''` and `country <> 'Japan'` both miss it | `IS NULL` |
+| Storing a value in two places | The two disagree eventually | Store it once and refer to it |
+| Assuming a table has a key | Two identical rows, and no query can tell them apart | Declare a primary key |
 
 ## Practice
 
@@ -244,3 +248,11 @@ Three rows out of six. `WHERE` chose the rows, `ORDER BY` gave them an order
 they did not otherwise have.
 
 </details>
+
+:::keypoints
+- A table's columns are named and typed; every row has all of them.
+- There is **no** inherent row order — `ORDER BY` is the only thing that creates one.
+- `NULL` means "no value here", and is neither empty string nor zero.
+- A primary key is what makes a row addressable; without one, duplicates are untouchable.
+- A fact should be stored once, and referred to by key from everywhere else.
+:::

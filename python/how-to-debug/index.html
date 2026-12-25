@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -35,7 +35,12 @@
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Read the traceback from the bottom up — the last lines name the error and the line that raised it. Then print repr of the value that line used, because the problem is almost always a value that is not what you assume.</p></div>
 <div class="prose"><p>Debugging is not guessing. Three habits find almost every bug faster than
-rereading the code.</p>
+rereading the code:</p>
+<ol>
+<li>Read the traceback <strong>from the bottom</strong>.</li>
+<li>Print <code>repr</code>, not <code>print</code>.</li>
+<li><strong>Bisect</strong> when there is no error at all.</li>
+</ol>
 <h2 id="1-read-the-traceback-from-the-bottom">1. Read the traceback from the bottom</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">shop.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">price_of</span>(<span class="hljs-params">item, catalogue</span>):
     <span class="hljs-keyword">return</span> catalogue[item][<span class="hljs-string">&quot;price&quot;</span>]
@@ -58,17 +63,37 @@ catalogue = {<span class="hljs-string">&quot;pen&quot;</span>: {<span class="hlj
     return catalogue[item][&quot;price&quot;]
            ~~~~~~~~~~~~~~~^^^^^^^^^
 KeyError: &#39;price&#39;</pre></div>
-<p>Read it in this order:</p>
-<ol>
-<li><strong>Last line</strong> — <code>KeyError: 'price'</code>. A dictionary had no <code>&quot;price&quot;</code> key.</li>
-<li><strong>Line above it</strong> — <code>catalogue[item][&quot;price&quot;]</code> in <code>price_of</code>, line 2. That is
-where it broke.</li>
-<li><strong>The carets</strong> — <code>^^^^^^^^^</code> sits under <code>[&quot;price&quot;]</code>, not under
-<code>catalogue[item]</code>, so the outer lookup succeeded and the inner one failed.</li>
-<li><strong>Upwards only if needed</strong> — to see which call passed the bad data.</li>
-</ol>
-<p>The frames above are the route, not the fault. Beginners read from the top and
-end up in library code; the bottom is almost always your line.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Read</th>
+<th>Which tells you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The <strong>last</strong> line</td>
+<td>What went wrong — <code>KeyError: 'price'</code></td>
+</tr>
+<tr>
+<td>The line <strong>above</strong> it</td>
+<td>Where it went wrong — <code>price_of</code>, line 2</td>
+</tr>
+<tr>
+<td>The <code>^^^</code> carets</td>
+<td>Which <strong>part</strong> of that line failed</td>
+</tr>
+<tr>
+<td>Upwards, only if needed</td>
+<td>How you got there</td>
+</tr>
+</tbody>
+</table></div><p>Here the carets sit under <code>[&quot;price&quot;]</code>, not under <code>catalogue[item]</code> — so the outer
+lookup succeeded and the inner one failed.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The frames above are the <strong>route</strong>, not the fault. Beginners read from the top
+and end up inside library code. The bottom is almost always your line.</p>
+</div>
 <h2 id="2-print-repr-not-print">2. Print repr, not print</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">value = input_value = <span class="hljs-string">&quot;5 &quot;</span>
 <span class="hljs-built_in">print</span>(value)
@@ -79,18 +104,21 @@ end up in library code; the bottom is almost always your line.</p>
 &#39;5 &#39;
 5 &#39;5&#39;
 [&#39;a &#39;, &#39;a&#39;]</pre></div>
-<p><code>print</code> showed <code>5</code> for a string with a trailing space. <code>repr</code> showed <code>'5 '</code>.
-When a comparison &quot;should obviously be true&quot; and is not, this is why — a space, a
+<p><code>print</code> showed <code>5</code> for a string with a trailing space. <code>repr</code> showed <code>'5 '</code>.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>When a comparison &quot;should obviously be true&quot; and is not, this is why — a space, a
 newline, or a string where you expected a number.</p>
+</div>
 <p>A compact way to dump several values:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">name, count = <span class="hljs-string">&quot;ana&quot;</span>, <span class="hljs-number">3</span>
 <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{name=}</span> <span class="hljs-subst">{count=}</span>&quot;</span>)</code></pre></figure>
 <div class="code-output"><span class="code-output__label">Output</span><pre>name=&#39;ana&#39; count=3</pre></div>
-<p>The <code>=</code> inside an f-string prints the expression and its value, using <code>repr</code>.
+<p>The <code>=</code> inside an f-string prints the expression <strong>and</strong> its value, using <code>repr</code>.
 It is the fastest debugging print there is.</p>
 <h2 id="3-bisect">3. Bisect</h2>
-<p>When there is no exception and the answer is simply wrong, do not reread the
-code — find where the value stops being right.</p>
+<p>When there is no exception and the answer is simply wrong, do not reread the code.
+Find where the value stops being right.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">def</span> <span class="hljs-title function_">clean</span>(<span class="hljs-params">rows</span>):
     rows = [r.<span class="hljs-title function_ invoke__">strip</span>() <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> rows]
     rows = [r <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> rows <span class="hljs-keyword">if</span> r]
@@ -106,14 +134,30 @@ step2 = [r <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in
 <div class="code-output"><span class="code-output__label">Output</span><pre>step1=[&#39;A&#39;, &#39;&#39;, &#39;b&#39;]
 step2=[&#39;A&#39;, &#39;b&#39;]
 clean(rows)=[&#39;a&#39;, &#39;b&#39;]</pre></div>
-<p>Print once in the middle. If the value is already wrong there, the bug is above;
-if it is still right, the bug is below. Each print halves the search, so ten of
-them locate a bug in a thousand lines.</p>
+<p>Print once in the middle:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The value there is</th>
+<th>The bug is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Already wrong</td>
+<td><strong>Above</strong> that point</td>
+</tr>
+<tr>
+<td>Still right</td>
+<td><strong>Below</strong> that point</td>
+</tr>
+</tbody>
+</table></div><p>Each print halves the search, so ten of them locate a bug in a thousand lines.</p>
 <h2 id="why-it-works">Why it works</h2>
 <p>An exception carries a <strong>traceback</strong>: a chain of frames, innermost last, each
-recording the file, line and function. Python prints it in call order, so the
-deepest frame — the one that actually raised — is at the bottom, immediately
-above the error message. That ordering is the whole reason to read upwards.</p>
+recording the file, line and function.</p>
+<p>Python prints it in call order, so the deepest frame — the one that actually
+raised — is at the <strong>bottom</strong>, immediately above the error message. That ordering
+is the whole reason to read upwards.</p>
 <p>You can inspect the chain yourself, which makes the structure obvious:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> traceback
 
@@ -140,18 +184,67 @@ inner at line 4</pre></div>
 
 <span class="hljs-built_in">print</span>(total([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>]))</code></pre></figure>
 <div class="code-output"><span class="code-output__label">Output</span><pre>6</pre></div>
-<p>Uncomment it and the program stops at that line in an interactive debugger.
-Useful commands: <code>p name</code> to print, <code>n</code> for the next line, <code>s</code> to step into a
-call, <code>c</code> to continue, <code>q</code> to quit. It is built in — no import, no install.</p>
+<p>Uncomment it and the program stops at that line in an interactive debugger.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>p name</code></td>
+<td>Print a variable</td>
+</tr>
+<tr>
+<td><code>n</code></td>
+<td>Next line</td>
+</tr>
+<tr>
+<td><code>s</code></td>
+<td>Step <strong>into</strong> a call</td>
+</tr>
+<tr>
+<td><code>c</code></td>
+<td>Continue</td>
+</tr>
+<tr>
+<td><code>q</code></td>
+<td>Quit</td>
+</tr>
+</tbody>
+</table></div><p>It is built in since Python 3.7 — no import, no install.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>Reading the traceback from the top.</strong> You end up inside a library. Start at the
-bottom.</p>
-<p><strong><code>print(value)</code> instead of <code>print(repr(value))</code>.</strong> Hides whitespace and type.</p>
-<p><strong>Changing several things at once.</strong> Then you do not know which fixed it, or
-what else broke.</p>
-<p><strong>Deleting the print statements after fixing.</strong> If a value was confusing once, a
-permanent log line there is often worth keeping.</p>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading the traceback from the top</td>
+<td>You end up inside a library</td>
+<td>Start at the bottom</td>
+</tr>
+<tr>
+<td><code>print(value)</code> instead of <code>print(repr(value))</code></td>
+<td>Whitespace and type are hidden</td>
+<td><code>repr()</code>, or <code>f&quot;{value=}&quot;</code></td>
+</tr>
+<tr>
+<td>Changing several things at once</td>
+<td>You do not know which fixed it</td>
+<td>One change, then re-run</td>
+</tr>
+<tr>
+<td>Deleting every print after fixing</td>
+<td>The next person debugs it again</td>
+<td>Keep a permanent log line where a value was confusing</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python">rows = [<span class="hljs-string">&quot;10&quot;</span>, <span class="hljs-string">&quot;20&quot;</span>, <span class="hljs-string">&quot; 30&quot;</span>]
 total = <span class="hljs-number">0</span>
 <span class="hljs-keyword">for</span> row <span class="hljs-keyword">in</span> rows:
@@ -163,12 +256,21 @@ bad = [<span class="hljs-string">&quot;10&quot;</span>, <span class="hljs-string
     <span class="hljs-built_in">sum</span>(<span class="hljs-built_in">int</span>(r) <span class="hljs-keyword">for</span> r <span class="hljs-keyword">in</span> bad)
 <span class="hljs-keyword">except</span> ValueError <span class="hljs-keyword">as</span> error:
     <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;ValueError:&quot;</span>, error)</code></pre></figure>
-<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<details><summary>Answer</summary>
 <p><code>60</code>, then <code>ValueError: invalid literal for int() with base 10: 'x'</code>. Note that
 <code>int()</code> tolerated the leading space in <code>&quot; 30&quot;</code> but not the letter — and that the
 message names the offending value, which is why reading it beats guessing.</p>
-<p>&lt;/details&gt;</p>
-</div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>The bottom of a traceback names the error; the line above it is where it broke.</li>
+<li>The <code>^^^</code> carets point at the exact part of the line that failed.</li>
+<li><code>repr()</code> and <code>f&quot;{value=}&quot;</code> show the whitespace and type that <code>print</code> hides.</li>
+<li>With no exception, bisect: print in the middle and halve the search each time.</li>
+<li><code>breakpoint()</code> opens a debugger at that line, with no import.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which end of a traceback do I read first?</summary><p>The bottom. The last line is the error type and message, the line above it is the code that failed, and the frames above that are how you got there. Work upwards only when the bottom is not enough.</p></details><details class="faq__item"><summary>Why repr instead of print?</summary><p>Because print hides the difference between &quot;5&quot; and 5, and between &quot;a&quot; and &quot;a &quot;. repr shows quotes and escapes, so you can see spaces, newlines and types at a glance.</p></details><details class="faq__item"><summary>What is breakpoint() for?</summary><p>It stops the program and opens an interactive debugger at that line, where you can inspect any variable. It is built in from Python 3.7 — no import needed.</p></details><details class="faq__item"><summary>My code has no error but the answer is wrong. Now what?</summary><p>Bisect. Print at the halfway point to decide whether the value is already wrong there, then halve the remaining region. Ten halvings locate a bug in a thousand lines.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20How%20to%20debug%20Python">Report an error on this page</a></div>
@@ -183,7 +285,7 @@ message names the offending value, which is why reading it beats guessing.</p>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"How to debug Python"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#webpage","url":"https://programming-learning-hub.pages.dev/python/how-to-debug/","name":"How to debug Python","description":"Read a traceback from the bottom up, use repr instead of print, and find a bug with bisection and breakpoint instead of guessing.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"How to debug Python","item":"https://programming-learning-hub.pages.dev/python/how-to-debug/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#faq-1","name":"Which end of a traceback do I read first?","acceptedAnswer":{"@type":"Answer","text":"The bottom. The last line is the error type and message, the line above it is the code that failed, and the frames above that are how you got there. Work upwards only when the bottom is not enough."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#faq-2","name":"Why repr instead of print?","acceptedAnswer":{"@type":"Answer","text":"Because print hides the difference between \"5\" and 5, and between \"a\" and \"a \". repr shows quotes and escapes, so you can see spaces, newlines and types at a glance."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#faq-3","name":"What is breakpoint() for?","acceptedAnswer":{"@type":"Answer","text":"It stops the program and opens an interactive debugger at that line, where you can inspect any variable. It is built in from Python 3.7 — no import needed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/how-to-debug/#faq-4","name":"My code has no error but the answer is wrong. Now what?","acceptedAnswer":{"@type":"Answer","text":"Bisect. Print at the halfway point to decide whether the value is already wrong there, then halve the remaining region. Ten halvings locate a bug in a thousand lines."}}]}]}</script>
 </body>
 </html>

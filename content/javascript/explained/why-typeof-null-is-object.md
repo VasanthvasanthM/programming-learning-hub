@@ -38,6 +38,15 @@ false
 Three different answers about the same value. Only the first one is wrong,
 and it is wrong for a reason that is thirty years old.
 
+**At a glance**
+
+| | |
+| --- | --- |
+| What it is | A bug from the first JavaScript implementation, 1995 |
+| Why | Values were tagged by their low bits; `object` was tag zero, and `null` is all zeros |
+| Why not fixed | A proposal to fix it broke too much existing code |
+| What to do instead | `value === null`, or `value == null` for both nullish values |
+
 ## Where it came from
 
 The first JavaScript engine stored every value as a 32-bit word: a small type
@@ -247,3 +256,11 @@ In modern code you rarely need to ask *what type is this* — you need to know
 whether you can read a property, and `?.` answers that for both `null` and
 `undefined` at once. Reach for a type check only when the two cases must be
 handled differently.
+
+:::keypoints
+- `typeof null === "object"` is a 1995 implementation bug, kept for compatibility.
+- The low bits of a value tagged its type, and the null pointer was all zeros.
+- A fix was proposed and rejected, because too much code depends on the behaviour.
+- Test with `value === null`, never with `typeof`.
+- It is why `typeof x === "object"` needs a `x !== null` guard beside it.
+:::

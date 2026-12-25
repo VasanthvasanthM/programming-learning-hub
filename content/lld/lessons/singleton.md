@@ -21,6 +21,42 @@ faq:
     answer: Without it, another thread can see a non-null reference to an object whose constructor has not finished, because the write of the reference may be reordered before the writes of the fields. The thread then uses a half-initialised object.
 ---
 
+Singleton guarantees one instance **and** makes it globally reachable. Those are
+two separate decisions, and the second one causes all the damage.
+
+On this page you will learn:
+
+- the race in the naive version, and why Python's global interpreter lock does not save you
+- the three costs that the locking does not fix
+- why `volatile` is the whole answer to the classic follow-up question
+- what to say instead, and still get the point
+
+:::syntax
+```python
+@classmethod
+def instance(cls) -> "Locked":
+    if cls._instance is None:              # fast path, no lock taken
+        with cls._lock:
+            if cls._instance is None:      # checked again, holding the lock
+                cls._instance = Locked()
+    return cls._instance
+```
+
+Double-checked locking: check without the lock for speed, take the lock, then
+check again — because the answer may have changed while you waited.
+:::
+
+| What the pattern gives you | Is it what you wanted? |
+| --- | --- |
+| Exactly one instance | Almost always yes |
+| Reachable from anywhere, by name | Almost never |
+
+| Cost the locking does not fix | What it looks like |
+| --- | --- |
+| The dependency becomes invisible | `Config.instance()` inside a method, with nothing in the constructor to show it |
+| Tests stop being independent | The suite passes, then fails in a different order or in parallel |
+| Nothing can be substituted | No regional override, no dry run, no in-memory fake |
+
 ## The race, demonstrated
 
 Both threads are released at the same instant, and both pass the `is None` check
@@ -293,26 +329,32 @@ singleton through serialisation and reflection. It carries all the design costs
 listed above — it is still global, still hidden, still shared by tests — so it is
 the best implementation of a thing you should usually avoid.
 
+The implementations, and what each one actually guarantees:
+
+| Implementation | Safe under threads? | What to know |
+| --- | --- | --- |
+| Lazy, no lock | No | Two threads can both pass the `is None` check |
+| Double-checked locking | Yes, with `volatile` in Java | Without `volatile`, a thread can see a reference to an object whose constructor has not finished |
+| Eager, at import or class-load time | Yes | The simplest fix whenever the instance is cheap to build |
+| A Python module-level object | Yes | Import is serialised, so the object is fully built before any second importer sees it |
+| A Java `enum` with one constant | Yes | Survives serialisation and reflection — the best implementation of a thing you should usually avoid |
+
+:::tip
+In an interview, say you want exactly one instance, created once at the
+composition root and injected where it is needed. That keeps the guarantee and
+drops the global access. Then write the classic version if asked, and mention
+the locking.
+:::
+
 ## Common mistakes
 
-**Lazy initialisation with no lock.** The first program on this page. If the
-instance is cheap, build it eagerly at import or class-load time and the problem
-disappears.
-
-**Making it a singleton to avoid passing an argument.** That is the actual reason
-most singletons exist, and it is the reason they are hard to remove later: by
-then, forty classes reach for it.
-
-**Holding mutable state in it.** A singleton cache or a singleton counter is
-shared mutable state reachable from everywhere, with no lock discipline anybody
-can see. If it must exist, make the state immutable or guard it explicitly.
-
-**Resetting it between tests.** A `Config.reset()` method that exists only for
-tests is an admission that the design is wrong, and it does not work under
-parallel tests anyway.
-
-**Confusing it with a single instance.** One object created in `main` and passed
-down is not a singleton, and it is almost always what was wanted.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Lazy initialisation with no lock | Two instances of a class whose entire purpose is to have one | Build it eagerly at import or class-load time when it is cheap, or double-check with a lock |
+| Making it a singleton to avoid passing an argument | The real reason most singletons exist, and why they are hard to remove: by then forty classes reach for it | Pass the argument |
+| Holding mutable state in it | Shared mutable state reachable from everywhere, with no lock discipline anybody can see | Make the state immutable, or guard it explicitly |
+| Resetting it between tests | A `reset()` that exists only for tests is an admission the design is wrong — and it does not work under parallel tests anyway | Inject the instance so each test builds its own |
+| Confusing it with a single instance | One object created in `main` and passed down is not a singleton | …and it is almost always what was wanted |
 
 ## Practice
 
@@ -329,3 +371,12 @@ against a replica, and the pool can be closed deterministically at shutdown
 rather than living until the process dies. The useful phrase is that singleton
 is a *lifecycle* decision being enforced by a *naming* mechanism — and the
 composition root is where lifecycle decisions actually belong.
+
+:::keypoints
+- "Exactly one instance" and "reachable from anywhere" are two decisions, and the pattern welds them together.
+- Lazy initialisation without a lock races in Python too: the check and the assignment are separate steps.
+- `volatile` is the whole answer to the double-checked-locking follow-up — without it, a thread can use a half-constructed object.
+- The locking fixes the only bug most people look for and leaves the three that matter: a hidden dependency, shared test state, and nothing substitutable.
+- A module-level object is Python's idiomatic singleton; an `enum` constant is Java's safest.
+- One object created at the composition root and passed down is not a singleton, and is almost always what was wanted.
+:::

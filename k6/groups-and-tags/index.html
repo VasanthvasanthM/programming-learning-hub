@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -43,7 +43,24 @@ what you mean.</p>
 
   p(95) looks excellent. Checkout is broken.</code></pre></figure>
 <p>Tags are how you say <strong>which</strong> requests a number is about.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>how to tag a request and gate a threshold on that tag</li>
+<li>how to scope a promise to one phase of a run</li>
+<li>why a parameterised URL quietly creates thousands of metrics</li>
+<li>why a misspelled tag makes a threshold pass</li>
+</ul>
 <h2 id="tagging-a-request">Tagging a request</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6">http.<span class="hljs-title function_">get</span>(url, { <span class="hljs-attr">tags</span>: { <span class="hljs-attr">endpoint</span>: <span class="hljs-string">&#x27;list&#x27;</span> } });
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">thresholds</span>: { <span class="hljs-string">&#x27;http_req_duration{endpoint:list}&#x27;</span>: [<span class="hljs-string">&#x27;p(95)&lt;500&#x27;</span>] },
+};</code></pre></figure>
+<p>The threshold key is a <strong>selector</strong>: a metric name, then the tag that picks
+one slice of it out.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -109,7 +126,52 @@ sub-rows under <code>http_req_duration</code>.</p>
 summary. <strong>k6 prints a sub-metric row when something refers to it.</strong> A tag with
 no threshold is recorded but not shown — so if you want an endpoint broken out,
 give it a threshold, even a generous one.</p>
-<h2 id="scoping-a-threshold-to-one-stage">Scoping a threshold to one stage</h2>
+<p>k6 attaches a set of system tags of its own to every request:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>System tag</th>
+<th>Value</th>
+<th>Watch for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>name</code></td>
+<td>the request URL, unless you override it</td>
+<td>the cardinality trap below</td>
+</tr>
+<tr>
+<td><code>method</code></td>
+<td><code>GET</code>, <code>POST</code>, …</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>the response status code</td>
+<td>useful for splitting errors out</td>
+</tr>
+<tr>
+<td><code>expected_response</code></td>
+<td>whether the status was in the expected range</td>
+<td>the sub-row you see on every summary</td>
+</tr>
+<tr>
+<td><code>scenario</code></td>
+<td>the scenario's key in <code>options.scenarios</code></td>
+<td>free, and why naming scenarios pays</td>
+</tr>
+<tr>
+<td><code>group</code></td>
+<td>the <code>::</code>-separated group path</td>
+<td>empty outside a <code>group()</code></td>
+</tr>
+<tr>
+<td><code>url</code></td>
+<td>the full URL</td>
+<td>high cardinality; off by default in output</td>
+</tr>
+</tbody>
+</table></div><h2 id="scoping-a-threshold-to-one-stage">Scoping a threshold to one stage</h2>
 <p>This is what <a href="/k6/stages-and-ramping/">stages and ramping</a> promised.</p>
 <p>A run whose last stage deliberately overloads the service cannot carry a global
 error-rate threshold, because the overload stage will fail it by design. Tag the
@@ -198,6 +260,12 @@ is a disaster:</p>
                  -&gt; a dashboard that is slow and tells you nothing
 
 with a name tag  1 time series, named /users/:id</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A UUID or a timestamp in a path creates one time series <strong>per request</strong>. The
+test still runs; the cost lands on whatever stores the metrics, and on
+whoever opens the dashboard afterwards.</p>
+</div>
 <p>The fix is one option:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -256,7 +324,52 @@ with a name tag  1 time series, named /users/:id</code></pre></figure>
 <p><code>count==3</code> is the proof: three different URLs, one metric.</p>
 <p>Use the route template, not a label. <code>/users/:id</code> tells a reader which endpoint
 it is. <code>user detail</code> makes them go and look it up.</p>
-<h2 id="groups">Groups</h2>
+<p>What belongs in a tag value, and what does not:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Tag value</th>
+<th>Cardinality</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/users/:id</code></td>
+<td>one per route</td>
+<td><strong>yes</strong> — this is the intended use</td>
+</tr>
+<tr>
+<td><code>list</code>, <code>detail</code>, <code>checkout</code></td>
+<td>one per endpoint role</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>expected</code>, <code>overload</code></td>
+<td>one per test phase</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>GET</code>, <code>POST</code></td>
+<td>one per method</td>
+<td>yes, and k6 adds it for you</td>
+</tr>
+<tr>
+<td><code>/users/4821</code></td>
+<td>one per record</td>
+<td>no — collapse it with a <code>name</code> tag</td>
+</tr>
+<tr>
+<td>a user id or session id</td>
+<td>one per user</td>
+<td>no</td>
+</tr>
+<tr>
+<td>a timestamp</td>
+<td>one per request</td>
+<td>never</td>
+</tr>
+</tbody>
+</table></div><h2 id="groups">Groups</h2>
 <p><code>group()</code> labels a section of the script. Everything inside gets tagged with the
 group's name.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
@@ -326,6 +439,46 @@ about them.</p>
     ↳ GROUP: inspect</code></pre></figure>
 <p>That output is shown as plain text rather than a verified block, because this
 site's k6 runner uses the default summary mode for every example.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Groups</th>
+<th>Tags</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What it labels</td>
+<td>a section of the script</td>
+<td>one request, or everything in scope</td>
+</tr>
+<tr>
+<td>How you set it</td>
+<td><code>group('name', fn)</code></td>
+<td><code>{ tags: { … } }</code>, or <code>options.tags</code></td>
+</tr>
+<tr>
+<td>Metric it adds</td>
+<td><code>group_duration</code></td>
+<td>none — it slices existing metrics</td>
+</tr>
+<tr>
+<td>Threshold key</td>
+<td><code>group_duration{group:::name}</code></td>
+<td><code>http_req_duration{tag:value}</code></td>
+</tr>
+<tr>
+<td>Gives any isolation?</td>
+<td><strong>no</strong> — it is a label, not a scope</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>A <code>group()</code> does not scope anything. A threshold written inside one still
+applies to the whole run, and <code>sleep()</code> inside one still counts towards that
+group's duration.</p>
+</div>
 <h2 id="a-threshold-that-measures-nothing">A threshold that measures nothing</h2>
 <p>The failure that makes all of this worth being careful about: misspell a tag and
 the threshold referring to it <strong>passes</strong>.</p>
@@ -395,6 +548,12 @@ from one that has not been seen.</p>
 <p>So a latency gate can sit in your pipeline, green on every run, measuring the
 empty set. The <code>count</code> threshold is what turns that from a silent lie into a red
 build.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Pair every tagged latency threshold with a count threshold on the same
+selector. <code>'http_reqs{endpoint:list}': ['count&gt;0']</code> costs one line and is the
+only thing standing between you and a gate that measures nothing.</p>
+</div>
 <h2 id="why-it-works">Why it works</h2>
 <p>A k6 metric is not one series. It is a name plus a set of tags, and every sample
 carries the tags that were in scope when it was taken.</p>
@@ -416,17 +575,51 @@ value per request, and a distinct value means a distinct series. Storage cost
 grows with the number of distinct values, so a UUID in a path creates one series
 per request.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong>No tags at all</strong>, then reading one <code>p(95)</code> across a mixed workload.</li>
-<li><strong>Parameterised URLs without a <code>name</code> tag.</strong> One time series per id.</li>
-<li><strong>Expecting a tag to appear in the summary.</strong> It shows up only when something
-refers to it. Give it a threshold.</li>
-<li><strong>Expecting <code>group()</code> to scope a threshold.</strong> It only labels samples.</li>
-<li><strong>Tagging with high-cardinality values</strong> such as a user id or a timestamp.</li>
-<li><strong>Forgetting the <code>::</code> in a group threshold key.</strong> <code>group:browse</code> matches
-nothing, and a threshold that matches nothing passes silently.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No tags at all</td>
+<td>one <code>p(95)</code> spans a mixed workload, and a fast endpoint hides a broken one</td>
+<td>tag by endpoint and give each its own threshold</td>
+</tr>
+<tr>
+<td>Parameterised URLs without a <code>name</code> tag</td>
+<td>one time series per id, and a dashboard that cannot be loaded</td>
+<td>pass <code>tags: { name: '/users/:id' }</code></td>
+</tr>
+<tr>
+<td>Expecting a tag to appear in the summary</td>
+<td>the samples are recorded but nothing is printed</td>
+<td>reference it in a threshold, even a generous one</td>
+</tr>
+<tr>
+<td>Expecting <code>group()</code> to scope a threshold</td>
+<td>the threshold applies to the whole run regardless</td>
+<td>a group labels samples; scope with tags</td>
+</tr>
+<tr>
+<td>Tagging with a user id, session id or timestamp</td>
+<td>cardinality grows with traffic rather than with routes</td>
+<td>tag by role or route template</td>
+</tr>
+<tr>
+<td>Forgetting the <code>::</code> in a group threshold key</td>
+<td><code>group:browse</code> matches nothing, and matching nothing passes</td>
+<td>the path is <code>::browse</code>, so the key is <code>group:::browse</code></td>
+</tr>
+<tr>
+<td>A misspelled tag name</td>
+<td>the sub-metric is empty, the percentile is computed over nothing, and the gate goes green</td>
+<td>add <code>count&gt;0</code> on the same selector</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>Tag a two-endpoint script so each endpoint carries the promise that suits it, and prove the tags actually matched.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -529,7 +722,19 @@ passing build. The threshold is listed, it has a tick beside it, and it is
 measuring the empty set.</p>
 <p>Asserting the count turns a silent mismatch into a red build, which is the only
 reason to trust the other thresholds at all.</p>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A metric is a name plus a set of tags, so a threshold key is a selector into a family of series.</li>
+<li>Without tags, every threshold covers every request and a mixed <code>p(95)</code> describes none of them.</li>
+<li>k6 prints a sub-metric row only when something refers to it — a threshold is how you make a tag visible.</li>
+<li><code>name</code> defaults to the URL, so parameterised paths need <code>tags: { name: '/users/:id' }</code> or they explode into thousands of series.</li>
+<li>A group is a label on samples, not a scope. Its path uses <code>::</code>, giving keys like <code>group_duration{group:::browse}</code>.</li>
+<li>A threshold on a tag that nothing emits <strong>passes</strong>. Pair every tagged gate with <code>count&gt;0</code>.</li>
+<li>Keep tag values low-cardinality: routes, roles and phases, never ids or timestamps.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why would I tag a request?</summary><p>So a threshold can name it. Without tags, every threshold covers every request, and a fast endpoint&#39;s numbers hide a slow one&#39;s. A p(95) over a mixed workload describes none of the endpoints in it.</p></details><details class="faq__item"><summary>What is the URL cardinality problem?</summary><p>k6 tags each request with its URL, so /users/1 and /users/2 become different metrics. A few thousand ids become a few thousand time series. Pass an explicit name tag so they collapse into one.</p></details><details class="faq__item"><summary>Do groups break out in the terminal summary?</summary><p>Not in the default summary. Run with --summary-mode=full for a per-group tree, or put a threshold on group_duration with the group tag.</p></details><details class="faq__item"><summary>What is the double colon in group:::browse?</summary><p>Group names are paths and the separator is two colons. A top-level group named browse has the path ::browse, so the key reads group:::browse — one colon for the tag, two for the separator.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Groups%20and%20tags">Report an error on this page</a></div>

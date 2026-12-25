@@ -24,6 +24,35 @@ faq:
 Mobile-first is a claim about *where the base styles go*, not about phones.
 The narrow layout is the base, and every query adds to it.
 
+On this page you will learn:
+
+- what mobile-first actually claims, which is not about phones
+- why every `max-width` query needs a value in both branches
+- what a forgotten declaration costs under each ordering
+- what mobile-first does and does not do for performance
+
+:::syntax
+```css
+/* base: the narrow layout, no query at all */
+.card { grid-template-columns: 1fr; gap: 8px; padding: 8px; }
+
+@media (width >= 700px) {        /* each query only ADDS */
+  .card { grid-template-columns: 140px 1fr; gap: 24px; padding: 24px; }
+}
+```
+
+The styles outside any query describe the simplest layout. Every query refines it.
+:::
+
+| | Mobile-first (`min-width`) | Desktop-first (`max-width`) |
+| --- | --- | --- |
+| The base describes | the simplest layout | the most elaborate layout |
+| Each query | adds or refines | undoes |
+| Declarations per property per breakpoint | one | **two** — neither value is a sensible default |
+| A forgotten declaration leaves | the base value, chosen for the simpler case | the **desktop** value, in a narrow layout |
+| So forgetting something degrades to | the simple case | the complicated case, on the device least able to show it |
+| Reading the file top to bottom tells you | the layout at any width | a thing and its exceptions |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -125,6 +154,13 @@ Note that the 600px query's two columns were replaced rather than undone. A
 to bottom tells you the layout at any width — take every block whose condition
 is true and apply them in order.
 
+:::tip
+Choose a breakpoint by narrowing the window until the layout looks wrong, and put
+it there. A width named after a device is a guess about hardware that changes
+every year; the width at which *this* layout stops working is a fact about this
+layout, and it is rarely 768px.
+:::
+
 ## Why it works
 
 The reason is the cascade rather than the devices. Media queries contribute no
@@ -160,18 +196,14 @@ property of the file rather than of any one width.
 
 ## Common mistakes
 
-**A desktop base with `max-width` queries.** Every property then needs a value
-in both branches, and a forgotten one breaks the narrow layout.
-
-**Declaring something in the base and hiding it on small screens.** If it only
-exists on wide screens, declare it inside the `min-width` query.
-
-**Overlapping bands.** `max-width: 700px` and `min-width: 700px` both match at
-exactly 700px. Use the range syntax, where `< 700px` and `>= 700px` cannot
-overlap.
-
-**Breakpoints named after devices.** Choose the width at which *this* layout
-stops working; it is rarely 768px.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A desktop base with `max-width` queries | Every property touched needs a value in both branches, and a forgotten one leaves the desktop value on a phone — usually a horizontal scrollbar | Put the narrow layout in the base and let each `min-width` query add to it |
+| Declaring something in the base and hiding it on small screens | The declaration exists only to be cancelled, and the cancellation has to stay in step with it | If it only exists on wide screens, declare it inside the `min-width` query |
+| Overlapping bands | `max-width: 700px` and `min-width: 700px` both match at exactly 700px | The range syntax cannot overlap: `< 700px` and `>= 700px` |
+| Breakpoints named after devices | Device sizes change every year; the width at which *this* layout stops working does not | Narrow the window until it looks wrong, and put the breakpoint there |
+| Expecting mobile-first to send less CSS | The whole stylesheet downloads either way | The gain is that a phone applies the base and stops, rather than applying the desktop rules and then overriding them — small, and real |
+| Forgetting a property in a `max-width` query | Invisible at the width you are developing at, broken on the device you are least likely to be holding | A `min-width` query that forgets a property leaves a value chosen for the simpler layout, which is usually fine |
 
 ## Practice
 
@@ -209,3 +241,12 @@ every side**, eating 80px of a 360px screen.
 That is the failure mode in one example. The missing declaration is invisible
 at the width you are developing at, and the device it breaks on is the one you
 are least likely to be holding.
+
+:::keypoints
+- Mobile-first is a claim about where the base styles go, not about phones: the simplest layout is the base, and each query adds to it.
+- The reason is the cascade — media queries carry no specificity, so matching blocks resolve by document order and a `min-width` sequence reads as a progression.
+- A `max-width` sequence describes a thing and its exceptions, and an undo has to be complete to work.
+- A forgotten declaration degrades to the simple case under mobile-first and to the desktop case under desktop-first.
+- Every property touched by a `max-width` query needs a value in both branches, so the sheet grows twice as fast.
+- It does not make a phone download less CSS. It makes a phone apply fewer rules.
+:::

@@ -21,19 +21,48 @@ faq:
     answer: Make it thread-safe, or switch the policy to LFU. The first exposes that every operation including get is a write; the second asks whether the eviction policy was separable from the storage.
 ---
 
+A hash map gives constant-time lookup; a doubly linked list gives recency order.
+Two structures, each doing the thing it is good at.
+
+On this page you will learn:
+
+- why a successful **read** must also reorder the list
+- why the list must be doubly linked, and what sentinels remove
+- why every operation here is a write, including `get`
+- what striping buys, and what it quietly stops being
+
+:::syntax
+```python
+map:  dict[key, Node]        # O(1) lookup — the node, not the value
+list: head <-> ... <-> tail  # recency order, newest at the front
+```
+
+The map holds the *node*; everything else lives on the node. Split the value
+into the map and the key into the list and a read needs both structures to agree
+about two things.
+:::
+
+| What is actually graded | The answer |
+| --- | --- |
+| Whether `get` reorders | It must. A cache whose `get` is read-only is not an LRU cache — it evicts the key it just served |
+| Why doubly linked | Eviction removes from the back and a read moves a node from the middle; unlinking in constant time needs the predecessor |
+| Why sentinel head and tail | They remove every special case: no null pointers, and no `if` for empty, single-element or last-element |
+| Whether a reader-writer lock works | No. `get` is a write — and this is the mistake that looks the most like good engineering |
+
+:::note
+`put` returns the evicted key rather than discarding it. A cache in front of a
+write-back store has to know what it just threw away, and a signature returning
+`None` gives the caller nowhere to learn it.
+:::
+
 ## Clarify first
 
-**What has to be O(1)?** Both `get` and `put`, almost always. That requirement is
-what forces the two data structures.
-
-**Is the capacity in entries or in bytes?** Entries keeps it simple. Bytes means
-each entry has a size and eviction loops until there is room.
-
-**Does a read count as a use?** Yes for LRU — and confirming it out loud is worth
-doing, because it is the behaviour candidates forget to implement.
-
-**Thread-safe?** Ask. It is the extension question, and the answer changes whether
-`get` can be called concurrently at all.
+| Ask | Why it matters |
+| --- | --- |
+| What has to be O(1)? | Both `get` and `put`, almost always. That requirement is what forces the two data structures |
+| Is the capacity in entries or in bytes? | Entries keeps it simple. Bytes means each entry has a size and eviction loops until there is room |
+| Does a read count as a use? | Yes for LRU — and confirming it out loud is worth doing, because it is the behaviour candidates forget to implement |
+| Thread-safe? | Ask. It is the extension question, and the answer changes whether `get` can be called concurrently at all |
 
 ## Entities and relationships
 
@@ -210,25 +239,12 @@ away, and a signature returning `None` gives the caller nowhere to learn it.
 
 ## Concurrency concerns
 
-**Every operation is a write, including `get`.** This is the thing to say first,
-because it is counter-intuitive and it determines everything else. A reader
-mutates the linked list, so a reader-writer lock is wrong here — two concurrent
-`get` calls corrupt the list exactly as two `put` calls would.
-
-**One lock around the whole cache is the correct first answer.** The critical
-section is a handful of pointer assignments, so contention is low and the lock is
-held for nanoseconds. Resist anything cleverer until measurement justifies it.
-
-**Striping is the next step, and it changes the semantics.** Splitting into N
-independent shards, each with its own lock and its own list, gives near-linear
-scaling — and the eviction order becomes per-shard rather than global, so it is no
-longer a true LRU. That trade is usually worth it and must be stated rather than
-hidden.
-
-**Approximate LRU is what production caches actually do.** Sampling a few keys and
-evicting the oldest of them avoids maintaining a global order under contention
-altogether. Mentioning this shows you know the exact structure above is the
-interview answer rather than the production one.
+| The concern | The answer |
+| --- | --- |
+| Is `get` a read? | No — **every operation is a write.** Say this first: a reader mutates the linked list, so two concurrent `get` calls corrupt it exactly as two `put` calls would |
+| What lock | One lock around the whole cache is the correct first answer. The critical section is a handful of pointer assignments, held for nanoseconds. Resist anything cleverer until measurement justifies it |
+| Striping | N independent shards, each with its own lock and list, scales nearly linearly — and the eviction order becomes per-shard rather than global, so it is no longer a true LRU. State that trade rather than hiding it |
+| What production actually does | Approximate LRU: sample a few keys and evict the oldest of them, avoiding a global order under contention altogether. Mentioning it shows you know the exact structure is the interview answer, not the production one |
 
 ## The same design in Java
 
@@ -371,25 +387,14 @@ the structures rather than the library.
 
 ## Common mistakes
 
-**A `get` that does not reorder.** The defining mistake: the cache then evicts the
-key it just served.
-
-**A singly linked list.** Unlinking from the middle becomes a scan, so `get` is
-no longer constant time.
-
-**No sentinels.** Every operation grows null checks, and the empty and
-single-element cases are where the pointer bugs live.
-
-**Forgetting to delete the evicted key from the map.** The list shrinks and the
-map does not, so the cache leaks and eventually serves a node that is no longer
-in the list.
-
-**Storing the value in the map and the key in the list.** Then a read needs both
-structures to agree about two things. Put the node in the map and everything else
-on the node.
-
-**A reader-writer lock.** `get` is a write. This is the mistake that looks the
-most like good engineering.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A `get` that does not reorder | The defining mistake: the cache evicts the key it just served | A read makes a key most recently used, so `get` moves its node to the front |
+| A singly linked list | Unlinking from the middle becomes a scan, so `get` is no longer constant time | Doubly linked, so the predecessor is already to hand |
+| No sentinels | Null checks everywhere, and the empty and single-element cases are where the pointer bugs live | Sentinel head and tail: no branches in unlink or push-front |
+| Forgetting to delete the evicted key from the map | The list shrinks and the map does not, so the cache leaks and eventually serves a node no longer in the list | Evict from both structures in one step |
+| Storing the value in the map and the key in the list | A read now needs both structures to agree about two things | Put the node in the map and everything else on the node |
+| A reader-writer lock | `get` is a write, so concurrent reads corrupt the list | One lock, or shards — never a reader-writer lock |
 
 ## The extension question
 
@@ -418,3 +423,12 @@ whether eviction was separable in the first place. If `put` reaches into
 the cache. An `EvictionPolicy` with `record_access(node)` and `victim()` would
 have made LFU a new class, which is the open/closed principle applied to the one
 place in this design where change was predictable.
+
+:::keypoints
+- A hash map from key to *node*, plus a doubly linked list for recency: each structure does the thing it is good at.
+- A successful `get` reorders the list. A cache whose read does nothing evicts the key it just served.
+- The list must be doubly linked, because unlinking a node from the middle in constant time needs its predecessor.
+- Sentinel head and tail nodes remove every null check and every special case.
+- Evict from the map and the list together, or the cache leaks and then serves a node that is no longer linked.
+- Every operation is a write, so a reader-writer lock is wrong: use one lock, and reach for shards only when measurement says so.
+:::

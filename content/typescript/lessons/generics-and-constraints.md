@@ -91,6 +91,21 @@ into a `number` variable and a `.toUpperCase()` call that throws.
 
 That is the whole argument for generics over `any`.
 
+A **generic** is a type the caller supplies, so a function can connect its input
+type to its output type instead of throwing both away.
+
+| Written | Means |
+| --- | --- |
+| `<T>` | A type the caller decides |
+| `<T extends object>` | A constraint — `T` must fit this |
+| `<K extends keyof T>` | `K` must be one of `T`'s property names |
+| `T extends any` | Constrains **nothing** |
+
+:::warning
+Inside the function body, `T` is only its constraint. The body never sees the
+caller's actual type.
+:::
+
 ## Constraints
 
 An unconstrained `T` could be anything, so the body can do almost nothing with
@@ -261,15 +276,13 @@ steps. Return `unknown` and make the caller check.
 
 ## Common mistakes
 
-- **A type parameter used once.** Delete it. The usual fix is to use the
-  constraint directly as the parameter type.
-- **A type parameter only in the return position.** This is an unchecked
-  assertion wearing a disguise.
-- **Constraining with `any`.** `T extends any` constrains nothing.
-- **Expecting the body to see the caller's type.** Inside the function, `T` is
-  only its constraint.
-- **Reaching for a generic to avoid a union.** If the function really handles
-  two cases differently, a union and an `if` is clearer.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| A type parameter used once | It connects nothing | Use the constraint directly as the parameter type |
+| A type parameter only in the return position | An unchecked assertion in disguise | Infer it from an argument, or return `unknown` |
+| Constraining with `any` | `T extends any` constrains nothing | Constrain to the shape you actually need |
+| Expecting the body to see the caller's type | Inside, `T` is only its constraint | Narrow inside, or take a callback |
+| A generic to avoid a union | Hides that two cases are handled differently | A union and an `if` |
 
 ## Practice
 
@@ -320,3 +333,11 @@ Two operators, two different answers, one type. The type system checks the
 shape of the fallback. It never checks whether falling back was right.
 
 </details>
+
+:::keypoints
+- A generic exists to **relate** types — input to output, key to value.
+- A type parameter that appears once is doing no work; delete it.
+- Constraints with `keyof` are where generics pay for themselves.
+- The body sees only the constraint, never the caller's concrete type.
+- If the two cases behave differently, a union is clearer than a generic.
+:::

@@ -21,6 +21,15 @@ faq:
     answer: Either. Classes earn their place when you have several instances with shared behaviour and private state. For a bag of data with no behaviour, a plain object or a factory function is lighter.
 ---
 
+**Where things live**
+
+| Written in the class body | Lives on | Shared between instances |
+| --- | --- | --- |
+| `method() {}` | The prototype | **Yes** |
+| `field = 1` | Each instance | No |
+| `#secret = 1` | Each instance, truly private | No |
+| `static x = 1` | The class | — |
+
 ## Defining and using
 
 ```javascript
@@ -213,15 +222,12 @@ at the cost of one function object per instance.
 
 ## Common mistakes
 
-**Calling a class without `new`.** `TypeError`.
-
-**Passing a method as a callback unbound.** `this` is `undefined`.
-
-**Expecting `#private` to appear in JSON.** It never does — write a `toJSON`
-if you need it serialised.
-
-**Using a class for a plain data bag.** A plain object is simpler and
-serialises for free.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Calling a class without `new` | `TypeError: Class constructor cannot be invoked without 'new'` | `new Thing()` |
+| Passing a method as a callback unbound | `this` is `undefined` | Bind it, or use a class field arrow |
+| Expecting `#private` fields in JSON | They never appear | Write a `toJSON()` |
+| A class for a plain data bag | More machinery than needed | A plain object, which serialises for free |
 
 ## Practice
 
@@ -244,3 +250,11 @@ have separate arrays — unlike a value put on the prototype, which would be
 shared. Returning `this` from `add` is what allows the chaining.
 
 </details>
+
+:::keypoints
+- `new` creates the object and runs the constructor on it.
+- Methods live on the prototype and are shared; fields are per instance.
+- `#name` is genuinely private — not a convention, and unreachable from outside.
+- `static` members belong to the class, not to instances.
+- A detached method loses `this`; bind it or use a class field.
+:::

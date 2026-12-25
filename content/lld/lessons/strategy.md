@@ -21,6 +21,39 @@ faq:
     answer: Strategy is one way of achieving it, and the most common one. Open/closed is the goal — add behaviour without editing existing code; strategy is the specific arrangement of an interface plus a registry that gets you there.
 ---
 
+Strategy puts an algorithm behind an interface, so the caller chooses which one
+runs — at run time, and without the surrounding code knowing the difference.
+
+On this page you will learn:
+
+- the three roles, and which one people forget
+- why turning a branch into a parameter stops knowledge leaking upwards
+- when a plain function is the better answer
+- how to tell strategy from state, when the two look identical in code
+
+:::syntax
+```python
+class Ranking(Protocol):
+    def score(self, listing: Listing) -> int: ...
+
+class SearchPage:
+    def __init__(self, ranking: Ranking) -> None:   # the context holds one
+        self._ranking = ranking                     # and never names a concrete one
+```
+
+An interface, two or more implementations, and a context that holds one.
+:::
+
+| Participant | Here | Its defining property |
+| --- | --- | --- |
+| Strategy — the interface | `Ranking` | One method, named for what the algorithm does |
+| Concrete strategies | `Cheapest`, `Newest`, `BestValue` | Interchangeable, and each may carry its own fields |
+| Context | `SearchPage` | Holds a strategy and **never names a concrete one** |
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| A method whose behaviour is picked by a mode argument, so every layer between the user and the work has to carry that mode and know what it means | The algorithm varies, the caller knows which variant it wants, and the variants have configuration of their own | There is only one algorithm, or the variants are one stateless method each — then pass a function |
+
 ## Three rankings, one search page
 
 ```python
@@ -253,30 +286,29 @@ people time in interviews.
 | Two or more methods belong together (`encode` and `decode`) | A class — a function cannot carry a pair |
 | The variant must be serialisable or comparable | A class |
 
+The pattern people confuse it with is state, because the structure is identical:
+
+| Question | Strategy | State |
+| --- | --- | --- |
+| Who chooses the object? | The caller, from outside | The object itself, from inside |
+| Does it ever replace itself? | Never | Yes — each state sets the next one |
+| What the context holds | A collaborator it was handed | Its own current state |
+| The tell-tale in the code | `SearchPage(Cheapest())` at a call site | `self._state = Paid()` inside a method |
+
+:::tip
+If your strategies assign to `context._strategy`, you have written the state
+pattern. Only the location of the decision differs.
+:::
+
 ## Common mistakes
 
-**A context that still branches.** If `SearchPage.show` contains `if
-isinstance(self._ranking, Cheapest)`, the pattern has been added without
-removing what it replaced.
-
-**Strategies that need different arguments.** The moment one strategy needs the
-user's location and another does not, the interface starts growing parameters
-nobody uses. Pass that data to the strategy's constructor instead, so the method
-signature stays the same for all of them.
-
-**Letting the context build the strategy.** `SearchPage` that does
-`self._ranking = Cheapest()` by default has become coupled to a concrete
-strategy, and every test now has to override it. Pass it in.
-
-**One strategy per combination.** `CheapestThenNewest` as a fourth class is the
-class explosion again. Either compose strategies — one that takes a list and
-applies them in order as tie-breakers — or accept a small amount of duplication.
-
-**Confusing it with state.** Both are an interface, a few implementations, and an
-object holding one. The difference is that a strategy is handed in from outside
-and never replaces itself, while a state sets the next state during its own
-method. If your strategies are assigning to `context._strategy`, you have
-written the state pattern.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A context that still branches | `if isinstance(self._ranking, Cheapest)` — the pattern was added without removing what it replaced | One implementation per case, and no type checks in the context |
+| Strategies that need different arguments | The interface grows parameters that most strategies ignore | Pass the data to the strategy's constructor, so the method signature stays the same for all of them |
+| Letting the context build its own strategy | `self._ranking = Cheapest()` couples the context to a concrete class, and every test must override it | Pass it in |
+| One strategy per combination | `CheapestThenNewest` as a fourth class is the class explosion again | Compose: one strategy that takes a list and applies them in order as tie-breakers |
+| Confusing it with state | Both are an interface, some implementations and an object holding one, so it is easy to do | A strategy is handed in and never replaces itself; a state sets the next state during its own method |
 
 ## Practice
 
@@ -294,3 +326,12 @@ each strategy the data it needs at construction time:
 interface stays `calculate(employee) -> int` for all three, the strategies differ
 in their constructors rather than in their methods, and the composition root is
 the only place that knows which repositories exist.
+
+:::keypoints
+- Three roles: the strategy interface, two or more concrete strategies, and a context that holds one and never names one.
+- The branch becomes a parameter, so the layers in between carry something they do not have to understand.
+- A strategy object can hold its own configuration. A mode string cannot.
+- In Python and modern Java the strategy is often just a function — knowing when the pattern collapses into a language feature is the better signal.
+- Give each strategy its data at construction time, so every variant keeps the same method signature.
+- Strategy is chosen from outside and never replaces itself; a state chooses its own successor.
+:::

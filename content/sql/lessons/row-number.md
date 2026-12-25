@@ -48,6 +48,24 @@ Note that the `ORDER BY` **inside** `OVER` decides the numbering, and the
 `ORDER BY` outside decides how the result is displayed. They are usually the
 same and they do not have to be.
 
+:::syntax
+```sql
+ROW_NUMBER() OVER (PARTITION BY group ORDER BY sort, unique_tiebreak)
+```
+:::
+
+| Function | Ties get | Gaps after a tie |
+| --- | --- | --- |
+| `ROW_NUMBER()` | **Different** numbers, arbitrarily | — |
+| `RANK()` | The same number | **Yes** |
+| `DENSE_RANK()` | The same number | No |
+
+:::warning
+Use `ROW_NUMBER` to pick exactly one row per group. Use `RANK` for a
+leaderboard — with `ROW_NUMBER`, "the top 2" silently excludes someone with an
+equal score.
+:::
+
 ## Numbering within groups
 
 ```sql
@@ -300,16 +318,13 @@ looking like it numbers everything first.
 
 ## Common mistakes
 
-**Filtering `ROW_NUMBER()` in `WHERE`.** It does not exist yet. Use a CTE.
-
-**No tie-breaker in the window's `ORDER BY`.** Non-deterministic numbering.
-
-**Using it where `RANK` was meant.** Tied rows get different numbers, so
-"the top 2" silently excludes someone with an equal score.
-
-**Deleting `rn > 1` without inspecting it first.** Look before you delete.
-
-**Expecting it to be faster than `LIMIT`.** It is not; it is more flexible.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Filtering `ROW_NUMBER()` in `WHERE` | It does not exist yet | Wrap in a CTE |
+| No tie-breaker in the window's `ORDER BY` | Non-deterministic numbering | Add a unique column |
+| Using it where `RANK` was meant | Tied rows get different numbers | `RANK` for leaderboards |
+| Deleting `rn > 1` without looking first | You delete the wrong rows | `SELECT` it before you `DELETE` |
+| Expecting it to beat `LIMIT` | It is not faster, just more flexible | Use `LIMIT` for a single top-n |
 
 ## Practice
 
@@ -351,3 +366,11 @@ correlated-subquery version of this same query needed two subqueries doing
 the same sort twice; here the ordering happens once.
 
 </details>
+
+:::keypoints
+- `ROW_NUMBER()` numbers rows 1, 2, 3 within each partition, with no ties.
+- The window's `ORDER BY` needs a unique final column, or the numbering varies between runs.
+- It cannot be filtered in `WHERE` — wrap the query in a CTE.
+- "One row per group" is its job: deduplication, latest-per-key, top-1.
+- For a leaderboard where ties should share a position, use `RANK`.
+:::

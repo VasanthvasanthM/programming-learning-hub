@@ -21,6 +21,42 @@ faq:
     answer: When the collaborator is genuinely optional and has a working default, such as a logger or a metrics recorder. If the object cannot function without it, it belongs in the constructor where it cannot be forgotten.
 ---
 
+Dependency injection means a class **receives** its collaborators instead of
+finding them.
+
+On this page you will learn:
+
+- why the constructor becomes a specification you cannot avoid reading
+- the three styles, and when each one is right
+- why a service locator looks like injection and is not
+- why a long constructor is the messenger rather than the problem
+
+:::syntax
+```python
+class InjectedReport:
+    def __init__(self, clock: Clock) -> None:   # received
+        self._clock = clock
+
+class LocatedReport:
+    def __init__(self) -> None:                 # found — this is NOT injection
+        self._clock = Registry.get("clock")
+```
+
+The first tells you what it needs without being opened. The second tells you
+nothing, and the dependency has become undiscoverable.
+:::
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| A class that constructs or looks up its own collaborators, so nothing can be substituted and nobody can see what it depends on | Always, for anything volatile or unpredictable — the network, the clock, storage | The collaborator is a stable, pure value such as `math` or `json`, where indirection buys nothing |
+
+:::warning
+A service locator is not injection with extra steps — it is the opposite. The
+dependency disappears from the signature, the compiler cannot check that the
+thing is registered, and the failure arrives at run time as a missing key rather
+than at the call site.
+:::
+
 ## Injected, and located
 
 ```python
@@ -156,6 +192,13 @@ and that message is delivered every time somebody constructs it. A locator
 silences that signal completely, which is the real reason classes using one tend
 to grow without limit.
 
+:::tip
+Setter injection needs a **null object** as the starting value, not `None`. Then
+the object is usable from the moment it is constructed and no method needs an
+`if logger is not None`. A setter-injected field left unset is the half-built
+object problem — which the next page is about.
+:::
+
 ## The composition root
 
 ```text
@@ -259,23 +302,13 @@ mocking framework call.
 
 ## Common mistakes
 
-**Injecting a container.** A class that receives the container and asks it for
-things is a service locator with an injected locator. The dependency list is
-hidden again.
-
-**Constructing collaborators inside the constructor.** `self._clock =
-SystemClock()` looks like a default and is a hard dependency — the class can
-never be given another one.
-
-**Using a framework and still calling `new` for the interesting parts.** Half the
-graph wired, half hard-coded, and no single place to read.
-
-**Injecting values that are not dependencies.** A retry count or a timeout is
-configuration; group those into a settings object rather than growing the
-constructor by five integers.
-
-**Treating a long constructor as the problem.** The constructor is the messenger.
-Splitting the class is the fix; adding a locator to hide the list is not.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Injecting a container | A service locator with an injected locator — the dependency list is hidden again | Inject the collaborators, not the thing that holds them |
+| Constructing collaborators inside the constructor | `self._clock = SystemClock()` looks like a default and is a hard dependency: the class can never be given another one | Take it as a parameter, with a default supplied at the composition root |
+| Using a framework and still calling `new` for the interesting parts | Half the graph wired, half hard-coded, and no single place to read | One composition root, wiring everything |
+| Injecting values that are not dependencies | The constructor grows by five integers for retry counts and timeouts | Group configuration into a settings object |
+| Treating a long constructor as the problem | A locator is added to hide the list, and the class grows without limit | The constructor is the messenger: nine collaborators means too many responsibilities, so split the class |
 
 ## Practice
 
@@ -295,3 +328,12 @@ which is true. If threading it through many calls becomes painful, inject a
 `CurrentUser` provider with a `get()` method and let the framework scope it —
 but note that this is a locator in miniature, so keep it to one narrow interface
 rather than letting it become a general lookup.
+
+:::keypoints
+- A constructor that lists its collaborators is a specification you cannot avoid reading.
+- Constructor injection is the default: required, immutable, and impossible to forget.
+- Setter injection is for genuinely optional parts with a working default — and that default should be a null object.
+- Method injection is for something that differs per call, such as the current user.
+- Constructor injection makes dependency cycles fail immediately; a locator lets them fail later, at a random depth.
+- A framework only automates the wiring. Passing an argument is the entire technique.
+:::

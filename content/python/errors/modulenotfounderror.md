@@ -37,6 +37,16 @@ ModuleNotFoundError: No module named 'requests_toolbelt_that_is_not_installed'
 Substitute whichever package you were importing — `requests`, `pandas`,
 `numpy`. The message always names it, and the causes below are the same.
 
+**Which cause is yours?**
+
+| What you know | Likely cause | Jump to |
+| --- | --- | --- |
+| Start here, always | Find out which interpreter is running | [First](#first-which-python-is-this) |
+| `pip install` said it succeeded | It went into a different interpreter | [Cause 1](#cause-1-installed-into-a-different-interpreter) |
+| It worked yesterday, in a venv | The environment is not active | [Cause 2](#cause-2-the-virtual-environment-is-not-active) |
+| `import cv2`, `import yaml`, `import PIL` | The import name differs from the install name | [Cause 3](#cause-3-the-name-is-not-what-you-install) |
+| It is a file you wrote | It is not where Python looks | [Cause 4](#cause-4-your-own-module-in-the-wrong-place) |
+
 ## First: which Python is this?
 
 Before anything else, settle which interpreter is running and where it looks.
@@ -155,3 +165,11 @@ ImportError: cannot import name 'not_a_real_function' from 'math' (unknown locat
 ```
 
 That one is a version mismatch or a typo, not an installation problem.
+
+:::keypoints
+- Always answer "which Python is this?" first — `python -c "import sys; print(sys.executable)"`.
+- Packages are installed per interpreter, so `python -m pip install` is the form that cannot miss.
+- "Installed successfully" and "not found" at once nearly always means two different Pythons.
+- The import name is often not the install name: `pip install opencv-python`, `import cv2`.
+- For your own modules, `sys.path` is what decides — print it.
+:::

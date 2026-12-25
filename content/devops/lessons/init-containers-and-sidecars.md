@@ -32,6 +32,24 @@ shapes with completely different lifetimes:
 - **Sidecars** run **alongside** the app for as long as the pod lives. For
   ongoing work: ship logs, proxy traffic, refresh a credential.
 
+On this page you will learn how to:
+
+- tell init containers from sidecars by their lifetime
+- read `Init:0/2` and find which container you are waiting on
+- use the native sidecar form, and why a plain one breaks a Job
+- work out what an extra init container costs on every pod start
+
+:::syntax
+```yaml
+  initContainers:
+    - name: wait-for-db
+      image: busybox:1.36
+      command: ["sh", "-c", "until nc -z shop-db 5432; do sleep 2; done"]
+```
+
+Add `restartPolicy: Always` to the same block and it becomes a **sidecar**.
+:::
+
 ## The fields at a glance
 
 | Field | What it does |
@@ -98,8 +116,10 @@ shop-api-7d4b8c9f5d-2xk9p   0/1     PodInitializing   0    11s
 shop-api-7d4b8c9f5d-2xk9p   1/1     Running    0          13s
 ```
 
-**`Init:0/2` then `Init:1/2`** is the status to read — it counts how many init
+:::tip
+`Init:0/2` then `Init:1/2` is the status to read — it counts how many init
 containers have finished. That alone tells you which one you are waiting on.
+:::
 
 ```bash
 $ kubectl logs shop-api-7d4b8c9f5d-2xk9p -c wait-for-db
@@ -108,13 +128,17 @@ waiting
 waiting
 ```
 
+:::warning
 `-c` is required for init containers, because plain `kubectl logs` looks at the
 main container, which has not started.
+:::
 
-**Why use one at all?** Because the setup work does not belong in your
-application image. The `busybox` container that waits for the database has
-`nc` in it; your application image does not need to, and should not grow a
-shell and a netcat just for startup.
+:::note
+Why use one at all? Because the setup work does not belong in your application
+image. The `busybox` container that waits for the database has `nc` in it; your
+application image does not need to, and should not grow a shell and a netcat just
+for startup.
+:::
 
 ## The classic uses
 
@@ -184,9 +208,9 @@ $ kubectl logs shop-api-7d4b8c9f5d-2xk9p -c log-shipper | head -2
 [info] [input:tail] watching /var/log/app/*.log
 ```
 
-**Why the new form is better** solves a real and annoying problem: with a plain
-second container, a sidecar never exits, so a Job with a sidecar never completes
-and `kubectl get pods` shows it running forever. A native sidecar is terminated
+The new form solves a real and annoying problem: with a plain second container a
+sidecar never exits, so a Job with a sidecar never completes and
+`kubectl get pods` shows it running forever. A native sidecar is terminated
 automatically when the main containers finish.
 
 | | Plain second container | Native sidecar |
@@ -280,15 +304,18 @@ If wait-for-db never succeeds:
   -> always pass -c <init-container> to see why
 ```
 
-The two numbers at the bottom are the practical point. **Init containers are
-pure added latency**, because they are sequential and nothing overlaps them — so
-an init container that waits eight seconds adds eight seconds to every pod
-start, on every rollout and every scale-up. A sidecar costs nothing unless it
-is slower than your application.
+:::warning
+Init containers are pure added latency, because they are sequential and nothing
+overlaps them — so one that waits eight seconds adds eight seconds to every pod
+start, on every rollout and every scale-up. A sidecar costs nothing unless it is
+slower than your application.
+:::
 
+:::tip
 That is the argument for keeping init containers short, and for not using one
-where a readiness probe would do: a readiness probe lets the pod start and
-simply withholds traffic, which is cheaper than refusing to start at all.
+where a readiness probe would do: a readiness probe lets the pod start and simply
+withholds traffic, which is cheaper than refusing to start at all.
+:::
 
 ## What this looks like when it breaks
 
@@ -304,9 +331,12 @@ waiting
 ```
 
 The first init container is waiting for something that is not coming. Check the
-name it is waiting on — `shop-db` here — against `kubectl get svc`. A Service
-that does not exist, or one with no endpoints, produces exactly this and will
-wait forever.
+name it is waiting on — `shop-db` here — against `kubectl get svc`.
+
+:::warning
+A Service that does not exist, or one with no endpoints, produces exactly this
+and will wait forever.
+:::
 
 **`Init:Error` or `Init:CrashLoopBackOff`.**
 
@@ -322,7 +352,7 @@ The init container ran and failed. Here it needs root and the pod's
 `securityContext` forbids it — so the container needs its own
 `securityContext: {runAsUser: 0}`, as in the example above.
 
-**`kubectl logs` shows nothing at all.** Because the main container was never
+**`kubectl logs` shows nothing at all** because the main container was never
 created. Always name the init container with `-c`.
 
 ## Real-world scenarios
@@ -367,21 +397,14 @@ startups, and they run sequentially anyway.
 
 ## Common mistakes
 
-**Running migrations in an init container with several replicas.** Every pod
-runs it simultaneously.
-
-**Long waits in an init container.** Sequential and unavoidable, paid on every
-pod start. A readiness probe is often the better tool.
-
-**Forgetting `-c` with `kubectl logs`.** You get nothing, because the main
-container does not exist yet.
-
-**Using a plain sidecar in a Job.** The Job never finishes.
-
-**Putting setup tools in the application image.** That is what an init container
-with `busybox` avoids.
-
-**Assuming init containers run in parallel.** They are strictly sequential.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A migration in an init container with several replicas | Every pod runs it simultaneously and most fail | A Job with `completions: 1`, before the rollout |
+| A long wait in an init container | Sequential and unavoidable, paid on every pod start and every scale-up | A readiness probe, which lets the pod start and withholds traffic |
+| Forgetting `-c` with `kubectl logs` | You get nothing at all, because the main container was never created | Name the init container |
+| A plain sidecar in a Job | The sidecar never exits, so the Job never finishes | `restartPolicy: Always` under `initContainers` |
+| Setup tools in the application image | A shell and a netcat ship to production for the sake of startup | An init container with `busybox` |
+| Assuming init containers run in parallel | Three five-second waits take fifteen seconds | They are strictly sequential; loop inside one instead |
 
 ## Practice
 
@@ -398,6 +421,17 @@ the others and is ready at 10 seconds, well before the 4-second container. But
 adding a third *init* container taking 2 seconds would push everything to 14
 seconds, because it is pure sequential cost.
 
+:::tip
 That asymmetry is the thing to carry: moving work from an init container into a
 sidecar, or into a readiness probe, is usually free, while adding init containers
 is never free.
+:::
+
+:::keypoints
+- Init containers run **before** the app, one at a time, each to completion. Sidecars run alongside it for the pod's whole life.
+- `Init:0/2` counts how many have finished, which tells you which one you are waiting on.
+- `kubectl logs` needs `-c <container>` for an init container — the main one does not exist yet.
+- Pod startup is the **sum** of the init containers plus the **slowest** main container, so an init container is pure added latency.
+- A native sidecar is an init container with `restartPolicy: Always`: it starts first and is terminated when the app finishes.
+- A migration in an init container runs once per **pod**, not per deployment. Use a Job for exactly-once work.
+:::

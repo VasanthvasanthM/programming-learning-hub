@@ -21,19 +21,48 @@ faq:
     answer: Make it n in a row on a larger board, like Connect Four or Gomoku. The running counts stop being enough, because a winning line no longer has to span the whole board.
 ---
 
+Keep a running signed count per row, column and diagonal — plus one for X, minus
+one for O. A line is won when a count reaches plus or minus `n`.
+
+On this page you will learn:
+
+- why one signed integer per line holds both players
+- why win detection is constant time per move rather than a scan
+- which object owns move validation, and which owns whose turn it is
+- exactly what breaks when the win condition stops spanning the board
+
+:::syntax
+```python
+rows[r]  += +1 if mark is Mark.X else -1
+cols[c]  += +1 if mark is Mark.X else -1
+# won when abs(count) == n
+```
+
+A row reaching `+n` means X owns it, `-n` means O does — and a row containing
+both marks can never reach either bound.
+:::
+
+| What is actually graded | The answer |
+| --- | --- |
+| How a win is detected | Running counts, updated on each move: constant time, and the same code for any board size |
+| Why signed rather than two counters | One integer per line holds both players, and mixed lines are self-cancelling |
+| Who validates a move | The board, which owns the cells. The game owns whose turn it is |
+| What makes undo and replay possible | Storing the move list and deriving the board — the same reasoning as derived balances |
+
+:::note
+`place` returns the outcome rather than setting a flag. That is what keeps the
+board free of turn logic: the game asks "what happened" and decides what it
+means.
+:::
+
 ## Clarify first
 
-**What size board, and how many in a row to win?** The whole question. Three in a
-row on three by three is a special case where the winning line always spans the
-board, and that is what makes the counting trick work.
-
-**Two players, or is one of them a computer?** An opponent needs a move-selection
-strategy behind an interface; it does not change the board.
-
-**Does the game need undo or replay?** If yes, store the move list and derive the
-board from it, the same reasoning as the expense splitter's balances.
-
-**Is the board square?** Assume yes, and say you are assuming it.
+| Ask | Why it matters |
+| --- | --- |
+| What size board, and how many in a row to win? | The whole question. Three in a row on three by three is the special case where a winning line always spans the board — which is exactly what makes the counting trick work |
+| Two players, or is one a computer? | An opponent needs a move-selection strategy behind an interface. It does not change the board |
+| Does the game need undo or replay? | If yes, store the move list and derive the board from it |
+| Is the board square? | Assume yes, and say that you are assuming it |
 
 ## Entities and relationships
 
@@ -221,21 +250,13 @@ free of turn logic. The game asks "what happened", and decides what that means.
 ## Concurrency concerns
 
 A two-player local game has none, and saying so briefly is the right answer. An
-online version has exactly one real problem, and it is worth naming precisely.
+online version has exactly one real problem.
 
-**Two players submitting a move at the same time.** Turn order is the invariant,
-so the move must be conditional on the turn number: `UPDATE games SET board =
-:board, turn = :turn + 1 WHERE id = :id AND turn = :turn`. If no row changed,
-somebody else moved first and this player's move is rejected. That is optimistic
-concurrency, and it fits because a conflict is rare and the loser simply sees the
-updated board.
-
-**Do not lock the game for the duration of a player's thinking time.** A lock held
-across a human decision is a lock held for minutes. The turn number is the lock.
-
-**Reconnection means the board must be reconstructible.** Keep the move list, not
-just the final grid, and the board is derived — which also gives replay and undo
-for free.
+| The concern | The answer |
+| --- | --- |
+| Two players submitting a move at once | Turn order is the invariant, so make the move conditional on the turn number: `UPDATE games SET board = :board, turn = :turn + 1 WHERE id = :id AND turn = :turn`. No row changed means somebody moved first |
+| Locking the game while a player thinks | Never. A lock held across a human decision is held for minutes — **the turn number is the lock** |
+| Reconnection | Keep the move list rather than just the final grid, so the board is derived — which gives replay and undo for free |
 
 ## The same design in Java
 
@@ -404,22 +425,14 @@ turn order entirely.
 
 ## Common mistakes
 
-**Scanning the board after every move.** Correct, and it is the answer that gets
-followed up with "what if the board is 19 by 19".
-
-**Win logic inside `Game`.** The board owns the cells; putting the detection next
-to the turn counter means a solver cannot reuse it.
-
-**Validation in the wrong place.** Bounds and occupancy belong to the board.
-
-**A `char` grid with magic values.** `' '`, `'X'`, `'O'` invites a typo that no
-type checker catches. An enum with an absent key is clearer and safer.
-
-**Not handling the draw.** A full board with no winner is a distinct outcome, and
-forgetting it leaves the game in progress for ever.
-
-**Hard-coding the eight winning lines.** It works for three by three and nothing
-else, and it is the clearest signal that the counting idea was missed.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Scanning the whole board after every move | Harmless at three by three, and the reason the question is asked at all | Running counts per row, column and diagonal |
+| Two counters per line instead of one signed count | Twice the state, and mixed lines still need a special case | One signed integer: `+n` is X, `-n` is O, and mixed can reach neither |
+| Putting bounds checks in the game | Every future caller has to repeat them | Validation belongs on the board, which owns the cells |
+| Letting the board know whose turn it is | Turn logic and cell logic change for different reasons | `place` returns an outcome; the game decides what it means |
+| Storing only the final grid | No undo, no replay, and nothing to reconstruct after a reconnection | Store the move list and derive the board |
+| Holding a lock across a player's thinking time | A lock held for minutes | Make the move conditional on the turn number |
 
 ## The extension question
 
@@ -444,3 +457,12 @@ is the same win condition with gravity — the only difference is that the colum
 chooses the row, so `place(col)` replaces `place(row, col)`. Keeping win
 detection on the board, rather than in the game, is what makes that a new board
 class instead of a rewrite.
+
+:::keypoints
+- One signed count per row, column and diagonal: `+1` for X, `-1` for O, won at `±n`.
+- A line holding both marks can never reach either bound, which is why one integer is enough.
+- Win detection is constant time per move and unchanged for any board size.
+- The board owns the cells and validation; the game owns whose turn it is.
+- Store the move list and derive the board — that is undo, replay and reconnection for free.
+- The counting trick works only because a winning line spans the board; five in a row on a large board needs an outward walk from the cell just played.
+:::

@@ -53,6 +53,21 @@ ANALYZE;
 
 Every example below runs against that table, with all four indexes in place.
 
+**Why your index was not used**
+
+| Cause | Example |
+| --- | --- |
+| A function around the column | `WHERE DATE(created_at) = ?` |
+| A leading wildcard | `WHERE name LIKE '%term%'` |
+| A type mismatch | An unquoted literal against a text column |
+| Low cardinality | A two-value `status` |
+| Stale or absent statistics | `ANALYZE` never run |
+| A scan is genuinely cheaper | A small table, or most rows match |
+
+:::tip
+The last row matters: "ignored" is often the planner being **right**.
+:::
+
 ## 1. A function around the column
 
 ```sql
@@ -472,20 +487,14 @@ are looking at is the whole value of reading the plan rather than guessing.
 
 ## Common mistakes
 
-**Wrapping the indexed column in a function.** The commonest cause by a wide
-margin, usually a date.
-
-**`LIKE '%term%'` on an indexed column.** A B-tree cannot do suffix search.
-
-**Unquoted literals against text columns.** Wrong answers on SQLite, full
-scans on MySQL.
-
-**Indexing a two-value status column.** Write cost with no read benefit.
-
-**Adding a hint instead of finding the cause.** It freezes a decision and
-goes stale.
-
-**Never running `ANALYZE`.** Then wondering why the plan is poor.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Wrapping the indexed column in a function | The commonest cause by a wide margin, usually on a date | A half-open range, or an expression index |
+| `LIKE '%term%'` on an indexed column | A B-tree cannot do suffix search | Full-text or trigram |
+| Unquoted literals against text columns | Wrong answers on SQLite, full scans on MySQL | Quote them |
+| Indexing a two-value status column | Write cost with no read benefit | Drop it |
+| Adding a hint instead of finding the cause | Freezes a decision, and goes stale | Find the cause |
+| Never running `ANALYZE` | A poor plan from missing statistics | Run it |
 
 ## Practice
 
@@ -612,3 +621,11 @@ query 2 — turned out not to be broken on this engine while remaining a bug on
 two others. You only find out which is which by reading the plan.
 
 </details>
+
+:::keypoints
+- A function around an indexed column is the number-one cause — usually on a date.
+- Rewrite `DATE(col) = x` as a half-open range, or index the expression.
+- A type mismatch silently disables an index, and on SQLite can change the answer.
+- Sometimes the planner is right and a scan really is cheaper.
+- Reach for `ANALYZE` before you reach for a hint.
+:::

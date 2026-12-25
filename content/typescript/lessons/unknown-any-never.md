@@ -32,6 +32,15 @@ unknown   accepts everything, allows nothing      (until you check)
 never     accepts nothing                         (no value has this type)
 ```
 
+**The three, side by side**
+
+| | `unknown` | `any` | `never` |
+| --- | --- | --- | --- |
+| Accepts any value | Yes | Yes | **No value at all** |
+| Lets you use it | **Only after you check** | Anything, unchecked | — |
+| Checking stays on | Yes | **No** | Yes |
+| Comes from | `catch`, `JSON.parse` you assign it to | Untyped code, `as any` | A function that always throws, an impossible branch |
+
 ## unknown makes you check
 
 ```ts-errors unknown.ts
@@ -235,16 +244,13 @@ So the rule has a real reason behind it:
 
 ## Common mistakes
 
-- **Typing a JSON parse result with `any`.** `JSON.parse` already returns
-  `any`, which is why bad API data travels so far. Assign it to `unknown`.
-- **Using `any` to silence an error you do not understand.** The error was
-  information.
-- **Thinking `any[]` is safer than `any`.** The array is checked; the elements
-  are not.
-- **Confusing `void` and `never`.** A function that always throws is `never`,
-  and typing it `void` loses the fact that code after it is unreachable.
-- **Forgetting `catch` gives you `unknown`.** A `throw` can throw anything.
-  Narrow with `instanceof Error` before reading `.message`.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| Typing a JSON parse result `any` | Bad API data travels across your whole program | Assign it to `unknown` and narrow |
+| `any` to silence an error you do not understand | The error was the information | Read it; use `unknown` |
+| Thinking `any[]` is safer than `any` | The array is checked, the elements are not | Type the elements |
+| Confusing `void` and `never` | `void` loses the fact that later code is unreachable | `never` for a function that always throws |
+| Forgetting `catch` gives you `unknown` | A `throw` can throw anything | `instanceof Error` before reading `.message` |
 
 ## Practice
 
@@ -337,3 +343,11 @@ Note the `typeof parsed !== 'object' || parsed === null` test. `typeof null` is
 `'object'`, so the null check is not redundant.
 
 </details>
+
+:::keypoints
+- `unknown` is the safe top type: it accepts anything and permits nothing until checked.
+- `any` turns the checker off for everything it touches, which spreads.
+- `never` has no values — it marks impossible branches and functions that never return.
+- `JSON.parse` returns `any`, which is how unvalidated data gets everywhere.
+- A `catch` parameter is `unknown`, because anything can be thrown.
+:::

@@ -21,22 +21,52 @@ faq:
     answer: Scheduled orders, or a partner carrying several orders at once. Batching is the harder one because it turns a single assignment into a routing problem with its own constraints.
 ---
 
+An order line must store the price it was placed at, rather than pointing at the
+menu. Everything else is a lifecycle with legal transitions and an assignment
+that has to be an atomic claim.
+
+On this page you will learn:
+
+- why a menu is current state and an order is what happened
+- why the total is derived from the lines, and the lines are frozen
+- why selecting a delivery partner and removing them must be one operation
+- why cancellation is a race against real-world work rather than a status change
+
+:::syntax
+```python
+@dataclass(frozen=True)
+class OrderLine:
+    name: str                # COPIED from the menu item
+    unit_price_cents: int    # COPIED — not a reference
+    quantity: int
+```
+
+The menu item is used at the moment of ordering and then forgotten. Keep a
+reference instead and raising a price rewrites every past receipt.
+:::
+
+| Which is it? | Menu | Order |
+| --- | --- | --- |
+| What it is | Current state | A historical record |
+| Changes when | The restaurant edits it | Never, once placed |
+| Price | Today's | The one it was placed at, frozen |
+
+| What is actually graded | The answer |
+| --- | --- |
+| Whether the line copies or references | Copies. This is the whole problem wearing the costume of a detail |
+| Whether the total is stored | No: derived from immutable lines, so it can never disagree with them |
+| How a partner is assigned | A strategy behind an interface — and `claim` must choose *and* remove in one operation |
+| What makes cancellation special | It races physical work: `CANCELLED` is reachable only from the early states, and anything later is a refund decision |
+
 ## Clarify first
 
-**Is the restaurant's menu shared with the order, or copied into it?** The
-question that matters most, and the one that sounds like a detail.
-
-**Who delivers — the restaurant or a partner pool?** A pool means assignment,
-which is the concurrency part.
-
-**Can an order be cancelled, and until when?** Decides how many terminal states
-the lifecycle has and who absorbs the cost.
-
-**One restaurant per order?** Say yes. Multi-restaurant orders are a different
-problem.
-
-**Are prices inclusive of tax and delivery?** Ask, because it decides whether the
-total is one number or several.
+| Ask | Why it matters |
+| --- | --- |
+| Is the menu shared with the order, or copied into it? | The question that matters most, and the one that sounds like a detail |
+| Who delivers — the restaurant, or a partner pool? | A pool means assignment, which is the concurrency part |
+| Can an order be cancelled, and until when? | Decides how many terminal states the lifecycle has, and who absorbs the cost |
+| One restaurant per order? | Say yes. Multi-restaurant orders are a different problem |
+| Are prices inclusive of tax and delivery? | Decides whether the total is one number or several |
 
 ## Entities and relationships
 
@@ -237,24 +267,12 @@ orders take the same rider.
 
 ## Concurrency concerns
 
-**Partner assignment is the contended operation.** Two orders completing at once,
-one rider free: both call `pick`, both get the same name. Same shape as the last
-parking space, same two fixes — a lock around choose-and-remove in one process,
-or a conditional update once there is a database:
-`UPDATE partners SET order_id = :order WHERE id = :partner AND order_id IS NULL`.
-
-**Status transitions race between the restaurant and the rider.** The restaurant
-marks `PREPARING` while the customer cancels. Make the transition conditional on
-the current status — `WHERE id = :id AND status = :expected` — so one of them
-loses cleanly rather than both succeeding.
-
-**Cancellation is the genuinely hard one.** It is a race against real-world work:
-by the time the cancel arrives the food may be cooked. The design answer is that
-`CANCELLED` is reachable only from `PLACED` and `ACCEPTED`, and anything later is
-a refund decision rather than a state change.
-
-**Order totals need no locking at all.** They are derived from immutable lines, so
-two readers always agree. That is a direct benefit of the frozen `OrderLine`.
+| The concern | What goes wrong | The answer |
+| --- | --- | --- |
+| Partner assignment | Two orders complete at once, one rider is free, both calls return the same name | The last-parking-space shape again: a lock around choose-and-remove, or `UPDATE partners SET order_id = :order WHERE id = :partner AND order_id IS NULL` |
+| Status transitions | The restaurant marks `PREPARING` while the customer cancels, and both succeed | Make the transition conditional: `WHERE id = :id AND status = :expected`, so one loses cleanly |
+| Cancellation | By the time the cancel arrives the food may be cooked | `CANCELLED` is reachable only from `PLACED` and `ACCEPTED`. Anything later is a refund decision, not a state change |
+| Order totals | Nothing | They are derived from immutable lines, so two readers always agree — a direct benefit of the frozen `OrderLine` |
 
 ## The same design in Java
 
@@ -412,22 +430,14 @@ with no hashing, and it cannot hold a key that is not a `Status`.
 
 ## Common mistakes
 
-**`OrderLine` holding a reference to `MenuItem`.** The defining mistake. Prices
-change, and every historical order silently changes with them.
-
-**Storing the order total.** A second source of truth that can drift from the
-lines.
-
-**Letting any status go to any status.** The table is four lines and removes a
-whole class of bug.
-
-**A `pick` that does not remove.** Two orders, one rider.
-
-**Modelling the customer's address as a string on the order.** It is a snapshot
-too — a customer who moves house must not change where last month's order went.
-
-**Treating cancellation as a status like any other.** It is a race against
-physical work and needs its own rules about when it is still allowed.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `OrderLine` holding a reference to `MenuItem` | The defining mistake: prices change, and every historical order silently changes with them | Copy the name and the price onto the line |
+| Storing the order total | A second source of truth that can drift from the lines | Derive it |
+| Letting any status go to any status | A whole class of bug that a four-line table removes | Declare the legal transitions |
+| A `pick` that does not remove | Two orders, one rider | `claim` chooses and removes in one operation |
+| The customer's address as a live reference | A customer who moves house changes where last month's order went | It is a snapshot too |
+| Treating cancellation as a status like any other | A cancel succeeds after the food is cooked | It races physical work, and needs its own rule about when it is still allowed |
 
 ## The extension question
 
@@ -449,3 +459,12 @@ restaurant going to the same street are nearly free to batch; two from opposite
 directions make both customers wait. So the rule needs a rejection path — "no
 acceptable batch, assign a fresh rider" — and a system that always batches when
 capacity allows will reliably make the second customer angry.
+
+:::keypoints
+- A menu is current state; an order is what happened. The line copies the name and the price, never a reference.
+- The delivery address is a snapshot too, for exactly the same reason.
+- Derive the total from the lines, so it can never disagree with them — and so no reader needs a lock.
+- Declare the legal status transitions, and make each transition conditional on the status you expected.
+- `claim` must select and remove a partner in one operation, or two orders take the same rider.
+- Cancellation races real-world work: allow it only from the early states, and treat anything later as a refund decision.
+:::

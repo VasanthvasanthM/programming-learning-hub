@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -34,8 +34,15 @@
 <main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/python/">Learn Python, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Virtual environments</span></nav><h1>Virtual environments</h1>
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A virtual environment is a folder holding its own Python and its own packages, so two projects can need different versions of the same library without fighting. Activating one simply puts its folder first on PATH.</p></div>
-<div class="prose"><p>A virtual environment is a folder containing its own Python and its own
-packages. One per project.</p>
+<div class="prose"><p>A virtual environment is a folder containing its own Python and its own packages.</p>
+<p><strong>One per project.</strong></p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">python <span class="hljs-attr">-m</span> venv .venv          <span class="hljs-comment"># create</span>
+<span class="hljs-built_in">source</span> .venv/bin/activate     <span class="hljs-comment"># activate (macOS, Linux)</span>
+.venv\Scripts\Activate.ps1    <span class="hljs-comment"># activate (Windows PowerShell)</span>
+deactivate                    <span class="hljs-comment"># leave</span></code></pre></figure>
+</div>
 <h2 id="creating-and-using-one">Creating and using one</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">python <span class="hljs-attr">-m</span> venv .venv
 
@@ -46,7 +53,7 @@ packages. One per project.</p>
 
 python <span class="hljs-attr">-m</span> pip install requests
 deactivate</code></pre></figure>
-<p>Once activated, your prompt usually shows <code>(.venv)</code> and <code>python</code> means that
+<p>Once activated, your prompt usually shows <code>(.venv)</code> and <code>python</code> means <strong>that</strong>
 environment's Python.</p>
 <h2 id="knowing-where-you-are">Knowing where you are</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> sys
@@ -58,10 +65,13 @@ environment's Python.</p>
 <div class="code-output"><span class="code-output__label">Output</span><pre>running: True
 in a venv: False
 VIRTUAL_ENV set: False</pre></div>
-<p>That second line is the reliable check, and it works whether or not the
-environment was activated: <code>sys.prefix</code> points at the environment, and
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>sys.prefix != sys.base_prefix</code> is the reliable check, and it works whether or not
+the environment was activated. <code>sys.prefix</code> points at the environment;
 <code>sys.base_prefix</code> at the Python it was built from. They differ exactly when you
 are inside a venv.</p>
+</div>
 <h2 id="why-it-works">Why it works</h2>
 <p>Creating an environment makes a folder with its own <code>site-packages</code>, a
 <code>pyvenv.cfg</code> recording which interpreter it came from, and a small launcher:</p>
@@ -71,23 +81,47 @@ are inside a venv.</p>
 │   ├── python.exe
 │   └── pip.exe
 └── Lib/site-packages/  the packages you install</code></pre></figure>
-<p>Activation is deliberately unremarkable. It prepends <code>.venv/Scripts</code> (or
-<code>bin</code>) to <code>PATH</code> and sets <code>VIRTUAL_ENV</code>. Nothing is copied, nothing global
-changes, and <code>deactivate</code> just puts <code>PATH</code> back.</p>
-<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> os
+<p>Activation is deliberately unremarkable:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Activation does</th>
+<th>Activation does <strong>not</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prepend <code>.venv/Scripts</code> (or <code>bin</code>) to <code>PATH</code></td>
+<td>Install anything</td>
+</tr>
+<tr>
+<td>Set <code>VIRTUAL_ENV</code></td>
+<td>Change anything global</td>
+</tr>
+<tr>
+<td>Usually change your prompt</td>
+<td>Copy your packages</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> os
 
 path_entries = os.<span class="hljs-property">environ</span>.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;PATH&quot;</span>, <span class="hljs-string">&quot;&quot;</span>).<span class="hljs-title function_ invoke__">split</span>(os.<span class="hljs-property">pathsep</span>)
 <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;PATH has entries:&quot;</span>, <span class="hljs-built_in">len</span>(path_entries) &gt; <span class="hljs-number">0</span>)
 <span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;activation would prepend one, not replace them&quot;</span>)</code></pre></figure>
 <div class="code-output"><span class="code-output__label">Output</span><pre>PATH has entries: True
 activation would prepend one, not replace them</pre></div>
-<p>Two useful consequences follow from how plain the mechanism is.</p>
-<p><strong>You do not have to activate.</strong> <code>.venv/Scripts/python.exe script.py</code> uses that
-environment directly, which is what editors and CI systems usually do.</p>
-<p><strong>Deleting the folder is a complete uninstall.</strong> Nothing was registered
-anywhere else, so <code>rm -rf .venv</code> leaves no trace. If an environment gets into a
-strange state, deleting and recreating it is a legitimate first move — and it is
-why <code>requirements.txt</code> matters more than the folder does.</p>
+<p>Two useful consequences follow from how plain the mechanism is:</p>
+<ul>
+<li><strong>You do not have to activate.</strong> <code>.venv/Scripts/python.exe script.py</code> uses that
+environment directly, which is what editors and CI systems usually do.</li>
+<li><strong>Deleting the folder is a complete uninstall.</strong> Nothing was registered anywhere
+else, so removing <code>.venv</code> leaves no trace.</li>
+</ul>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>If an environment gets into a strange state, deleting and recreating it is a
+legitimate first move — and it is why <code>requirements.txt</code> matters more than the
+folder does.</p>
+</div>
 <h2 id="the-workflow-worth-memorising">The workflow worth memorising</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash"><span class="hljs-built_in">cd</span> my-project
 python <span class="hljs-attr">-m</span> venv .venv
@@ -96,34 +130,92 @@ python <span class="hljs-attr">-m</span> pip install <span class="hljs-attr">-r<
 <p>And when you add a dependency:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">python <span class="hljs-attr">-m</span> pip install rich
 python <span class="hljs-attr">-m</span> pip freeze &gt; requirements.txt</code></pre></figure>
-<p>Commit <code>requirements.txt</code>. Never commit <code>.venv</code> — add it to <code>.gitignore</code>.</p>
-<h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>Committing <code>.venv</code>.</strong> Thousands of platform-specific files that will not work
-on another machine anyway.</p>
-<p><strong>Forgetting to activate, then wondering where the package went.</strong> Check
-<code>sys.prefix != sys.base_prefix</code>.</p>
-<p><strong><code>sudo pip install</code> to &quot;fix&quot; a permissions error.</strong> The error is telling you
-that you are outside an environment. Make one.</p>
-<p><strong>One environment shared by every project.</strong> It works until two projects need
-different versions, and then it fails in a way that is hard to unpick.</p>
-<h2 id="practice">Practice</h2>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Commit <code>requirements.txt</code>. <strong>Never</strong> commit <code>.venv</code> — add it to <code>.gitignore</code>.</p>
+</div>
+<h2 id="which-tool">Which tool</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Tool</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>venv</code></td>
+<td>Built in — the right default</td>
+</tr>
+<tr>
+<td><code>uv</code></td>
+<td>A much faster drop-in, worth knowing</td>
+</tr>
+<tr>
+<td><code>conda</code></td>
+<td>Scientific stacks with non-Python dependencies</td>
+</tr>
+<tr>
+<td><code>virtualenv</code></td>
+<td>The older third-party tool <code>venv</code> was based on</td>
+</tr>
+</tbody>
+</table></div><h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Committing <code>.venv</code></td>
+<td>Thousands of platform-specific files that will not work elsewhere</td>
+<td><code>.gitignore</code> it; commit <code>requirements.txt</code></td>
+</tr>
+<tr>
+<td>Forgetting to activate</td>
+<td>&quot;Where did my package go?&quot;</td>
+<td>Check <code>sys.prefix != sys.base_prefix</code></td>
+</tr>
+<tr>
+<td><code>sudo pip install</code> to fix a permissions error</td>
+<td>You modify the system Python</td>
+<td>The error means you are outside an environment — make one</td>
+</tr>
+<tr>
+<td>One environment for every project</td>
+<td>Fails as soon as two need different versions</td>
+<td>One per project</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> sys
 
 in_venv = sys.<span class="hljs-property">prefix</span> != sys.<span class="hljs-property">base_prefix</span>
 <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{in_venv=}</span>&quot;</span>)
 <span class="hljs-built_in">print</span>(<span class="hljs-string">f&quot;<span class="hljs-subst">{(sys.prefix == sys.base_prefix)=}</span>&quot;</span>)</code></pre></figure>
-<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<details><summary>Answer</summary>
 <p>Both lines report the same fact from opposite directions: <code>in_venv=False</code> and
 <code>True</code> when run outside an environment. Run the same two lines inside an
 activated venv and they swap. This is the check to reach for when an import
 fails for a package you are sure you installed.</p>
-<p>&lt;/details&gt;</p>
-</div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A venv is a folder with its own Python and its own <code>site-packages</code>.</li>
+<li>Activation only prepends a folder to <code>PATH</code> — nothing global changes.</li>
+<li>You can skip activation by calling <code>.venv/bin/python</code> directly.</li>
+<li>Deleting the folder is a complete uninstall; <code>requirements.txt</code> is what you keep.</li>
+<li>One environment per project, and never commit it.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Do I really need one for a small script?</summary><p>Once the script imports anything you installed, yes. The cost is one command, and it prevents the situation where upgrading a library for one project quietly breaks another.</p></details><details class="faq__item"><summary>Should the venv folder go in git?</summary><p>No. It holds thousands of platform-specific files. Commit requirements.txt or pyproject.toml, which is what lets anyone rebuild the environment.</p></details><details class="faq__item"><summary>What does activation actually do?</summary><p>It puts the environment&#39;s bin or Scripts folder at the front of PATH and sets VIRTUAL_ENV. That is all — nothing is installed and nothing global changes, which is why deleting the folder is a clean uninstall.</p></details><details class="faq__item"><summary>venv, virtualenv, conda or uv — which?</summary><p>venv is built in and is the right default. uv is a much faster drop-in worth knowing. conda matters for scientific stacks with non-Python dependencies. virtualenv is the older third-party tool venv was based on.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Virtual%20environments">Report an error on this page</a></div>
 <nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/python/installing-packages/"><span>← Previous</span><strong>Installing packages with pip</strong></a><a class="pn pn--next" href="/python/async-basics/"><span>Next lesson →</span><strong>async and await — the basics</strong></a></nav></main>
-<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#creating-and-using-one">Creating and using one</a><a class="toc__link" href="#knowing-where-you-are">Knowing where you are</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#the-workflow-worth-memorising">The workflow worth memorising</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#creating-and-using-one">Creating and using one</a><a class="toc__link" href="#knowing-where-you-are">Knowing where you are</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#the-workflow-worth-memorising">The workflow worth memorising</a><a class="toc__link" href="#which-tool">Which tool</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
 </div>
 <footer class="site-foot">
   <nav class="foot-links" aria-label="Site information">
@@ -133,7 +225,7 @@ fails for a package you are sure you installed.</p>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Virtual environments"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#webpage","url":"https://programming-learning-hub.pages.dev/python/virtual-environments/","name":"Virtual environments","description":"Why every project needs its own environment, how to create and activate one, what activation actually changes, and how to tell which Python you are running.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"Virtual environments","item":"https://programming-learning-hub.pages.dev/python/virtual-environments/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#faq-1","name":"Do I really need one for a small script?","acceptedAnswer":{"@type":"Answer","text":"Once the script imports anything you installed, yes. The cost is one command, and it prevents the situation where upgrading a library for one project quietly breaks another."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#faq-2","name":"Should the venv folder go in git?","acceptedAnswer":{"@type":"Answer","text":"No. It holds thousands of platform-specific files. Commit requirements.txt or pyproject.toml, which is what lets anyone rebuild the environment."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#faq-3","name":"What does activation actually do?","acceptedAnswer":{"@type":"Answer","text":"It puts the environment's bin or Scripts folder at the front of PATH and sets VIRTUAL_ENV. That is all — nothing is installed and nothing global changes, which is why deleting the folder is a clean uninstall."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/virtual-environments/#faq-4","name":"venv, virtualenv, conda or uv — which?","acceptedAnswer":{"@type":"Answer","text":"venv is built in and is the right default. uv is a much faster drop-in worth knowing. conda matters for scientific stacks with non-Python dependencies. virtualenv is the older third-party tool venv was based on."}}]}]}</script>
 </body>
 </html>

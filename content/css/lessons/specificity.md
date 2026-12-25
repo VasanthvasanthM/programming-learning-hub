@@ -30,6 +30,26 @@ the same element. It is **three counts, compared in order**:
 | B | classes, attribute selectors, pseudo-classes |
 | C | element names, pseudo-elements |
 
+On this page you will learn:
+
+- how to count the three columns, and why they are compared rather than summed
+- which selectors land in which column
+- what `!important` actually does, since it is not extra specificity
+- how `:where()` lets you ship a rule that is easy to override
+
+:::syntax
+```css
+/*          A  B  C  */
+#intro          /* 1-0-0 */
+.card.open      /* 0-2-0 */
+a[href^="/"]    /* 0-1-1 */
+ul > li::marker /* 0-0-3 */
+:where(#app) p  /* 0-0-1 — the :where() part weighs nothing */
+```
+
+Compare column A first. Only if it ties does column B matter, then C.
+:::
+
 ```html index.html
 <style>
   body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
@@ -53,6 +73,29 @@ and column A is compared first — so two classes and a tag name are worth
 nothing against it.
 
 **No number of classes adds up to one id.**
+
+Nothing else counts at all: the universal selector `*`, every combinator
+(` `, `>`, `+`, `~`) and anything inside `:where()` contribute zero.
+
+**Worked counts, weakest first.**
+
+| Selector | A-B-C | Beats |
+| --- | --- | --- |
+| `*` | 0-0-0 | nothing |
+| `p` | 0-0-1 | `*` |
+| `p::before` | 0-0-2 | `p` |
+| `.text` | 0-1-0 | any number of tag names |
+| `[data-state]` | 0-1-0 | exactly as much as a class |
+| `a[href^="/"]` | 0-1-1 | `.text` and `[data-state]` |
+| `p.text.highlight` | 0-2-1 | everything above it |
+| `#intro` | 1-0-0 | any number of classes |
+| `style="…"` | above all of them | every normal author rule |
+
+:::warning
+`:is()` and `:not()` take the specificity of their **strongest** argument, so
+`:is(p, #intro)` counts 1-0-0 even when it matched a plain `<p>`. `:where()` is
+the only one that always counts zero.
+:::
 
 ## Equal specificity: the last one wins
 
@@ -156,17 +199,13 @@ text has to be able to beat a designer who wants 12px.
 
 ## Common mistakes
 
-**Treating specificity as one number.** 0-11-0 loses to 1-0-0. Compare the
-columns in order.
-
-**Thinking the order of classes in the attribute matters.** It does not. Only
-the order in the stylesheet does, and only for a tie.
-
-**Reaching for `!important` to win.** It moves the fight to a layer where the
-only answer is another `!important`. Fix the selector instead.
-
-**Adding ids to raise specificity.** Every rule written afterwards now has to
-clear the same bar.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Treating specificity as one number | 0-11-0 loses to 1-0-0, and the result looks arbitrary | Compare the columns in order, left first; no pile of classes ever reaches an id |
+| Thinking the order of classes in the `class` attribute matters | You swap them, nothing changes, and you conclude CSS is broken | Only the order in the **stylesheet** matters, and only to break a tie |
+| Reaching for `!important` to win | The fight moves to a layer where the only reply is another `!important` | Count the columns and find what is actually winning — usually an id, an inline style, or an `!important` higher up |
+| Adding ids to raise specificity | Every rule written afterwards has to clear the same bar, and you get `#app .page .card .title.title` | Lower the winning rule instead, or wrap part of it in `:where()` |
+| Using `:is()` where you wanted no weight | It inherits the weight of its strongest argument | `:where()` always counts zero |
 
 ## Practice
 
@@ -196,3 +235,12 @@ other two do not have. The first two both count 0-1-0.
 
 Attribute selectors are not a weaker kind of selector. They are classes by
 another name.
+
+:::keypoints
+- Specificity is three counts — ids, then classes/attributes/pseudo-classes, then element names — compared from the left.
+- A higher count in an earlier column wins outright. No number of classes ever adds up to one id.
+- Equal specificity is settled by which rule comes last in the stylesheet, never by the order of names in the `class` attribute.
+- Attribute selectors count exactly like classes; they are not a weaker kind of selector.
+- `!important` adds no specificity — it moves the declaration to a separate, stronger set of origins.
+- `:where()` always counts as zero, which is how a framework ships defaults you can override without a fight.
+:::

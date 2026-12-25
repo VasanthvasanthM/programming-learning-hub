@@ -47,6 +47,23 @@ INSERT INTO accounts (id, owner, balance) VALUES
     (3, 'Chen',   50);
 ```
 
+:::syntax
+```sql
+BEGIN;
+  UPDATE accounts SET balance = balance - 100 WHERE id = 1;
+  UPDATE accounts SET balance = balance + 100 WHERE id = 2;
+COMMIT;      -- or ROLLBACK
+```
+:::
+
+| | |
+| --- | --- |
+| A transaction is | All of it, or none of it |
+| A failed **statement** | Usually rolls back only itself — the transaction stays open |
+| An open transaction | Holds its locks until you commit or roll back |
+| A deadlock | **Expected** under concurrency — retry it |
+| Bulk loading | One transaction, not one per row |
+
 ## The transfer
 
 Moving money is two statements, and there is no acceptable state between
@@ -360,21 +377,14 @@ reduces to the same instruction: hold them for as little time as possible.
 
 ## Common mistakes
 
-**Forgetting `ROLLBACK` in the error path.** The transaction stays open and
-keeps its locks.
-
-**Assuming a failed statement aborted the transaction.** It usually only
-rolled itself back.
-
-**A transaction spanning a user interaction.** Locks held across human time.
-Use optimistic locking.
-
-**One commit per row in a bulk load.** Orders of magnitude slower than one
-transaction.
-
-**Treating a deadlock as a bug.** It is expected. Retry.
-
-**Locking rows in inconsistent order.** The direct cause of most deadlocks.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting `ROLLBACK` in the error path | The transaction stays open and keeps its locks | Roll back on every failure path |
+| Assuming a failed statement aborted the transaction | It usually rolled back only itself | Check, and roll back explicitly |
+| A transaction spanning a user interaction | Locks held across human time | Optimistic locking |
+| One commit per row in a bulk load | Orders of magnitude slower | One transaction |
+| Treating a deadlock as a bug | It is expected | Retry |
+| Locking rows in inconsistent order | The direct cause of most deadlocks | Always lock in the same order |
 
 ## Practice
 
@@ -446,3 +456,11 @@ clauses express intent; constraints enforce it — and on a value as
 consequential as a balance you want both.
 
 </details>
+
+:::keypoints
+- A transaction makes several statements one unit: all of them, or none.
+- A failed statement does not end the transaction — you must roll back.
+- An open transaction holds locks, so keep them short and never span user input.
+- Deadlocks are a normal outcome of concurrency; the fix is a retry, plus consistent lock ordering.
+- Batching writes into one transaction is a large and easy speed-up.
+:::

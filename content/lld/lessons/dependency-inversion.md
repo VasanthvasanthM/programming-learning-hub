@@ -21,6 +21,38 @@ faq:
     answer: Read the method names. If they are execute_sql and smtp_send, the detail has leaked through the interface and swapping the implementation will still change the policy. The names should be in the policy's own vocabulary — save, notify, charge.
 ---
 
+High-level policy must not depend on low-level detail. Both depend on an
+abstraction — and the abstraction is owned by the policy.
+
+On this page you will learn:
+
+- what exactly is inverted, and why the direction of the *call* never changes
+- the three things that change the moment the arrow at the boundary turns round
+- how to tell a real abstraction from one shaped like its implementation
+- what a composition root is, and why it is allowed to import everything
+
+:::syntax
+```python
+class Notifier(Protocol):                           # declared BY the policy
+    def notify(self, address: str, text: str) -> None: ...
+
+class PlaceOrder:
+    def __init__(self, notifier: Notifier) -> None:  # received, never built
+        self._notifier = notifier
+```
+
+The policy names the shape it needs and is handed an implementation. It never
+constructs one.
+:::
+
+| At the module boundary | Before | After |
+| --- | --- | --- |
+| Source-code dependency | Policy imports the detail | Detail imports the policy's interface |
+| The call, at run time | Policy calls the detail | Policy calls the detail — unchanged |
+| Who owns the interface | Nobody: there is none | The policy |
+| Testing the rules | Needs a mail server | Needs nothing |
+| A driver upgrade | Re-reads and re-tests the policy | Stops at the module that wraps the driver |
+
 ## The policy that builds its own details
 
 ```python
@@ -277,6 +309,22 @@ exactly what the three lines in `main` do, with the wiring moved into
 configuration. The principle is the constructor taking interfaces; the
 framework is only a labour-saving device on top of it.
 
+Not every dependency is worth inverting:
+
+| Dependency | Invert it? | Why |
+| --- | --- | --- |
+| A mail server, a payment provider, a network call | Yes | Volatile, and you cannot test the rules against it |
+| The clock, random numbers, generated identifiers | Yes | Perfectly stable, but the answer is unpredictable |
+| A disk, or a third party's API | Yes | Slow, and it fails in ways you need to simulate |
+| `math`, `json`, `list` | No | It will not change and does not need faking |
+
+:::tip
+Judge an abstraction by its method names. `execute_sql` and `smtp_send` mean the
+detail has leaked through the interface and swapping the implementation will
+still change the policy. `save`, `notify` and `charge` are in the policy's own
+vocabulary — which is the test.
+:::
+
 ## The composition root
 
 Somebody still has to say which implementation is real. That place is called the
@@ -297,30 +345,13 @@ plugged in, there is exactly one file to read.
 
 ## Common mistakes
 
-**Defining the interface in the detail package.** If `Notifier` lives in
-`email/`, the policy imports `email/`, and the arrow never turned round. The
-interface belongs where it is used. This is the single most common way a design
-looks inverted on a diagram and is not inverted in the imports.
-
-**An abstraction shaped like the implementation.** A `Database` interface with
-`execute(sql)` lets you swap one SQL database for another and nothing else.
-`OrderStore.save(order)` lets you swap in a file, a queue, or a fake. The test
-is whether the method names could be read aloud by someone who does not know
-what the storage is.
-
-**Reaching for the dependency instead of receiving it.** `self._store =
-Registry.get("store")` inside the constructor is the same coupling with extra
-steps, and now it is invisible in the signature. If the constructor does not list
-it, a reader cannot see it.
-
-**Inverting stable dependencies.** Wrapping `math`, `json` or `list` in an
-interface adds indirection against a thing that will not change and does not
-need faking. The cost is permanent and the benefit never arrives.
-
-**Letting the interface grow to fit a second implementation.** When adding the
-SMS notifier tempts you to add `set_subject()` to `Notifier`, stop: the
-abstraction is being shaped by the details again. Interfaces should get
-narrower as you learn, not wider.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Defining the interface in the detail package | The policy imports `email/`, so the arrow never turned — inverted on the diagram, not in the imports | The interface belongs where it is used |
+| An abstraction shaped like the implementation | `Database.execute(sql)` lets you swap one SQL database for another and nothing else | `OrderStore.save(order)`, in the policy's vocabulary |
+| Reaching for the dependency instead of receiving it | `Registry.get("store")` in the constructor is the same coupling, now invisible in the signature | List every collaborator in the constructor |
+| Inverting stable dependencies | Permanent indirection against something that will not change and needs no fake | Invert what is volatile or unpredictable |
+| Letting the interface grow to fit a second implementation | `set_subject()` appears on `Notifier` because the SMS version wanted it | Interfaces should get narrower as you learn, not wider |
 
 ## Practice
 
@@ -339,3 +370,12 @@ random numbers, generated identifiers and the file system: inject anything whose
 answer you cannot predict, even when the thing providing it is perfectly stable.
 A related trap is worth knowing: read the clock once and store the result at
 start-up, and a long-running process will serve yesterday's date for ever.
+
+:::keypoints
+- Only the source-code dependency at the module boundary is inverted. At run time the policy still calls the detail.
+- The abstraction is owned by the policy, so it lives in the policy's module.
+- A constructor that takes interfaces is the whole technique; a framework only automates the wiring.
+- Invert what is volatile or unpredictable — the network, the clock, the identifiers — not the standard library.
+- Judge an abstraction by its method names: the policy's vocabulary, never the implementation's.
+- One composition root imports both layers on purpose, so every other module gets to stay ignorant.
+:::

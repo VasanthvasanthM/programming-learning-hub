@@ -62,6 +62,25 @@ Gabriel | 60
 A three-way tie on 88 and a two-way tie on 72. That shape is what makes the
 three functions visibly differ.
 
+Scores 90, 90, 80 — three functions, three answers:
+
+| | First 90 | Second 90 | The 80 |
+| --- | --- | --- | --- |
+| `ROW_NUMBER()` | 1 | **2** | 3 |
+| `RANK()` | 1 | 1 | **3** |
+| `DENSE_RANK()` | 1 | 1 | **2** |
+
+| You want | Use |
+| --- | --- |
+| Exactly one row per group | `ROW_NUMBER` + a unique tie-break |
+| Competition positions (joint 1st, then 3rd) | `RANK` |
+| Distinct levels, no vacancies | `DENSE_RANK` |
+
+:::warning
+`RANK() <= 3` can return five rows. That is correct, and it is usually not what a
+"top 3" caller expects.
+:::
+
 ## All three, side by side
 
 ```sql
@@ -326,21 +345,14 @@ follows.
 
 ## Common mistakes
 
-**`ROW_NUMBER` where ties should share a rank.** Two equal scores get
-different positions.
-
-**`ROW_NUMBER` without a total `ORDER BY`.** Non-reproducible results.
-
-**`RANK` when you need exactly N rows.** `RANK <= 3` can return five rows.
-
-**`DENSE_RANK` for a competition position.** It does not skip, so joint firsts
-are followed by 2nd.
-
-**Nesting a window function inside an aggregate.** Not allowed; rank in a
-subquery first.
-
-**Filtering on a window function in `WHERE`.** Not available there either;
-wrap the query.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `ROW_NUMBER` where ties should share a rank | Two equal scores get different positions | `RANK` |
+| `ROW_NUMBER` without a total `ORDER BY` | Non-reproducible results | Add a unique tie-break |
+| `RANK` when you need exactly N rows | `RANK <= 3` can return five | `ROW_NUMBER` |
+| `DENSE_RANK` for a competition position | It does not skip, so joint firsts are followed by 2nd | `RANK` |
+| Nesting a window function inside an aggregate | Not allowed | Rank in a subquery first |
+| Filtering on a window function in `WHERE` | Not available there | Wrap the query |
 
 ## Practice
 
@@ -407,3 +419,11 @@ as specified, and a leaderboard that showed 1, 2, 3, 4 here would be
 misreporting a three-way tie as four separate placings.
 
 </details>
+
+:::keypoints
+- `ROW_NUMBER` never ties, `RANK` ties and skips, `DENSE_RANK` ties without skipping.
+- Choose by the question, not by habit — each gives a different, defensible answer.
+- A `ROW_NUMBER` without a unique `ORDER BY` is not reproducible.
+- `RANK() <= N` can return more than N rows.
+- Window functions cannot be nested in aggregates, or filtered in `WHERE`.
+:::

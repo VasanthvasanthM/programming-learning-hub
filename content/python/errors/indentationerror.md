@@ -26,6 +26,15 @@ faq:
 Indentation in Python is not formatting — it is how blocks are delimited. There
 are four distinct messages, and each names a different mistake.
 
+**Which message did you get?**
+
+| Message | Means | Jump to |
+| --- | --- | --- |
+| `unexpected indent` | A line is indented where no block was opened | [1](#1-unexpected-indent) |
+| `expected an indented block` | A line ending in `:` has no indented body | [2](#2-expected-an-indented-block) |
+| `unindent does not match any outer indentation level` | A closing line lines up with nothing | [3](#3-unindent-does-not-match-any-outer-indentation-level) |
+| `TabError: inconsistent use of tabs and spaces` | Both are used in one block | [4](#4-inconsistent-use-of-tabs-and-spaces) |
+
 ## 1 · unexpected indent
 
 ```python app.py
@@ -180,3 +189,11 @@ forgiving.
 - Trim trailing whitespace on save.
 
 Those four make this entire class of error disappear permanently.
+
+:::keypoints
+- Indentation is **syntax** in Python, not formatting — it is what marks a block.
+- Four spaces per level, and never a tab mixed in.
+- A line ending in `:` must be followed by an indented line, or by `pass`.
+- Turn on "show whitespace" and "insert spaces for Tab" once, and most of these stop happening.
+- The reported line is sometimes the line **after** the real mistake.
+:::

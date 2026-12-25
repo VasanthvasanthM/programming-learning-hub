@@ -21,6 +21,21 @@ faq:
     answer: Object.entries(obj) with for...of destructuring, which gives you key and value pairs. Object.keys and Object.values give one or the other.
 ---
 
+**Which loop?**
+
+| You want | Use |
+| --- | --- |
+| Each value | `for (const item of items)` |
+| Value **and** index | `for (const [i, item] of items.entries())` |
+| Unusual stepping, or counting | `for (let i = 0; i < n; i += 2)` |
+| Each key of an **object** | `for (const key of Object.keys(obj))` |
+| A transformed array | `items.map(...)` |
+
+:::warning
+Never use `for...in` on an array. It gives **string** keys and includes
+inherited properties.
+:::
+
 ## for...of — the default
 
 ```javascript
@@ -178,11 +193,14 @@ which *is* iterable.
 
 ## Common mistakes
 
-**`for...in` on an array.** String keys, inherited properties, wrong results.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `for...in` on an array | String keys, inherited properties, wrong results | `for...of`, or `.entries()` |
+| `var` in the loop head | Every callback made in the loop shares **one** variable | `let`, which makes a fresh binding per pass |
+| `break` inside `forEach` | A syntax error — the body is a function | `for...of`, or `some` / `find` |
+| Modifying the array while looping | Items get skipped | Build a new array |
 
-**`let` versus `var` in the loop head.** `var` is function-scoped, so every
-callback created in the loop shares one variable. `let` creates a fresh binding
-per iteration.
+The `var` row is the one that costs an afternoon:
 
 ```javascript
 const withVar = [];
@@ -197,10 +215,6 @@ console.log(withVar.map((f) => f()), withLet.map((f) => f()));
 ```output
 [ 3, 3, 3 ] [ 0, 1, 2 ]
 ```
-
-**Trying to `break` out of `forEach`.** It is not possible. Use `for...of`.
-
-**Modifying the array while looping over it.** Items get skipped.
 
 ## Practice
 
@@ -218,3 +232,11 @@ joined rather than summed. With `for (const item of items)` you would get the
 values instead.
 
 </details>
+
+:::keypoints
+- `for...of` is the default: it walks values, and `break` works inside it.
+- `items.entries()` gives index and value together.
+- `for...in` walks **keys**, including inherited ones — wrong for arrays.
+- `let` in a loop head creates one binding per pass; `var` creates one for the whole function.
+- `forEach` cannot be stopped; `some`, `every` and `find` stop on their own.
+:::

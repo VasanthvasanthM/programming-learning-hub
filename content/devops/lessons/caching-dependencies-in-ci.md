@@ -28,6 +28,25 @@ that changes least often. Caching it is the single biggest speedup available —
 and the mechanism has one behaviour that makes it look broken when it is working
 as designed.
 
+On this page you will learn how to:
+
+- cache dependencies with one line, and with the explicit form when you need control
+- tell a hit from a partial restore, which is the behaviour that looks like a bug
+- choose a key, and why a fixed one is the worst of all
+- clear a poisoned cache, and recognise when caching is making things slower
+
+:::syntax
+```yaml
+      - uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('package-lock.json') }}
+          restore-keys: ${{ runner.os }}-node-
+```
+
+`key` is matched exactly; `restore-keys` are tried as prefixes.
+:::
+
 ## The pieces at a glance
 
 | Piece | What it does |
@@ -58,9 +77,11 @@ jobs:
       - run: npm test
 ```
 
-**For dependencies, that is usually all you need.** `setup-node` with
-`cache: 'npm'` uses `actions/cache` underneath, keyed on your lockfile, with the
-right paths already chosen.
+:::tip
+For dependencies, that is usually all you need. `setup-node` with `cache: 'npm'`
+uses `actions/cache` underneath, keyed on your lockfile, with the right paths
+already chosen.
+:::
 
 The explicit form, for when you need control:
 
@@ -190,19 +211,22 @@ which is why 'the cache restored but it still installed' is
 a partial restore, working exactly as designed.
 ```
 
-**The second row is the one people report as a bug.** The lockfile changed, so
-the exact key missed, but `restore-keys: Linux-node-` matched an older cache. The
-log says "Cache restored successfully" — and then `npm ci` still runs, because
-the restored `node_modules` belongs to a different lockfile and has to be
-reconciled.
+:::warning
+The second row is the one people report as a bug. The lockfile changed, so the
+exact key missed, but `restore-keys: Linux-node-` matched an older cache. The log
+says "Cache restored successfully" — and then `npm ci` still runs, because the
+restored `node_modules` belongs to a different lockfile and has to be reconciled.
+:::
 
 That is not a failure. It is 24 seconds instead of 95. But it explains why the
 log and the behaviour seem to disagree.
 
-**The third row is the other surprise.** A cache key starting with `runner.os` is
+:::note
+The third row is the other surprise. A cache key starting with `runner.os` is
 per-operating-system by design, so a macOS job cannot use a Linux cache. Without
 that prefix you would restore Linux binaries onto a macOS runner, which breaks in
 ways far more confusing than a slow install.
+:::
 
 ## Choosing a key
 
@@ -213,12 +237,14 @@ ways far more confusing than a slow install.
 | `node-cache` | Never changes, so it is **never updated** |
 | `${{ runner.os }}-node-...` | Correctly separates operating systems |
 
-**The fixed key is the worst of the three.** Caches are **immutable** — a key that
+:::warning
+The fixed key is the worst of the three. Caches are immutable — a key that
 already exists is never overwritten — so `node-cache` is written once and then
 serves that same content forever, no matter how the lockfile changes. The
 symptoms are a build that passes with dependencies nobody can explain.
+:::
 
-**`github.sha` is merely wasteful.** Every commit is a new key, so every run is a
+`github.sha` is merely wasteful. Every commit is a new key, so every run is a
 miss, and you accumulate a cache per commit until the 10 GB repository limit
 evicts them.
 
@@ -231,13 +257,16 @@ evicts them.
 | Compiler caches (`ccache`, Gradle, Go build cache) | Large test fixtures that rarely change |
 | Docker layer caches | Anything over a few hundred MB, usually |
 
-**There is a size at which caching stops helping.** Restoring a 2 GB cache can
-take longer than rebuilding, because the cache has to be downloaded and unpacked
-over the network. Check the step timings before assuming a bigger cache is
-better.
+:::tip
+There is a size at which caching stops helping. Restoring a 2 GB cache can take
+longer than rebuilding, because it has to be downloaded and unpacked over the
+network. Check the step timings before assuming a bigger cache is better.
+:::
 
-**Never cache anything containing a secret.** Caches are readable by any workflow
-in the repository, including one from a pull request branch.
+:::warning
+Never cache anything containing a secret. Caches are readable by any workflow in
+the repository, including one from a pull request branch.
+:::
 
 ## Managing caches
 
@@ -254,12 +283,16 @@ $ gh cache delete --all
 ✓ Deleted 14 caches
 ```
 
-**`gh cache delete --all` is the fix for a poisoned cache.** When a build passes
-on a cache and fails from clean, deleting the caches and re-running is the fastest
-way to prove which it was.
+:::tip
+`gh cache delete --all` is the fix for a poisoned cache. When a build passes on a
+cache and fails from clean, deleting the caches and re-running is the fastest way
+to prove which it was.
+:::
 
-**The repository limit is 10 GB**, with least-recently-used eviction, so an
-unbounded key pattern quietly evicts the caches you actually wanted.
+:::note
+The repository limit is 10 GB, with least-recently-used eviction, so an unbounded
+key pattern quietly evicts the caches you actually wanted.
+:::
 
 ## Real-world scenarios
 
@@ -299,22 +332,15 @@ second save is a no-op because the key already exists.
 
 ## Common mistakes
 
-**A fixed cache key.** Caches are immutable, so it is written once and served
-forever.
-
-**A key containing the commit SHA.** Every run misses.
-
-**No `runner.os` prefix on a matrix across operating systems.** Wrong binaries.
-
-**Reading "Cache restored" as a hit.** Check whether the key matched exactly.
-
-**Caching something with a credential in it.** Any workflow in the repository can
-read it.
-
-**Assuming a bigger cache is faster.** Download and unpack time is real.
-
-**Skipping the install step on a partial restore.** `cache-hit` is only `true` on
-an exact match, which is exactly why the condition is written that way.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A fixed cache key | Caches are immutable, so it is written once and serves stale content forever | Key on `hashFiles('<lockfile>')` |
+| A key containing the commit SHA | Every run misses and you accumulate a cache per commit | Key on the lockfile, not the commit |
+| No `runner.os` prefix in a cross-OS matrix | Linux binaries restored onto a macOS runner | `${{ runner.os }}-...` |
+| Reading "Cache restored" as a hit | You chase a bug that is a partial restore | Compare `Cache restored from key:` with your `key` |
+| Caching something with a credential | Any workflow in the repository can read it | Never cache secrets |
+| Assuming a bigger cache is faster | Downloading and unpacking 2 GB can cost more than rebuilding | Compare the step timings |
+| Skipping install on a partial restore | The restored tree belongs to a different lockfile | Condition on `cache-hit != 'true'`, which is exact-match only |
 
 ## Practice
 
@@ -335,3 +361,12 @@ run from a 95-second cold install into a roughly 24-second partial restore —
 Actions unpacks the previous cache and the install step reconciles the one new
 dependency. It costs nothing to add and only helps on exactly the run that would
 otherwise be slowest, which is the run right after somebody changes a dependency.
+
+:::keypoints
+- For dependencies, `setup-node` with `cache: 'npm'` is usually all you need.
+- An exact `key` match is a hit and saves nothing new; a `restore-keys` prefix match restores an older cache and saves a new one.
+- "Cache restored successfully" followed by a full install is a **partial restore**, working as designed.
+- Caches are immutable, so a fixed key is written once and served forever — the worst possible key.
+- Keep the `runner.os` prefix on any matrix across operating systems, or you restore the wrong binaries.
+- Caches are readable by any workflow in the repository, so never cache anything holding a credential.
+:::

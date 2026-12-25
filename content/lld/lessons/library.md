@@ -21,25 +21,55 @@ faq:
     answer: Reservations with a collection deadline. It turns the hold queue from a list into something with timers, and it forces you to say what happens to the next person when the first does not collect.
 ---
 
+One decision makes or breaks this design: separating the **work** from the
+**physical item**. Everything else follows from it.
+
+On this page you will learn:
+
+- why a `Book` is one row per ISBN and a `Copy` is one row per barcode
+- which operations attach to the title and which to the copy
+- why fines are derived rather than stored
+- what a hold queue needs before it can answer "nobody collected it"
+
+:::syntax
+```python
+@dataclass(frozen=True)
+class Book:   isbn: str; title: str          # the work — one row per ISBN
+@dataclass
+class Copy:   barcode: str; isbn: str        # the physical item — one per barcode
+```
+
+Merge these two and a four-copy title becomes four unrelated books.
+:::
+
+| Attaches to the **title** (`Book`) | Attaches to the **copy** (`Copy`) |
+| --- | --- |
+| Search and browsing | Loans and due dates |
+| Holds and reservations | Fines |
+| Recommendations | Damage and withdrawal |
+
+| What is actually graded | The answer |
+| --- | --- |
+| The central split | `Book` per ISBN, `Copy` per barcode — say the word "copy" out loud as soon as the interviewer says "several" |
+| Where the borrowing rules live | A `LoanPolicy` object: limits and loan lengths differ per member type and change every year |
+| Whether a hold is on a title or a copy | The title. A reader wants the book, not a barcode, so the queue is per ISBN |
+| How fines are stored | They are not. Compute from the due date and today, so nothing can go stale |
+
+:::note
+`borrow` takes an ISBN and `give_back` takes a barcode. That asymmetry is correct
+rather than sloppy: a reader asks for a *title*, and hands back a *specific
+object*.
+:::
+
 ## Clarify first
 
-**How many copies of a title?** The question that reveals whether you have the
-central modelling split. If the interviewer says "several", say the word "copy"
-out loud immediately.
-
-**Are the loan rules the same for everyone?** Students, staff and visitors
-usually differ in limit and length, which makes the rules a policy object rather
-than constants.
-
-**Are there fines, and are they per day?** Decides whether returning needs a
-calculation or just a status change.
-
-**Can a reader reserve a title that is all out?** If yes, you need a hold queue,
-and the queue is the part with the interesting failure modes.
-
-**Is this one branch or several?** Several branches mean a copy belongs to a
-location and transfers exist — a real extension, worth confirming it is out of
-scope.
+| Ask | Why it matters |
+| --- | --- |
+| How many copies of a title? | The question that reveals whether you have the central split. If the answer is "several", say the word "copy" immediately |
+| Are the loan rules the same for everyone? | Students, staff and visitors usually differ in limit and length, which makes the rules a policy object rather than constants |
+| Are there fines, and are they per day? | Decides whether returning needs a calculation or just a status change |
+| Can a reader reserve a title that is all out? | If yes you need a hold queue — and the queue is the part with the interesting failure modes |
+| Is this one branch or several? | Several branches mean a copy belongs to a location and transfers exist. A real extension, worth confirming it is out of scope |
 
 ## Entities and relationships
 
@@ -236,26 +266,12 @@ object — the caller needs the due date and the fine as values, not as prose.
 
 ## Concurrency concerns
 
-**The last copy is the same race as the last parking space.** Two readers at two
-desks, one copy left: both run `_available`, both get `C-1`, both write a loan.
-The claim must be one operation — `UPDATE copies SET status = 'ON_LOAN' WHERE
-barcode = :barcode AND status = 'AVAILABLE'`, acting only if a row changed.
-
-**`_available` is a scan, and that is a deliberate simplification here.** A real
-catalogue keeps an available-count per ISBN, or an index on
-`(isbn, status)`, for the reason the parking lot keeps free lists: a branch with
-half a million copies cannot scan them per request.
-
-**The borrowing limit is a read-then-write too.** Counting a member's loans and
-then inserting another is check-then-act, so two simultaneous borrows can take a
-member to three books under a limit of two. In practice the fix is a constraint
-the database enforces, or a per-member lock — and it is worth saying which,
-because "I would count again inside a transaction" is not sufficient on its own.
-
-**Fines are derived, not stored.** Computing a fine from the due date and today
-means nothing goes stale. Storing a running fine means a nightly job, and a
-nightly job that does not run means a reader is charged for a week it did not
-exist.
+| The concern | What goes wrong | The answer |
+| --- | --- | --- |
+| The last copy | Two readers at two desks, one copy left: both read `C-1` as available, both write a loan | One guarded operation — `UPDATE copies SET status = 'ON_LOAN' WHERE barcode = :barcode AND status = 'AVAILABLE'`, acting only if a row changed |
+| `_available` is a scan | A branch with half a million copies cannot scan them per request | An available-count per ISBN, or an index on `(isbn, status)` — the same reasoning as the parking lot's free lists |
+| The borrowing limit | Counting a member's loans and then inserting another is check-then-act, so two simultaneous borrows take a member to three under a limit of two | A database constraint, or a per-member lock — and say which. "Count again inside a transaction" is not sufficient on its own |
+| Fines | A stored running fine needs a nightly job, and a job that does not run charges a reader for a week that did not exist | Derive the fine from the due date and today, so nothing goes stale |
 
 ## The same design in Java
 
@@ -405,24 +421,14 @@ and the page could not claim a specific one.
 
 ## Common mistakes
 
-**One `Book` class with an `is_borrowed` flag.** The defining mistake. It makes
-four copies into four books, breaks search, and makes "two people borrowed this
-title today" unrepresentable.
-
-**Loans that reference an ISBN.** You can no longer say which object is overdue,
-and a damaged copy cannot be distinguished from its siblings.
-
-**Borrowing rules as constants in the library class.** They differ per member
-type and change annually.
-
-**Holds on a copy instead of a title.** The reader then waits for one specific
-object while identical ones are returned and lent out around them.
-
-**Storing a running fine.** A derived value kept as state, requiring a job to
-maintain it. Compute it on read.
-
-**Modelling shelves, racks and the catalogue card.** None of them change a
-decision.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Merging `Book` and `Copy` | A four-copy title becomes four unrelated books, and search returns the same title four times | One row per ISBN for the work, one per barcode for the item |
+| Putting a hold on a specific copy | A reader waits for barcode `C-3` while `C-7` sits on the shelf | Queue per ISBN, and assign the first copy returned |
+| Borrowing rules as constants in the library class | Loan length and limits change every year and differ per member type | A `LoanPolicy` behind an interface |
+| Storing a running fine | A nightly job becomes load-bearing, and a missed run charges for a week that never happened | Compute it from the due date and today |
+| Scanning copies to find an available one | Linear work per request against the largest table in the system | An available-count per ISBN, or an index on `(isbn, status)` |
+| Treating a hold as a name in a list | There is no way to express "allocated but not collected" | A hold is an entity with a status: `waiting`, `ready`, `expired`, `collected` |
 
 ## The extension question
 
@@ -447,3 +453,12 @@ if the job stops, copies sit reserved for nobody for ever. The more robust
 version computes readiness on read, the same way the fine is computed: a hold is
 expired if its deadline has passed, whether or not any job has run, and the job
 only exists to send the notification.
+
+:::keypoints
+- `Book` is the work, one row per ISBN; `Copy` is the physical item, one row per barcode. Every other decision follows.
+- Search and holds attach to the title; loans, due dates and fines attach to the copy.
+- `borrow` takes an ISBN and `give_back` takes a barcode, because a reader asks for a title and returns an object.
+- Borrowing rules belong in a policy object: they differ per member type and change every year.
+- Derive fines from the due date and today, so no nightly job is load-bearing.
+- Claiming the last copy is the last-parking-space race: one guarded update, acting only if a row changed.
+:::

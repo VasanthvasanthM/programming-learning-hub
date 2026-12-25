@@ -47,6 +47,25 @@ ok server error something else
 Stacked cases with no body between them share the one below — that is
 fall-through used deliberately, and it is the tidy way to group values.
 
+:::syntax
+```javascript
+switch (value) {
+  case a:
+    ...
+    break;        // without this, execution falls into the next case
+  default:
+    ...
+}
+```
+:::
+
+| | `switch` |
+| --- | --- |
+| Compares with | `===` — **no** conversion |
+| Runs | From the first match **onwards** |
+| Needs `break` | Yes, in every case |
+| `let`/`const` in a case | Needs braces around that case |
+
 ## Why it works — fall-through
 
 `switch` does not pick one branch. It finds the first matching `case` and then
@@ -170,15 +189,12 @@ map a value to a value.
 
 ## Common mistakes
 
-**A missing `break`.** Execution falls into the next case. Linters flag this.
-
-**Expecting `==`.** It is `===`, so a string from a form never matches a
-numeric case.
-
-**`let` or `const` in a case without braces.** Redeclaration error.
-
-**A `switch` with one branch per value and nothing else.** That is an object
-lookup written the long way.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A missing `break` | Execution falls into the next case | `break` in every case; linters flag this |
+| Expecting `==` | A string from a form never matches a numeric case | Convert first, or compare strings |
+| `let` or `const` in a case without braces | Redeclaration error | Wrap that case in `{ }` |
+| One branch per value and nothing else | A lookup written the long way | An object, or a `Map` |
 
 ## Practice
 
@@ -204,3 +220,11 @@ ranges work — a legitimate trick, though an `if` chain says the same thing mor
 plainly and most reviewers prefer it.
 
 </details>
+
+:::keypoints
+- `switch` compares with `===`, so `"1"` never matches `case 1`.
+- Execution falls through from the first match until a `break` or the end.
+- Deliberate fall-through is how several values share one branch.
+- Declare with `let`/`const` inside a case only within braces.
+- A switch that only maps values to values wants to be an object lookup.
+:::

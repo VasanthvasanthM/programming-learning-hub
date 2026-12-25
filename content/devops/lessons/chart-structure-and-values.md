@@ -26,6 +26,14 @@ faq:
 A chart has three parts, and one of them causes most Helm confusion: the rules
 by which values override one another.
 
+On this page you will learn how to:
+
+- read and write `Chart.yaml`, and tell `version` from `appVersion`
+- use `values.yaml` as both the defaults and the documentation
+- apply the fixed order in which files and `--set` override one another
+- see why maps merge and lists do not
+- find out what values a release actually used
+
 ```text
    shop/
      Chart.yaml        metadata: name, version, appVersion, dependencies
@@ -34,6 +42,15 @@ by which values override one another.
      charts/           subcharts, if any
      .helmignore       what to leave out when packaging
 ```
+
+:::syntax
+```bash
+helm template <chart> -f values.yaml --set key=value
+```
+
+Chart defaults first, then every `-f` file left to right, then every `--set`.
+Later layers win.
+:::
 
 ## The commands at a glance
 
@@ -80,10 +97,11 @@ version: 0.1.0
 | `type` | `application`, or `library` for a chart of helpers only |
 | `dependencies` | Subcharts — covered in its own lesson |
 
-**`version` and `appVersion` are different and the distinction matters.** A
-repository indexes charts by `version`, so two charts with the same `version`
+:::warning
+A repository indexes charts by `version`, so two charts with the same `version`
 and different templates are indistinguishable to it. Change a template, bump
 `version`. `appVersion` can stay at `1.0.0` through twenty chart revisions.
+:::
 
 ## values.yaml
 
@@ -129,13 +147,18 @@ resources:
 env: {}
 ```
 
-**Note `tag: "1.0"` is quoted.** Unquoted, YAML reads `1.0` as a floating-point
-number, and the rendered image tag becomes `shop-api:1`. Always quote anything
-that looks like a version or a number but is really a string.
+:::warning
+Note `tag: "1.0"` is quoted. Unquoted, YAML reads `1.0` as a floating-point
+number and the rendered image tag becomes `shop-api:1` — a tag that does not
+exist, so the pod sits in `ImagePullBackOff` while the file plainly says `1.0`.
+Quote anything that looks like a number but is really a string.
+:::
 
-**`env: {}` is there on purpose.** An empty map documents that the key exists
-and is configurable. Omitting it entirely means `.Values.env` is nil and a
-`range` over it in a template fails differently.
+:::note
+`env: {}` is there on purpose. An empty map documents that the key exists and is
+configurable. Omit it entirely and `.Values.env` is nil, so a `range` over it in
+a template fails differently.
+:::
 
 ## Where values come from, in order
 
@@ -316,14 +339,18 @@ renders as 1 -- so the image tag silently loses its decimal.
 
 Two rules, and the second is the one that bites.
 
-**Maps merge key by key.** `prod.yaml` sets only `replicaCount` and `image.tag`,
-and `image.repository` and `image.pullPolicy` survive from the chart defaults.
-That is why a values file for an environment is short.
+| What the key holds | What a later layer does | What that means for you |
+| --- | --- | --- |
+| A **map** | Merges key by key | An environment file lists only what differs — `image.repository` and `image.pullPolicy` survive from the defaults |
+| A **list** | Replaces the whole list | You restate every item, even the ones you are not changing |
+| A **scalar** | Replaces it | The rightmost layer wins outright |
 
-**Lists are replaced, not merged.** A one-element list in an override file
-replaces a three-element default entirely. This catches people constantly with
-`extraEnv`, `volumes` and `tolerations` — you cannot *add* one item to a list
-from an override file; you restate the whole list.
+:::warning
+You cannot *add* one item to a list from an override file. This catches people
+constantly with `extraEnv`, `volumes` and `tolerations`: a one-element override
+replaces a three-element default entirely, and nothing warns you. A chart that
+takes a **map** for anything users extend avoids the problem by design.
+:::
 
 ## --set, and its syntax
 
@@ -351,16 +378,18 @@ $ helm template shop --set-string tag=1.0 --show-only templates/cm.yaml | grep k
   kind: string
 ```
 
-**The number problem is in YAML files, not on the command line**, and the next
-section measures it. On older Helm 3 releases `--set` did coerce, which is why
-so much existing advice says to reach for `--set-string` — worth knowing when
-you read it, and worth testing on your own version rather than believing either
-of us.
+:::note
+The number problem is in YAML files, not on the command line. On older Helm 3
+releases `--set` did coerce, which is why so much existing advice says to reach
+for `--set-string` — worth knowing when you read it, and worth testing on your
+own version rather than believing either of us.
+:::
 
-**`--set` is for one-off overrides, not for configuration.** Anything you would
-type twice belongs in a values file that is committed, reviewable and
-diffable — a long `--set` chain in a deploy script is configuration with no
-history.
+:::tip
+`--set` is for one-off overrides, not for configuration. Anything you would type
+twice belongs in a values file that is committed, reviewable and diffable. A
+long `--set` chain in a deploy script is configuration with no history.
+:::
 
 ## helm get values — what a release actually used
 
@@ -387,9 +416,13 @@ service:
   port: 80
 ```
 
-**The difference matters when debugging.** Without `--all` you see only the
-overrides, which tells you what somebody chose. With `--all` you see the merged
-result, which tells you what the templates actually read.
+The difference matters when debugging:
+
+| Command | What it shows | Answers |
+| --- | --- | --- |
+| `helm get values <release>` | Only the overrides that were supplied | What somebody chose |
+| `helm get values <release> --all` | The merged result, defaults included | What the templates actually read |
+| `helm show values <chart>` | The chart's own defaults, no release involved | What the chart accepts |
 
 ## Why it works — a merge, not a replacement
 
@@ -441,21 +474,16 @@ by name, or a secrets operator, as in the Kubernetes lesson.
 
 ## Common mistakes
 
-**Unquoted version numbers.** `1.0` becomes `1`, `1.10` becomes `1.1`, and
-`true`/`no` become booleans.
-
-**Expecting lists to merge.** They are replaced. Restate the whole list.
-
-**Getting `-f` order backwards.** The rightmost file wins.
-
-**Long `--set` chains in deploy scripts.** Configuration with no history. Commit
-a values file.
-
-**Confusing `version` and `appVersion`.** Bump `version` whenever templates
-change, or a repository cannot tell two charts apart.
-
-**Reading values from Git rather than the release.** Someone may have passed
-`--set`. Ask the cluster.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Unquoted version numbers in a values file | `1.0` becomes `1`, `1.10` becomes `1.1`, `no` becomes `false` | Quote them: `tag: "1.0"` |
+| Expecting lists to merge | A one-item override wipes out the chart's whole list | Restate the full list, or use a chart that takes a map |
+| Getting `-f` order backwards | The file you meant to win is overridden by the one after it | The rightmost `-f` wins; check the flag order, not the filenames |
+| Long `--set` chains in a deploy script | Configuration with no history, and no way to review a change | Commit a values file and pass it with `-f` |
+| Confusing `version` and `appVersion` | A repository cannot tell two different charts apart | Bump `version` whenever the templates change |
+| Reading values from Git rather than the release | Somebody passed `--set` by hand and Git never saw it | `helm get values <release> --all` |
+| Putting secrets in a committed values file | They sit in plain text in the release Secret and in `helm get values` | Reference a Secret by name, or use a secrets operator |
+| Omitting a configurable key instead of writing `{}` | `.Values.env` is nil and `range` fails in a way the empty map would not | Declare it as `env: {}` |
 
 ## Practice
 
@@ -485,3 +513,12 @@ one of the four forms that loses the decimal.
 So the habit is to **quote version-like values in YAML files**. Reaching for
 `--set-string` is the advice you will read everywhere, and it addresses a
 coercion that Helm 4 no longer performs on the command line.
+
+:::keypoints
+- `Chart.yaml` is metadata, `values.yaml` is the defaults and the documentation, `templates/` is the manifests.
+- Values merge in a fixed order: chart defaults, then each `-f` file left to right, then `--set`.
+- Maps merge key by key. **Lists are replaced wholesale** — you cannot append one item from an override file.
+- Quote version-like values in YAML files; unquoted `1.0` is a float and renders as `1`.
+- `helm show values` is what a chart accepts; `helm get values --all` is what a release really used.
+- Bump `version` whenever the templates change. `appVersion` is only a label.
+:::

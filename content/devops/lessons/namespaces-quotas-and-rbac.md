@@ -30,7 +30,25 @@ and they are often confused with one another:
 - **ResourceQuota and LimitRange** cap *how much* a namespace may consume.
 - **RBAC** controls *who may do what*.
 
+:::note
 A namespace on its own enforces nothing. It is the handle the other two grab.
+:::
+
+On this page you will learn how to:
+
+- keep namespaces, quotas and RBAC apart — they do three different jobs
+- pair a ResourceQuota with a LimitRange, and why one without the other fails silently
+- read the four RBAC objects, and the two verbs people always miss
+- test a permission before granting it
+
+:::syntax
+```bash
+kubectl auth can-i <verb> <resource> -n <namespace>
+kubectl auth can-i --list -n <namespace> --as=<subject>
+```
+
+Ask before you grant. `--as` checks somebody else's access.
+:::
 
 ## The commands at a glance
 
@@ -78,9 +96,11 @@ $ kubectl exec -n shop-staging deploy/shop-web -- wget -qO- http://shop-api.shop
 {"status":"ok","env":"production"}
 ```
 
-**That second command working is the point about isolation.** Nothing stopped a
+:::warning
+That second command working is the point about isolation. Nothing stopped a
 staging pod from reaching production — namespaces do not isolate the network. For
-that you need a `NetworkPolicy`:
+that you need a `NetworkPolicy`.
+:::
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -96,9 +116,11 @@ spec:
         - podSelector: {}        # only pods in this namespace
 ```
 
-**A NetworkPolicy needs a CNI that implements it.** With one that does not, the
-object applies cleanly and enforces nothing — the same trap as an Ingress with no
+:::warning
+A NetworkPolicy needs a CNI that implements it. With one that does not, the object
+applies cleanly and enforces nothing — the same trap as an Ingress with no
 controller.
+:::
 
 Note also that some objects are **not** namespaced at all:
 
@@ -111,8 +133,10 @@ persistentvolumes    pv           v1           false        PersistentVolume
 clusterroles                      rbac.../v1   false        ClusterRole
 ```
 
+:::note
 PersistentVolumes are cluster-scoped while PersistentVolumeClaims are not, which
 is why a claim can only bind within its own namespace.
+:::
 
 ## ResourceQuota
 
@@ -142,16 +166,20 @@ shop-staging-quota   1m    persistentvolumeclaims: 2/5, pods: 7/20,
                            requests.cpu: 1200m/4, requests.memory: 2304Mi/8Gi   limits.cpu: 3/8, limits.memory: 5Gi/16Gi
 ```
 
-**Used against hard, for every counted resource.** That output is the single most
-useful thing here: when a deploy starts failing, this tells you which dimension
-ran out.
+:::tip
+Used against hard, for every counted resource. That output is the single most
+useful thing here: when a deploy starts failing, it tells you which dimension ran
+out.
+:::
 
-`services.loadbalancers: "1"` is worth noticing — quotas cap *object counts* as
-well as compute, which is how you stop a team accidentally creating twelve cloud
-load balancers.
+`services.loadbalancers: "1"` is worth noticing — quotas cap *object counts* as well
+as compute, which is how you stop a team accidentally creating twelve cloud load
+balancers.
 
-**The trap:** once a quota caps `requests.cpu` or `requests.memory`, **every pod
-in that namespace must declare them**:
+:::warning
+Once a quota caps `requests.cpu` or `requests.memory`, every pod in that namespace
+must declare them.
+:::
 
 ```bash
 $ kubectl apply -f deployment.yaml
@@ -164,10 +192,12 @@ $ kubectl describe rs -n shop-staging shop-worker-5f8d2c1a | tail -2
            must specify limits.cpu for: worker; limits.memory for: worker
 ```
 
-**The Deployment was accepted and no pods exist.** Nothing is wrong with the
+:::warning
+The Deployment was accepted and no pods exist. Nothing is wrong with the
 Deployment — the ReplicaSet is being refused, and the message only appears if you
 look at the ReplicaSet rather than the Deployment. This is one of the most
 confusing failures in Kubernetes, and a LimitRange prevents it.
+:::
 
 ## LimitRange
 
@@ -210,12 +240,14 @@ $ kubectl get pod -n shop-staging shop-worker-5f8d2c1a-k2m4x \
 {"limits":{"cpu":"500m","memory":"512Mi"},"requests":{"cpu":"100m","memory":"128Mi"}}
 ```
 
-**The same manifest now works.** The pod declared nothing; the LimitRange filled
-it in. `max` also means a single pod cannot swallow the whole namespace quota.
+The same manifest now works. The pod declared nothing; the LimitRange filled it
+in. `max` also means a single pod cannot swallow the whole namespace quota.
 
-**Pair a ResourceQuota with a LimitRange, always.** A quota without defaults
-rejects every manifest that does not set resources, and the rejection is hidden
-one object down.
+:::tip
+Pair a ResourceQuota with a LimitRange, always. A quota without defaults rejects
+every manifest that does not set resources, and the rejection is hidden one object
+down.
+:::
 
 ## RBAC — who may do what
 
@@ -275,14 +307,12 @@ roleRef:
 | `subjects` | Users, Groups or ServiceAccounts |
 | `roleRef` | The Role or ClusterRole to grant. **Immutable.** |
 
-Two details that catch people.
+Two details that catch people:
 
-**`list` is not implied by `get`.** A role with only `get` lets you fetch a pod
-whose name you already know and not enumerate them, which produces a puzzling
-half-working `kubectl`.
-
-**`pods/log` is a separate resource.** Permission to `get` pods does not include
-reading their logs.
+| Detail | What it looks like |
+| --- | --- |
+| `list` is not implied by `get` | You can fetch a pod whose name you know, and `kubectl get pods` is forbidden |
+| `pods/log` is a separate resource | `kubectl get pods` works and `kubectl logs` does not |
 
 ## Testing permissions
 
@@ -312,8 +342,10 @@ pods/log                      []                  []               [get list wat
 configmaps                    []                  []               [get list]
 ```
 
-**`--as` requires impersonation rights**, which cluster administrators have. It
-is the right way to verify a role rather than logging in as the service account.
+:::tip
+`--as` requires impersonation rights, which cluster administrators have. It is the
+right way to verify a role rather than logging in as the service account.
+:::
 
 ## Why it works — both quota and RBAC are matching rules
 
@@ -440,10 +472,12 @@ hidden on the ReplicaSet.
 pod count easily and fails on CPU; `shop-many` uses trivial CPU and fails on the
 pod count. The `kubectl get resourcequota` output tells you which.
 
-**RBAC has no deny.** Permissions are the union of every binding that applies, so
-you cannot subtract access by adding a rule — you have to find and remove the
-binding that grants it. That is the single most important property to internalise
-before writing roles.
+:::warning
+RBAC has no deny. Permissions are the union of every binding that applies, so you
+cannot subtract access by adding a rule — you have to find and remove the binding
+that grants it. That is the single most important property to internalise before
+writing roles.
+:::
 
 ## Real-world scenarios
 
@@ -476,8 +510,10 @@ subject from it.
 Something in it has a finalizer that is not completing, often a custom resource
 whose controller is gone. `kubectl get all -n <ns>` and
 `kubectl api-resources --verbs=list --namespaced -o name` to find what remains.
-Forcibly clearing finalizers is a last resort and leaves orphaned cloud
-resources behind.
+:::warning
+Forcibly clearing finalizers is a last resort and leaves orphaned cloud resources
+behind.
+:::
 
 **"Staging reached production and nobody noticed."**
 
@@ -487,27 +523,23 @@ exists.
 
 **"Which ServiceAccount is my pod using?"**
 
+:::note
 `default` in its namespace, unless you set `serviceAccountName`. The `default`
 account has almost no permissions, which is right — but it also means a pod that
 needs to talk to the API must be given an account deliberately.
+:::
 
 ## Common mistakes
 
-**A ResourceQuota with no LimitRange.** Every manifest without resources is
-refused, and the error hides on the ReplicaSet.
-
-**Expecting a namespace to isolate traffic.** It scopes names only.
-
-**Granting `get` on secrets broadly.** It is equivalent to handing over the
-values.
-
-**Granting `get` without `list`.** `kubectl` half works, confusingly.
-
-**Forgetting `pods/log`.** Logs are a separate resource.
-
-**Trying to deny with RBAC.** Remove the binding instead.
-
-**A NetworkPolicy on a CNI that ignores it.** It applies and enforces nothing.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A ResourceQuota with no LimitRange | Every manifest without resources is refused, and the error hides on the ReplicaSet | Add a LimitRange with `defaultRequest` |
+| Expecting a namespace to isolate traffic | A staging pod reaches production and nothing stops it | A NetworkPolicy, on a CNI that enforces it |
+| Granting `get` on secrets broadly | It is equivalent to handing over every value in the namespace | Withhold it, or move the values to an external manager |
+| Granting `get` without `list` | `kubectl` half works: you can fetch a pod by name and not enumerate them | They are independent verbs |
+| Forgetting `pods/log` | `kubectl get pods` works and `kubectl logs` is forbidden | Add the subresource to the role |
+| Trying to deny with RBAC | Nothing happens; there is no deny rule | Find the binding with `kubectl get rolebindings,clusterrolebindings -A -o wide` and remove the subject |
+| A NetworkPolicy on a CNI that ignores it | The object applies cleanly and enforces nothing | Test it with a real pod, not by reading the manifest |
 
 ## Practice
 
@@ -530,3 +562,12 @@ manifests that omit resources still get sensible values — that solves it for
 everyone, not just this team. And set requests explicitly in the Deployment,
 because the right value for *this* workload is a decision somebody should make
 rather than inherit from a namespace default.
+
+:::keypoints
+- A namespace scopes **names** and gives the other two something to attach to. It enforces nothing by itself.
+- Namespaces do not isolate the network — that needs a NetworkPolicy, and a CNI that implements it.
+- A ResourceQuota on `requests.*` means every pod must declare them, and the refusal appears on the **ReplicaSet**, not the Deployment.
+- A LimitRange supplies the defaults that make those manifests work. Always pair the two.
+- `list` is not implied by `get`, and `pods/log` is a separate resource from `pods`.
+- RBAC is purely additive: there is no deny. To remove access you remove the binding that grants it.
+:::

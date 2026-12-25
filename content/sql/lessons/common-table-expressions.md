@@ -50,6 +50,25 @@ id  | customer    | total
 were a table. The definition comes **first**, so the query reads in the order
 it happens.
 
+:::syntax
+```sql
+WITH step_one AS (
+    SELECT ...
+),
+step_two AS (
+    SELECT ... FROM step_one      -- can reference earlier steps
+)
+SELECT ... FROM step_two;
+```
+:::
+
+| Fact | Consequence |
+| --- | --- |
+| A CTE names a step | Long queries become readable top to bottom |
+| Scope is **earlier steps only** | You cannot reference one defined below |
+| It has **no index** | Joining a big CTE on an unindexed column is a scan |
+| Usually the same plan as a subquery | It is for readability, not speed |
+
 ## The same thing without one
 
 ```sql
@@ -302,19 +321,13 @@ same CTE several times and want the work done once.
 
 ## Common mistakes
 
-**Expecting a CTE to be faster.** Usually the same plan. Measure.
-
-**Expecting it to have an index.** It does not. A huge materialised CTE
-joined on an unindexed column is a scan per access.
-
-**Referencing a CTE defined later.** Only earlier ones are in scope, unless
-it is recursive.
-
-**Leaving `WITH` steps that nothing uses.** Most planners drop them, but
-readers do not.
-
-**Using one where a window function fits.** A CTE plus a self join is often
-a window function in disguise.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting a CTE to be faster | Usually the same plan | Measure; use it for readability |
+| Expecting it to have an index | It does not | A temp table, if the size demands it |
+| Referencing a CTE defined later | Not in scope | Reorder, unless it is recursive |
+| Leaving unused `WITH` steps | Planners drop them; readers do not | Delete them |
+| A CTE plus a self join | Often a window function in disguise | Use the window function |
 
 ## Practice
 
@@ -356,3 +369,11 @@ over **customers who shipped something**, not over all eight — a distinction
 the CTE makes visible in a way a buried subquery would not.
 
 </details>
+
+:::keypoints
+- A CTE names a step so a long query reads top to bottom.
+- Each step can see the ones **above** it, not below.
+- Comment out the final `SELECT` and select a step instead — that is how you debug one.
+- A CTE has no indexes, so a large one joined on an unindexed column scans.
+- It is a readability tool; expect the same plan as the equivalent subquery.
+:::

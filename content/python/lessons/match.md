@@ -24,6 +24,27 @@ faq:
 `match` compares a value against a series of patterns and runs the first one that
 fits. It arrived in Python 3.10.
 
+:::syntax
+```python
+match value:
+    case pattern:
+        ...
+    case _:
+        ...
+```
+:::
+
+| Pattern | Matches |
+| --- | --- |
+| `case 200:` | The literal `200` |
+| `case 500 \| 502:` | Either literal |
+| `case [a, b]:` | A two-item sequence, binding both |
+| `case [first, *rest]:` | Any non-empty sequence |
+| `case {"type": t}:` | A mapping with that key, binding the value |
+| `case int():` | Any integer |
+| `case int() if n > 0:` | Any integer, with an extra condition |
+| `case _:` | Anything — the catch-all |
+
 ## Matching literals
 
 ```python status.py
@@ -45,8 +66,7 @@ print(describe(200), describe(502), describe(301))
 ok server error something else
 ```
 
-`|` means "or", and `case _` is the catch-all. So far this is a tidier `elif`
-chain.
+So far this is a tidier `elif` chain.
 
 ## Matching shapes
 
@@ -102,20 +122,23 @@ print(size(-5), size(0), size(7), size(500), size("x"))
 negative zero small large not a number
 ```
 
-`int()` here is a class pattern — it matches any integer — and the `if` after it
-is a guard, an extra condition that must also hold.
+`int()` is a class pattern — it matches any integer — and the `if` after it is a
+**guard**, an extra condition that must also hold.
 
 ## Why it works
 
 A pattern is not an expression that is evaluated and compared. It is a
 **description of a shape**, and Python walks the value against it.
 
-That is why the single most common mistake exists. A bare lowercase name in a
-pattern is not a comparison against a variable of that name — it is a **capture**
-that matches anything and binds it.
+That is why the single most common mistake exists.
+
+:::warning
+A bare lowercase name in a pattern is **not** a comparison against a variable of
+that name. It is a **capture**: it matches anything, and binds it.
+:::
 
 Python protects you from the worst version. If a capture is followed by other
-cases, they could never run, and the compiler refuses the file outright:
+cases, they could never run, so the compiler refuses the file outright:
 
 ```python
 expected = 404
@@ -137,9 +160,9 @@ print(check(404), check(200))
 SyntaxError: name capture 'expected' makes remaining patterns unreachable
 ```
 
-That is a good error: it names the problem exactly. But it only fires when the
+That is a good error — it names the problem exactly. But it only fires when the
 capture makes something else unreachable. Put the capture **last** and the file
-compiles, and then it quietly matches everything:
+compiles, then quietly matches everything:
 
 ```python
 expected = 404
@@ -158,8 +181,9 @@ print(check(200), check(999))
 ok matched expected
 ```
 
-`999` is not 404, and it still reported a match. To compare against a constant,
-the pattern must be a dotted name or a literal:
+`999` is not 404, and it still reported a match.
+
+To compare against a constant, the pattern must be a **dotted name** or a literal:
 
 ```python
 class Code:
@@ -181,18 +205,17 @@ matched expected something else
 
 ## Common mistakes
 
-**A bare name as a constant pattern.** It captures instead of comparing. With
-later cases present Python refuses to compile the file; as the last case it
-compiles and matches everything. Use a dotted name, a literal, or a guard.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A bare name used as a constant | It captures instead of comparing — matching everything | A dotted name (`Code.EXPECTED`), a literal, or a guard |
+| Expecting fall-through | Only one case runs; there is no `break` | Combine with `\|` if you want shared handling |
+| Using it on Python 3.9 or older | `SyntaxError`, not a runtime failure | Keep an `if` chain if you must support 3.9 |
+| Reaching for it instead of `if` | More machinery than two value comparisons need | `match` earns its place when taking data apart |
 
-**Expecting fall-through.** Only one case runs; there is no `break` and no
-falling into the next.
-
-**Using it on Python 3.9 or older.** `SyntaxError`, not a runtime failure.
-
-**Reaching for it instead of `if`.** For two or three plain value comparisons an
-`if/elif` is shorter and reads better. `match` earns its place when you are
-taking data apart.
+:::note
+If nothing matches, the whole `match` simply does nothing — no error. Add
+`case _:` whenever that silence would hide a bug.
+:::
 
 ## Practice
 
@@ -217,3 +240,11 @@ because the first element is literally 0, and binds the second to `y`. Order
 matters: the last pattern would match anything, so it must come last.
 
 </details>
+
+:::keypoints
+- `match` compares **shapes**, not just values, and binds the pieces as it goes.
+- A bare lowercase name is a capture that matches anything — use a dotted name or literal for a constant.
+- Guards (`case int() if n > 0:`) add a condition to a pattern.
+- Only one case runs; an unmatched value falls through silently unless you add `case _:`.
+- Needs Python 3.10 or newer.
+:::

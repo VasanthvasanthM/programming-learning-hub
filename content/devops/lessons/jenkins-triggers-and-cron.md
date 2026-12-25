@@ -30,6 +30,24 @@ schedule for work that is not tied to a commit.
 The schedule is where Jenkins does something unusual and genuinely clever, and
 most people never find out about it.
 
+On this page you will learn how to:
+
+- choose between a webhook, polling and a schedule
+- write a cron expression that does not create a thundering herd
+- use `H` in each field, and know why it is stable rather than random
+- check what a schedule will actually do before trusting it
+- chain a job to another with `upstream`, and set the threshold deliberately
+
+:::syntax
+```groovy
+triggers {
+  cron('H H(2-4) * * *')
+}
+```
+
+`H` means hash, not random: each job gets its own minute and keeps it.
+:::
+
 ## The triggers
 
 | Trigger | When it fires |
@@ -58,16 +76,18 @@ pipeline {
 
 ## Webhooks versus polling
 
-**Prefer a webhook.** The repository tells Jenkins the moment something is pushed,
-so the build starts immediately and nothing is wasted in between.
+:::tip
+Prefer a webhook. The repository tells Jenkins the moment something is pushed, so
+the build starts immediately and nothing is wasted in between.
+:::
 
 ```text
 push  ->  GitHub sends a request to JENKINS_URL/github-webhook/  ->  build starts
 ```
 
-**Polling is the fallback for a Jenkins the repository cannot reach** — one behind
-a company firewall, usually. Jenkins asks the repository "has anything changed?"
-on a schedule:
+Polling is the fallback for a Jenkins the repository cannot reach — one behind a
+company firewall, usually. Jenkins asks the repository "has anything changed?" on
+a schedule:
 
 ```groovy
     triggers {
@@ -75,16 +95,18 @@ on a schedule:
     }
 ```
 
-| | Webhook | Polling |
+| Property | Webhook | Polling |
 | --- | --- | --- |
 | Delay before the build starts | None | Up to the poll interval |
 | Requests when nothing changed | None | One per job per interval |
 | Needs Jenkins reachable from the internet | Yes | No |
 | Works for a repository you do not administer | No | Yes |
 
-**Do not configure both.** A webhook plus polling means a push triggers a build,
-and then the next poll finds the same commit and may trigger another. That is the
+:::warning
+Do not configure both. A webhook plus polling means a push triggers a build, and
+then the next poll finds the same commit and may trigger another. That is the
 usual cause of "why did this build twice?".
+:::
 
 ## Why it works — `H` is a hash, not a random number
 
@@ -199,25 +221,33 @@ H is a hash of the name, not a random number, so the schedule
 never drifts between runs.
 ```
 
-**The drain time is the headline: 100 minutes against 4.** Two hundred hourly jobs
-all firing at minute zero need 100 minutes to get through four executors — and
-they fire again after 60. The queue can never empty. The next hour's batch piles
-on top of the remainder of the last one, and Jenkins looks permanently overloaded
-by jobs that individually take two minutes.
+The drain time is the headline: 100 minutes against 4.
 
-**With `H` the same two hundred jobs spread across 58 of the 60 minutes**, and the
-busiest single minute holds seven of them, which clears in about four minutes.
+| Measure | `0 * * * *` | `H * * * *` |
+| --- | --- | --- |
+| Minutes used | 1 of 60 | 58 of 60 |
+| Busiest minute | 200 jobs | 7 jobs |
+| Time to drain | 100 minutes | about 4 |
+
+:::warning
+Two hundred hourly jobs all firing at minute zero need 100 minutes to get through
+four executors — and they fire again after 60. The queue can never empty. Each
+hour's batch piles onto the remainder of the last, and Jenkins looks permanently
+overloaded by jobs that individually take two minutes.
+:::
+
 Same jobs, same executors, same total work — one character different.
 
-**`H` is stable, and that is the part worth understanding.** It would be easy to
-assume `H` means "random minute", but a random schedule would be useless: you
-could never correlate a failure with anything, and a job might run twice in a
-minute and then not for two hours. Because the value comes from the job's *name*,
-each job has a fixed personal minute and keeps it.
+:::note
+`H` is stable, and that is the part worth understanding. A random schedule would
+be useless: you could never correlate a failure with anything, and a job might run
+twice in a minute and then not for two hours. Because the value comes from the
+job's *name*, each job has a fixed personal minute and keeps it.
+:::
 
-**It also means renaming a job changes its schedule.** That is almost never a
-problem, but it does explain the occasional "the nightly used to run at ten past
-and now it runs at twenty-five past".
+That also means renaming a job changes its schedule. Almost never a problem, but
+it explains the occasional "the nightly used to run at ten past and now it runs at
+twenty-five past".
 
 ### Using `H` in the other fields
 
@@ -230,13 +260,17 @@ and now it runs at twenty-five past".
 | `H H * * 1-5` | Once a day on weekdays, at a per-job time |
 | `@daily`, `@hourly`, `@weekly` | Aliases that already use `H` |
 
-**`H H(2-4) * * *` is the shape to use for a nightly.** It spreads your nightly
-jobs across a three-hour window instead of starting all of them at exactly 2am,
-which is what makes a nightly suite that used to work suddenly start timing out
-when the team adds its twentieth job.
+:::tip
+`H H(2-4) * * *` is the shape to use for a nightly. It spreads your nightly jobs
+across a three-hour window instead of starting all of them at exactly 2am — which
+is what makes a nightly suite that used to work suddenly start timing out when the
+team adds its twentieth job.
+:::
 
-**The aliases are safe.** `@daily` already uses `H` internally, so it does not
-create a herd. Writing `0 0 * * *` instead does.
+:::note
+The aliases are safe. `@daily` already uses `H` internally, so it does not create
+a herd. Writing `0 0 * * *` instead does.
+:::
 
 ### Checking what a schedule will do
 
@@ -245,10 +279,12 @@ field. As soon as the expression is valid it prints a line beginning *"Would las
 have run at…; would next run at…"* with both times spelled out in full, including
 the exact minute that `H` resolved to for this particular job.
 
-**Read that line every time you write a schedule.** It is the fastest way to catch
-a cron expression that means something other than what you intended, and it is the
-only place that tells you which minute `H` chose — the expression itself does not
-say, because the answer depends on the job's name.
+:::tip
+Read that line every time you write a schedule. It is the fastest way to catch an
+expression that means something other than what you intended, and the only place
+that tells you which minute `H` chose — the expression itself does not say,
+because the answer depends on the job's name.
+:::
 
 ## `upstream` — chaining jobs
 
@@ -261,15 +297,21 @@ say, because the answer depends on the job's name.
 
 Runs this job when `shop-api-library` finishes with at least that result.
 
-**Mind the threshold.** `SUCCESS` means only a successful upstream triggers you.
-Leave it at the default `UNSTABLE` and a library whose tests are failing still
-triggers everything downstream of it.
+:::warning
+Mind the threshold. `SUCCESS` means only a successful upstream triggers you. Left
+at the default `UNSTABLE`, a library whose tests are failing still triggers
+everything downstream of it.
+:::
 
 ## Quiet period
 
 A quiet period is a short delay between the trigger and the build, so that several
-pushes in a row collapse into a single build. Five seconds removes most duplicate
-builds during an active merge, and costs you five seconds.
+pushes in a row collapse into a single build.
+
+:::tip
+Five seconds removes most duplicate builds during an active merge, and costs you
+five seconds.
+:::
 
 ## Real-world scenarios
 
@@ -303,23 +345,16 @@ only good builds.
 
 ## Common mistakes
 
-**`0` in the minute field.** Every job with that schedule fires at once.
-
-**Assuming `H` is random.** It is a hash of the job name, and it is stable.
-
-**A webhook and polling together.** Duplicate builds.
-
-**Polling every minute.** That is one request per job per minute, forever, mostly
-to be told nothing changed.
-
-**`0 0 * * *` instead of `@daily`.** The alias already staggers; the literal does
-not.
-
-**Not reading the "would next run at" line.** It tells you exactly what your
-expression means.
-
-**Leaving the `upstream` threshold at its default.** Unstable upstream builds
-still trigger you.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `0` in the minute field | Every job with that schedule fires in the same second | `H`, which gives each job its own minute |
+| Assuming `H` is random | You expect the time to move, and are surprised when it does not — or that renaming moved it | It is a hash of the job name, and it is stable |
+| A webhook and polling together | The push builds, then the poll finds the same commit and builds again | Keep the webhook, remove the polling |
+| Polling every minute | One request per job per minute, forever, almost always to be told nothing changed | A webhook, or `H/5 * * * *` if you truly cannot have one |
+| `0 0 * * *` instead of `@daily` | The literal starts every job at midnight; the alias staggers them | Use the alias, or `H H(2-4) * * *` |
+| Not reading the "would next run at" line | A schedule that means something other than you intended, found a day later | Read it under the schedule field before saving |
+| Leaving the `upstream` threshold at its default | An unstable upstream build still triggers everything downstream | `threshold: hudson.model.Result.SUCCESS` |
+| No quiet period on a busy repository | A merge of several pushes produces several builds of nearly the same code | Set a few seconds of quiet period |
 
 ## Practice
 
@@ -345,3 +380,13 @@ same second. The cost is up to five minutes of delay before a build starts, whic
 is the honest trade: polling buys you reachability and charges you latency, and
 pretending otherwise by polling every minute just moves the cost onto the
 repository host until it pushes back.
+
+:::keypoints
+- A webhook beats polling on every axis; polling exists only for a Jenkins the repository cannot reach.
+- Configuring both is the usual cause of a job building twice for one push.
+- `H` is a hash of the job's **name**, so each job gets its own minute and gets the same one every time.
+- `0` in the minute field fires every job at once — 200 hourly jobs then queue faster than four executors can drain them.
+- `H H(2-4) * * *` is the shape for a nightly; `@daily` and friends already use `H`, `0 0 * * *` does not.
+- Read the "would next run at" line under the schedule field: it is the only place that tells you the minute `H` chose.
+- The `upstream` threshold defaults to `UNSTABLE`, so a library with failing tests still triggers everything downstream.
+:::

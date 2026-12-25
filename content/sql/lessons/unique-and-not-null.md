@@ -96,6 +96,23 @@ A caveat worth knowing: SQL Server is the exception and allows only **one**
 null in a unique index, which is non-standard and surprises people the other
 way round.
 
+| Constraint | Allows nulls | Duplicate nulls |
+| --- | --- | --- |
+| `PRIMARY KEY` | No | — |
+| `UNIQUE` | **Yes** | **Any number** (except SQL Server, which allows one) |
+| `UNIQUE` + `NOT NULL` | No | — |
+
+:::warning
+A nullable `UNIQUE` column does not allow "one null" — it allows unlimited
+nulls, because no null equals another. And in a **composite** `UNIQUE`, a single
+null in the tuple switches the rule off for that row.
+:::
+
+:::tip
+"One default per group" and "unique among non-deleted rows" are both partial
+unique indexes, not triggers.
+:::
+
 ## When nulls in a unique column are correct
 
 ```sql standalone
@@ -442,22 +459,14 @@ identically on every engine.
 
 ## Common mistakes
 
-**Expecting a nullable `UNIQUE` column to allow one null.** It allows any
-number — except on SQL Server.
-
-**Composite `UNIQUE` over nullable columns.** One null in the tuple and the
-rule stops applying.
-
-**Assuming uniqueness is case-insensitive.** It depends on the collation, and
-the default differs by engine.
-
-**A plain `UNIQUE` on a soft-deleted column.** The value can never be reused.
-
-**A trigger for "one default per group".** A partial unique index does it
-declaratively.
-
-**`NOT NULL` on everything reflexively.** Where absence is meaningful,
-nullable is the correct design and a sentinel value is the bug.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting a nullable `UNIQUE` to allow one null | It allows any number — except on SQL Server | Add `NOT NULL` |
+| Composite `UNIQUE` over nullable columns | One null in the tuple and the rule stops applying | `NOT NULL` on every part |
+| Assuming uniqueness is case-insensitive | It depends on the collation, and defaults differ by engine | Declare the collation |
+| A plain `UNIQUE` on a soft-deleted column | The value can never be reused | A partial unique index |
+| A trigger for "one default per group" | Racy and verbose | A partial unique index |
+| `NOT NULL` on everything reflexively | A sentinel value becomes the bug | Where absence is meaningful, nullable is correct |
 
 ## Practice
 
@@ -591,3 +600,11 @@ rules that are otherwise spread across application code, a background job and
 a hopeful comment.
 
 </details>
+
+:::keypoints
+- `UNIQUE` permits unlimited nulls, because no null is equal to another.
+- A composite `UNIQUE` stops applying to any row with a null in the tuple.
+- `UNIQUE` + `NOT NULL` is what people usually mean by "unique".
+- Case sensitivity comes from the collation, and the default varies by engine.
+- Partial unique indexes express "unique among active rows" declaratively.
+:::

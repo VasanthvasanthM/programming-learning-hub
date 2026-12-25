@@ -53,6 +53,23 @@ S    | red
 Three sizes, two colours, six rows. **3 × 2.** No condition, so nothing is
 discarded.
 
+A join is **every pair of rows from two tables, filtered by the `ON`
+condition**. Everything else follows from that one sentence.
+
+**Predicting the row count**
+
+| Relationship | Rows out |
+| --- | --- |
+| One to one | Same as the left table |
+| One to many | One per match — the left row **repeats** |
+| Many to many | The product of the matches |
+| No `ON` condition | Every pair — a cross join |
+
+:::tip
+After every join, ask whether the row count is what the relationship implies. It
+is the only symptom of a wrong join, and it is a reliable one.
+:::
+
 ## A join is that, filtered
 
 ```sql
@@ -327,20 +344,13 @@ comfortable with joins.
 
 ## Common mistakes
 
-**Forgetting the `ON` condition with comma syntax.** Silent cross join. Use
-explicit `JOIN … ON`.
-
-**Treating duplicate rows as a bug.** One-to-many relationships produce one
-row per match. Aggregate if you want one row per entity.
-
-**Adding `DISTINCT` to make duplicates disappear.** It hides the real
-question, which is what granularity the result should have.
-
-**Not checking the row count.** After every join, ask whether the number of
-rows is what the relationship implies.
-
-**Joining on a non-unique column by accident.** Two rows on each side gives
-four, and the totals downstream are all wrong.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting `ON` with comma syntax | A silent cross join | Explicit `JOIN ... ON` |
+| Treating duplicate rows as a bug | One-to-many produces one row per match | Aggregate for one row per entity |
+| `DISTINCT` to make duplicates disappear | Hides the real question — what granularity should the result have? | Fix the granularity |
+| Not checking the row count | A wrong join has no other symptom | Check it every time |
+| Joining on a non-unique column by accident | Two rows each side gives four, and every total downstream is wrong | Join on a key |
 
 ## Practice
 
@@ -369,3 +379,11 @@ line values correctly; any `COUNT` of orders must say `DISTINCT` or it counts
 lines instead.
 
 </details>
+
+:::keypoints
+- A join pairs every row with every row, then keeps the pairs `ON` accepts.
+- Rows multiply for one-to-many, and that is correct behaviour, not a bug.
+- The row count is the diagnostic: compare it with what the relationship implies.
+- `DISTINCT` after a join usually hides a granularity mistake.
+- Always use explicit `JOIN ... ON`, never comma syntax.
+:::

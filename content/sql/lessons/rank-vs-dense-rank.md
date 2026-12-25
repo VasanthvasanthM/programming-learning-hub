@@ -63,6 +63,21 @@ From there the two never agree again. `RANK`'s numbers are positions among
 rows; `DENSE_RANK`'s are positions among distinct values, and this table has
 ten rows and nine distinct salaries.
 
+Same data, three different answers for scores 90, 90, 80:
+
+| | First 90 | Second 90 | The 80 |
+| --- | --- | --- | --- |
+| `ROW_NUMBER()` | 1 | **2** | 3 |
+| `RANK()` | 1 | 1 | **3** — a gap |
+| `DENSE_RANK()` | 1 | 1 | **2** — no gap |
+
+| Want | Use |
+| --- | --- |
+| Exactly one row per group | `ROW_NUMBER` |
+| A competition leaderboard | `RANK` |
+| Distinct levels, no gaps | `DENSE_RANK` |
+| Equal-sized buckets | `NTILE(n)` |
+
 ## The rule, in one line each
 
 ```text
@@ -293,16 +308,13 @@ ordering has no ties — today.
 
 ## Common mistakes
 
-**Using `ROW_NUMBER` for a leaderboard.** Tied scores get different
-positions, and which one wins is arbitrary.
-
-**Using `RANK <= N` expecting exactly N rows.** Ties make it more.
-
-**Expecting `RANK` to be gapless.** Use `DENSE_RANK` for that.
-
-**`NTILE` on data with ties.** Equal values can fall in different buckets.
-
-**No `ORDER BY` inside `OVER`.** Everything ranks 1.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `ROW_NUMBER` for a leaderboard | Tied scores get different positions, arbitrarily | `RANK` |
+| `RANK <= N` expecting exactly N rows | Ties make it more | Accept it, or use `ROW_NUMBER` |
+| Expecting `RANK` to be gapless | It skips after a tie | `DENSE_RANK` |
+| `NTILE` on data with ties | Equal values can fall in different buckets | Rank first, then bucket |
+| No `ORDER BY` inside `OVER` | Everything ranks 1 | Add one |
 
 ## Practice
 
@@ -339,3 +351,11 @@ why the difference is so often discovered in production rather than in
 testing.
 
 </details>
+
+:::keypoints
+- `ROW_NUMBER` never ties, `RANK` ties and gaps, `DENSE_RANK` ties without gaps.
+- `RANK() <= 3` can return more than three rows — that is correct behaviour.
+- Without `ORDER BY` inside `OVER`, every row is in the same position.
+- `NTILE` splits into buckets but will separate equal values.
+- Pick by the question: one row per group, a leaderboard, or distinct levels.
+:::

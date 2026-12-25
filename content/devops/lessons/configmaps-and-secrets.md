@@ -30,6 +30,22 @@ Kubernetes separates it into two objects: **ConfigMap** for ordinary
 configuration and **Secret** for sensitive values. They work almost identically,
 and the differences matter.
 
+On this page you will learn how to:
+
+- create both objects from literals, from files, and by hand
+- inject them as environment variables or as mounted files
+- see why mounted files update and variables never do
+- understand exactly what a Secret protects, and what it does not
+
+:::syntax
+```bash
+kubectl create configmap <name> --from-literal=<KEY>=<value>
+kubectl create secret generic <name> --from-file=<KEY>=<path>
+```
+
+Same shape for both. `--from-file` keeps the value out of your shell history.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -42,8 +58,10 @@ and the differences matter.
 | `kubectl describe configmap <name>` | Keys and values, readably |
 | `kubectl rollout restart deploy/<name>` | Make pods pick up changes |
 
-Note that `describe` on a Secret deliberately hides the values, while
-`get -o yaml` shows them base64-encoded. That is the whole of the "protection".
+:::warning
+`describe` on a Secret deliberately hides the values, while `get -o yaml` shows
+them base64-encoded. That is the whole of the "protection".
+:::
 
 ## The manifests
 
@@ -88,9 +106,11 @@ shop-config   3      5s
 | `stringData` | **Secret only** — plain text that Kubernetes encodes for you |
 | `type` | `Opaque` for general secrets, or a built-in type such as `kubernetes.io/tls` |
 
-**Use `stringData` when writing a Secret by hand.** With `data` you must encode
-every value yourself, and a value that is not valid base64 is rejected with a
-message that does not obviously say so.
+:::tip
+Use `stringData` when writing a Secret by hand. With `data` you must encode every
+value yourself, and a value that is not valid base64 is rejected with a message
+that does not obviously say so.
+:::
 
 A multi-line value — the `nginx.conf` above — uses YAML's `|` block, and that is
 how you ship whole configuration files.
@@ -112,8 +132,10 @@ $ kubectl create secret generic shop-secrets \
 secret/shop-secrets created
 ```
 
-**But `--from-literal` puts the value in your shell history**, which the Linux
-secrets lesson warned about. Read it from a file instead:
+:::warning
+`--from-literal` puts the value in your shell history, which the Linux secrets
+lesson warned about. Read it from a file instead.
+:::
 
 ```bash
 $ kubectl create secret generic shop-secrets \
@@ -169,10 +191,12 @@ info
 | `envFrom.configMapRef` | **Every** key, as variables |
 | `envFrom.secretRef` | Every key of a Secret, as variables |
 
-**`envFrom` is convenient and worth using carefully.** Every key becomes a
-variable, so adding a key to the ConfigMap changes the container's environment
-without anyone editing the Deployment. Keys that are not valid variable names
-are silently skipped.
+:::warning
+`envFrom` is convenient and worth using carefully. Every key becomes a variable,
+so adding a key to the ConfigMap changes the container's environment without
+anyone editing the Deployment. Keys that are not valid variable names are
+silently skipped.
+:::
 
 ## Using them as files
 
@@ -210,13 +234,19 @@ $ kubectl exec -it shop-api-7d4b8c9f5d-2xk9p -- cat /etc/shop/LOG_LEVEL
 info
 ```
 
-The symlinks are how Kubernetes updates a mounted ConfigMap atomically — it
-writes a new directory and moves the `..data` link, so a reader never sees a
-half-written file.
+:::note
+The symlinks are how Kubernetes updates a mounted ConfigMap atomically — it writes
+a new directory and moves the `..data` link, so a reader never sees a half-written
+file.
+:::
 
-**Files are the better choice for secrets**, for three reasons: they do not
-appear in `printenv` or a crash dump, they are not inherited by child processes,
-and `defaultMode: 0400` makes them readable only by the container's user.
+Files are the better choice for secrets, for three reasons:
+
+| Reason | What it prevents |
+| --- | --- |
+| They do not appear in `printenv` or a crash dump | A debug endpoint or error report leaking the value |
+| They are not inherited by child processes | Every tool the app shells out to holding the credential |
+| `defaultMode: 0400` applies | Anything but the container's own user reading the file |
 
 ## The difference that matters: files update, variables do not
 
@@ -230,10 +260,12 @@ $ kubectl exec -it shop-api-7d4b8c9f5d-2xk9p -- printenv LOG_LEVEL
 info
 ```
 
-**The file changed and the variable did not.** Environment variables are set once
-when the process starts and cannot be changed from outside afterwards — that is
-a property of processes, not a Kubernetes limitation. Mounted files are updated
-by the kubelet, typically within a minute.
+:::warning
+The file changed and the variable did not. Environment variables are set once when
+the process starts and cannot be changed from outside afterwards — a property of
+processes, not a Kubernetes limitation. Mounted files are updated by the kubelet,
+typically within a minute.
+:::
 
 To pick up a change in a variable, replace the pods:
 
@@ -242,8 +274,10 @@ $ kubectl rollout restart deploy/shop-api
 deployment.apps/shop-api restarted
 ```
 
-Note that changing a ConfigMap does **not** start a rollout on its own, because
-the pod template did not change. That is why `rollout restart` exists.
+:::note
+Changing a ConfigMap does not start a rollout on its own, because the pod template
+did not change. That is why `rollout restart` exists.
+:::
 
 ## Why it works — base64 is an encoding, not encryption
 
@@ -324,10 +358,12 @@ So a Secret buys you RBAC separation and less accidental exposure.
 It does not buy you secrecy from anyone who can read the object.
 ```
 
-Read that table rather than the name of the object. **A Secret is not secret from
-anyone who can `get` it.** What it genuinely gives you is a separate thing to
-write access-control rules about, values kept out of `describe` output, and an
-attempt to avoid writing them to node disk.
+:::warning
+Read that table rather than the name of the object. A Secret is not secret from
+anyone who can `get` it. What it genuinely gives you is a separate thing to write
+access-control rules about, values kept out of `describe` output, and an attempt
+to avoid writing them to node disk.
+:::
 
 What it does **not** give you, unless somebody configured it:
 
@@ -338,14 +374,13 @@ pV8xQ2mL9tRw
 
 One command, no credentials beyond read access to the namespace.
 
-**The three things that turn this into real protection:**
+Three things turn this into real protection:
 
-- **Encryption at rest in etcd** — a cluster-level `EncryptionConfiguration`.
-  Without it, anyone with a backup of etcd has every secret in plain text.
-- **RBAC that does not grant `get secrets` broadly.** A role with `get` on
-  secrets in a namespace is equivalent to handing over every value in it.
-- **An external secret manager** for anything serious, with the cluster holding
-  only a reference.
+| Measure | What it stops |
+| --- | --- |
+| Encryption at rest in etcd, via a cluster `EncryptionConfiguration` | A stolen etcd backup being a plain-text list of every credential |
+| RBAC that does not grant `get secrets` broadly | A read-only role being equivalent to handing over every value |
+| An external secret manager, with the cluster holding only a reference | High-value credentials living in the cluster at all |
 
 ## Keeping secrets out of Git
 
@@ -365,9 +400,11 @@ Three real answers, in increasing order of effort:
 | **External Secrets Operator** | You commit an `ExternalSecret` that names a key in a secret manager; the operator fetches and creates the real Secret. |
 | **Provider CSI driver** | The secret is mounted straight from the provider's manager, never becoming a Kubernetes Secret at all. |
 
+:::warning
 All three keep the plain value out of the repository, which is the requirement.
 Committing a plain Secret manifest means the value is in every clone forever, and
 the only remedy is rotation.
+:::
 
 ## Real-world scenarios
 
@@ -416,24 +453,15 @@ Duplicate it, or use a tool that replicates it for you.
 
 ## Common mistakes
 
-**Believing a Secret is encrypted.** It is base64. Turn on encryption at rest
-and restrict RBAC.
-
-**Committing a Secret manifest.** The value is then in Git history forever.
-
-**Using environment variables for secrets.** They leak into crash dumps, child
-processes and anything that prints the environment.
-
-**Expecting a ConfigMap change to restart pods.** It does not. Use
-`rollout restart`.
-
-**Putting a secret in a ConfigMap.** It is then visible in `describe` and in
-every tool that dumps configuration.
-
-**Hand-encoding into `data` and getting it wrong.** Use `stringData`.
-
-**Assuming a missing key is harmless.** The pod will not start unless the
-reference is `optional`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Believing a Secret is encrypted | `base64 -d` reveals it to anyone with read access to the namespace | Encryption at rest in etcd, plus RBAC that withholds `get secrets` |
+| Committing a Secret manifest | The value is in every clone, permanently | Sealed Secrets, External Secrets Operator, or a provider CSI driver |
+| Environment variables for secrets | They leak into crash dumps, child processes and anything that prints the environment | Mount them as files with `defaultMode: 0400` |
+| Expecting a ConfigMap change to restart pods | Nothing happens, because the pod template is unchanged | `kubectl rollout restart deploy/<name>` |
+| A secret in a ConfigMap | It shows up in `describe` and in every tool that dumps configuration | Use a Secret, even though it is only base64 |
+| Hand-encoding into `data` | An invalid base64 value is rejected with a message that does not say so | Use `stringData` |
+| Assuming a missing key is harmless | The pod will not start: `CreateContainerConfigError` | Fix the reference, or mark it `optional: true` |
 
 ## Practice
 
@@ -453,3 +481,12 @@ a reference and the audit trail of who read what lives somewhere that records it
 The useful framing for the conversation: a Secret is about *access control*, not
 *secrecy*. It gives you a separate object to write rules about — which is worth
 having, and is not the same as being encrypted.
+
+:::keypoints
+- One image, a different ConfigMap per environment — that is what these objects are for.
+- Use `stringData` when writing a Secret by hand; `data` requires you to base64-encode every value yourself.
+- Mounted files are updated by the kubelet within about a minute. Environment variables are set once and never change.
+- Changing a ConfigMap starts no rollout, because the pod template did not change. `kubectl rollout restart` does.
+- A Secret's values are base64 — an encoding anyone can reverse with no key. It buys RBAC separation, not secrecy.
+- Encryption at rest, narrow RBAC on `get secrets`, and an external manager are what make a secret actually safe.
+:::

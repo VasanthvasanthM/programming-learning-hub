@@ -48,6 +48,28 @@ Ten rows in, ten rows out, with a column computed from **all** of them.
 `OVER ()` turns it into a window function: compute across a set of rows, and
 attach the answer to each row rather than replacing them.
 
+:::syntax
+```sql
+function() OVER (
+    PARTITION BY group_column     -- optional: restart per group
+    ORDER BY sort_column          -- optional: changes the FRAME
+)
+```
+:::
+
+| | `GROUP BY` | A window function |
+| --- | --- | --- |
+| Rows out | **One per group** | **One per input row** |
+| Detail rows | Lost | Kept |
+| Can filter in `WHERE` | Yes (before grouping) | **No** — wrap the query |
+
+:::warning
+Adding `ORDER BY` inside `OVER` makes the frame **cumulative** (running total),
+not a grand total. That one surprises everyone.
+:::
+
+Requires SQLite 3.25+ or MySQL 8+.
+
 ## The difference from GROUP BY, side by side
 
 ```sql
@@ -336,18 +358,13 @@ computation in the query — usually correctly, and always worth noticing.
 
 ## Common mistakes
 
-**Filtering a window value in `WHERE`.** Wrap the query and filter outside.
-
-**Expecting `OVER (ORDER BY …)` to give a grand total.** Adding `ORDER BY`
-makes the frame cumulative.
-
-**Forgetting the window sees only post-`WHERE` rows.** The "company average"
-is the average of whatever survived.
-
-**Using a window where `GROUP BY` was wanted.** If you want one row per
-group, group.
-
-**Assuming old database versions have them.** SQLite needs 3.25, MySQL 8.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Filtering a window value in `WHERE` | It does not exist yet | Wrap the query and filter outside |
+| Expecting `OVER (ORDER BY ...)` to give a grand total | `ORDER BY` makes the frame cumulative | Omit it, or set the frame explicitly |
+| Forgetting the window sees post-`WHERE` rows | The "company average" is of whatever survived | Decide what the denominator should be |
+| A window where `GROUP BY` was wanted | n rows, then `DISTINCT` to fix it | Group |
+| Assuming old versions have them | SQLite needs 3.25, MySQL 8 | Check the version |
 
 ## Practice
 
@@ -381,3 +398,11 @@ Note the comparison column: a window function can appear inside a larger
 expression, because by the time it is evaluated it is simply a value.
 
 </details>
+
+:::keypoints
+- A window function adds a value to **every row** instead of collapsing rows.
+- `PARTITION BY` restarts the calculation per group; `ORDER BY` defines the frame.
+- `ORDER BY` inside `OVER` makes it cumulative — that is how running totals work.
+- Windows run after `WHERE` and `GROUP BY`, so they cannot be filtered in either.
+- To filter on a window value, wrap the query in a CTE and filter outside.
+:::

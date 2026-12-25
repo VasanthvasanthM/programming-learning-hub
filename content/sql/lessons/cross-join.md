@@ -49,6 +49,26 @@ S    | red
 
 Three sizes, two colours, six rows. No condition, so every pair survives.
 
+A cross join returns **every pair** — the row count is the product of the two
+tables.
+
+| Tables | Rows out |
+| --- | --- |
+| 10 × 10 | 100 |
+| 1,000 × 1,000 | 1,000,000 |
+
+**When it is the right tool**
+
+| Use | For |
+| --- | --- |
+| Generating combinations | Every size × every colour |
+| A complete grid | Every month × every category, so gaps can be filled |
+| A series | Numbers or dates to join against |
+
+:::warning
+Cross join the small **distinct lists**, never the base tables.
+:::
+
 ## The row count is a product
 
 ```sql
@@ -319,18 +339,13 @@ data. No join of real tables can invent them; only a product can.
 
 ## Common mistakes
 
-**Comma syntax with a forgotten condition.** Silent product.
-
-**`ON 1 = 1` or a self-referencing condition.** Explicit syntax, cross join
-semantics.
-
-**Cross joining large tables to build a grid.** Cross join the small
-*distinct* lists, not the base tables.
-
-**Aggregating across a cross-joined grid directly.** As shown above, rows
-match the wrong cells. Aggregate first, then join.
-
-**Not checking the row count.** It is the only symptom.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Comma syntax with a forgotten condition | A silent product | Explicit `JOIN ... ON` |
+| `ON 1 = 1` | Explicit syntax, cross-join semantics | Say `CROSS JOIN` if you mean it |
+| Cross joining large tables to build a grid | Millions of rows | Cross join the distinct lists |
+| Aggregating across a cross-joined grid directly | Rows match the wrong cells | Aggregate first, then join to the grid |
+| Not checking the row count | It is the only symptom | Check it |
 
 ## Practice
 
@@ -374,3 +389,11 @@ Kumar shows `1` cancelled and `0` pending — which an inner join or a plain
 notice the absence rather than read the zero.
 
 </details>
+
+:::keypoints
+- A cross join produces the product of the two row counts.
+- Deliberate uses: combinations, a complete grid to fill gaps, generating a series.
+- An accidental one comes from comma syntax with the condition left out.
+- Build grids from small distinct lists, not from base tables.
+- Aggregate first and then join to the grid, or the totals land in the wrong cells.
+:::

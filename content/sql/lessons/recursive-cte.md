@@ -52,6 +52,28 @@ SELECT n - 1 FROM countdown WHERE n > 1     the STEP    - refers to itself
 The step runs against **what the previous round produced**, not against
 everything so far. It repeats until a round produces no rows.
 
+:::syntax
+```sql
+WITH RECURSIVE walk AS (
+    SELECT ... FROM t WHERE parent_id IS NULL   -- the anchor
+    UNION ALL
+    SELECT ... FROM t JOIN walk ON t.parent_id = walk.id   -- the step
+)
+SELECT * FROM walk;
+```
+:::
+
+| Part | Job |
+| --- | --- |
+| Anchor | The starting rows, with no recursion |
+| `UNION ALL` | Keeps every row — `UNION` would silently drop duplicates **and** sort |
+| Step | References the CTE, seeing only the **previous round** |
+
+:::warning
+With untrusted data, add a depth column and a limit. One cycle and the query
+never returns.
+:::
+
 ## Walking a hierarchy
 
 This is what they exist for.
@@ -339,17 +361,13 @@ guard is usually better.
 
 ## Common mistakes
 
-**No depth limit on untrusted data.** One cycle and the query never returns.
-
-**`UNION` where `UNION ALL` was meant.** Silently removes legitimate
-duplicate rows and costs a sort per round.
-
-**Expecting the recursive reference to see all rows so far.** It sees only
-the previous round.
-
-**Referencing the CTE twice in the step.** Not allowed.
-
-**Forgetting `RECURSIVE`.** Required by SQLite, PostgreSQL and MySQL.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No depth limit on untrusted data | One cycle and the query never returns | A depth column plus `WHERE depth < n` |
+| `UNION` where `UNION ALL` was meant | Drops legitimate duplicates, and sorts every round | `UNION ALL` |
+| Expecting the step to see all rows so far | It sees only the previous round | Carry what you need down the chain |
+| Referencing the CTE twice in the step | Not allowed | Restructure |
+| Forgetting `RECURSIVE` | Required by SQLite, PostgreSQL and MySQL | Write it |
 
 ## Practice
 
@@ -396,3 +414,11 @@ does not always do; a tab or a low control character is the robust choice in
 production.
 
 </details>
+
+:::keypoints
+- An anchor query plus a step that references the CTE: that is the whole shape.
+- The step sees only the **previous** round, not everything accumulated.
+- Use `UNION ALL`; `UNION` costs a sort and silently removes real duplicates.
+- Carry a depth and a path down the chain — both for limits and for readability.
+- Always bound the depth when the data could contain a cycle.
+:::

@@ -30,6 +30,24 @@ Infrastructure as code means the servers, networks, databases and DNS records ar
 described in files you commit to Git. The files are the source of truth, and a
 tool makes reality match them.
 
+On this page you will learn how to:
+
+- tell a declarative description from an imperative script
+- read the loop — `init`, `plan`, `apply` — and why `plan` is the safe one
+- name the three things Terraform compares, and what drift is
+- decide when infrastructure as code is worth the state file it costs
+
+:::syntax
+```hcl
+resource "<type>" "<name>" {
+  <argument> = <value>
+}
+```
+
+A resource block names a provider type and your own label, then sets arguments.
+Nearly everything in Terraform is this shape.
+:::
+
 ## What you actually get
 
 | Property | Clicking in a console | Infrastructure as code |
@@ -69,9 +87,11 @@ $ terraform apply     # creates the server
 $ terraform apply     # No changes. Your infrastructure matches the configuration.
 ```
 
-**That property is called idempotence**, and it is the whole reason this
+:::note
+That property is called **idempotence**, and it is the whole reason this
 approach works. You can run it on every merge, from any machine, and the result
 depends on the files rather than on how many times it has run.
+:::
 
 ## The commands at a glance
 
@@ -86,9 +106,11 @@ The next lesson covers these properly; this is the shape of the loop.
 | `terraform apply` | Make reality match the files |
 | `terraform destroy` | Remove everything the files describe |
 
-**`plan` is the command that makes this safe.** It is a dry run that names every
+:::tip
+`plan` is the command that makes this safe. It is a dry run that names every
 create, change and destroy before anything happens, and it is the artefact a
 colleague reviews.
+:::
 
 ## Drift — the new failure mode
 
@@ -109,16 +131,17 @@ Terraform knows three things, and drift is a disagreement between them:
 
 Three ways they diverge:
 
-- **Somebody clicked.** A colleague resized a database in the console. Reality
-  moved; configuration and state did not.
-- **Something outside created a resource.** It exists, and Terraform has no
-  record of it at all, so `terraform destroy` will not remove it and nothing
-  will warn you.
-- **A provider changed a default.** A new provider version computes a field
-  differently, so a plan shows a change you did not make.
+| How it happens | What moved | What you see |
+| --- | --- | --- |
+| Somebody clicked | Reality — a colleague resized a database in the console. Configuration and state did not move | A plan proposing to put it back |
+| Something outside created a resource | Reality only. Terraform has no record of it at all | Nothing. `terraform destroy` will not remove it and nothing will warn you |
+| A provider changed a default | Nothing you wrote. A new provider version computes a field differently | A plan showing a change you did not make |
 
-**`terraform plan` is how you detect all three**, which is why running it on a
-schedule — not only before a deploy — is a genuinely useful practice.
+:::tip
+`terraform plan` is how you detect all three, which is why running it on a
+schedule — not only before a deploy — is a genuinely useful practice. A
+non-empty plan that nobody requested is the clearest drift signal there is.
+:::
 
 ## Why it works — a plan is a three-way comparison
 
@@ -215,39 +238,36 @@ The two rows worth staring at:
 
 Those last two rows are the whole of what drift costs you.
 
-**The hand-resized database gets reverted.** Terraform is not asking whose
-change is better — the configuration is the source of truth, so the next apply
-quietly shrinks a production database back to 20 GB. That is correct behaviour
-and a genuinely dangerous surprise.
+:::warning
+The hand-resized database gets reverted. Terraform is not asking whose change is
+better — the configuration is the source of truth, so the next apply quietly
+shrinks a production database back to 20 GB. That is correct behaviour and a
+genuinely dangerous surprise.
+:::
 
-**The resource created outside Terraform is invisible.** It is not in the
+:::warning
+The resource created outside Terraform is invisible. It is not in the
 configuration and not in state, so no plan mentions it, no `destroy` removes it,
 and it accrues cost indefinitely. Finding these is a separate exercise — cloud
 provider inventory against `terraform state list`.
+:::
 
 ## When it is worth it
 
-**Two or more environments.** The moment you need staging to resemble
-production, writing it twice by hand guarantees they differ.
-
-**More than one person changing things.** Review becomes possible, and "who
-changed the security group?" has an answer.
-
-**You could not rebuild it.** If losing a region would mean reconstructing
-infrastructure from memory, the files are the recovery plan.
-
-**Things are created and destroyed often.** Per-branch preview environments are
-impractical by hand and routine in code.
+| Signal | Why it tips the balance |
+| --- | --- |
+| Two or more environments | The moment staging has to resemble production, writing it twice by hand guarantees they differ |
+| More than one person changing things | Review becomes possible, and "who changed the security group?" has an answer |
+| You could not rebuild it | If losing a region would mean reconstructing from memory, the files are the recovery plan |
+| Things are created and destroyed often | Per-branch preview environments are impractical by hand and routine in code |
 
 ## When it is not
 
-**One server nobody touches.** The state file is a real cost and the benefit is
-small.
-
-**A genuine one-off experiment.** Click it, learn, delete it.
-
-**Nobody will maintain it.** Half-adopted IaC is worse than none, because now
-some resources are managed and some are not, and nobody knows which.
+| Situation | Why to skip it |
+| --- | --- |
+| One server nobody touches | The state file is a real cost and the benefit is small |
+| A genuine one-off experiment | Click it, learn, delete it |
+| Nobody will maintain it | Half-adopted IaC is worse than none — some resources are managed, some are not, and nobody knows which |
 
 ## Real-world scenarios
 
@@ -290,23 +310,15 @@ trail, which is most of the point.
 
 ## Common mistakes
 
-**Making changes in the console on managed resources.** The next apply reverts
-them.
-
-**Adopting IaC for a single unchanging server.** You pay the state cost for no
-benefit.
-
-**Managing half the estate.** Nobody can tell which half, so nobody trusts
-either.
-
-**Treating `apply` as the interesting command.** `plan` is where the thinking
-happens.
-
-**Forgetting that resources created outside are invisible.** They never appear
-in a plan.
-
-**Assuming IaC removes the need to understand the cloud.** It describes cloud
-resources; you still need to know what a subnet is.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Changing a managed resource in the console | The next `apply` reverts it, because the file is the source of truth | Change it in the code; if the console change was right, copy it into the files first |
+| Adopting IaC for a single unchanging server | You pay the state-file cost for almost no benefit | Wait for the second environment or the second person |
+| Managing half the estate | Nobody can tell which half is managed, so nobody trusts either | State a boundary out loud, then import or delete what falls outside it |
+| Treating `apply` as the interesting command | Changes happen before anybody has read them | `plan` is where the thinking happens; review the plan, then apply |
+| Forgetting that resources created outside are invisible | They never appear in a plan, are never destroyed, and accrue cost | Compare `terraform state list` with the provider's own inventory |
+| Assuming IaC removes the need to understand the cloud | The configuration is rejected and the error means nothing to you | It describes cloud resources — you still need to know what a subnet is |
+| Running `apply` without reading the plan | A hand-resized production database is quietly shrunk back | Read the `~` and `-` lines every time; treat a surprise plan as an incident |
 
 ## Practice
 
@@ -331,3 +343,12 @@ The habit this suggests is running `terraform plan` on a schedule and alerting
 when it is not empty. A non-empty plan that nobody requested is the clearest
 drift signal you can get, and it finds this kind of thing within a day rather
 than at the next deploy.
+
+:::keypoints
+- Infrastructure as code makes infrastructure reviewable, reproducible and recoverable, at the cost of a state file.
+- Terraform is declarative: the file says what should exist, so running it twice changes nothing the second time.
+- A plan is a three-way comparison — configuration against state, state against reality.
+- Drift is any disagreement between those three, and `terraform plan` is how you detect it.
+- Resources created outside Terraform are invisible: no plan mentions them and no `destroy` removes them.
+- It becomes worth it at the second environment, the second person, or the first time you could not rebuild what you have.
+:::

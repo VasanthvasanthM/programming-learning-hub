@@ -45,6 +45,26 @@ Displays    | 7
 
 The question: what share of total units does each category represent?
 
+:::syntax
+```sql
+100.0 * amount / SUM(amount) OVER ()                      -- share of everything
+100.0 * amount / SUM(amount) OVER (PARTITION BY region)   -- share within a group
+```
+
+An **empty** `OVER ()` gives the grand total on every row.
+:::
+
+:::warning
+`100 *` does integer division and gives truncated or all-zero percentages. Write
+`100.0`.
+:::
+
+| Want | Denominator |
+| --- | --- |
+| Share of everything | `SUM(x) OVER ()` |
+| Share within a group | `SUM(x) OVER (PARTITION BY g)` |
+| Share of the filtered set | A window — it sees post-`WHERE` rows |
+
 ## Trap 1: integer division
 
 ```sql
@@ -327,20 +347,14 @@ the discrepancy or to decide where the remainder goes.
 
 ## Common mistakes
 
-**`100 *` instead of `100.0 *`.** Truncated or all-zero percentages.
-
-**`SUM(x) / COUNT(*)`.** That is an average, not a share.
-
-**A scalar-subquery denominator under a `WHERE` clause.** Numerator filtered,
-denominator not.
-
-**Forgetting `PARTITION BY` when the share should be within a group.** Gives
-share of everything instead.
-
-**Assuming rounded shares sum to 100.** They often do not; check.
-
-**`SUM(SUM(x))` without realising why it nests.** The inner one is the group
-aggregate, the outer one the window over groups.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `100 *` instead of `100.0 *` | Truncated or all-zero percentages | `100.0` |
+| `SUM(x) / COUNT(*)` | That is an average, not a share | Divide by `SUM(x) OVER ()` |
+| A scalar-subquery denominator under a `WHERE` | Numerator filtered, denominator not | A window function |
+| Forgetting `PARTITION BY` for a within-group share | Gives share of everything | Partition |
+| Assuming rounded shares sum to 100 | They often do not | Check, and decide how to present it |
+| `SUM(SUM(x))` without realising why it nests | Inner = the group aggregate, outer = the window over groups | Read it twice |
 
 ## Practice
 
@@ -404,3 +418,11 @@ difference that only appears because both shares are in the same table, and
 the kind of finding that makes a share-of-total column worth adding at all.
 
 </details>
+
+:::keypoints
+- `SUM(x) OVER ()` is the grand total, available on every row.
+- Multiply by `100.0`; integer division is the usual cause of zero percentages.
+- A window denominator respects the same `WHERE` as the numerator — a subquery may not.
+- `PARTITION BY` switches between share-of-group and share-of-everything.
+- After `GROUP BY`, a window over the groups is how you get the share of a total.
+:::

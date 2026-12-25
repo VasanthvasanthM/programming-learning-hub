@@ -24,7 +24,23 @@ faq:
 A package is someone else's code you install and import. `pip` is the tool that
 fetches it.
 
+:::syntax
+```bash
+python -m pip install <name>
+```
+
+Always `python -m pip`. Never a bare `pip`.
+:::
+
 ## Installing
+
+| Command | Does |
+| --- | --- |
+| `python -m pip install requests` | Install the newest version |
+| `python -m pip install "requests>=2.31,<3"` | Install within a range |
+| `python -m pip install --upgrade requests` | Upgrade it |
+| `python -m pip uninstall requests` | Remove it |
+| `python -m pip install -r requirements.txt` | Install a whole list |
 
 ```bash
 python -m pip install requests
@@ -33,11 +49,13 @@ python -m pip install --upgrade requests
 python -m pip uninstall requests
 ```
 
-Always `python -m pip`, never a bare `pip`. On a machine with several Pythons —
-which is most machines — a bare `pip` may install into one interpreter while
-your script runs under another, producing the most confusing error in the
-ecosystem: `ModuleNotFoundError` for a package you just watched install
-successfully.
+:::warning
+On a machine with several Pythons — which is most machines — a bare `pip` may
+install into one interpreter while your script runs under another.
+
+That produces the most confusing error in the ecosystem: `ModuleNotFoundError`
+for a package you just watched install successfully.
+:::
 
 ## Seeing what you have
 
@@ -57,8 +75,8 @@ True
 True
 ```
 
-`importlib.metadata` reads the installed distributions from inside Python,
-which is more reliable than parsing `pip list` output.
+`importlib.metadata` reads the installed distributions from inside Python, which
+is more reliable than parsing `pip list` output.
 
 On the command line:
 
@@ -68,24 +86,29 @@ python -m pip show requests
 python -m pip freeze > requirements.txt
 ```
 
-## requirements.txt
+## requirements.txt vs pyproject.toml
+
+| | `requirements.txt` | `pyproject.toml` |
+| --- | --- | --- |
+| Purpose | Reproduce an exact environment | Declare what your project needs |
+| Versions | Pinned (`==`) | Ranges (`>=2.31,<3`) |
+| Used by | Applications you deploy | Libraries you publish |
+| Written by | `pip freeze` | You |
 
 ```text
 requests==2.32.3
 rich==13.9.4
 ```
 
-Install them all with:
-
 ```bash
 python -m pip install -r requirements.txt
 ```
 
 `pip freeze` writes exactly what is installed, pinned. That is what you want for
-an application you deploy: next month's install is the one you tested.
+an application: next month's install is the one you tested.
 
-For a library you publish, declare looser ranges in `pyproject.toml` instead —
-pinning there forces your exact versions onto everyone who depends on you.
+For a library, declare looser ranges instead — pinning there forces your exact
+versions onto everyone who depends on you.
 
 ```text
 [project]
@@ -96,10 +119,11 @@ dependencies = ["requests>=2.31,<3"]
 ## Why it works
 
 `pip install X` resolves `X` against the Python Package Index, downloads a
-wheel — a zip file with a defined layout — and unpacks it into the
-**site-packages** folder of one particular interpreter. Nothing else happens:
-there is no central registry on your machine, and no versioning beyond what is
-in that folder.
+**wheel** — a zip file with a defined layout — and unpacks it into the
+**site-packages** folder of one particular interpreter.
+
+Nothing else happens. There is no central registry on your machine, and no
+versioning beyond what is in that folder.
 
 ```python
 import sys
@@ -115,14 +139,13 @@ True
 ```
 
 `sys.path` includes that folder, which is why `import requests` finds it. Two
-consequences follow.
+consequences follow:
 
-**Packages are per interpreter.** Install into Python 3.11 and run Python 3.13
-and the import fails. This is the whole reason for `python -m pip`.
-
-**There is one version of each package per environment.** Two projects needing
-different versions of the same library cannot share an environment — which is
-what virtual environments exist to solve, in the next lesson.
+- **Packages are per interpreter.** Install into Python 3.11, run Python 3.13, and
+  the import fails. This is the whole reason for `python -m pip`.
+- **One version of each package per environment.** Two projects needing different
+  versions of the same library cannot share one — which is what virtual
+  environments exist to solve, in the next lesson.
 
 Dependencies are installed too, so one `install` can add twenty folders:
 
@@ -131,31 +154,30 @@ python -m pip install requests
 #   installs requests, plus urllib3, certifi, idna, charset-normalizer
 ```
 
-That is normal, and it is also why `pip freeze` output is longer than the list
-of things you actually chose.
+That is normal, and it is why `pip freeze` output is far longer than the list of
+things you actually chose.
 
 ## Safety
 
-Installing a package runs its code on your machine, now or later. Two habits
-that cost nothing:
+Installing a package runs its code on your machine, now or later.
 
-- **Read the name twice.** `requsts`, `python-dateutils`, `beautifulsoup`
+:::warning
+Two habits that cost nothing:
+
+- **Read the name twice.** `requsts`, `python-dateutils` and `beautifulsoup`
   (rather than `beautifulsoup4`) are the kind of names typosquatters register.
 - **Look at the project page.** Age, release history, a link to a real source
   repository, and a plausible download count.
+:::
 
 ## Common mistakes
 
-**Bare `pip`.** Installs into a different interpreter than you expect.
-
-**`sudo pip install`.** Changes the system Python that your operating system
-depends on. Use a virtual environment instead.
-
-**Committing an unpinned `requirements.txt` for an application.** Builds stop
-being reproducible the moment a dependency releases.
-
-**Installing without an environment.** Every project then shares one set of
-versions, and upgrading for one breaks another.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Bare `pip` | Installs into a different interpreter than you expect | `python -m pip` |
+| `sudo pip install` | Changes the system Python your OS depends on | A virtual environment |
+| An unpinned `requirements.txt` for an application | Builds stop being reproducible the moment a dependency releases | `pip freeze`, pinned |
+| Installing with no environment at all | Every project shares one set of versions | One environment per project |
 
 ## Practice
 
@@ -176,3 +198,11 @@ installed from inside a program — catching the specific exception rather than
 shelling out to `pip`.
 
 </details>
+
+:::keypoints
+- `python -m pip install X` unpacks a wheel into **one interpreter's** site-packages.
+- Always `python -m pip`, so the package lands where your code will look for it.
+- Pin versions in `requirements.txt` for applications; use ranges in `pyproject.toml` for libraries.
+- One version of each package per environment — hence virtual environments.
+- Installing runs someone else's code: check the name and the project page.
+:::

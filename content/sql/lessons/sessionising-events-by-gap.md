@@ -70,6 +70,24 @@ user_id | at                   | path
 With a 30-minute timeout the expected answer is: user 1 has two sessions, user
 2 has one — the 29-minute gap is under the threshold — and user 3 has one.
 
+Three steps, in one pass:
+
+| Step | Expression |
+| --- | --- |
+| 1. The gap from the previous event | `LAG(at) OVER (PARTITION BY user_id ORDER BY at, id)` |
+| 2. Mark a new session | `CASE WHEN prev IS NULL OR at - prev > timeout THEN 1 ELSE 0 END` |
+| 3. Number the sessions | `SUM(marker) OVER (PARTITION BY user_id ORDER BY at, id ROWS UNBOUNDED PRECEDING)` |
+
+:::warning
+The `IS NULL` branch is required. Without it the **first** event of each user is
+not marked, and session numbering starts at 0.
+:::
+
+:::note
+A 30-minute timeout is a convention, not a measurement. Look at your own gap
+distribution before accepting it.
+:::
+
 ## Step 1: the gap from the previous event
 
 ```sql
@@ -354,21 +372,14 @@ definition of a session, and everything else is mechanism.
 
 ## Common mistakes
 
-**Forgetting the `IS NULL` branch.** The first event of each user is not
-marked and session numbering starts at 0.
-
-**No `PARTITION BY user_id`.** One user's last event and another's first look
-like a continuation.
-
-**Leaving the default window frame.** Simultaneous events share a running
-total and land in the same session incorrectly.
-
-**Comparing timestamps as text across formats.** The ordering must be correct
-before `LAG` means anything.
-
-**Treating `session_number` as globally unique.** It restarts per user.
-
-**Picking 30 minutes without asking.** It is a convention, not a measurement.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting the `IS NULL` branch | The first event of each user is unmarked, so numbering starts at 0 | `prev IS NULL OR ...` |
+| No `PARTITION BY user_id` | One user's last event and another's first look like a continuation | Partition everywhere |
+| Leaving the default window frame | Simultaneous events share a running total and land in the same session | `ROWS UNBOUNDED PRECEDING` |
+| Comparing timestamps as text across formats | The ordering must be right before `LAG` means anything | Store comparable timestamps |
+| Treating `session_number` as globally unique | It restarts per user | Key it as (user, session) |
+| Picking 30 minutes without asking | It is a convention, not a measurement | Look at the gap distribution |
 
 ## Practice
 
@@ -439,3 +450,11 @@ as one visit, which is what a query without sessionising would do, would
 report a single four-page journey that never happened.
 
 </details>
+
+:::keypoints
+- `LAG` for the gap, a `CASE` to mark a new session, a running `SUM` to number them.
+- The first event of each user must be marked, which is what the `IS NULL` branch does.
+- `PARTITION BY user_id` belongs on **every** window in the query.
+- Use an explicit `ROWS` frame, or simultaneous events merge.
+- The session number restarts per user — it is not a global id.
+:::

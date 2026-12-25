@@ -21,6 +21,41 @@ faq:
     answer: It can be, since it has no state. A module-level instance in Python or an enum constant in Java avoids allocating thousands of identical do-nothing objects in a hot path.
 ---
 
+A null object implements an interface and does nothing useful, so callers can
+treat absent and present the same way and no method needs a null check.
+
+On this page you will learn:
+
+- how absence gets handled once, at construction, instead of at every call site
+- the one question that decides whether this pattern applies
+- why a null object may do nothing but must never claim to have done something
+- the standard-library null objects you already use
+
+:::syntax
+```python
+class NullLogger:
+    def log(self, message: str) -> None:
+        pass                       # satisfies the interface, does nothing
+```
+
+The field then always holds a real object, so absence is handled at construction
+and never again.
+:::
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| A null check that must be written before every call to an optional collaborator, for ever — and the one that gets forgotten is the one that fails | Absence is normal and doing nothing is the correct behaviour | Absence is an error: a missing user, a missing order, an unreachable gateway |
+
+The test, in one question: **if this object is used, has something gone wrong?**
+Yes means do not use a null object.
+
+| Right for | Wrong for |
+| --- | --- |
+| A logger that may be absent | A user that was not found |
+| A discount that may not apply | An order that does not exist |
+| A metrics recorder | A configuration file that is missing |
+| An empty list instead of `None` | A payment gateway that is unreachable |
+
 ## A collaborator that is always present
 
 ```python
@@ -100,6 +135,14 @@ crash.** With `None`, forgetting to supply a logger fails loudly the first time
 you run it. With a null object it quietly logs nothing, possibly for months.
 Which is worse depends entirely on whether absence is normal — and that is the
 whole decision.
+
+:::warning
+The honest cost, stated plainly: **a forgotten check becomes silence rather than
+a crash.** With `None`, forgetting to supply a logger fails loudly the first time
+you run it. With a null object it quietly logs nothing, possibly for months.
+Which is worse depends entirely on whether absence is normal — and that is the
+whole decision.
+:::
 
 ## Where it is the wrong answer
 
@@ -213,22 +256,13 @@ interfaces.
 
 ## Common mistakes
 
-**Using it for a missing record.** The one that causes real damage. Absence that
-means "something is wrong" must stay visible.
-
-**A null object that lies.** `NullAccount.balance()` returning `0` reads as a real
-balance of zero. If callers cannot distinguish them, the pattern is being used to
-hide a fact rather than to simplify a check.
-
-**Forgetting it in one constructor.** Two constructors, one defaulting to the null
-object and one leaving the field unset. Route every path through the default.
-
-**Allocating one per use.** Stateless, so share one instance. In Python a
-module-level object, in Java an interface constant or an enum.
-
-**Needing to know whether it is the null one.** `if isinstance(logger,
-NullLogger)` means the pattern has failed — the caller cares about the
-difference after all, so make the difference explicit in the interface instead.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Using it for a missing record | A typo in an identifier becomes an empty name rendered on a page, saved to a report and emailed — with no stack trace anywhere | Absence that means "something is wrong" must stay visible: return `None`, or raise |
+| A null object that lies | `NullAccount.balance()` returning `0` reads as a real balance of zero | If callers cannot tell the two apart, the pattern is hiding a fact rather than simplifying a check |
+| Forgetting it in one constructor | Two constructors, one defaulting to the null object and one leaving the field unset | Route every construction path through the default |
+| Allocating one per use | Thousands of identical do-nothing objects in a hot path | It is stateless, so share one: a module-level object, or an interface constant |
+| Needing to know whether it is the null one | `if isinstance(logger, NullLogger)` means the caller cares about the difference after all | Make that difference explicit in the interface instead |
 
 ## Practice
 
@@ -248,3 +282,12 @@ obvious in logs, and wire it only in the development composition root. The usefu
 general rule is that a null object may do nothing, but it must never **claim to
 have done something** — the moment its return value is indistinguishable from
 real success, it has stopped being a null object and become a lie.
+
+:::keypoints
+- Absence is handled once, at construction, and never again — the same move as making a bad state unrepresentable.
+- The deciding question: if this object is used, has something gone wrong? Yes means do not use one.
+- The cost is that a forgotten check becomes silence instead of a crash, so only use it where absence is normal.
+- A null object is also a seam: because the field always holds something, the behaviour can be swapped or decorated without touching any method.
+- The identity function is the null object for any transformation — `Discount.NONE = cents -> cents`.
+- A null object may do nothing, but it must never claim to have done something.
+:::

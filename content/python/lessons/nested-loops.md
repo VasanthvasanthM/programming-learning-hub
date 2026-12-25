@@ -21,7 +21,8 @@ faq:
     answer: It replaces the nesting with one loop over pairs, which is flatter to read when there is no work to do between the levels. The pass count is identical.
 ---
 
-A loop inside a loop runs the inner one completely for each pass of the outer one.
+A loop inside a loop runs the inner one **completely** for each pass of the outer
+one.
 
 ## The basic shape
 
@@ -40,8 +41,8 @@ for row in range(2):
 1 2
 ```
 
-Two outer passes, three inner passes each — six lines, not five. The inner loop
-starts again from the beginning every time.
+Two outer passes, three inner passes each — **six** lines, not five. The inner
+loop starts again from the beginning every time.
 
 ## Walking a grid
 
@@ -62,8 +63,8 @@ a b
 c d 
 ```
 
-The bare `print()` after the inner loop ends the line — it belongs to the outer
-loop, which is visible in the indentation.
+The bare `print()` after the inner loop ends the line. It belongs to the **outer**
+loop, which the indentation shows.
 
 With coordinates:
 
@@ -84,10 +85,10 @@ for r, row in enumerate(grid):
 
 ## Why it works
 
-Nothing special happens — the inner loop is simply a statement in the outer
-loop's body, and a loop statement runs to completion every time it is reached.
+Nothing special happens. The inner loop is simply a statement in the outer loop's
+body, and a loop statement runs to completion every time it is reached.
 
-The consequence is arithmetic. The passes **multiply**:
+The consequence is arithmetic: the passes **multiply**.
 
 ```python
 outer = 0
@@ -103,12 +104,18 @@ print(outer, inner)
 4 20
 ```
 
-Four and twenty, not four and five. For lists of length n and m the body runs
-n × m times, and when both are the same list it is n². That is why a nested loop
-over a few thousand items is instant and the same code over a few hundred
-thousand appears to hang.
+Four and twenty, not four and five.
 
-Here is the common case, and its fix:
+| Items | Passes (two nested loops) | Feels like |
+| --- | --- | --- |
+| 100 | 10,000 | Instant |
+| 1,000 | 1,000,000 | Fine |
+| 100,000 | 10,000,000,000 | Hung |
+
+That is why a nested loop over a few thousand items is instant and the same code
+over a few hundred thousand appears to freeze.
+
+### The fix: replace the inner scan with a lookup
 
 ```python
 names = ["ana", "ravi", "mei"]
@@ -132,8 +139,14 @@ blocked: ravi
 blocked (fast): ravi
 ```
 
-Both print the same thing. With 10,000 names and 10,000 blocked entries, the
-first does 100 million comparisons and the second does 10,000 lookups.
+Both print the same thing. With 10,000 names and 10,000 blocked entries, the first
+does 100 million comparisons and the second does 10,000 lookups.
+
+:::tip
+"Is this one in that collection?" inside a loop is the signal. Turn the inner
+collection into a `set` or a `dict` once, before the loop. It is the single
+highest-value performance habit in Python.
+:::
 
 ## Flattening the nesting
 
@@ -151,21 +164,31 @@ for row, col in itertools.product(range(2), range(2)):
 1 1
 ```
 
-The same passes in the same order, one level of indentation shallower. Worth it
-when there is nothing to do between the two levels — not worth it when there is.
+The same passes in the same order, one level of indentation shallower.
+
+| Use `product` when | Keep the nesting when |
+| --- | --- |
+| There is nothing to do between the levels | Each row needs setup or a running total |
+| You only want the pairs | The outer loop prints or resets something |
+
+:::note
+`itertools.product` changes how the code reads, not how much work it does. The
+pass count is identical.
+:::
 
 ## Common mistakes
 
-**Putting the inner loop's variable initialisation outside.** If a running total
-should reset per row, it must be assigned inside the outer loop, not before it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Initialising the inner total outside the outer loop | The total accumulates across rows instead of resetting | Assign it inside the outer loop |
+| Expecting `break` to leave both loops | Only the inner loop ends | A function plus `return` |
+| Reusing the same variable name in both loops | The inner loop overwrites the outer one | Give them different names |
+| Nested loops over large lists | Appears to hang | A `set` or `dict` lookup instead of the inner scan |
 
-**`break` leaving only the inner loop.** It does. Use a function and `return`.
-
-**Reusing the same variable name in both loops.** The inner one overwrites the
-outer one, and the outer loop then misbehaves after the inner finishes.
-
-**Nested loops over large lists.** Replace the inner scan with a `set` or `dict`
-lookup, which is the single highest-value performance habit in Python.
+:::warning
+Three levels of nesting is usually a sign that something wants to be a function or
+a different data structure. Readability falls faster than the indentation grows.
+:::
 
 ## Practice
 
@@ -185,3 +208,10 @@ print(count)
 skips before the increment.
 
 </details>
+
+:::keypoints
+- The inner loop runs in full for every single pass of the outer one.
+- Passes multiply: n × m, and n² when both loops walk the same collection.
+- A nested scan asking "is this in that?" should become a `set` or `dict` lookup.
+- `itertools.product` flattens the indentation but does the same work.
+:::

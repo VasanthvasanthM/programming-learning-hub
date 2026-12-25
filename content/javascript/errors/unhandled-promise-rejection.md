@@ -47,6 +47,20 @@ The order matters. `console.log` printed **first**, then the process died. A
 rejection is reported after the current script finishes, so the traceback
 arrives under output that looked like success.
 
+**At a glance**
+
+| | |
+| --- | --- |
+| What it means | A promise rejected and nothing was attached to handle it |
+| In Node | **Terminates the process** by default |
+| In a browser | Logged, and reported to `unhandledrejection` |
+| The usual cause | An `await` outside the `try`, or a promise nothing awaits |
+
+| Which cause | Jump to |
+| --- | --- |
+| The `await` sits outside the `try` | [Cause 1](#cause-1-try-catch-with-the-await-outside-it) |
+| An async callback nothing awaits | [Cause 2](#cause-2-an-async-callback-nothing-awaits) |
+
 ## Which forms terminate the process
 
 ```javascript
@@ -252,3 +266,11 @@ extra characters every time.
    the `map` in `Promise.all` / `Promise.allSettled`.
 5. For a long-running service, add a `process.on("unhandledRejection")` handler
    so the next one is reported instead of fatal.
+
+:::keypoints
+- An unhandled rejection terminates a Node process by default.
+- The `await` must be **inside** the `try`, not outside it.
+- An async callback passed to `forEach` or an event listener is awaited by nobody.
+- `Promise.all` rejects on the first failure; `allSettled` reports every outcome.
+- Always reject with an `Error`, so there is a stack to read.
+:::

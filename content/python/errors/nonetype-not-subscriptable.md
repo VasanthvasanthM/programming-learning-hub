@@ -39,6 +39,17 @@ TypeError: 'NoneType' object is not subscriptable
 The message is accurate and almost never useful, because the interesting question
 is not "can you subscript None" — it is **where did that None come from**.
 
+`None` has no items, so it cannot be indexed. The real question is where the
+`None` came from — never the line that failed.
+
+**Which cause is yours?**
+
+| Where the value came from | Likely cause | Jump to |
+| --- | --- | --- |
+| Your own function | It falls off the end without returning | [Cause 1](#cause-1-a-function-that-forgot-to-return) |
+| `.sort()`, `.append()`, `.reverse()` | An in-place method returns `None` | [Cause 2](#cause-2-a-method-that-changes-the-object-and-returns-none) |
+| `.get()`, `re.match()`, `find_one()` | The lookup found nothing | [Cause 3](#cause-3-a-lookup-that-found-nothing) |
+
 ## Cause 1 · a function that forgot to return
 
 This is roughly seven out of ten cases.
@@ -167,3 +178,11 @@ if settings is None:
     raise SystemExit("settings file is missing or empty")
 print(settings["theme"])
 ```
+
+:::keypoints
+- The failing line is where the `None` was **used**, not where it came from.
+- Work backwards: print `repr()` of the value one line above.
+- A function with no `return` on some path returns `None` silently.
+- In-place methods such as `sort` and `append` return `None`, never the object.
+- A lookup that can miss — `.get()`, `re.match()` — must be checked before use.
+:::

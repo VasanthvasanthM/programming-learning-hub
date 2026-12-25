@@ -21,6 +21,45 @@ faq:
     answer: A repository does not solve them. Two repositories saving in one transaction need something above both of them — a unit of work that owns the transaction and that the repositories enlist in. Saying so is a good answer when an interviewer probes.
 ---
 
+A repository offers a collection-like interface over stored domain objects, so
+policy code reads and writes **objects** instead of rows.
+
+On this page you will learn:
+
+- why the method names must come from the domain, not from the storage layer
+- why a generic `find_by` undoes the entire pattern
+- where the aggregate boundary goes, and the symptom of getting it wrong in either direction
+- why a repository does not give you transactions
+
+:::syntax
+```python
+class OrderRepository(Protocol):
+    def add(self, order: Order) -> None: ...
+    def get(self, order_id: str) -> Order | None: ...
+    def unpaid_over(self, cents: int) -> list[Order]: ...   # a DOMAIN question
+```
+
+One method per question the application actually asks. That feels like a lot of
+methods, and it is exactly the right number.
+:::
+
+| Participant | Here | Its job |
+| --- | --- | --- |
+| Repository interface | `OrderRepository` | Declared by the policy, in the policy's vocabulary |
+| Implementations | `InMemoryOrders`, `SqlOrders` | One real, one a complete working substitute — not a mock |
+| Policy | `chase_debtors` | Pure logic over the interface, testable in a millisecond |
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| Query logic spread across callers, so there is no single place to make a question fast and no way to test a rule without a database | There are domain questions worth naming, and the policy must be testable without infrastructure | It would be one thin method per table with no rules above it — then it is a data access object, so call it one |
+
+:::warning
+A repository with a generic `find_by(criteria)` or `query()` method is a database
+connection with extra steps. The caller then phrases its question in the storage
+layer's vocabulary, so nothing is hidden — and because `find_by({})` plus a
+filter is as easy to write as a precise query, N+1 becomes the default.
+:::
+
 ## One policy, two implementations
 
 ```python
@@ -200,6 +239,12 @@ repositories and the rules end up in service classes stitching pieces together,
 because no object owns them. Too few and one repository loads half the database
 to answer anything.
 
+| Getting the boundary wrong | Symptom |
+| --- | --- |
+| Too many repositories — one per table | The rules end up in service classes stitching pieces together, because no object owns them |
+| Too few | One repository loads half the database to answer anything |
+| Right: one per aggregate | `OrderRepository.get` returns a whole order with its lines, and there is no `OrderLineRepository` at all |
+
 ## The same pattern in Java
 
 ```java
@@ -304,23 +349,13 @@ detail behind it.
 
 ## Common mistakes
 
-**Returning rows or ORM entities.** If callers receive something with a `save()`
-method on it, they will call it, and the repository is no longer the only writer.
-
-**A method per table instead of per aggregate.** Loading an order and then
-separately loading its lines means the "total equals the sum of lines" rule has
-nowhere to live.
-
-**Query logic in the caller.** `orders.all()` then filtering. Every one of these
-is a full table scan waiting for the table to grow.
-
-**Repository methods that take sort and page parameters for every call.** That
-is a query builder again. Pass paging where paging is genuinely a domain concern,
-and not as a reflex.
-
-**Expecting it to give you transactions.** Two repositories, two saves, no
-transaction, and a crash in between leaves inconsistent data. The unit of work
-sits above them.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Returning rows or ORM entities | Callers receive something with a `save()` on it, so they call it, and the repository is no longer the only writer | Return domain objects the caller cannot persist |
+| A method per table instead of per aggregate | Loading an order and then separately loading its lines leaves "the total equals the sum of the lines" with nowhere to live | One repository per aggregate — per consistency boundary |
+| Query logic in the caller | `orders.all()` and then a filter: a full table scan waiting for the table to grow | Name the question as a method and answer it where the data is |
+| Sort and page parameters on every method | That is a query builder again, wearing the repository's name | Pass paging only where paging is genuinely a domain concern |
+| Expecting it to give you transactions | Two repositories, two saves, and a crash between them leaves inconsistent data | A unit of work sits above both, owns the transaction, and the repositories enlist in it |
 
 ## Practice
 
@@ -339,3 +374,12 @@ it its own small read type. This is the point where many designs introduce a
 separate read path alongside the repository, because reporting questions and
 domain questions genuinely have different shapes, and saying that out loud is a
 strong finish to the answer.
+
+:::keypoints
+- The interface should read like a collection of domain objects, never like SQL.
+- Name the question — `unpaid_over`, not `find_by` — so it is answered where the data is and there is one place to make it fast.
+- A generic query method hands the storage vocabulary back to the caller and makes N+1 the path of least resistance.
+- One repository per aggregate, not per table: the order and its lines are loaded and saved together.
+- The in-memory implementation is a complete working substitute, which is what makes the policy testable in a millisecond.
+- Transactions are not the repository's job — a unit of work above it owns them.
+:::

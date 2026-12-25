@@ -40,6 +40,19 @@ go
 The condition is tested **before** each pass, including the first — set `n = 0`
 and the body never runs.
 
+:::syntax
+```javascript
+while (condition) { ... }      // test, then run
+do { ... } while (condition);  // run once, then test
+```
+:::
+
+:::warning
+In a browser your code and the page share **one thread**. An infinite `while`
+loop does not just hang your function — it freezes the whole tab, including the
+button the user would click to stop it.
+:::
+
 ## Draining a queue
 
 ```javascript
@@ -182,14 +195,12 @@ The async lessons cover that properly. The rule for now: **never busy-wait**.
 
 ## Common mistakes
 
-**Forgetting to advance.** The loop never ends and the page freezes.
-
-**Changing the wrong variable.** The same bug wearing a disguise.
-
-**`while (i < items.length)` with manual indexing.** More code and more risk
-than `for...of`.
-
-**Busy-waiting for time to pass.** Blocks everything. Use a timer.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting to advance | The loop never ends and the page freezes | Check the condition's variable changes in the body |
+| Changing the wrong variable | The same hang, in disguise | Read condition and body together |
+| `while (i < items.length)` with manual indexing | More code, more risk | `for...of` |
+| Busy-waiting for time to pass | Blocks everything, including rendering | `setTimeout`, or `await` a promise |
 
 ## Practice
 
@@ -210,3 +221,11 @@ when `n` reaches `0`. Starting from a negative number would never end, because
 `-1` is truthy.
 
 </details>
+
+:::keypoints
+- `while` tests before each pass; `do...while` runs the body once first.
+- Use it when the number of repetitions is unknown, otherwise prefer `for...of`.
+- Nothing advances on its own — the body must change what the condition reads.
+- An infinite loop in a browser freezes the entire tab, not just your code.
+- Never wait for time by spinning; use a timer or `await`.
+:::

@@ -21,6 +21,20 @@ faq:
     answer: It copies what assignment copies: primitives are copied, objects and arrays are shared. Destructuring an object out of another gives you a reference to the same object.
 ---
 
+:::syntax
+```javascript
+const { name, age = 0 } = person;       // object, with a default
+const { name: who } = person;           // renamed
+const [first, ...rest] = items;         // array
+function f({ retries = 3 } = {}) {}     // in parameters
+```
+:::
+
+:::warning
+A default fires **only** for `undefined`. A `null` passes straight through and
+becomes the value — the one rule that surprises everybody.
+:::
+
 ## Objects
 
 ```javascript
@@ -186,17 +200,12 @@ b 2
 
 ## Common mistakes
 
-**Expecting a default to catch `null`.** It does not. Add `??`.
-
-**Nested destructuring without an intermediate default.** Throws when the
-middle level is missing.
-
-**Destructuring a function's return value that may be `undefined`.**
-`const { a } = maybeNothing()` throws; give the call a default:
-`const { a } = maybeNothing() ?? {}`.
-
-**Forgetting the brackets around a standalone array swap.** `[a, b] = [b, a]`
-needs a semicolon on the previous line, or the parser joins them.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting a default to catch `null` | `null` passes through as the value | Add a `??` fallback |
+| Nested destructuring with no middle default | Throws when the middle level is missing | Give the middle level `= {}` |
+| Destructuring a call that may return nothing | It throws | Give the call a `?? {}` |
+| A standalone array swap after a line with no semicolon | The parser joins the two lines | Semicolon on the line before |
 
 ## Practice
 
@@ -214,3 +223,11 @@ you wanted `"light"` for the null theme, you need `theme ?? "light"`
 afterwards.
 
 </details>
+
+:::keypoints
+- Destructuring binds pieces of an object or array to names in one statement.
+- Defaults apply only when the value is `undefined`, never for `null`.
+- `{ name: who }` renames; `[a, ...rest]` collects the remainder.
+- Destructured parameters with `= {}` make the whole argument optional.
+- Destructuring `undefined` throws — give the source a `?? {}`.
+:::

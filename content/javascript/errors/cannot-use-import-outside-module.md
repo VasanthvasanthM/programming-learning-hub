@@ -41,6 +41,15 @@ date. Since Node 22 a `.js` file with no `package.json` to guide it is
 plain case this error used to cover now works, and the error means something
 more specific than it used to.
 
+**The three things that decide it**
+
+| | Module | CommonJS |
+| --- | --- | --- |
+| Syntax | `import` / `export` | `require` / `module.exports` |
+| Node needs | `"type": "module"`, or a `.mjs` file | the default, or `.cjs` |
+| Browser needs | `<script type="module">` | — |
+| Has `__dirname` | No | Yes |
+
 ## The three things that decide it
 
 ```javascript
@@ -233,3 +242,11 @@ older Node versions.
    `import.meta.dirname`.
 5. Cannot change the file's type at all? Use `await import()` instead of
    `import`.
+
+:::keypoints
+- `import` works only in a module; `require` works only in CommonJS.
+- In Node, `"type": "module"` in package.json decides it for every `.js` file.
+- `.mjs` is always a module, `.cjs` is always CommonJS, whatever the package says.
+- In the browser, a plain `<script>` is not a module — it needs `type="module"`.
+- `__dirname` and `require` do not exist in modules; `import.meta.url` replaces them.
+:::

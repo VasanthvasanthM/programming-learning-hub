@@ -50,6 +50,15 @@ FROM n;
 ANALYZE;
 ```
 
+| Context | `SELECT *` |
+| --- | --- |
+| Exploring in a console | Fine |
+| Application code | **No** — the result shape changes with the schema |
+| Serialised straight to JSON | **No** — a new internal column becomes public |
+| `INSERT INTO t SELECT *` | **No** — silently wrong after a reordering |
+| `CREATE VIEW ... SELECT *` | **No** — frozen at creation time |
+| `COUNT(*)` | **Yes** — it is the fast form, and unrelated |
+
 ## It prevents a covering index
 
 ```sql
@@ -325,21 +334,14 @@ answer's shape.** At a prompt, nothing does.
 
 ## Common mistakes
 
-**`SELECT *` in application code.** The result shape changes when the schema
-does.
-
-**Serialising a row straight to JSON.** A new internal column becomes a
-public field.
-
-**Reading results positionally.** `row[2]` means a different column after
-every migration.
-
-**`INSERT INTO t SELECT *`.** Breaks loudly on a count mismatch, silently on
-a reordering.
-
-**`CREATE VIEW … SELECT *`.** Frozen at creation; stops tracking the table.
-
-**Avoiding `COUNT(*)` because of the asterisk.** It is the fast form.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `SELECT *` in application code | The result shape changes when the schema does | Name the columns |
+| Serialising a row straight to JSON | A new internal column becomes a public field | Name the columns |
+| Reading results positionally | `row[2]` means a different column after every migration | Read by name |
+| `INSERT INTO t SELECT *` | Loud on a count mismatch, **silent** on a reordering | Name the columns |
+| `CREATE VIEW ... SELECT *` | Frozen at creation; stops tracking the table | Name the columns |
+| Avoiding `COUNT(*)` because of the asterisk | It is the fast form | Use it |
 
 ## Practice
 
@@ -456,3 +458,11 @@ performance question — the two topics meet more often than either page
 suggests on its own.
 
 </details>
+
+:::keypoints
+- `SELECT *` is a fine exploration tool and a liability in code that ships.
+- It couples your code to the table's current column list and order.
+- The silent failure — a reordered `INSERT ... SELECT *` — is the dangerous one.
+- A view defined with `*` freezes its columns at creation.
+- `COUNT(*)` is unrelated, and is the fastest way to count rows.
+:::

@@ -9,22 +9,22 @@ runtime: java
 version: OpenJDK 21
 tested: yes
 reviewed: 2026-12-24
-answer: A Set holds each distinct value once and silently ignores an attempt to add a duplicate. Membership is answered in effectively constant time, which turns the quadratic "compare everything with everything" loop into a single pass.
+answer: A Set holds each distinct value once and ignores an attempt to add a duplicate. It answers membership without searching, which turns a "compare everything with everything" loop into a single pass.
 faq:
   - question: How does a Set know two things are the same?
-    answer: By hashCode and equals, in that order — the hash code picks the bucket and equals confirms the match. For String, Integer, enums and records that works out of the box; for your own classes it works only once you have overridden both.
+    answer: By hashCode and equals. The hash code picks the bucket and equals confirms the match. String, Integer, enums and records all work already.
   - question: Does add tell me whether it worked?
-    answer: Yes. add returns true when the element was new and false when it was already present, which is a convenient way to detect the first duplicate without a separate contains call.
+    answer: Yes. It returns true when the element was new and false when it was already there, which is a neat way to spot a first duplicate.
   - question: What order does a HashSet iterate in?
-    answer: One derived from hash codes, which is neither insertion order nor sorted order and is not promised. LinkedHashSet keeps insertion order and TreeSet keeps them sorted, and either is better than relying on what you observed.
+    answer: One that comes from hash codes, and it is not promised. LinkedHashSet keeps insertion order and TreeSet keeps them sorted.
   - question: When is a Set better than a List?
-    answer: Whenever the question is membership rather than position. contains on a list scans every element; on a set it is one hash lookup, so the difference grows with the data from unnoticeable to the whole runtime.
+    answer: Whenever the question is membership rather than position. contains on a list checks every element; on a set it is one lookup.
   - question: Can a Set hold null?
-    answer: A HashSet and a LinkedHashSet allow one null. TreeSet rejects it because sorting means comparing, and Set.of rejects nulls outright.
+    answer: A HashSet and a LinkedHashSet allow one. TreeSet rejects it, because sorting means comparing.
 ---
 
 A `Set` holds each distinct value once. Adding something already there does
-nothing at all.
+nothing.
 
 ```java Unique.java
 import java.util.HashSet;
@@ -54,13 +54,26 @@ true
 false
 ```
 
-Three calls to `add` and two elements. The third returned `false` rather than
-throwing or replacing: `add` reports whether the element was new, which is the
-shortest way to spot a first duplicate.
+Three calls to `add`, two elements. The third returned `false` rather than
+throwing or replacing.
+
+| | `List` | `Set` |
+| --- | --- | --- |
+| `contains` | Searches every element | **One step** |
+| Duplicates | Allowed | Dropped |
+| Positions | Yes | No |
+
+**Which set?**
+
+| Implementation | Order | Allows null |
+| --- | --- | --- |
+| `HashSet` | **None** | Yes |
+| `LinkedHashSet` | Insertion | Yes |
+| `TreeSet` | Sorted | **No** — throws |
 
 ## Finding duplicates
 
-"Have I seen this before" is what a set is for:
+"Have I seen this before" is what a set is for.
 
 ```java Duplicates.java
 import java.util.ArrayList;
@@ -92,12 +105,10 @@ public class Duplicates {
 3 distinct of 5
 ```
 
-The duplicates are collected into a `List` rather than printed from the set,
-because a list keeps the order they were found in and can therefore be published
-as a checked claim. That choice is made on every page of this site that touches a
-hash-based collection, and the next section is why.
+The duplicates go into a `List` rather than a set, so they keep the order they
+were found in.
 
-## Order, and what you may rely on
+## Order
 
 ```java Ordering.java
 import java.util.LinkedHashSet;
@@ -126,11 +137,12 @@ alpha ... delta
 ```
 
 `LinkedHashSet` keeps the order things were added in, for almost no extra cost.
-`TreeSet` keeps them sorted and gains `first`, `last`, `headSet` and `tailSet` in
-the bargain — note that those live on `TreeSet` rather than on `Set`, so the
-variable has to be declared as the concrete type to reach them.
 
-A plain `HashSet` promises no order. With small integers its order comes out
+`TreeSet` keeps them sorted and adds `first`, `last`, `headSet` and `tailSet`.
+Those live on `TreeSet` rather than on `Set`, so the variable has to be declared
+as the concrete type to reach them.
+
+A plain `HashSet` promises no order. With small whole numbers it comes out
 ascending, because `Integer.hashCode()` returns the number itself:
 
 ```java Ordering.java
@@ -153,11 +165,11 @@ public class Ordering {
 3
 ```
 
-Inserted 9, 4, 7, 4 and printed 4, 7, 9 — not insertion order, and sorted only
-by coincidence of how the buckets are indexed. Use strings as the elements and
-the order looks arbitrary; add enough elements to force a resize and it changes
-again. Print a `HashSet` into a log by all means; do not write a test — or a
-page — that depends on what came out.
+Inserted 9, 4, 7, 4 and printed 4, 7, 9. Not insertion order, and sorted only by
+coincidence of how the buckets are numbered.
+
+Use strings and the order looks arbitrary. Add enough elements to force a resize
+and it changes again.
 
 ## Set arithmetic
 
@@ -195,18 +207,19 @@ difference   [ana]
 monday still [ana, bo, cy]
 ```
 
-`retainAll` is intersection, `addAll` is union, `removeAll` is difference. All
-three modify the set they are called on and return only a boolean saying whether
-anything changed — so the copy on each line above is not decoration, it is the
-only reason `monday` survived. A `TreeSet` is used throughout so that the printed
-results have a defined order.
+- `retainAll` is intersection
+- `addAll` is union
+- `removeAll` is difference
+
+All three modify the set they are called on and return only a boolean. So the
+copy on each line is not decoration — it is the only reason `monday` survived.
 
 ## Why it works
 
-A `HashSet` is a `HashMap` with the values thrown away: each element is a key,
-and the map's bucket arithmetic answers `contains` without a search.
+A `HashSet` is a `HashMap` with the values thrown away. Each element is a key, so
+the bucket arithmetic answers `contains` without a search.
 
-That is the whole performance argument, and it is a large one:
+That is the whole performance argument, and it is a big one.
 
 ```java Speed.java
 import java.util.ArrayList;
@@ -244,47 +257,29 @@ public class Speed {
 20000 20000
 ```
 
-Identical answers, and that is all the output can honestly show. What it cannot
-show is that the first loop performed on the order of two hundred million
-comparisons while the second performed twenty thousand hash lookups — a
-difference you feel as a pause rather than read as a number.
+Identical answers. What the output cannot show is that the first loop did about
+two hundred million comparisons and the second did twenty thousand lookups. You
+feel that as a pause rather than read it as a number.
 
-There is no timing printed here on purpose. A measured duration differs on every
-machine and every run, so it could not be executed and compared on each build the
-way every other block on this site is, and an unverifiable number is exactly what
-this site refuses to publish.
+The rule is simpler than the arithmetic: **`contains` on a `List` searches, and
+`contains` on a `Set` does not.** Any loop containing `list.contains(...)` over
+growing data is quadratic, and moving the data into a set usually fixes it.
 
-The rule is simpler than the arithmetic anyway: **`contains` on a `List` scans,
-and `contains` on a `Set` does not.** Any loop containing `list.contains(...)`
-over data that grows is quadratic, and moving that data into a set usually makes
-it linear with no other change.
-
-Membership rests on `hashCode` and `equals` agreeing: two objects that are
-`equals` must return the same hash code, or the set files them in different
-buckets and never notices they are the same. Strings, boxed numbers, enum
-constants and records all satisfy that already. A class of your own satisfies it
-once lesson 40 has been applied to it, and not before.
+Membership needs `hashCode` and `equals` to agree: two equal objects must return
+the same hash code, or the set files them in different buckets and never notices.
+Strings, boxed numbers, enums and records satisfy that already.
 
 ## Common mistakes
 
-**Using a `List` to answer membership.** `contains` scans. Use a `Set`.
-
-**Relying on `HashSet` order.** It is not insertion order and not sorted.
-`LinkedHashSet` or `TreeSet` says what you meant.
-
-**Expecting `add` to replace.** Adding an equal element leaves the one already
-there and returns `false`.
-
-**Elements without `equals` and `hashCode`.** Every instance is distinct, so the
-set happily holds duplicates that look identical.
-
-**Changing an element after adding it.** As with a map key, it was filed by the
-hash code it had at the time and is now unreachable.
-
-**Calling `retainAll` expecting a new set.** It modifies the receiver. Copy
-first.
-
-**Putting a null in a `TreeSet`.** It throws, because sorting means comparing.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A `List` to answer membership | `contains` searches every element | A `Set` |
+| Relying on `HashSet` order | There is none | `LinkedHashSet` or `TreeSet` |
+| Expecting `add` to replace | It keeps the existing element and returns `false` | Remove, then add |
+| Elements without `equals`/`hashCode` | The set holds duplicates that look identical | Implement both, or use a `record` |
+| Changing an element after adding it | It becomes unreachable | Use immutable elements |
+| `retainAll` expecting a new set | It modifies the receiver | Copy first |
+| A null in a `TreeSet` | `NullPointerException` | `HashSet`, or filter nulls |
 
 ## Practice
 
@@ -314,14 +309,12 @@ false
 false
 ```
 
-Two elements, because the duplicate `java` was dropped on the way in — a set
-built from a list with repeats simply holds fewer things than the list did.
+Two elements, because the duplicate `java` was dropped on the way in.
 
-`added` is `false` because `jvm` was already present.
+`added` is `false` because `jvm` was already there.
 
-And `contains("JAVA")` is `false` because `equals` on a `String` is
-case-sensitive. A set has no notion of "nearly the same", so if case should not
-matter, normalise it before adding rather than hoping the set will.
+`contains("JAVA")` is `false` because `equals` on a `String` is case-sensitive. A
+set has no notion of "nearly the same", so normalise the case before adding.
 
 </details>
 
@@ -352,14 +345,20 @@ public class Practice {
 4
 ```
 
-`Set.copyOf` did two things at once: it dropped the duplicate, leaving two
-elements, and it copied rather than wrapped — so adding to the list afterwards
-left the set untouched.
+`Set.copyOf` did two things: it dropped the duplicate, and it copied rather than
+wrapped. So adding to the list afterwards left the set alone.
 
-That second property is the one worth remembering from lesson 18: a copy is
-unaffected by later changes to its source, whereas a view would have reported 3.
-Note also that the set's size is printed rather than the set itself, because
-`Set.copyOf` returns one of the immutable sets whose iteration order changes
-between runs.
+A view would have reported 3.
+
+Note that the size is printed rather than the set itself, because `Set.copyOf`
+returns one of the immutable sets whose order changes between runs.
 
 </details>
+
+:::keypoints
+- The reason to pick a `Set` is `contains` — one step instead of a scan.
+- `add` returns `false` when the element was already there, and changes nothing.
+- Elements must implement `equals` and `hashCode`, and should be immutable.
+- `retainAll`, `removeAll` and `addAll` modify the receiver in place.
+- `TreeSet` sorts and rejects null; `HashSet` has no order at all.
+:::

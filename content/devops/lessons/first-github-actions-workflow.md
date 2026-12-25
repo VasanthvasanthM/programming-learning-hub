@@ -29,6 +29,29 @@ A workflow is a YAML file in `.github/workflows/`. It says **when** to run and
 The "what" is easy. The "when" is where almost every problem lives, so this page
 spends most of its effort there.
 
+On this page you will learn how to:
+
+- write a complete workflow file, key by key
+- work out why a workflow "did not run", using the three filters in `on:`
+- tell `uses` from `run`, and why `actions/checkout` comes first
+- avoid the sharp edges in `schedule`, `paths` and `pull_request_target`
+
+:::syntax
+```yaml
+on:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm test
+```
+
+`on` is when, `jobs` is what. The file lives in `.github/workflows/`.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -98,8 +121,9 @@ JOBS
   ✓ Complete job
 ```
 
-Note `Set up job` and `Complete job` — GitHub adds those. Your steps sit between
-them.
+:::note
+`Set up job` and `Complete job` are added by GitHub. Your steps sit between them.
+:::
 
 ## The keys, one at a time
 
@@ -123,13 +147,17 @@ them.
 - run: npm ci                      # a shell command on the runner
 ```
 
-**Pin actions to a major version at least** — `@v4`, not `@main`. An action
-tracking a branch can change under you between two runs of the same commit.
+:::warning
+Pin actions to a major version at least — `@v4`, not `@main`. An action tracking
+a branch can change under you between two runs of the same commit.
 Security-sensitive repositories pin the full commit SHA instead.
+:::
 
-**`actions/checkout` is first in nearly every workflow** because the runner
-starts empty. Without it there is no code to build, and the error — `npm: no such
-file or directory: package.json` — does not obviously say so.
+:::note
+`actions/checkout` is first in nearly every workflow because the runner starts
+empty. Without it there is no code to build, and the error — `npm: no such file
+or directory: package.json` — does not obviously say so.
+:::
 
 ## Jobs run in parallel, steps run in order
 
@@ -160,10 +188,12 @@ JOBS
 ✓ test in 1m24s (ID 34982017801)
 ```
 
-**Two jobs, two machines, at the same time.** They each check out the code and
-each install dependencies, because they share nothing — not a filesystem, not a
-cache, not an environment. That independence is why they are fast and why
-`npm ci` appears twice.
+:::note
+Two jobs, two machines, at the same time. They each check out the code and each
+install dependencies, because they share nothing — not a filesystem, not a cache,
+not an environment. That independence is why they are fast and why `npm ci`
+appears twice.
+:::
 
 To make one wait for another you use `needs:`, which is the next lesson.
 
@@ -289,10 +319,12 @@ Three rows worth noting:
 
 Four lessons in that table.
 
-**A `paths` filter is any-match, not all-match.** A commit touching `README.md`
-alone does not run it; the same commit touching `README.md` *and* `src/api.js`
-does. People expect a documentation change bundled with a code change to be
-skipped, and it is not.
+:::warning
+A `paths` filter is any-match, not all-match. A commit touching `README.md` alone
+does not run it; the same commit touching `README.md` *and* `src/api.js` does.
+People expect a documentation change bundled with a code change to be skipped,
+and it is not.
+:::
 
 **The filters are per event.** `push` has a `paths` filter here and
 `pull_request` does not, so a README-only pull request runs the whole pipeline
@@ -321,16 +353,16 @@ nothing warns you.
 
 Three sharp edges:
 
-**`schedule` is UTC and is not punctual.** A `cron` of `0 3 * * *` runs at 03:00
-UTC, and GitHub delays scheduled runs under load — sometimes by many minutes.
-Never schedule something that must happen at an exact time.
+| Edge | What happens |
+| --- | --- |
+| `schedule` is UTC, and late | `0 3 * * *` is 03:00 UTC, and GitHub delays scheduled runs under load — sometimes by many minutes |
+| `schedule` only runs on the default branch | A scheduled workflow on a feature branch never fires |
+| `pull_request_target` runs with the base repo's secrets | Against a fork's code, which is a real exposure |
 
-**`schedule` only runs on the default branch.** A scheduled workflow on a feature
-branch never fires, which wastes an afternoon the first time.
-
-**`pull_request_target` is dangerous.** It runs with the base repository's
-secrets against a fork's code. The secrets lesson covers it; the short version is
-never check out and run the pull request's code under it.
+:::warning
+Never check out and run a pull request's code under `pull_request_target`. The
+secrets lesson covers why in full.
+:::
 
 ## Checking the file is even valid
 
@@ -342,10 +374,12 @@ NAME   STATE   ID
 CI     active  98214430
 ```
 
-**A workflow missing from that list has not been registered**, which usually
-means it is in the wrong directory, has a syntax error, or is not on the default
-branch yet. GitHub also surfaces parse errors in the Actions tab rather than
-failing the push, so a bad file is silent at `git push` time.
+:::warning
+A workflow missing from that list has not been registered — usually it is in the
+wrong directory, has a syntax error, or is not on the default branch yet. GitHub
+surfaces parse errors in the Actions tab rather than failing the push, so a bad
+file is silent at `git push` time.
+:::
 
 ```bash
 $ gh workflow view ci.yml
@@ -395,20 +429,15 @@ there is — Actions has no local executor built in.
 
 ## Common mistakes
 
-**Wrong directory.** It must be `.github/workflows/`, and nothing warns you
-otherwise.
-
-**Forgetting `actions/checkout`.** The runner has no code.
-
-**Pinning an action to `@main`.** It changes without you.
-
-**Expecting `paths` to be all-match.** Any matching file is enough.
-
-**Different filters on `push` and `pull_request`.** Usually accidental.
-
-**Expecting jobs to run in order.** They are parallel unless you use `needs`.
-
-**Scheduling on a non-default branch.** It will never fire.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Wrong directory | The workflow is never registered and nothing warns you | `.github/workflows/`; confirm with `gh workflow list` |
+| Forgetting `actions/checkout` | `npm: no such file or directory: package.json` | Check out the code as the first step |
+| Pinning an action to `@main` | It changes under you between two runs of the same commit | `@v4`, or the full commit SHA |
+| Expecting `paths` to be all-match | A README change bundled with a code change still runs everything | Any matching file is enough — design the filter for that |
+| Different filters on `push` and `pull_request` | A README-only pull request runs the whole pipeline while the push does not | Set the filters deliberately on both |
+| Expecting jobs to run in order | They are parallel, so a deploy can start before the tests | `needs:` |
+| Scheduling on a non-default branch | The workflow never fires | `schedule` only runs on the default branch |
 
 ## Practice
 
@@ -447,3 +476,12 @@ not stop feature-branch PRs from running.
 One more step makes it count: mark the check as required in the branch protection
 rules. Until then the workflow runs and nothing stops a red pull request being
 merged, which is a notification rather than a gate.
+
+:::keypoints
+- The file must be in `.github/workflows/`, and nothing warns you when it is not.
+- Three filters decide whether a workflow runs: the event, the branch, and `paths`.
+- A `paths` filter is **any**-match: a commit touching one listed file runs, however much else it touches.
+- Jobs run in parallel and share nothing; steps run in order and share a filesystem.
+- `actions/checkout` is first in nearly every workflow, because the runner starts empty.
+- Pin actions to `@v4`, never `@main`. `schedule` is UTC, imprecise, and only runs on the default branch.
+:::

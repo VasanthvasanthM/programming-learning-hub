@@ -30,6 +30,24 @@ shipping it.
 The mechanism is one Dockerfile with **several `FROM` instructions**. Only the
 last one becomes your image; the rest are scaffolding.
 
+On this page you will learn how to:
+
+- see why `rm -rf` in a later layer saves nothing at all
+- split a Dockerfile into a build stage and a ship stage
+- stop at one stage with `--target`, for development and for debugging
+- avoid the two traps: a fat final `FROM`, and copying too much across
+
+:::syntax
+```bash
+FROM <image> AS build
+...
+FROM <smaller image>
+COPY --from=build <src> <dest>
+```
+
+Several `FROM` instructions, one image: only the last stage is kept.
+:::
+
 ## The instructions at a glance
 
 | Instruction | What it does |
@@ -60,9 +78,11 @@ REPOSITORY   TAG      IMAGE ID       CREATED          SIZE
 shop-api     single   a7b8c9d0e1f2   30 seconds ago   1.42GB
 ```
 
-**1.42 GB to run a few hundred kilobytes of JavaScript.** Inside it are the full
+:::warning
+1.42 GB to run a few hundred kilobytes of JavaScript. Inside it are the full
 Node image, every dev dependency including TypeScript and the test framework,
 the complete source tree, and the build output.
+:::
 
 The obvious fix does not work:
 
@@ -76,11 +96,13 @@ REPOSITORY   TAG      IMAGE ID       CREATED         SIZE
 shop-api     pruned   b8c9d0e1f2a3   20 seconds ago  1.42GB
 ```
 
-**Exactly the same size.** The files were added by an earlier layer and deleted
-by a later one, and an image contains every layer. Deleting in a later
-instruction hides files from the running container without removing a single
-byte from the image. This is the central fact that makes multi-stage builds
-necessary rather than merely tidy.
+:::warning
+Exactly the same size. The files were added by an earlier layer and deleted by a
+later one, and an image contains every layer. Deleting in a later instruction
+hides files from the running container without removing a single byte from the
+image — which is what makes multi-stage builds necessary rather than merely
+tidy.
+:::
 
 ## The multi-stage version
 
@@ -118,8 +140,8 @@ shop-api     multi    c9d0e1f2a3b4   15 seconds ago   214MB
 shop-api     single   a7b8c9d0e1f2   4 minutes ago    1.42GB
 ```
 
-**1.42 GB to 214 MB**, with no change to the application. The `build` stage
-still exists during the build and is thrown away afterwards; only what
+1.42 GB to 214 MB, with no change to the application. The `build` stage still
+exists during the build and is thrown away afterwards; only what
 `COPY --from=build` pulled out survives.
 
 Three things make that work:
@@ -158,10 +180,12 @@ shop-api     go    d0e1f2a3b4c5   10 seconds ago  14.2MB
 shell, no package manager and no compiler — which also means an attacker who
 gets in has no tools to use.
 
-**`CGO_ENABLED=0` is load-bearing here.** Without it the binary links against
-the system C library, which `distroless/static` does not have, and the container
+:::warning
+`CGO_ENABLED=0` is load-bearing here. Without it the binary links against the
+system C library, which `distroless/static` does not have, and the container
 fails at startup with "no such file or directory" — an error that is confusing
 precisely because the file obviously exists.
+:::
 
 ## --target — stop at a stage
 
@@ -203,8 +227,10 @@ The development image keeps the dev dependencies on purpose; production does
 not. Note `FROM build AS development` — a stage can start from another stage,
 which is how both share the installed dependencies without repeating the work.
 
-**`--target` is also the debugging tool.** When a build fails in a later stage,
-stop at the earlier one and look around:
+:::tip
+`--target` is also the debugging tool. When a build fails in a later stage, stop
+at the earlier one and look around.
+:::
 
 ```bash
 $ docker build --target build -t debug .
@@ -226,8 +252,10 @@ FROM node:20-slim
 COPY --from=ghcr.io/astral-sh/uv:0.5.11 /uv /usr/local/bin/uv
 ```
 
+:::tip
 No `apt-get`, no download step in a `RUN`, no cache to go stale — just a file
 copied out of someone else's image at a pinned version.
+:::
 
 ## Why it works — a layer is never unwritten
 
@@ -305,9 +333,11 @@ pulling the multi-stage   on a 40 Mbit link:    43s
 across 20 replicas pulling it, that is 23.6 GB less transfer
 ```
 
-The middle line is the one to remember: **the cleanup attempt made the image
-bigger.** It added a layer that records deletions while every original byte
-stayed exactly where it was.
+:::warning
+The middle line is the one to remember: the cleanup attempt made the image
+bigger. It added a layer recording deletions while every original byte stayed
+exactly where it was.
+:::
 
 The transfer figures are why this matters beyond tidiness. An image is pulled
 on every deployment, by every replica, on every node — so a gigabyte of
@@ -358,22 +388,14 @@ growing while your images stay small.
 
 ## Common mistakes
 
-**Deleting files in a later layer to save space.** It cannot work. The bytes are
-already in the image.
-
-**Forgetting to switch the final `FROM` to a slim base.** Copying one file into
-`node:20` saves nothing — the 1.1 GB base is still there.
-
-**Copying too much with `COPY --from`.** `COPY --from=build /app .` brings the
-whole build stage across and undoes the benefit. Copy the artefact only.
-
-**No `AS` name.** Numeric stage indexes work and are unreadable. Name them.
-
-**Leaving a secret in a build stage.** It is discarded from the *image*, but it
-was in a layer in your build cache. Use `RUN --mount=type=secret`.
-
-**Forgetting `CGO_ENABLED=0` with a static base image.** The binary builds and
-will not start.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Deleting files in a later layer | The image is the same size, or marginally larger | Delete in the same `RUN`, or use a second stage |
+| A fat final `FROM` | The 1.1 GB base is still there however little you copy in | Start the final stage from a slim or distroless base |
+| `COPY --from=build /app .` | The whole build stage comes across and the benefit is gone | Copy the build output only |
+| No `AS` name | Numeric stage indexes work and are unreadable | Name every stage |
+| A secret in a build stage | It leaves the image but stays in a build-cache layer | `RUN --mount=type=secret` |
+| No `CGO_ENABLED=0` with a static base | The binary builds, then fails with "no such file or directory" | Build statically, or use a base with a C library |
 
 ## Practice
 
@@ -403,3 +425,12 @@ and the test framework, because the build stage ran a plain `npm ci`. Running
 `npm ci --omit=dev` in the final stage instead — as the earlier example does —
 copies only what production needs. The two fixes together are what turns 1.1 GB
 into roughly 214 MB.
+
+:::keypoints
+- An image is the sum of its layers, and nothing ever removes bytes from a layer already written.
+- Deleting files in a later instruction hides them from the container and makes the image slightly **bigger**.
+- Only the final stage is tagged and pushed; earlier stages are scaffolding kept in the build cache.
+- Switch the final `FROM` to a slim base too — copying one file into `node:20` saves nothing.
+- `COPY --from` the artefact only. Copying the whole build stage undoes the benefit.
+- `--target` builds a development variant from the same file, and is the fastest way to debug a failing stage.
+:::

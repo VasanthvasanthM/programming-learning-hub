@@ -62,6 +62,27 @@ Nia Mwangi  | Support
 Identical. On three values `IN` is easier to read; on thirty it is the only
 readable option.
 
+:::syntax
+```sql
+WHERE column IN (1, 2, 3)
+WHERE column IN (SELECT id FROM other)    -- exactly ONE column
+```
+:::
+
+:::warning
+**The most expensive null bug in SQL:** `NOT IN` against a subquery that can
+return a null gives **zero rows** — no error, and the query looks right.
+
+Because `x NOT IN (1, NULL)` means `x <> 1 AND x <> NULL`, and that second test
+is `UNKNOWN`, so no row ever passes.
+:::
+
+| Instead of | Use |
+| --- | --- |
+| `NOT IN (SELECT nullable ...)` | `NOT EXISTS (...)` |
+| | or `WHERE col IS NOT NULL` inside the subquery |
+| A list of hundreds of literals | A table, and a join |
+
 ## IN with a subquery
 
 ```sql
@@ -270,17 +291,12 @@ steps the problem instead of working around it.
 
 ## Common mistakes
 
-**`NOT IN` against a nullable column.** Zero rows, no error, and the query
-looks correct. This is the most expensive null bug in SQL.
-
-**A very long literal list.** Past a few hundred values, put them in a table
-and join. Databases have limits and planners handle long lists badly.
-
-**`IN` with a subquery returning many columns.** It must return exactly one,
-unless you are using row values.
-
-**Assuming `IN` is slower than a join.** Modern planners usually rewrite it
-into one. Measure before rewriting for speed.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `NOT IN` against a nullable column | Zero rows, no error, query looks correct | `NOT EXISTS`, or exclude nulls in the subquery |
+| A very long literal list | Planners handle it badly, and databases have limits | Put the values in a table and join |
+| `IN` with a multi-column subquery | It must return exactly one column | One column, or row values |
+| Assuming `IN` is slower than a join | Planners usually rewrite it into one | Measure before rewriting |
 
 ## Practice
 
@@ -305,3 +321,11 @@ No rows — every product in this catalogue has been ordered at least once.
 survives the day somebody makes that column nullable.
 
 </details>
+
+:::keypoints
+- `IN` is shorthand for a chain of `OR` equality tests.
+- `NOT IN` with any null in the list matches **nothing** — the classic silent bug.
+- `NOT EXISTS` is the null-safe replacement.
+- `IN` itself does not have the problem; only the negation does.
+- A subquery for `IN` must return exactly one column.
+:::

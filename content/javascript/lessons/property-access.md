@@ -21,6 +21,19 @@ faq:
     answer: Assigns only if the current value is null or undefined. obj.count ??= 0 is the short form of the if-check you would otherwise write.
 ---
 
+**The three operators**
+
+| Operator | Means | Example |
+| --- | --- | --- |
+| `?.` | Stop the chain if this is `null`/`undefined` | `user?.address?.city` |
+| `??` | Default, but only for `null`/`undefined` | `count ?? 0` |
+| `??=` | Assign only if currently `null`/`undefined` | `opts.retries ??= 3` |
+
+:::warning
+Reading a **missing property** gives `undefined`. Reading a property **of**
+`undefined` throws. The error is always one level deeper than it looks.
+:::
+
 ## The three operators
 
 ```javascript
@@ -197,16 +210,12 @@ undefined
 
 ## Common mistakes
 
-**Using `?.` everywhere.** It hides a wrong data shape. Use it where the value
-is genuinely optional.
-
-**`||` for a default on a number.** A real `0` is replaced.
-
-**`obj.x === undefined` to test presence.** Cannot tell missing from
-deliberately `undefined`.
-
-**`Object.keys` on a class instance expecting methods.** Methods live on the
-prototype.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `?.` everywhere | Hides a wrong data shape instead of revealing it | Use it where the value is genuinely optional |
+| `\|\|` for a default on a number | A real `0` is replaced | `??` |
+| `obj.x === undefined` to test presence | Cannot tell missing from deliberately `undefined` | `in`, or `Object.hasOwn` |
+| `Object.keys` on a class instance expecting methods | Methods live on the prototype | Look on the prototype instead |
 
 ## Practice
 
@@ -223,3 +232,11 @@ returned `undefined` instead of throwing; and `??` supplied the default for
 the `null` because `null` is one of the two values it responds to.
 
 </details>
+
+:::keypoints
+- A missing property reads as `undefined`; a property **of** `undefined` throws.
+- `?.` short-circuits the whole rest of the chain, returning `undefined`.
+- `??` falls back only for `null` and `undefined`, unlike the or-operator.
+- `in` and `Object.hasOwn` are how you test whether a key exists at all.
+- Reach for `?.` for genuinely optional data, not to silence errors.
+:::

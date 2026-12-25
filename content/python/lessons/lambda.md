@@ -23,6 +23,14 @@ faq:
 
 A `lambda` is a function with no name, written in a single expression.
 
+:::syntax
+```python
+lambda parameters: expression
+```
+
+One expression. No statements, no `return`, no multiple lines.
+:::
+
 ## The same function, two ways
 
 ```python lambda.py
@@ -64,6 +72,13 @@ print(list(map(lambda n: n * n, [1, 2, 3])))
 The `sorted(key=...)` case is the one you will use most: a tiny function that
 exists only to say which part to sort on.
 
+| Task | Prefer |
+| --- | --- |
+| A sort or `max`/`min` key | `lambda` |
+| Transform every item | A comprehension |
+| Keep some items | A comprehension |
+| Anything with a name worth having | `def` |
+
 For `filter` and `map`, a comprehension is usually clearer:
 
 ```python
@@ -92,13 +107,13 @@ print(conditional(4), conditional(5))
 even odd
 ```
 
-One expression only. No assignment, no loop, no `try`, no multiple lines. The
-conditional *expression* is allowed because it is an expression.
+One expression only: no assignment, no loop, no `try`, no multiple lines. The
+conditional *expression* is allowed, because it is an expression.
 
 ## Why it works — and the late-binding trap
 
-A lambda's body is evaluated when it is **called**, and names inside it are
-looked up at that moment, not when the lambda was written.
+A lambda's body is evaluated when it is **called**, and names inside it are looked
+up at that moment — not when the lambda was written.
 
 ```python
 makers = []
@@ -112,9 +127,12 @@ print([m() for m in makers])
 [3, 3, 3]
 ```
 
+:::warning
 All three return `3`. Each lambda looks up `n` when called, and by then the loop
-has finished with `n` at 3. The lambdas did not capture the value — they captured
-the *variable*.
+has finished with `n` at 3.
+
+The lambdas did not capture the **value**. They captured the **variable**.
+:::
 
 Bind the value at creation time with a default argument:
 
@@ -131,8 +149,11 @@ print([m() for m in makers])
 ```
 
 `n=n` is evaluated when the lambda is created, which freezes that pass's value.
-The same trap and the same fix apply to nested `def` functions — it is about
+
+:::note
+The same trap and the same fix apply to nested `def` functions. This is about
 closures, not about `lambda`.
+:::
 
 ## Why a name still helps
 
@@ -149,22 +170,18 @@ print(named.__name__, also_named.__name__)
 <lambda> also_named
 ```
 
-Every lambda is called `<lambda>`. In a traceback, in a profiler, and in a
-debugger that is what you see — so a file with twenty of them tells you nothing
-about which one failed. A `def` costs one extra line and names itself.
+Every lambda is called `<lambda>`. That is what you see in a traceback, in a
+profiler and in a debugger — so a file with twenty of them tells you nothing about
+which one failed. A `def` costs one extra line and names itself.
 
 ## Common mistakes
 
-**Assigning a lambda to a name.** `f = lambda x: ...` is a `def` with worse
-tracebacks. Style checkers flag it.
-
-**Expecting a loop to capture values.** Use `lambda n=n:`.
-
-**Reaching for `map`/`filter` plus `lambda`.** A comprehension is usually
-shorter and clearer.
-
-**Trying to put a statement inside.** `lambda x: print(x) or x` is a sign the
-logic wants a `def`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `f = lambda x: ...` | A `def` with worse tracebacks — style checkers flag it | Write `def f(x):` |
+| Expecting a loop to capture values | Every lambda sees the final value | `lambda n=n:` |
+| `map`/`filter` plus `lambda` | Longer than the alternative | A comprehension |
+| `lambda x: print(x) or x` | A statement smuggled into an expression | The logic wants a `def` |
 
 ## Practice
 
@@ -180,3 +197,10 @@ Both print `['fig', 'cherry', 'banana']`. The second is better: when the lambda
 does nothing but call one function, pass that function directly.
 
 </details>
+
+:::keypoints
+- A lambda is one expression, with no name and no statements.
+- Its best use is a short `key=` argument to `sorted`, `max` or `min`.
+- Assigning a lambda to a name is a worse `def`.
+- Closures capture the **variable**, not the value — use `lambda n=n:` in a loop.
+:::

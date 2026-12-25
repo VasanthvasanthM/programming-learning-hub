@@ -21,9 +21,19 @@ faq:
     answer: Anything unchangeable — a string, number, tuple of those, or a frozenset. A list or another dictionary cannot be a key, because a key that can change would break the lookup that found it.
 ---
 
-A dictionary maps **keys** to **values**. Where a list answers "what is at position
-3?", a dictionary answers "what is stored under `'ravi'`?" — which is the question
-real programs ask far more often.
+A dictionary maps **keys** to **values**.
+
+Where a list answers "what is at position 3?", a dictionary answers "what is stored
+under `'ravi'`?" — which is the question real programs ask far more often.
+
+:::syntax
+```python
+ages = {"ana": 31, "ravi": 24}
+ages["mei"] = 29        # add or replace
+ages["ana"]             # read — raises if absent
+ages.get("mei", 0)      # read with a default
+```
+:::
 
 ## Making one and using it
 
@@ -40,10 +50,14 @@ print(ages["ravi"], len(ages))
 24 3
 ```
 
-Three entries, not four: assigning to `"ana"` replaced the value that was already
-there. A key appears once or not at all.
+Three entries, not four: assigning to `"ana"` replaced the value already there.
 
-Reading a key that is not there raises rather than returning nothing:
+:::note
+A key appears **once or not at all**. If you need several values under one key,
+make the value a list.
+:::
+
+## Reading a key that is not there
 
 ```python
 ages = {"ana": 31}
@@ -62,20 +76,40 @@ Traceback (most recent call last):
 KeyError: 'mei'
 ```
 
-Use `[...]` when a missing key means your program is wrong, and `.get(...)` when a
-missing key is a normal thing that happens.
+| Use | When a missing key means |
+| --- | --- |
+| `ages["mei"]` | Your program is wrong — you want the error |
+| `ages.get("mei")` | Normal; `None` is a fine answer |
+| `ages.get("mei", 0)` | Normal; you have a sensible default |
+| `if "mei" in ages:` | You want to branch on it |
+
+## The methods you will use
+
+| Method | Gives |
+| --- | --- |
+| `.keys()` | The keys |
+| `.values()` | The values |
+| `.items()` | `(key, value)` pairs |
+| `.get(k, default)` | A value, or the default |
+| `.pop(k)` | Remove and return a value |
+| `.setdefault(k, v)` | Read, inserting `v` first if absent |
+| `.update(other)` | Merge another dict in |
+| `len(d)` | How many entries |
+| `k in d` | Is that **key** present? |
 
 ## Why it works
 
 Python turns the key into a number — a **hash** — and uses that number to decide
-where in a block of memory the value sits. Finding a value is therefore arithmetic
-plus one jump, not a search: it never looks at the other keys at all.
+where in a block of memory the value sits.
 
-Two consequences follow directly, and they are the two things people find strange:
+Finding a value is therefore arithmetic plus one jump, not a search. It never
+looks at the other keys at all.
 
-**A key has to be unchangeable.** If you could change a key after storing it, its
-hash would change too, and the value would be sitting at an address nothing points
-to any more. That is why a list cannot be a key:
+Two consequences follow, and they are the two things people find strange.
+
+**1. A key has to be unchangeable.** If you could change a key after storing it,
+its hash would change too, and the value would sit at an address nothing points to
+any more. That is why a list cannot be a key:
 
 ```python
 seen = {}
@@ -91,13 +125,28 @@ Traceback (most recent call last):
 TypeError: unhashable type: 'list'
 ```
 
-**Size does not slow it down.** Ten entries or ten million, the lookup is the same
-handful of operations. A list has to walk its items, so `"x" in big_list` gets
-slower as the list grows while `"x" in big_dict` does not.
+| Valid key | Not a valid key |
+| --- | --- |
+| `str`, `int`, `float`, `bool` | `list` |
+| `tuple` of valid keys | `dict` |
+| `frozenset` | `set` |
+
+**2. Size does not slow it down.** Ten entries or ten million, the lookup takes the
+same handful of operations.
+
+| Question | `list` | `dict` |
+| --- | --- | --- |
+| `x in collection` | Walks every item | One step |
+| 10,000 items | 10,000 comparisons | 1 |
+
+:::tip
+This is the single most useful performance fact in Python. A loop that scans a
+list to find a match should almost always be a dict or set lookup instead.
+:::
 
 ## Looping over one
 
-Looping gives you the keys. Ask for `.items()` when you want both halves:
+Looping gives you the **keys**. Ask for `.items()` when you want both halves:
 
 ```python
 stock = {"pens": 12, "pads": 3}
@@ -116,17 +165,20 @@ pens = 12
 pads = 3
 ```
 
+:::note
+Since Python 3.7 a dictionary keeps **insertion order**, and that is a language
+guarantee rather than an accident. It is not *sorted* order — use `sorted()` if
+that is what you want.
+:::
+
 ## Common mistakes
 
-**`KeyError: 'mei'`** — reading a key that was never added. Use `.get()` when
-absence is normal, or check with `if "mei" in ages:` first.
-
-**`TypeError: unhashable type: 'list'`** — using a list as a key. Convert it with
-`tuple(my_list)`, which is the same contents in an unchangeable form.
-
-**Counting with a plain dictionary.** `counts[word] += 1` fails on the first
-appearance of every word, because there is nothing to add to yet. Either use
-`counts.get(word, 0) + 1`, or `collections.Counter`, which exists for this.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Reading a key that was never added | `KeyError: 'mei'` | `.get()`, or check with `in` first |
+| Using a list as a key | `TypeError: unhashable type: 'list'` | `tuple(my_list)` — same contents, unchangeable |
+| `counts[word] += 1` for counting | `KeyError` on the first sighting of every word | `counts.get(word, 0) + 1`, or `collections.Counter` |
+| `if value in my_dict:` | Checks the **keys**, not the values | `if value in my_dict.values():` |
 
 ## Practice
 
@@ -158,3 +210,11 @@ each word needs. Writing `counts[word] += 1` instead would raise `KeyError: 'a'`
 the very first line of the loop.
 
 </details>
+
+:::keypoints
+- A dictionary looks values up by key, not by position.
+- A key is unique, and must be unchangeable — strings, numbers and tuples qualify.
+- `[...]` raises on a missing key; `.get()` returns a default.
+- Lookup cost does not grow with size, which is why a dict beats scanning a list.
+- Looping gives keys; use `.items()` for pairs.
+:::

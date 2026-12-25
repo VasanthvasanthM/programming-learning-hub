@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -37,8 +37,7 @@
 <div class="prose"><p>A scenario is a named load pattern. An executor is the rule it follows.</p>
 <p>The executor decides <strong>what stays constant</strong>, which is the most important
 choice in a load test and the one most often made by accident.</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Family</th>
 <th>What it holds constant</th>
@@ -62,8 +61,69 @@ choice in a load test and the one most often made by accident.</p>
 <td><code>externally-controlled</code></td>
 </tr>
 </tbody>
-</table>
-<h2 id="naming-a-scenario">Naming a scenario</h2>
+</table></div><p>On this page you will learn:</p>
+<ul>
+<li>which executor to pick, and what each one holds constant</li>
+<li>why a VU-based test applies <em>less</em> load as the service degrades</li>
+<li>what <code>preAllocatedVUs</code> and <code>maxVUs</code> actually reserve</li>
+<li>how to run several traffic patterns in one test</li>
+</ul>
+<h3 id="use-this-executor-when">Use this executor when</h3>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Executor</th>
+<th>Use it when</th>
+<th>What you set</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>shared-iterations</code></td>
+<td>a fixed batch of work must be done once, by whoever is free</td>
+<td><code>vus</code>, <code>iterations</code></td>
+</tr>
+<tr>
+<td><code>per-vu-iterations</code></td>
+<td>every VU stands for an account and must do the same work</td>
+<td><code>vus</code>, <code>iterations</code></td>
+</tr>
+<tr>
+<td><code>constant-vus</code></td>
+<td>you are modelling a fixed number of concurrent clients</td>
+<td><code>vus</code>, <code>duration</code></td>
+</tr>
+<tr>
+<td><code>ramping-vus</code></td>
+<td>you want to find where behaviour changes as concurrency grows</td>
+<td><code>stages</code>, <code>startVUs</code></td>
+</tr>
+<tr>
+<td><code>constant-arrival-rate</code></td>
+<td>you are modelling public traffic at a steady rate</td>
+<td><code>rate</code>, <code>timeUnit</code>, <code>duration</code>, <code>preAllocatedVUs</code></td>
+</tr>
+<tr>
+<td><code>ramping-arrival-rate</code></td>
+<td>you want to grow or spike the <strong>request rate</strong>, not the user count</td>
+<td><code>stages</code>, <code>timeUnit</code>, <code>preAllocatedVUs</code></td>
+</tr>
+<tr>
+<td><code>externally-controlled</code></td>
+<td>a human or a script will turn the dial mid-run</td>
+<td><code>vus</code>, <code>maxVUs</code>, <code>duration</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="naming-a-scenario">Naming a scenario</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">scenarios</span>: {
+    <span class="hljs-attr">my_name</span>: { <span class="hljs-attr">executor</span>: <span class="hljs-string">&#x27;constant-vus&#x27;</span>, <span class="hljs-attr">vus</span>: <span class="hljs-number">10</span>, <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;30s&#x27;</span> },
+  },
+};</code></pre></figure>
+<p>The key is the scenario's name, and it is tagged onto every metric the
+scenario emits.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -116,6 +176,13 @@ you wanted it to keep pushing.</p>
 already struggling, because the struggle throttles the test. That makes it a
 poor model of the real world, where users keep arriving whether or not you are
 answering.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>This is the failure mode that produces a reassuring report about a service
+that is already failing. Throughput falls, latency looks acceptable because
+fewer requests are in flight, and nothing in the summary says the test eased
+off. Check <code>http_reqs</code> against what you intended to apply.</p>
+</div>
 <h2 id="arrival-rate-holds-throughput-instead">Arrival rate holds throughput instead</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -172,6 +239,62 @@ and uses as many of the pre-allocated VUs as that needs.</p>
 six VUs to sustain 20/s&quot; — and throughput becomes the input. If the service
 slows, k6 does not slow with it. It uses more VUs, and tells you when it runs
 out.</p>
+<p>The options an arrival-rate executor accepts:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rate</code></td>
+<td>iterations to start per <code>timeUnit</code></td>
+<td>with <code>timeUnit: '1s'</code>, <code>rate: 20</code> is 20 per second</td>
+</tr>
+<tr>
+<td><code>timeUnit</code></td>
+<td>the period <code>rate</code> is counted over</td>
+<td>defaults to <code>1s</code></td>
+</tr>
+<tr>
+<td><code>duration</code></td>
+<td>how long to keep starting iterations</td>
+<td><code>constant-arrival-rate</code> only</td>
+</tr>
+<tr>
+<td><code>stages</code></td>
+<td><code>{ duration, target }</code> steps on the <strong>rate</strong></td>
+<td><code>ramping-arrival-rate</code> only</td>
+</tr>
+<tr>
+<td><code>preAllocatedVUs</code></td>
+<td>VUs initialised before the scenario starts</td>
+<td>required; initialising costs time, so k6 does it up front</td>
+</tr>
+<tr>
+<td><code>maxVUs</code></td>
+<td>the ceiling k6 may grow the pool to</td>
+<td>defaults to <code>preAllocatedVUs</code>, meaning no growth</td>
+</tr>
+<tr>
+<td><code>exec</code></td>
+<td>which exported function to run</td>
+<td>defaults to <code>default</code></td>
+</tr>
+<tr>
+<td><code>startTime</code></td>
+<td>delay before this scenario begins</td>
+<td>lets scenarios overlap deliberately</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>preAllocatedVUs</code> is a reservation, not a target. k6 initialises that many VU
+contexts before the clock starts, because spinning one up mid-run would add
+its own latency to the measurement.</p>
+</div>
 <h2 id="the-boundary-iteration">The boundary iteration</h2>
 <p>A rate of 20 per second is one arrival every 50 ms, and k6 fires the first at
 <code>t=0</code>:</p>
@@ -215,8 +338,7 @@ the boundary.</p>
 }</code></pre></figure>
 <p>This example carries <strong>no output block</strong>, and the reason is the lesson. Three
 runs gave:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Run</th>
 <th>Iterations</th>
@@ -240,8 +362,7 @@ runs gave:</p>
 <td>16</td>
 </tr>
 </tbody>
-</table>
-<p>Unlike the boundary problem above, a tidier duration will not fix this. How
+</table></div><p>Unlike the boundary problem above, a tidier duration will not fix this. How
 many 120 ms requests two VUs finish in a second depends on real timing
 jitter, so the shortfall is a <strong>measurement of the service</strong>, not a property of
 the script.</p>
@@ -251,9 +372,9 @@ initialize more&quot; executor=constant-arrival-rate scenario=too_fast</code></p
 <p>So k6 does tell you. <strong>Watch <code>dropped_iterations</code> on every arrival-rate test</strong>,
 because a test that quietly under-delivers reports comfortable latency for a
 load it never applied.</p>
-<p>Two causes, and <code>maxVUs</code> is how you tell them apart:</p>
-<table>
-<thead>
+<p>Two causes, and <code>maxVUs</code> is how you tell them apart — which makes setting it
+generously a diagnostic choice rather than a tuning one:</p>
+<div class="table-wrap"><table><thead>
 <tr>
 <th><code>dropped_iterations &gt; 0</code></th>
 <th>Cause</th>
@@ -269,8 +390,7 @@ load it never applied.</p>
 <td>the service genuinely could not keep up — <strong>that is the finding</strong></td>
 </tr>
 </tbody>
-</table>
-<h2 id="several-scenarios-at-once">Several scenarios at once</h2>
+</table></div><h2 id="several-scenarios-at-once">Several scenarios at once</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -350,8 +470,7 @@ iteration that has not finished still occupies a VU, so keeping a rate against
 a slowing service needs more and more of them. The pool usage becomes the
 measurement.</p>
 <p>This maps onto a real distinction:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>System</th>
 <th>Description</th>
@@ -370,31 +489,69 @@ measurement.</p>
 <td>a public HTTP API</td>
 </tr>
 </tbody>
-</table>
-<p>Nobody outside your system stops arriving because you got slow. Modelling an
+</table></div><p>Nobody outside your system stops arriving because you got slow. Modelling an
 open system with a closed-system executor understates the load, and understates
 it most when the service is in trouble.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The quick test for which model you need: if the thing being modelled can
+<em>queue</em>, it is open. Users with a browser queue. A fixed pool of worker
+processes does not.</p>
+</div>
 <p>Hence the default: an arrival-rate executor for anything public-facing, and a
 VU executor only when the thing you are modelling really does have a fixed
 number of clients.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong><code>constant-vus</code> for a public API.</strong> Self-limiting; it cannot overload a
-degrading service.</li>
-<li><strong>Ignoring <code>dropped_iterations</code>.</strong> The latency figures describe a load that
-never happened.</li>
-<li><strong><code>preAllocatedVUs</code> too low.</strong> The rate is missed and the cause looks like
-the service.</li>
-<li><strong>Confusing <code>rate</code> with VU count.</strong> <code>rate: 20</code> is twenty iterations per
-second, not twenty users.</li>
-<li><strong>One scenario for a multi-endpoint service.</strong> Misses the interactions, which
-are usually the problem.</li>
-<li><strong>Forgetting <code>exec</code>.</strong> Every scenario then runs the default function, so the
-mix is not a mix.</li>
-<li><strong>Asserting an exact iteration count on an arrival-rate test.</strong> The boundary
-arrival makes it flake. Use <code>count&gt;=</code>.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>constant-vus</code> for a public API</td>
+<td>the test eases off exactly when the service degrades, and reports comfortable latency</td>
+<td>use <code>constant-arrival-rate</code> or <code>ramping-arrival-rate</code> for open traffic</td>
+</tr>
+<tr>
+<td>Ignoring <code>dropped_iterations</code></td>
+<td>the latency figures describe a load that was never applied</td>
+<td>add <code>dropped_iterations: ['count==0']</code> to every arrival-rate test</td>
+</tr>
+<tr>
+<td><code>preAllocatedVUs</code> too low</td>
+<td>the rate is missed, and the shortfall looks like a service fault</td>
+<td>size it from rate × iteration duration, then add headroom</td>
+</tr>
+<tr>
+<td>Leaving <code>maxVUs</code> at the default</td>
+<td>the pool cannot grow, so you cannot tell a config limit from a service limit</td>
+<td>set it generously, so a shortfall is genuinely the finding</td>
+</tr>
+<tr>
+<td>Confusing <code>rate</code> with VU count</td>
+<td><code>rate: 20</code> is read as twenty users and the load is wrong by a wide margin</td>
+<td><code>rate</code> is iterations started per <code>timeUnit</code></td>
+</tr>
+<tr>
+<td>One scenario for a multi-endpoint service</td>
+<td>the interactions between traffic types are never exercised</td>
+<td>run several scenarios with <code>exec</code> and <code>startTime</code></td>
+</tr>
+<tr>
+<td>Forgetting <code>exec</code></td>
+<td>every scenario runs the default function, so the mix is not a mix</td>
+<td>name the function each scenario should run</td>
+</tr>
+<tr>
+<td>Asserting an exact iteration count on an arrival-rate test</td>
+<td>the boundary arrival makes the gate flake about half the time</td>
+<td>use <code>count&gt;=</code>, or pick a duration off the arrival boundary</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>Model a service with steady read traffic and a write burst, and prove the rate was actually delivered.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -490,8 +647,7 @@ reports excellent latency — because the latency it measured belonged to a load
 a third lighter than the one you asked for. Nothing else in the summary flags
 that. The iteration count looks plausible and the percentiles look good.</p>
 <p>Two executors in one run is the realistic part:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Scenario</th>
 <th>Model</th>
@@ -510,13 +666,24 @@ that. The iteration count looks plausible and the percentiles look good.</p>
 <td>a fixed batch, done when it is done</td>
 </tr>
 </tbody>
-</table>
-<p>A background batch job competing with user traffic for the same connection pool
+</table></div><p>A background batch job competing with user traffic for the same connection pool
 is a very common cause of latency spikes. A single-scenario test never
 reproduces it.</p>
 <p><code>startTime</code> is how you make the burst land in the middle of the read traffic
 rather than beside it.</p>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A scenario is a named load pattern; the executor decides what stays constant.</li>
+<li>VU-based executors hold concurrency and let throughput fall as latency rises. Arrival-rate executors hold throughput and spend VUs to keep it.</li>
+<li>Public traffic is an open system, so an arrival-rate executor is the default for anything user-facing.</li>
+<li><code>preAllocatedVUs</code> is reserved before the clock starts; <code>maxVUs</code> is the ceiling it may grow to.</li>
+<li>Watch <code>dropped_iterations</code> on every arrival-rate run — a test that under-delivers still reports good latency.</li>
+<li>With <code>maxVUs</code> set generously, a shortfall is a finding about the service rather than about your config.</li>
+<li>Several scenarios with <code>exec</code> and <code>startTime</code> are how you model a realistic traffic mix.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which executor should I use by default?</summary><p>constant-arrival-rate or ramping-arrival-rate for anything modelling real traffic, because real traffic arrives at a rate whatever your response time. VU executors suit a fixed number of concurrent clients.</p></details><details class="faq__item"><summary>Why does my VU-based test slow down under load instead of overloading the service?</summary><p>Because a VU waits for its response before sending the next request. As the service slows, each VU sends fewer requests, so your load drops exactly when you wanted it to hold.</p></details><details class="faq__item"><summary>What is preAllocatedVUs for?</summary><p>Arrival-rate executors need VUs ready to send requests. preAllocatedVUs reserves them up front. If the rate cannot be met with those, k6 warns and the test under-delivers.</p></details><details class="faq__item"><summary>Can I run several scenarios at once?</summary><p>Yes. They can start at different times with startTime and run different functions with exec. That is how you model a realistic mix of traffic.</p></details><details class="faq__item"><summary>Why did a rate of 20 per second for 1 second give me 21 iterations?</summary><p>k6 fires the first arrival at t=0, so a 1-second window at 50 ms intervals has starts at 0 through 1000 ms — 21 of them. The one at exactly 1000 ms fires only sometimes, so the count alternates between 20 and 21.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Scenarios%20and%20executors">Report an error on this page</a></div>

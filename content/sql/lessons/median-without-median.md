@@ -70,6 +70,31 @@ Gamma  [48]                    n=1  -> itself
 Delta  [55 55]                 even -> 55, the average of two equal values
 ```
 
+:::syntax
+```sql
+WITH ranked AS (
+    SELECT value,
+           ROW_NUMBER() OVER (ORDER BY value)      AS asc_rn,
+           ROW_NUMBER() OVER (ORDER BY value DESC) AS desc_rn
+    FROM t
+)
+SELECT AVG(value) FROM ranked
+WHERE ABS(asc_rn - desc_rn) <= 1;
+```
+
+Rank both ways; the middle row(s) are where the two ranks nearly meet.
+:::
+
+| Count | Median is |
+| --- | --- |
+| Odd | The middle value — one row |
+| Even | The **average** of the two middle values |
+
+| Database | Built-in |
+| --- | --- |
+| PostgreSQL, SQL Server, Oracle | `PERCENTILE_CONT(0.5)` |
+| MySQL, SQLite | **None** — use this pattern |
+
 ## The symmetric-rank trick
 
 ```sql
@@ -346,23 +371,14 @@ on a table of one row and a table of a million.
 
 ## Common mistakes
 
-**Assuming `MEDIAN` exists.** It does not in MySQL or SQLite; `PERCENTILE_CONT`
-is the standard spelling where it does.
-
-**Returning one row for an even count.** The median of four values is between
-two of them.
-
-**`LIMIT 1 OFFSET n/2`.** Off by one half the time, and it cannot average two
-rows.
-
-**Using `AVG` as a median.** They differ exactly where it matters — on skewed
-data.
-
-**`DENSE_RANK` instead of `ROW_NUMBER`.** Ties would share a position and the
-middle would be miscounted.
-
-**Relying on integer division when porting to MySQL.** `/` returns a decimal
-there; use `DIV`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Assuming `MEDIAN` exists | Not in MySQL or SQLite | `PERCENTILE_CONT(0.5)` where available, else this pattern |
+| Returning one row for an even count | The median of four values lies between two | `AVG` of the middle two |
+| `LIMIT 1 OFFSET n/2` | Off by one half the time, and cannot average two rows | Rank both ways |
+| Using `AVG` as a median | They differ exactly where it matters — on skewed data | Compute the median |
+| `DENSE_RANK` instead of `ROW_NUMBER` | Ties share a position and the middle is miscounted | `ROW_NUMBER` |
+| Relying on integer division when porting to MySQL | `/` returns a decimal there | `DIV` |
 
 ## Practice
 
@@ -431,3 +447,11 @@ all, so a reader can see when the two statistics disagree rather than being
 shown only one of them.
 
 </details>
+
+:::keypoints
+- Rank ascending and descending; the middle is where the two ranks are within one.
+- That single expression handles odd and even counts correctly.
+- An even count means **averaging** the two middle values, not picking one.
+- Use `ROW_NUMBER`, not `DENSE_RANK` — ties must occupy separate positions.
+- `PERCENTILE_CONT(0.5)` is the standard spelling where your database has it.
+:::

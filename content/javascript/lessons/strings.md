@@ -21,6 +21,24 @@ faq:
     answer: They are identical. Most codebases use double quotes or let Prettier decide. Use backticks whenever you need a value inside the text or a real line break.
 ---
 
+**The methods you will use**
+
+| Method | Does | Returns |
+| --- | --- | --- |
+| `.trim()` | Remove surrounding whitespace | A **new** string |
+| `.toLowerCase()` / `.toUpperCase()` | Change case | A new string |
+| `.replaceAll(a, b)` | Swap **every** occurrence | A new string |
+| `.split(sep)` | Text → array | An array |
+| `arr.join(sep)` | Array → text | A string |
+| `.includes(x)` | Is it in there? | `true` / `false` |
+| `.startsWith()` / `.endsWith()` | Test the ends | `true` / `false` |
+| `.slice(a, b)` | A section | A new string |
+
+:::warning
+A string **cannot be changed**. Every method returns a new one, so
+`text.trim()` on its own does nothing — you must keep the result.
+:::
+
 ## The methods you will use
 
 ```javascript
@@ -172,14 +190,12 @@ line two
 
 ## Common mistakes
 
-**Ignoring the returned string.** `text.trim()` alone does nothing.
-
-**`replace` when you meant `replaceAll`.** Only the first match changes.
-
-**`length` for counting characters.** Wrong for emoji and some accents.
-
-**Comparing text from different sources without `normalize`.** Two strings can
-look identical and differ in code points.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Ignoring the returned string | `text.trim()` alone changes nothing | `text = text.trim()` |
+| `replace` where you meant `replaceAll` | Only the first match changes | `.replaceAll(a, b)` |
+| `.length` for counting characters | Wrong for emoji and some accents | `[...text].length`, or `Intl.Segmenter` |
+| Comparing text from different sources | Two identical-looking strings differ in code points | `.normalize()` before comparing |
 
 ## Practice
 
@@ -196,3 +212,11 @@ each part is trimmed separately. Splitting on `", "` would have failed on
 `,Mei`, which has no space — real input is rarely tidy.
 
 </details>
+
+:::keypoints
+- Strings are immutable: every "edit" returns a new string, so assign the result.
+- `replace` changes the first match; `replaceAll` changes all of them.
+- `.length` counts UTF-16 code units, not visible characters.
+- Template literals (backticks) are the normal way to build text with values in it.
+- `normalize()` before comparing text that came from different places.
+:::

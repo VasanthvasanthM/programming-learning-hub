@@ -69,6 +69,30 @@ user_id | kind     | at                   | device
 **User 3 has two events at the same instant.** That tie is what separates a
 deterministic answer from one that merely looks right.
 
+:::syntax
+```sql
+FIRST_VALUE(kind) OVER (
+    PARTITION BY user_id ORDER BY at, id
+) AS first_kind,
+LAST_VALUE(kind) OVER (
+    PARTITION BY user_id ORDER BY at, id
+    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING   -- REQUIRED
+) AS last_kind
+```
+:::
+
+:::warning
+`LAST_VALUE` with the **default** frame ends at the current row, so it returns
+the current row's value — and every row appears to show the first value. The
+explicit frame is not optional.
+:::
+
+| Need | Tool |
+| --- | --- |
+| The first/last **value** on every row | `FIRST_VALUE` / `LAST_VALUE` with a full frame |
+| One row per user | `ROW_NUMBER() = 1`, ascending and descending |
+| Just the timestamps | `MIN(at)`, `MAX(at)` with `GROUP BY` |
+
 ## What MIN and MAX cannot do
 
 ```sql
@@ -332,23 +356,14 @@ column makes the order total, and a total order has exactly one first element
 
 ## Common mistakes
 
-**`LAST_VALUE` with the default frame.** Returns the current row, so every row
-shows the first value.
-
-**`MIN(at)` with a bare `kind`.** Rejected by PostgreSQL, arbitrary on MySQL,
-accidentally right on SQLite.
-
-**No tie-break in the window's `ORDER BY`.** The answer is unspecified when
-timestamps collide.
-
-**Forgetting to reverse the tie-break for the descending ranking.** The "last"
-row becomes arbitrary among ties.
-
-**Two separate queries joined on `user_id`.** Works, reads badly, and scans
-twice.
-
-**Using `DISTINCT` to collapse window output without checking it.** It hides
-the `LAST_VALUE` bug rather than revealing it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `LAST_VALUE` with the default frame | Returns the current row, so every row shows the first value | An explicit full frame |
+| `MIN(at)` with a bare `kind` | Rejected by PostgreSQL, arbitrary on MySQL | Rank, or use a window |
+| No tie-break in the window's `ORDER BY` | Unspecified when timestamps collide | Add `, id` |
+| Forgetting to reverse the tie-break for the descending ranking | The "last" row becomes arbitrary among ties | Reverse it too |
+| Two separate queries joined on `user_id` | Works, reads badly, scans twice | One pass with windows |
+| `DISTINCT` to collapse window output without checking | Hides the `LAST_VALUE` bug rather than revealing it | Check the values first |
 
 ## Practice
 
@@ -418,3 +433,11 @@ p.at > e.first_at         strictly after — a decision, not a default
 ```
 
 </details>
+
+:::keypoints
+- `LAST_VALUE` needs `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.
+- Without it the frame stops at the current row, which is the classic silent wrong answer.
+- Always tie-break the window's `ORDER BY`, and reverse it for the descending pass.
+- For one row per user, `ROW_NUMBER() = 1` in both directions is clearer.
+- `MIN`/`MAX` with `GROUP BY` is right when you only need the timestamps.
+:::

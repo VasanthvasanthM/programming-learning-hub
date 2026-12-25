@@ -47,8 +47,15 @@ TypeError: unsupported operand type(s) for +: 'int' and 'str'
 the file was left open
 ```
 
-The `close()` is on the happy path only. With a `with` block, there is no happy
-path to miss:
+The `close()` sits on the happy path only.
+
+| Cleanup written as | Runs on a normal end | Runs on an exception | Runs on an early `return` |
+| --- | --- | --- | --- |
+| A line at the end of the function | Yes | **No** | **No** |
+| A `finally` block | Yes | Yes | Yes |
+| A `with` block | Yes | Yes | Yes |
+
+With a `with` block, there is no happy path to miss:
 
 ```python
 def with_with(values):
@@ -84,10 +91,15 @@ one
 two
 ```
 
+:::note
+For a **variable** number of resources, use `contextlib.ExitStack` rather than
+nesting `with` blocks you cannot count in advance.
+:::
+
 ## Why it works
 
-`with X as y:` calls `X.__enter__()`, binds its result to `y`, runs the body,
-and then calls `X.__exit__(...)` — always, on every exit path.
+`with X as y:` calls `X.__enter__()`, binds its result to `y`, runs the body, then
+calls `X.__exit__(...)` — always, on every exit path.
 
 ```python
 class Timer:
@@ -118,9 +130,13 @@ stop (exception was: ValueError )
 caught outside
 ```
 
-`__exit__` receives the exception, so it can log it, and its **return value
-decides whether the exception continues**. Returning `False` (or nothing) lets it
-propagate. Returning `True` swallows it:
+`__exit__` receives the exception, so it can log it — and its **return value
+decides whether the exception continues**:
+
+| `__exit__` returns | Effect |
+| --- | --- |
+| `False`, or nothing | The exception propagates (what you want) |
+| `True` | The exception is **swallowed** |
 
 ```python
 class Swallow:
@@ -139,8 +155,10 @@ print("execution continues as if nothing happened")
 execution continues as if nothing happened
 ```
 
-That is a bare `except` wearing a different hat. Use it only when suppressing is
-the documented purpose of the manager.
+:::warning
+That is a bare `except` wearing a different hat. Return `True` only when
+suppressing is the documented purpose of the manager.
+:::
 
 ## The short way to write one
 
@@ -174,8 +192,13 @@ except RuntimeError:
 closing tag still printed
 ```
 
-Everything before `yield` is setup, everything after is cleanup, and the
-`finally` is what makes the cleanup run when the body raises.
+Everything before `yield` is setup, everything after is cleanup.
+
+:::warning
+The `try`/`finally` around the `yield` is **not optional**. Without it, an
+exception in the body propagates out of the generator and the cleanup line is
+never reached.
+:::
 
 ## suppress, for the one case where ignoring is right
 
@@ -193,21 +216,17 @@ print("no error, and the intent is explicit")
 no error, and the intent is explicit
 ```
 
-This is better than `try/except/pass` because the name says what is being
-ignored and why, in one line.
+Better than `try/except/pass`, because the name says what is being ignored, in one
+line.
 
 ## Common mistakes
 
-**Cleanup at the end of a function.** Skipped by exceptions and early returns.
-
-**Returning `True` from `__exit__` by accident.** Every exception inside the
-block vanishes.
-
-**Opening a file without `with` in a loop.** Handles accumulate until the garbage
-collector happens to close them, which on Windows shows up as a locked file.
-
-**Forgetting `finally` in a `@contextmanager`.** Without it, cleanup is skipped
-exactly when it matters most.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Cleanup at the end of a function | Skipped by exceptions and early returns | `with`, or `try`/`finally` |
+| Returning `True` from `__exit__` by accident | Every exception inside the block vanishes | Return `False` or nothing |
+| Opening files without `with` in a loop | Handles accumulate; on Windows the file stays locked | One `with` per file |
+| No `finally` in a `@contextmanager` | Cleanup is skipped exactly when it matters most | Wrap the `yield` |
 
 ## Practice
 
@@ -235,3 +254,11 @@ is never reached. This is the single most common mistake when writing a context
 manager.
 
 </details>
+
+:::keypoints
+- A context manager sets up on entry and tears down on exit, on **every** path.
+- Cleanup written at the end of a function is skipped by exceptions and returns.
+- Write one as a class with `__enter__`/`__exit__`, or a `@contextmanager` generator.
+- `__exit__` returning `True` swallows the exception — almost always wrong.
+- A `@contextmanager` needs `try`/`finally` around its `yield`.
+:::

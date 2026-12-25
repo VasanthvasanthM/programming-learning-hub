@@ -33,6 +33,24 @@ networking problems:
 
 A database needs the first and not the second.
 
+On this page you will learn how to:
+
+- keep "container to container" and "outside world to container" apart
+- get `-p` the right way round, and confirm it with `docker port`
+- use container names as hostnames, and why the default bridge cannot
+- avoid publishing a database to the internet
+
+:::syntax
+```bash
+docker run -p <host>:<container> <image>
+docker network create <name>
+docker run --network <name> --name <name-other-containers-use> <image>
+```
+
+Host port on the left, container port on the right. Containers find each other
+by name, with no `-p` at all.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -66,8 +84,10 @@ $ curl -s localhost:8080/health
       +-------- the port on YOUR MACHINE (what you type in a browser)
 ```
 
-**Get this backwards and nothing works.** `-p 3000:8080` would forward host port
-3000 to container port 8080, where nothing is listening:
+:::warning
+Get this backwards and nothing works. `-p 3000:8080` would forward host port
+3000 to container port 8080, where nothing is listening.
+:::
 
 ```bash
 $ docker run --name web -d -p 3000:8080 shop-api:1.0
@@ -85,10 +105,12 @@ The container is running and healthy; you are knocking on the wrong door.
 | `-p 3000` | Container 3000 to a **random** free host port |
 | `-P` | Publish every `EXPOSE`d port to random host ports |
 
-**Use `127.0.0.1:` on anything that is not meant to be public.** Plain
+:::warning
+Use `127.0.0.1:` on anything that is not meant to be public. Plain
 `-p 5432:5432` on a cloud server publishes your database to the internet, and
 Docker's rules sit *below* most firewall configurations, so `ufw` will often not
 save you.
+:::
 
 ## docker network create — let containers find each other
 
@@ -129,9 +151,11 @@ $ docker exec api sh -c "nc -z db 5432 && echo reachable"
 reachable
 ```
 
+:::note
 Docker's DNS resolved `db` to its address on that network. That address is
 assigned by Docker and can change when a container restarts — which is exactly
 why you use the name rather than the IP.
+:::
 
 ## The default bridge has no DNS
 
@@ -149,8 +173,10 @@ ping: db2: Name or service not known
 Empty output and a failed lookup. The containers can reach each other by IP
 address, but IPs change, so this is never what you want.
 
-**Always create a network.** It is one command, and it is the difference between
+:::tip
+Always create a network. It is one command, and it is the difference between
 `db:5432` working and not.
+:::
 
 ## docker network inspect — see who is on it
 
@@ -171,9 +197,11 @@ $ docker network inspect shop-net --format '{{json .Containers}}' | python -m js
 }
 ```
 
+:::tip
 This is the first command to run when one container cannot reach another: if the
 other container is not listed, they are on different networks and no amount of
 hostname fiddling will help.
+:::
 
 ```bash
 $ docker network connect shop-net api2
@@ -283,9 +311,12 @@ host port -- give reports 8082 and the conflict is gone.
 ```
 
 Three containers listening on port 3000 is completely fine, because each one has
-its own network namespace. The host port is the only thing that can clash — so
-when you hit "port is already allocated", the fix is always on the left of the
-colon.
+its own network namespace.
+
+:::tip
+The host port is the only thing that can clash — so when you hit "port is
+already allocated", the fix is always on the left of the colon.
+:::
 
 ## What this looks like when it breaks
 
@@ -324,9 +355,11 @@ $ docker exec api curl -s --max-time 3 http://localhost:5432
 curl: (7) Failed to connect to localhost port 5432: Connection refused
 ```
 
+:::warning
 Inside a container, `localhost` means *that container*. The database is a
 different container, so it is `db:5432`. This is the second most common
 networking mistake after the port order.
+:::
 
 **Reaching your own machine from a container.**
 
@@ -382,20 +415,14 @@ anything that only processes files.
 
 ## Common mistakes
 
-**Reversing `-p`.** Host first, container second, always.
-
-**Relying on the default bridge.** No DNS, so names do not resolve. Create a
-network.
-
-**Using `localhost` to reach another container.** It means the container itself.
-
-**Publishing a database port.** It needs no `-p` when the app is on the same
-network, and publishing it is a real exposure.
-
-**Putting container IPs in configuration.** They change. Use names.
-
-**Assuming your firewall protects a published port.** Docker's rules are
-evaluated first and usually win.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reversing `-p` | The container is healthy and you get "Empty reply from server" | Host first, container second. `docker port <name>` confirms it |
+| Relying on the default bridge | Names do not resolve: `getaddrinfo ENOTFOUND db` | `docker network create`, and run both containers on it |
+| `localhost` to reach another container | It means the container itself, so the connection is refused | Use the other container's name: `db:5432` |
+| Publishing a database port | `-p 5432:5432` on a public server exposes it to the internet | Remove the mapping, or bind to `127.0.0.1:` |
+| Container IPs in configuration | They change on restart and the config breaks | Use names |
+| Trusting your firewall over a published port | Docker writes its own rules and usually bypasses `ufw` | Do not publish it in the first place |
 
 ## Practice
 
@@ -421,3 +448,12 @@ Confirm it with `docker inspect api --format '{{json .NetworkSettings.Networks}}
 and the same for `db`; if one says `bridge` and the other says `shop-net`, or
 both say `bridge`, there is your answer. The fix is to create a network and run
 both on it, or attach the stray one with `docker network connect shop-net db`.
+
+:::keypoints
+- `-p host:container`. Reverse it and you knock on a door nothing is listening behind.
+- A container port is private, so three containers can all listen on 3000. Only the **host** port can clash.
+- A user-defined network gives you DNS, so `db:5432` works. The default `bridge` does not resolve names.
+- Inside a container, `localhost` means *that container* — the second most common networking mistake.
+- A database needs no `-p` when the application is on the same network. Publishing it is a real exposure.
+- Never put a container IP in configuration; Docker's DNS follows the container wherever it moves.
+:::

@@ -25,6 +25,35 @@ The numbers in `grid-column` and `grid-row` are **lines**, not cells. Three
 columns produce four lines, numbered from 1, and an item is the region between
 the line it starts at and the line it ends at.
 
+On this page you will learn:
+
+- why the numbers are lines and not cells, and the off-by-one that follows
+- what negative line numbers count from, and what they cannot reach
+- what `span` does that a line number does not
+- why `grid-auto-flow: dense` is wrong for anything focusable
+
+:::syntax
+```css
+.item { grid-column: 2 / 4; }      /* from line 2 to line 4 — two tracks */
+.item { grid-column: 3; }          /* short for 3 / 4                    */
+.item { grid-column: 1 / -1; }     /* the whole explicit grid            */
+.item { grid-column: span 2; }     /* two tracks wide, position unstated */
+.item { grid-area: 1 / 2 / 3 / 4; } /* row-start / col-start / row-end / col-end */
+```
+
+Three columns produce **four** lines, numbered from 1. An item is the region between two of them.
+:::
+
+| Written | Means | Note |
+| --- | --- | --- |
+| `grid-column: 1` | line 1 to line 2 | one track — the end line defaults to start + 1 |
+| `grid-column: 2 / 4` | line 2 to line 4 | two tracks |
+| `grid-column: 1 / -1` | the first line to the last line of the **explicit** grid | the normal way to make a full-width row |
+| `grid-column: -2 / -1` | the last track alone | counting back from the end |
+| `grid-column: span 2` | two tracks wide, wherever auto-placement finds room | a width, not a position |
+| `grid-column: 2 / span 2` | starts at line 2, two tracks wide | the two forms combine |
+| `grid-row` | the same, vertically | identical rules |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -217,19 +246,35 @@ Negative numbering completes it. Lines are numbered 1 to n+1 from the start and
 known. Note the one limit: negative lines count from the end of the **explicit**
 grid, so they do not reach rows created implicitly by overflow.
 
+**How items get placed.**
+
+| Pass | What happens | Consequence |
+| --- | --- | --- |
+| 1 | Every item with a **definite position** (naming a line) is placed exactly there | two of them can land on top of each other, and nothing warns you |
+| 2 | The rest are **auto-placed** in document order, each into the first position where it fits | forward only, so a hole left behind stays a hole |
+
+| `grid-auto-flow` | Fills holes? | Document order matches visual order? | Use it for |
+| --- | --- | --- | --- |
+| `row` (default) | no | **yes** | anything with links, buttons or inputs in it |
+| `column` | no | yes, down each column | a layout that reads top to bottom first |
+| `dense` | **yes** | **no** — items move backwards past earlier ones | a photo wall, and nothing focusable |
+
+:::warning
+`dense` guarantees no holes and breaks the correspondence between document order
+and visual order, so a keyboard user tabs through the grid in an order that does
+not match what they see. Fine for a gallery, wrong for anything interactive.
+:::
+
 ## Common mistakes
 
-**Reading `grid-column: 3` as the third column.** It is line 3, and the
-difference matters as soon as you write an end line too.
-
-**Expecting an overlap to be reported.** Two items placed in the same tracks
-stack silently. Check `rect.left` when an item seems to have vanished.
-
-**Using `grid-auto-flow: dense` on interactive content.** Focus order follows
-the DOM, so the tab sequence jumps around the screen.
-
-**Using `-1` to reach an implicit row.** Negative lines address the explicit
-grid only.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reading `grid-column: 3` as "the third column" | It is line 3. It happens to fill the third column, and the difference bites as soon as you write an end line too | Count lines: three columns, four lines |
+| Expecting an overlap to be reported | Two items placed in the same tracks stack silently, so a placement mistake looks like a missing item rather than an error | Check `rect.left` when an item seems to have vanished — overlap is a feature layered designs rely on |
+| `grid-auto-flow: dense` on interactive content | Focus order follows the DOM, so the tab sequence jumps around the screen | Keep `dense` for galleries |
+| Using `-1` to reach an implicit row | Negative lines count from the end of the **explicit** grid only | Declare the row, or anchor from the start instead |
+| Naming a positive end line in an `auto-fit` grid | Nobody knows how many columns there will be, so the number is wrong at some width | `1 / -1` is always the end |
+| A mistyped line number | The grid *extends* to reach it, creating implicit tracks sized `auto` — so the item comes out 0px wide instead of erroring | A track list longer than the one you wrote is the signal |
 
 ## Practice
 
@@ -271,3 +316,12 @@ And the computed value of `grid-template-columns` reports the implicit tracks
 alongside the explicit ones, so a track list longer than the one you wrote is
 itself the signal that something was placed outside the grid — which is how a
 mistyped line number produces an item of zero width instead of a warning.
+
+:::keypoints
+- The numbers in `grid-column` and `grid-row` are lines, not cells: three columns produce four lines.
+- `grid-column: 3` is shorthand for `3 / 4`, which is why it looks like it names a column.
+- Negative lines count back from the end of the **explicit** grid, so `1 / -1` spans every declared column whatever the count.
+- `span` is a width, not a position, and combines with auto-placement to lay out mixed-size cards.
+- Definitely-placed items go first and may overlap silently; the rest are auto-placed in document order, forward only.
+- `grid-auto-flow: dense` fills the holes by letting items move backwards, which desynchronises reading order from focus order.
+:::

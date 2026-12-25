@@ -24,6 +24,13 @@ faq:
 Parameters are the names a function gives to the values it is handed. Defaults
 make some of them optional.
 
+:::syntax
+```python
+def f(required, optional="default", *, keyword_only=False):
+    ...
+```
+:::
+
 ## Positional and keyword
 
 ```python greet.py
@@ -43,8 +50,11 @@ Hello, mei!
 Welcome, sam.
 ```
 
-Positional arguments fill left to right. Keyword arguments can come in any order
-but must follow the positional ones.
+| Style | Rule |
+| --- | --- |
+| Positional — `greet("ana")` | Filled left to right, order matters |
+| Keyword — `greet(name="ana")` | Any order |
+| Mixed | Every positional argument must come **before** any keyword one |
 
 ## Defaults come last
 
@@ -60,15 +70,16 @@ def broken(greeting="Hello", name):
 SyntaxError: parameter without a default follows parameter with a default
 ```
 
-Python refuses the definition, not the call — which is the right time to find out.
+Python refuses the **definition**, not the call — which is the right time to find
+out.
 
 ## Why it works
 
-A default value is evaluated **once**, when the `def` line runs, and stored on
-the function object. It is not re-evaluated per call.
+A default value is evaluated **once**, when the `def` line runs, and stored on the
+function object. It is not re-evaluated per call.
 
-For a number or a string that is invisible. For anything mutable it is the
-single most notorious trap in the language:
+For a number or a string that is invisible. For anything mutable it is the single
+most notorious trap in the language:
 
 ```python
 def add(item, basket=[]):
@@ -86,8 +97,13 @@ print(add.__defaults__)
 (['a', 'b'],)
 ```
 
-The last line shows it directly: the default **is** the accumulating list, stored
-on the function. The fix is always the same:
+That last line shows it directly: the default **is** the accumulating list, stored
+on the function.
+
+:::warning
+Never use a list, dict or set as a default value. Default to `None` and build it
+inside the function.
+:::
 
 ```python
 def add(item, basket=None):
@@ -105,7 +121,7 @@ print(add("b"))
 ['b']
 ```
 
-The same applies to anything computed at definition time:
+The same applies to anything **computed** at definition time:
 
 ```python
 import time
@@ -122,7 +138,12 @@ print(first == stamp())           # same value, later call
 True
 ```
 
-A timestamp default freezes at import. Use `None` and compute inside.
+A timestamp default freezes at import.
+
+| Safe as a default | Not safe as a default |
+| --- | --- |
+| `0`, `""`, `None`, `True` | `[]`, `{}`, `set()` |
+| A tuple of immutables | A call such as `time.time()` or `[]` built inline |
 
 ## Keyword-only parameters
 
@@ -145,21 +166,21 @@ db.local:5433 secure=True timeout=30
 TypeError: connect() takes from 1 to 2 positional arguments but 3 were given
 ```
 
-Everything after the bare `*` must be passed by name. That turns a silent
-mix-up — `connect(host, port, True)`, where nobody reading the call knows what
-`True` means — into an error. Worth doing for every boolean flag.
+Everything after the bare `*` **must** be passed by name.
+
+:::tip
+That turns a silent mix-up — `connect(host, port, True)`, where nobody reading the
+call knows what `True` means — into an error. Worth doing for every boolean flag.
+:::
 
 ## Common mistakes
 
-**A list or dict as a default.** Use `None`.
-
-**Relying on a computed default.** It is frozen at definition time.
-
-**Passing a positional after a keyword.** `greet(name="ana", "Hi")` is a
-`SyntaxError`.
-
-**Too many booleans in a call.** `save(data, True, False, True)` is unreadable.
-Make them keyword-only.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A list or dict as a default | It accumulates across calls | Default to `None` |
+| A computed default | Frozen at definition time | Compute it inside the body |
+| `greet(name="ana", "Hi")` | `SyntaxError` | Positional arguments first |
+| `save(data, True, False, True)` | Unreadable, and easy to swap | Make the flags keyword-only with `*` |
 
 ## Practice
 
@@ -180,3 +201,10 @@ every call, so the counts accumulate across calls that never meant to be
 related. Use `seen=None` and create the dict inside.
 
 </details>
+
+:::keypoints
+- Positional arguments fill left to right; keyword arguments can come in any order, after them.
+- Parameters with defaults must come after those without.
+- A default is created **once**, at definition time — never use a mutable one.
+- A bare `*` makes every later parameter keyword-only, which kills ambiguous flag calls.
+:::

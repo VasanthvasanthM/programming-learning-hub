@@ -21,6 +21,21 @@ faq:
     answer: Once you have three or more parameters, or any boolean. Named options at the call site are readable; a row of true and false is not.
 ---
 
+:::syntax
+```javascript
+function f(required, optional = "default", ...rest) {}
+function g({ retries = 3, timeout = 30 } = {}) {}   // options object
+```
+:::
+
+:::warning
+A default fires **only** for `undefined`. Pass `null` and the default does not
+apply — `null` becomes the value.
+:::
+
+Unlike Python, a default here is evaluated **fresh on every call**, so
+`items = []` as a default is perfectly safe.
+
 ## Positional, and missing means undefined
 
 ```javascript
@@ -172,15 +187,12 @@ console.log(sum.length, tag.length);      // rest params are not counted
 
 ## Common mistakes
 
-**Expecting a default to catch `null`.** It does not. Use `??`.
-
-**Four positional booleans.** Use an options object.
-
-**A destructured options parameter with no `= {}`.** Calling with no
-arguments throws, because you cannot destructure `undefined`.
-
-**Relying on `arguments`.** Not available in arrows, and a rest parameter is
-better everywhere.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting a default to catch `null` | `null` passes through | Add a `??` fallback |
+| Four positional booleans | Nobody can read the call site | An options object |
+| A destructured options parameter with no `= {}` | Calling with no arguments throws | `function g({...} = {})` |
+| Relying on `arguments` | Not available in arrows at all | A rest parameter |
 
 ## Practice
 
@@ -198,3 +210,11 @@ console.log(f(1, null));
 `undefined` twice and fired both times; `null` was passed through untouched.
 
 </details>
+
+:::keypoints
+- Parameters fill by position; anything not passed is `undefined`.
+- Defaults fire only for `undefined`, never for `null` or `0`.
+- Defaults are evaluated per call, so a mutable default is safe here.
+- An options object beats a row of positional booleans.
+- `...rest` collects the remainder, and must come last.
+:::

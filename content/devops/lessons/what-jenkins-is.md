@@ -28,6 +28,22 @@ Jenkins is a build server that runs on your own machines.
 You give it a repository and a file of steps. It runs those steps whenever the
 code changes.
 
+On this page you will learn how to:
+
+- tell the controller, an agent and an executor apart
+- read a build log and know which machine ran it
+- drive Jenkins from the command line with an API token
+- work out how many executors a team actually needs
+- keep builds off the controller, and why that matters
+
+:::syntax
+```bash
+java -jar jenkins-cli.jar -s <url> -auth <user>:<token> <command>
+```
+
+Every command below is that line with a different `<command>`.
+:::
+
 ## Why pick Jenkins?
 
 Hosted services like GitHub Actions are easier. Teams choose Jenkins when they
@@ -68,8 +84,10 @@ Think of it as a workplace:
      └────────────┘  └────────────┘  └────────────┘
 ```
 
-**A build never "runs on Jenkins".** It runs on an executor, on an agent. The
+:::note
+A build never "runs on Jenkins". It runs on an executor, on an agent. The
 controller only chose which one.
+:::
 
 ## The commands
 
@@ -100,11 +118,11 @@ Authorities:
   developers
 ```
 
-**Use an API token, not your password.** Create one in your user page under
-*Configure* → *API Token*.
-
-A token can be revoked on its own. And it is the only thing that works with single
-sign-on.
+:::tip
+Authenticate with an API token, not your password. Create one in your user page
+under *Configure* → *API Token*. A token can be revoked on its own, and it is the
+only thing that works with single sign-on.
+:::
 
 ### Running a build
 
@@ -131,10 +149,10 @@ Completed shop-api/main #184 : SUCCESS
 | `-p KEY=VALUE` | Pass a build parameter |
 | `-s URL` | Which Jenkins |
 
-**Never leave out `-f` in a script.**
-
-Without it, the command just queues the build and exits. It always succeeds, even
-when the build fails.
+:::warning
+Never leave out `-f` in a script. Without it the command queues the build and
+exits, so it always succeeds — even when the build fails.
+:::
 
 ### Checking a Jenkinsfile
 
@@ -147,8 +165,10 @@ WorkflowScript: 7: Expected a stage @ line 7, column 9.
            ^
 ```
 
-Wire this into your editor. Otherwise a typo costs you a commit, a push, and a
-failed build to find.
+:::tip
+Wire the linter into your editor. Otherwise a typo costs you a commit, a push and
+a failed build to find.
+:::
 
 ## Why it works
 
@@ -229,12 +249,11 @@ Read the last four lines.
 | 4 → 8 executors | **nothing** |
 | 8 → 16 executors | **nothing** |
 
-**Everything past four executors saves exactly zero.** Not "a little". Zero.
-
-By then the queue is already empty whenever a build arrives.
-
-**The saturation point is lower than people guess.** Fourteen builds an hour were
-fully served by four executors.
+:::note
+Everything past four executors saves exactly zero. Not "a little" — zero. By then
+the queue is already empty whenever a build arrives, and the saturation point is
+lower than people guess: fourteen builds an hour were fully served by four.
+:::
 
 After that, the only way to speed things up is to make the build itself faster —
 cache dependencies, run tests in parallel, stop rebuilding what did not change.
@@ -246,24 +265,26 @@ Look at "all done". It barely moves: 65 minutes down to 61.
 The last build arrives at minute 52 and takes 9 minutes. The hour was always going
 to end around then.
 
-**Extra executors fix waiting, not total time.** If somebody promises a faster
-nightly by adding executors, that is the number to ask about.
+:::note
+Extra executors fix waiting, not total time. If somebody promises a faster nightly
+by adding executors, "all done" is the number to ask about.
+:::
 
-**A practical starting point:** about 2 executors per CPU core. Then watch *Build
+:::tip
+A practical starting point is about 2 executors per CPU core. Then watch *Build
 Executor Status* and add more only while builds are visibly queuing.
+:::
 
 ## Where builds should run
 
-**Set the controller to 0 executors.** Do this first on any new Jenkins.
+Set the controller to 0 executors. Do this first on any new Jenkins.
 
-Why:
-
-- A build on the controller can **read the controller's disk** — where every
-  credential and job config lives.
-- A build that eats all the memory takes **the web page** down with it.
-- A build that fills the disk takes **Jenkins** down with it.
-
-Agents exist so a bad build only damages a machine you can throw away.
+:::warning
+A build on the controller can read the controller's disk — where every credential
+and job config lives. A build that eats all the memory takes the web page down
+with it, and one that fills the disk takes Jenkins down with it. Agents exist so
+a bad build only damages a machine you can throw away.
+:::
 
 | Where | Use it for |
 | --- | --- |
@@ -304,13 +325,16 @@ that directory and you lose the whole server.
 
 ## Common mistakes
 
-- Leaving executors on the controller. Every build can read every credential.
-- Buying a bigger machine when builds are queuing. Measure wait separately.
-- Using your password instead of an API token.
-- Calling `build` without `-f` from a script. The exit code means nothing.
-- Clicking jobs together in the web page instead of writing a `Jenkinsfile`.
-- Installing plugins casually. Each one can break your next upgrade.
-- Keeping Jenkins home inside the container. A restart loses everything.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Leaving executors on the controller | Every build can read every credential and job config | Set the controller to 0 executors |
+| Buying a bigger machine while builds queue | The wait is unchanged, because CPU was never the problem | Measure wait and runtime separately, then add executors |
+| Using your password instead of an API token | It cannot be revoked on its own, and fails under single sign-on | Create a token under *Configure* → *API Token* |
+| `build JOB` without `-f` from a script | The build is queued, the command exits 0, failures go unnoticed | `build JOB -f -v` |
+| Clicking jobs together in the web page | Nothing is reviewed, versioned or branched with the code | Write a `Jenkinsfile` in the repository |
+| Installing plugins casually | Each one is another thing that can break the next upgrade | Add them deliberately, and remove what you stopped using |
+| Keeping Jenkins home inside the container | A restart loses jobs, credentials and history | Put the home directory on a volume that survives restarts |
+| Adding executors to speed up a nightly | Total time barely moves — only the queue shortens | Make the build faster: cache dependencies, parallelise tests |
 
 ## Practice
 
@@ -335,3 +359,12 @@ That is a number in a text field on the agent's config page. Not a purchase.
 **Then measure again.** If the queue is empty and builds are still 9 minutes, you
 have hit the point where executors stop helping. Caching the dependency install is
 usually the next biggest win.
+
+:::keypoints
+- The controller holds jobs, credentials and history; agents run the work; an executor is one build slot.
+- A build never runs "on Jenkins" — it runs on an executor, on an agent the controller picked.
+- Slow builds are usually **queuing**. Measure wait and runtime separately before buying hardware.
+- Extra executors remove waiting, not runtime, and stop helping once the queue is empty.
+- Give the controller **0 executors**: a build there can read every credential it stores.
+- Authenticate with an API token, and never call `build` without `-f` from a script.
+:::

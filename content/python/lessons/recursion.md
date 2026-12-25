@@ -23,6 +23,15 @@ faq:
 
 A recursive function calls itself on a smaller piece of the same problem.
 
+Every one needs two parts:
+
+| Part | Job |
+| --- | --- |
+| **Base case** | An input it can answer without calling itself |
+| **Recursive case** | Calls itself on something **closer** to the base case |
+
+Miss either and it never stops.
+
 ## The shape
 
 ```python factorial.py
@@ -39,9 +48,6 @@ print(factorial(1))
 120
 1
 ```
-
-Two parts, always: a **base case** that returns without recursing, and a
-**recursive case** that moves towards it.
 
 ## Without a base case
 
@@ -63,9 +69,9 @@ Python stopped it rather than letting it exhaust memory.
 
 ## Why it works
 
-Each call gets its own **frame** on the call stack, holding that call's
-parameters and local variables. Frames stack up as the calls go deeper, and
-unwind as each one returns.
+Each call gets its own **frame** on the call stack, holding that call's parameters
+and local variables. Frames stack up as the calls go deeper, and unwind as each
+one returns.
 
 ```python
 def countdown(n, depth=0):
@@ -91,9 +97,13 @@ enter 3
 leave 3
 ```
 
-Read it twice: the indentation going in is the stack growing, and the lines
-coming back out are the frames unwinding in reverse. Nothing is "repeated" the
-way a loop repeats — four separate frames existed at once.
+Read that twice. The indentation going in is the **stack growing**; the lines
+coming back out are the frames **unwinding** in reverse.
+
+:::note
+Nothing is "repeated" the way a loop repeats. Four separate frames existed at the
+same time, each with its own `n`.
+:::
 
 That is also why there is a limit:
 
@@ -107,8 +117,12 @@ print(sys.getrecursionlimit())
 ```
 
 A thousand frames deep, Python raises `RecursionError` rather than letting the
-stack grow until the process dies. Raising the limit is almost always the wrong
-fix — it means the algorithm should be iterative.
+stack grow until the process dies.
+
+:::warning
+Raising the limit with `sys.setrecursionlimit` is almost always the wrong fix. It
+means the algorithm should be iterative.
+:::
 
 ## Where recursion is the right tool
 
@@ -141,6 +155,13 @@ print(names(tree))
 Writing that as a loop means keeping your own stack of pending nodes — more code,
 and easier to get wrong.
 
+| Recursion fits | A loop fits |
+| --- | --- |
+| Folder trees, JSON, the DOM | A flat list |
+| Expressions and grammars | A counted repeat |
+| Graph and tree walks | Anything with a running total |
+| Divide and conquer (quicksort, binary search) | Depth that could exceed ~1000 |
+
 ## Where a loop is better
 
 ```python
@@ -164,10 +185,14 @@ print(fib_fast(100))
 354224848179261915075
 ```
 
-`fib_slow` recomputes the same values exponentially often — `fib_slow(35)` takes
+`fib_slow` recomputes the same values exponentially often. `fib_slow(35)` takes
 seconds, and `fib_slow(100)` would not finish in your lifetime. The loop is
-instant. When a recursive solution recomputes overlapping work, either memoise it
-or write the loop:
+instant.
+
+:::tip
+When a recursive solution recomputes overlapping work, either memoise it or write
+the loop.
+:::
 
 ```python
 from functools import cache
@@ -187,16 +212,12 @@ print(fib_memo(100))
 
 ## Common mistakes
 
-**No base case, or one that is never reached.** `RecursionError`.
-
-**A recursive call that does not shrink the problem.** `f(n)` calling `f(n)`
-recurses forever even with a base case present.
-
-**Raising the recursion limit to fix a deep recursion.** Rewrite as a loop
-instead; the limit is protecting you.
-
-**Recursion over a long flat list.** 10,000 items means 10,000 frames. Lists are
-for loops; trees are for recursion.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No base case, or one never reached | `RecursionError` | Make every call move towards it |
+| A call that does not shrink the problem | Recurses forever despite a base case | Check the argument actually changes |
+| Raising the recursion limit | Trades an error for a crash | Rewrite as a loop |
+| Recursing over a long flat list | 10,000 items means 10,000 frames | Lists are for loops; trees are for recursion |
 
 ## Practice
 
@@ -216,3 +237,11 @@ the rest of the list on every call, so this is quadratic work on a long list —
 correct, elegant, and the wrong tool for ten thousand numbers.
 
 </details>
+
+:::keypoints
+- Every recursion needs a base case and a recursive case that moves towards it.
+- Each call is a separate stack frame with its own variables.
+- Python stops at about 1000 frames with `RecursionError` — that limit is protecting you.
+- Use recursion for nested structures; use a loop for flat sequences.
+- Overlapping recomputation means memoise with `@cache`, or write the loop.
+:::

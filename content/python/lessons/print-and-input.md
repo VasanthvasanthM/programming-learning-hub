@@ -21,10 +21,18 @@ faq:
     answer: Yes, for almost everything: they are shorter, they read in the order the text appears, and they are faster. The older styles still appear in existing code, so it is worth recognising them.
 ---
 
-`print()` is how a program shows something to a person, and for the first weeks it
-is also how you see what your code is doing.
+`print()` shows something to a person. For your first weeks it is also how you see
+what your code is doing.
 
 ## Printing
+
+:::syntax
+```python
+print(value, ..., sep=" ", end="\n")
+```
+
+`sep` goes between the values. `end` goes after the last one.
+:::
 
 ```python greet.py
 print("Hello.")
@@ -39,12 +47,20 @@ a b c
 no newline — same line
 ```
 
-Two details worth knowing now: `print` puts a space between the values you give
-it, and ends with a newline unless you tell it otherwise with `end=`.
+Two defaults worth knowing now:
+
+- `print` puts a **space** between the values you give it.
+- `print` ends with a **newline**, unless you change `end=`.
 
 ## Building text with f-strings
 
-Put an `f` before the quote and you can place values inside the text with braces:
+Put an `f` before the quote, then put values inside braces:
+
+:::syntax
+```python
+f"text {value} more text {value:spec}"
+```
+:::
 
 ```python
 name = "ana"
@@ -62,20 +78,32 @@ two plus two is 4
 19.50 and     3
 ```
 
-The part after the colon is a format spec: `.2f` means two decimal places, `>5`
-means right-align in five characters. You will mostly use `.2f`.
+The part after the colon is a **format spec**. The ones you will actually use:
+
+| Spec | Means | `f"{3.14159:spec}"` |
+| --- | --- | --- |
+| `.2f` | Two decimal places | `3.14` |
+| `>8` | Right-align in 8 characters | `  3.14159` |
+| `<8` | Left-align in 8 characters | `3.14159 ` |
+| `,` | Thousands separators | `f"{1234567:,}"` → `1,234,567` |
+| `.1%` | As a percentage | `f"{0.256:.1%}"` → `25.6%` |
+
+:::tip
+`f"{name=}"` prints `name='ana'` — the expression **and** its value. It is the
+fastest debugging print there is.
+:::
 
 ## Reading input
 
-`input()` prints its prompt, waits for a line, and returns what was typed —
-always as a string.
+`input()` prints its prompt, waits for a line to be typed, and returns what was
+typed — **always as a string**.
 
 ```python
 age = input("Your age: ")
 print(type(age))
 ```
 
-Typing `30` at that prompt prints `<class 'str'>`, not `<class 'int'>`. To do
+Type `30` at that prompt and you get `<class 'str'>`, not `<class 'int'>`. To do
 arithmetic, convert it yourself:
 
 ```python
@@ -88,6 +116,13 @@ print(age + 1)
 31
 ```
 
+| What you want | What to write |
+| --- | --- |
+| Text | `input("Name: ")` |
+| A whole number | `int(input("Age: "))` |
+| A decimal number | `float(input("Price: "))` |
+| A yes/no answer | `input("ok? ").strip().lower() == "y"` |
+
 ## Why it works
 
 `input()` reads a line of **characters** from the keyboard. Characters are not
@@ -95,10 +130,11 @@ numbers: the digit `3` is a symbol, and whether `"30"` means a quantity, a stree
 number or part of a password is something only your program knows.
 
 Languages that guess cause a worse problem than this inconvenience. If `"30" + 1`
-silently became `31`, then `"3a" + 1` would have to mean something too, and the
-rules for that get strange quickly. Python's answer is to make you say what you
-meant, once, with `int(...)` — and to raise a clear error when the text is not a
-number at all:
+silently became `31`, then `"3a" + 1` would have to mean something too — and those
+rules get strange fast.
+
+Python's answer is to make you say what you meant, once, with `int(...)`, and to
+raise a clear error when the text is not a number at all:
 
 ```python
 print(int("thirty"))
@@ -114,18 +150,12 @@ ValueError: invalid literal for int() with base 10: 'thirty'
 
 ## Common mistakes
 
-**Doing arithmetic on input directly.** `input("n: ") * 2` repeats the text
-instead of doubling the number — `"5" * 2` is `"55"`. Convert first.
-
-**`ValueError: invalid literal for int() with base 10`** — the person typed
-something that is not a whole number. Check before converting, or catch the error
-(covered in the try/except lesson).
-
-**Confusing `print` with `return`.** A function that prints its result still
-returns `None` to whoever called it. If you want to use the value later, return it.
-
-**Forgetting the `f`.** `print("{name}")` prints the braces literally. The `f`
-before the opening quote is what makes them placeholders.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Arithmetic straight on `input()` | `input("n: ") * 2` repeats the text — `"5" * 2` is `"55"` | Convert first: `int(input("n: ")) * 2` |
+| Converting text that is not a number | `ValueError: invalid literal for int() with base 10` | Check before converting, or catch it — see the try/except lesson |
+| Confusing `print` with `return` | The function shows a value but hands `None` to its caller | `return` the value if the code needs it; `print` is only for people |
+| Forgetting the `f` | `print("{name}")` prints the braces literally | The `f` before the opening quote is what makes braces placeholders |
 
 ## Practice
 
@@ -142,3 +172,10 @@ arithmetic. This is exactly the bug that arrives when `input()` is used without 
 conversion.
 
 </details>
+
+:::keypoints
+- `print()` separates values with a space and ends with a newline — change both with `sep=` and `end=`.
+- An f-string builds text with values inside it; `:.2f` and `:,` cover most formatting you need.
+- `input()` **always** returns a string, even when the person typed digits.
+- Convert with `int()` or `float()`, and be ready for `ValueError`.
+:::

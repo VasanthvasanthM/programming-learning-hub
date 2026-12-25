@@ -24,6 +24,39 @@ faq:
 `grid-template-areas` is the only part of CSS where the stylesheet contains a
 picture of the layout.
 
+On this page you will learn:
+
+- how to draw a layout as text and have the browser build it
+- what a dot means, and why `...` is one cell rather than three
+- what happens — silently — when one row has the wrong number of columns
+- the four named lines every area creates for free
+
+:::syntax
+```css
+.page {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  grid-template-rows: 60px 1fr 40px;
+  grid-template-areas:
+    "head head"
+    "side main"
+    "foot foot";
+}
+.head { grid-area: head; }
+```
+
+One string per row, one word per column. Every row must name the same number of cells.
+:::
+
+| In the picture | Means |
+| --- | --- |
+| `"head head"` | one area called `head`, spanning both columns of that row |
+| the same name on two rows | the area spans those rows too — it must stay a rectangle |
+| `.` | **one** empty cell, nothing auto-placed into it |
+| `...` | still **one** empty cell — dots need spaces between them to count separately |
+| a name used twice non-adjacently | invalid: an area must be a rectangle |
+| rows of different lengths | **the whole declaration is invalid and dropped** |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -164,6 +197,13 @@ This is the most common failure with named areas and it is completely silent.
 If a named layout "does nothing", measure `grid-template-areas` first: `none`
 means a mismatched row or a non-rectangular area rather than a misspelled name.
 
+:::warning
+When a named layout appears to do nothing, measure `grid-template-areas` before
+anything else. A computed value of `none` means the declaration was thrown away
+whole — a row of the wrong length, or an area that is not a rectangle — which is
+a structural error rather than a misspelled name, and nothing anywhere reports it.
+:::
+
 ## Named areas create named lines
 
 ```html index.html
@@ -235,16 +275,14 @@ layout always changes — the picture is edited once and the items are untouched
 
 ## Common mistakes
 
-**Rows of unequal length.** The whole declaration is discarded. Measure
-`grid-template-areas`; `none` is the tell.
-
-**A non-rectangular area.** Also invalid, also silent.
-
-**Using `...` to mean three empty cells.** It is one. Write `. . .`.
-
-**Naming areas and then also setting line numbers on the same items.** The two
-compete, and the result is whichever the cascade picked — not whichever picture
-you were looking at.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Rows of unequal length | The whole declaration is invalid and discarded, so the grid silently falls back to auto-placement | Measure `grid-template-areas` — `none` is the tell, and it means a structural error, not a misspelling |
+| A non-rectangular area | Also invalid, also silent | Every named region must form a rectangle; four lines cannot describe an L |
+| `...` to mean three empty cells | A run of dots with no whitespace is one null-cell token | Write `. . .` |
+| A misspelled area name | `grid-area: nowhere` is read as a *line name*, so the browser invents implicit tracks past the end of the grid and puts the item there at 0px wide | It produces a **missing element**, not a broken layout — check the track list, not the screen |
+| Naming areas and also setting line numbers on the same items | The two compete and the cascade picks, which is not necessarily the picture you are looking at | Choose one mechanism per item |
+| Forgetting that areas define lines | You repeat line numbers to position something beside an area | Every area `main` gives you `main-start` and `main-end` on both axes |
 
 ## Practice
 
@@ -290,3 +328,12 @@ produces a **missing element**, with every other item still exactly where it
 belongs, as the second row shows. That is what makes it hard to find: the part
 of the grid you are looking at is correct, and the evidence is in the track
 list rather than on the screen.
+
+:::keypoints
+- `grid-template-areas` draws the layout as text, and each item names the region it belongs to.
+- The picture is parsed into ordinary line-based placement — `grid-area: head` is shorthand for four line numbers.
+- Rows must all name the same number of cells, and every area must be a rectangle. Either error invalidates the whole declaration, silently.
+- A dot is one empty cell; a run of dots with no spaces is still one.
+- Every named area defines `name-start` and `name-end` lines on both axes, so other items can be positioned against it.
+- The value is the second edit, not the first: rearranging a layout means editing the picture and touching nothing else.
+:::

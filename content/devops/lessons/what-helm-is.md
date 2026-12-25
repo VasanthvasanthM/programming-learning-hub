@@ -32,9 +32,30 @@ Helm packages those into a **chart** and installs it as a **release**:
 - A **chart** is the package: templates plus default values.
 - A **release** is one installed copy of that chart, with a name and a history.
 
+On this page you will learn how to:
+
+- tell a chart from a release, and `version` from `appVersion`
+- render a chart to plain YAML with `helm template`, without a cluster
+- scaffold a chart with `helm create` and know what each generated file is for
+- install, list, inspect and remove a release
+- decide whether a failure is a templating problem or a Kubernetes one
+
+:::note
 Everything below was really run. `helm` renders charts **without a cluster**, so
 the rendering commands here are genuine output; the commands that install things
 are marked as transcripts.
+:::
+
+:::syntax
+```bash
+helm template <release> <chart>     # render to YAML, no cluster needed
+helm install <release> <chart>      # install it as a named release
+helm uninstall <release>            # remove it
+```
+
+The release name comes first, the chart second — a directory, a `.tgz`, or
+`repo/name`.
+:::
 
 ## The commands at a glance
 
@@ -112,9 +133,18 @@ objects:
 | `.Release` | The install itself — `.Name`, `.Namespace`, `.IsUpgrade` |
 | `.Chart` | `Chart.yaml` — `.Name`, `.Version`, `.AppVersion` |
 
-Two fields in `Chart.yaml` are easy to confuse. **`version` is the chart's own
-version** and must be bumped when you change the templates. **`appVersion` is
-the version of the software it installs** and is just a label.
+Two fields in `Chart.yaml` are easy to confuse:
+
+| Field | What it versions | Bump it when |
+| --- | --- | --- |
+| `version` | The chart itself | You change the templates or the default values |
+| `appVersion` | The software the chart installs | The application ships a new version |
+
+:::warning
+`appVersion` is only a label — nothing reads it but your own templates. Forget
+to bump `version`, though, and a repository will keep serving the old chart
+because the version number is the package's identity.
+:::
 
 ## helm template — the command to learn first
 
@@ -259,9 +289,18 @@ installs twice in one namespace without a collision.
 **`# Source:` comments say which template produced which manifest.** On a chart
 with twenty templates that is how you find the one that is wrong.
 
-**`helm lint` reported an `[INFO]` and passed.** Lint grades problems —
-`[INFO]` is advice, `[WARNING]` is a probable mistake, `[ERROR]` fails the
-chart. Only `[ERROR]` makes the exit code non-zero.
+**`helm lint` reported an `[INFO]` and passed.** Lint grades what it finds:
+
+| Level | What it means | Exit code |
+| --- | --- | --- |
+| `[INFO]` | Advice, such as a missing icon | 0 — passes |
+| `[WARNING]` | A probable mistake | 0 — passes |
+| `[ERROR]` | The chart is invalid | Non-zero — fails |
+
+:::tip
+Only `[ERROR]` fails the chart, so `helm lint` in CI will not stop a chart that
+is merely questionable. Read the output, do not just check the exit code.
+:::
 
 ## helm create — the scaffold
 
@@ -297,12 +336,17 @@ Worth knowing what each piece is:
 | `templates/tests/` | Pods run by `helm test`, not by install |
 | `.helmignore` | What to exclude when packaging, like `.dockerignore` |
 
-**Files beginning with `_` are not rendered as manifests**, which is how
-`_helpers.tpl` can contain template definitions without producing an object.
+:::note
+Files beginning with `_` are not rendered as manifests. That is how
+`_helpers.tpl` can hold template definitions without producing a Kubernetes
+object of its own.
+:::
 
-**The scaffold is a starting point, not a standard.** It carries an HPA, an
-Ingress and a ServiceAccount you may not want. Deleting what you do not need is
-normal and expected.
+:::tip
+The scaffold is a starting point, not a standard. It carries an HPA, an Ingress
+and a ServiceAccount you may not want. Deleting what you do not need is normal
+and expected.
+:::
 
 ## Installing — the cluster commands
 
@@ -327,8 +371,10 @@ NAME  NAMESPACE  REVISION  UPDATED                  STATUS    CHART       APP VE
 shop  shop       1         2026-12-23 09:14:02 UTC  deployed  shop-0.1.0  1.0.0
 ```
 
-`REVISION: 1` is the thing to notice — Helm keeps a numbered history, which is
-what makes `helm rollback` possible.
+:::note
+`REVISION: 1` is the thing to notice. Helm keeps a numbered history of every
+install and upgrade, and that history is what makes `helm rollback` possible.
+:::
 
 ```bash
 $ helm status shop -n shop
@@ -344,9 +390,19 @@ $ helm uninstall shop -n shop
 release "shop" uninstalled
 ```
 
-**Always `helm install --dry-run --debug` first** on anything unfamiliar. It
-renders the chart *and* validates it against the API server, so it catches what
-`helm template` cannot: a missing CRD, a quota, an admission webhook.
+Three ways to check a chart, and what each one can see:
+
+| Command | Needs a cluster? | Catches |
+| --- | --- | --- |
+| `helm lint <chart>` | No | Chart structure and metadata problems |
+| `helm template <chart>` | No | Template errors, and YAML that is the wrong shape |
+| `helm install --dry-run --debug` | Yes | All of the above, plus missing CRDs, quotas and admission webhooks |
+
+:::tip
+Run `helm install --dry-run --debug` before anything unfamiliar. It renders the
+chart *and* validates it against the real API server, which is the only one of
+the three that can tell you the cluster will accept the result.
+:::
 
 ## Why it works — Helm is a renderer plus a record
 
@@ -433,22 +489,16 @@ plain manifests and Helm has no record of them.
 
 ## Common mistakes
 
-**Treating Helm as a Kubernetes replacement.** It generates manifests. Every
-error underneath is still a Kubernetes error.
-
-**Installing without `--dry-run` on anything unfamiliar.** One flag, and it
-validates against the real API server.
-
-**Hard-coding object names in templates.** The chart can then only be installed
-once per namespace.
-
-**Editing live objects with `kubectl` on a Helm-managed release.** The next
-upgrade reverts it.
-
-**Confusing `version` with `appVersion`.** The first is the chart, the second is
-the software. Bump `version` whenever the templates change.
-
-**Following Helm 2 instructions.** Tiller no longer exists.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Treating Helm as a Kubernetes replacement | Every error underneath is still a Kubernetes error, and the Helm message hides it | Read the rendered manifest; learn what a Deployment is |
+| Installing without `--dry-run` on an unfamiliar chart | A quota, a missing CRD or an admission webhook fails the install half-applied | `helm install --dry-run --debug` first |
+| Hard-coding object names in templates | The chart can only be installed once per namespace | Prefix names with `{{ .Release.Name }}` |
+| Editing a Helm-managed object with `kubectl` | The next upgrade reverts it, because Helm never saw the change | Change the chart or the values instead |
+| Confusing `version` with `appVersion` | A repository keeps serving the old chart because `version` never moved | Bump `version` whenever the templates change |
+| Following Helm 2 instructions | `helm init` and Tiller do not exist any more | Ignore anything mentioning Tiller |
+| Looking for a release in one namespace | `helm list` is namespaced and shows nothing | `helm list -A` searches everywhere |
+| Debugging an install failure without rendering first | You cannot tell a template bug from a cluster rejection | `helm template` — if the YAML is wrong it is yours, if it is right it is Kubernetes |
 
 ## Practice
 
@@ -467,3 +517,12 @@ Your `kubectl scale` was never recorded anywhere Helm looks, so it is not a
 Helm will read it next time. And if the replica count is genuinely meant to vary
 at runtime, it should be managed by an HPA and removed from the template
 altogether, because otherwise every upgrade will fight the autoscaler.
+
+:::keypoints
+- A **chart** is the package; a **release** is one installed copy of it, with its own name and revision history.
+- `helm template` renders a chart locally without a cluster — the first debugging step, and safe to run anywhere.
+- Every Helm problem is either a templating problem or a Kubernetes problem, and `helm template` tells you which.
+- Use `{{ .Release.Name }}` in object names so one chart can be installed twice in one namespace.
+- `version` is the chart's own version; `appVersion` is just a label for the software it installs.
+- Helm's entire server-side state is one Secret per revision in the release's namespace — no controller, no Tiller.
+:::

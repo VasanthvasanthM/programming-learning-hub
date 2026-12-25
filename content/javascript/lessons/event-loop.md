@@ -24,6 +24,20 @@ faq:
 One thread runs your JavaScript. It never stops in the middle of a statement to
 run something else.
 
+**The order, every time**
+
+1. Run the current code to completion — nothing interrupts it.
+2. Drain **all** microtasks (promise callbacks, `queueMicrotask`).
+3. Take **one** task (a timer, an event, I/O).
+4. Repeat from 2.
+
+| Queue | Holds | Priority |
+| --- | --- | --- |
+| Microtasks | `.then`, `await` continuations | **Always first**, and drained completely |
+| Tasks (macrotasks) | `setTimeout`, events, I/O | One per turn |
+
+That is why a promise callback always runs before a `setTimeout(fn, 0)`.
+
 ## The order, demonstrated
 
 ```javascript
@@ -198,16 +212,12 @@ that does not depend on which of two microtasks goes first.
 
 ## Common mistakes
 
-**Expecting `setTimeout(fn, 0)` to run now.** It waits for the stack and all
-microtasks.
-
-**Blaming `await` for a frozen page.** `await` yields; synchronous work does
-not.
-
-**Relying on timer precision.** The delay is a minimum, and a busy thread can
-make it much longer.
-
-**Recursive microtasks.** They starve rendering and timers completely.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `setTimeout(fn, 0)` to run now | It waits for the stack **and** all microtasks | Treat the delay as a minimum |
+| Blaming `await` for a frozen page | `await` yields; synchronous work does not | Find the long synchronous block |
+| Relying on timer precision | A busy thread makes the delay much longer | Measure elapsed time instead of counting ticks |
+| Recursive microtasks | They starve rendering and timers completely | Yield with a task, not a microtask |
 
 ## Practice
 
@@ -229,3 +239,11 @@ each `then` queues another microtask and the queue is drained completely — and
 only then the timer.
 
 </details>
+
+:::keypoints
+- One thread: your code, rendering and events all share it.
+- Current code runs to completion; nothing can interrupt it.
+- All microtasks drain before the next task, so promises always beat timers.
+- `await` yields the thread — it is never what freezes a page.
+- A long synchronous loop is what freezes a page, and no amount of `async` fixes it.
+:::

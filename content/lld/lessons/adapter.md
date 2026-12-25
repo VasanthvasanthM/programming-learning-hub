@@ -21,6 +21,42 @@ faq:
     answer: As little as possible. Translation, error mapping and unit conversion are in scope; business rules are not. The moment an adapter starts deciding things, it has become a service and should be named like one.
 ---
 
+An adapter translates an interface you do not control into the one your code
+expects, so exactly one class in the project speaks the foreign vocabulary.
+
+On this page you will learn:
+
+- the four things an adapter reconciles, ordered by how often each causes damage
+- why translating the error model matters far more than translating method names
+- where the adapter and the target interface should live
+- how to tell an adapter from a decorator on sight
+
+:::syntax
+```python
+class VendorAdapter:
+    def __init__(self, gateway: VendorGateway, sender: str) -> None:
+        self._gateway = gateway                 # hold the foreign object
+
+    def notify(self, address: str, text: str) -> None:   # publish YOUR interface
+        result = self._gateway.dispatch({...})
+        if not result.get("ok"):
+            raise RuntimeError(...)             # and translate the error model
+```
+
+An *object* adapter: hold the adaptee as a field, rather than inheriting from it.
+:::
+
+| Participant | Here | Its job |
+| --- | --- | --- |
+| Target interface | `Notifier` | Owned by your policy and given to you — the adapter does not invent it |
+| Adaptee | `VendorGateway` | The foreign class you cannot change |
+| Adapter | `VendorAdapter` | The only file in the project that imports the vendor |
+| Client | `confirm_order` | Has never heard of a gateway, a payload or a priority |
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| A vendor's payload shape spread across every call site, so swapping vendors is a search-and-replace with no type to guide it | An interface you already own has to be satisfied by a class you do not control | Both interfaces are yours — that is two interfaces for one idea, so change one of them |
+
 ## Your interface, their library
 
 ```python
@@ -136,6 +172,15 @@ swap is a search-and-replace across the codebase with no type to guide it.
 One arrow crosses the boundary, and it starts at the adapter. That is the picture
 to draw when an interviewer asks how you would integrate a third-party service.
 
+The four translations, in order of how often each one causes damage:
+
+| What to reconcile | Here | Why it ranks there |
+| --- | --- | --- |
+| The error model | The vendor returns `ok: False`; your policy raises | A return code nobody checks is the commonest way an integration fails quietly |
+| Absent versus empty | The vendor accepted `to: ""` as present-but-blank | Decide once, here, or two call sites will decide differently |
+| Units and formats | Cents or a decimal, seconds or milliseconds, UTC or local | Every one of these has shipped as a production incident somewhere |
+| Vocabulary | `notify` onto `dispatch` | Easy — and the only part a reader notices |
+
 ## The same pattern in Java
 
 ```java
@@ -237,26 +282,30 @@ and gives characters, so it adapts; `BufferedReader` takes a `Reader` and is a
 way to show you understand both patterns rather than having memorised two
 definitions.
 
+The three wrappers people mix up:
+
+| Question | Adapter | Facade | Decorator |
+| --- | --- | --- | --- |
+| Where does its interface come from? | It already exists, and you must fit it | You invent it | It is the wrapped object's own |
+| What changes | The interface | The number of steps | The behaviour |
+| It is about | Compatibility | Complexity | Enhancement |
+| Can several stack? | No reason to | No | Yes, in any order |
+
+:::tip
+Classify on sight by asking only whether the interface changed.
+`InputStreamReader` takes bytes and gives characters, so it adapts.
+`BufferedReader` takes a `Reader` and *is* a `Reader`, so it decorates.
+:::
+
 ## Common mistakes
 
-**Letting the vendor's types leak through.** If your `Notifier` interface mentions
-the vendor's payload class or its exception type, the adapter has failed: callers
-now import the vendor too, and the swap is no longer one file.
-
-**Adapting in several places.** Two adapters for one library, written by two
-people, with two different ideas about what an empty address means. One adapter,
-one file.
-
-**Putting business rules in it.** "If the address ends in a certain domain, send
-by SMS instead" is a policy decision hiding in a translation layer, where no one
-will look for it.
-
-**Adapting something you do control.** If both interfaces are yours, you have two
-interfaces for one idea. Change one of them instead of writing a translator to
-sit between them for ever.
-
-**Skipping the error translation.** The whole point, and the easiest thing to
-leave out, because the happy path passes every test.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Letting the vendor's types leak through | Your `Notifier` mentions the vendor's payload or exception class, so callers import the vendor too and the swap is no longer one file | Only your own types on the target interface |
+| Adapting in several places | Two adapters for one library, by two people, with two different ideas about what an empty address means | One adapter, one file |
+| Putting business rules in it | "If the address ends in a certain domain, send by SMS" is a policy decision hiding in a translation layer, where nobody will look for it | Translation, error mapping and unit conversion only |
+| Adapting something you do control | A translator sits between two of your own interfaces for ever | Change one of the interfaces instead |
+| Skipping the error translation | The whole point, and the easiest thing to leave out, because the happy path passes every test | Convert the error model at the boundary, always |
 
 ## Practice
 
@@ -275,3 +324,12 @@ not fit, and tells you the interface needs a third case.** Widen the return type
 to an enum of `settled`, `pending` and `declined`, and make every caller handle
 the one they were quietly ignoring. An adapter that quietly picks a lie instead
 is how a payments bug ships.
+
+:::keypoints
+- One class speaks the vendor's vocabulary, so swapping vendors is a one-file change with a reviewable diff.
+- The error model is the translation that matters: return codes, `None`, status fields and exceptions do not mix.
+- Decide "absent versus empty" and the units at the boundary, once, or two call sites will decide differently.
+- The target interface belongs to your policy, so the adapter lives just inside your boundary — never with the library.
+- Prefer the object adapter: hold the foreign object as a field rather than inheriting from it.
+- An adapter that cannot map two models honestly is telling you the interface needs another case. Widen it rather than pick a lie.
+:::

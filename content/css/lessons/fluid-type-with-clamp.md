@@ -25,6 +25,31 @@ faq:
 Which argument actually comes out is the part worth measuring, so here are all
 three cases at a pinned 1200px viewport.
 
+On this page you will learn:
+
+- which of `clamp()`'s three arguments comes out, and why
+- that it works on any length, not just `font-size`
+- the one term a preferred value must contain, or text zoom stops working
+- what happens when the bounds are the wrong way round
+
+:::syntax
+```css
+font-size: clamp(1.25rem, 1rem + 2vw, 3rem);
+/*               │        │            └── maximum: never larger      */
+/*               │        └─────────────── preferred: the gentle line  */
+/*               └──────────────────────── minimum: never smaller      */
+```
+
+`clamp(a, b, c)` is exactly `max(a, min(b, c))`. Nothing about it is specific to type.
+:::
+
+| Which comes out | When | Example at a 1200px viewport |
+| --- | --- | --- |
+| the **minimum** | the preferred value is below it | `clamp(16px, 1vw, 40px)` → 16px, because `1vw` is 12px |
+| the **preferred** value | it is inside the range | `clamp(16px, 2.5vw, 40px)` → 30px |
+| the **maximum** | the preferred value is above it | `clamp(16px, 5vw, 40px)` → 40px, because `5vw` is 60px |
+| the **minimum**, again | the bounds are reversed | `clamp(40px, 2vw, 20px)` → 40px — the outer `max` wins |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -117,6 +142,14 @@ the `rem` part. The rule is simple: **the preferred value must contain a
 relative-to-font unit.** The bounds in `rem` are good practice for the same
 reason.
 
+:::tip
+Choose the bounds first. They are the part a reader notices — the smallest and
+largest the text will ever be — and the preferred value is just the gentle line
+between them. `1rem + 2vw` grows by 2px for every 100px of window; `6vw` grows
+three times as fast and hits its ceiling almost immediately on a desktop while
+being tiny on a phone.
+:::
+
 ## Why it works
 
 `clamp()` is a *math function*, resolved at computed-value time like `calc()`,
@@ -148,18 +181,14 @@ those first and let the middle term be the gentle line between them.
 
 ## Common mistakes
 
-**A preferred value of pure `vw`.** Text zoom stops working. Always include a
-`rem` term.
-
-**Fluid body text.** The reader chose a default size; a heading can scale, but
-the paragraph they are reading should respect it.
-
-**Bounds that never engage.** `clamp(16px, 2vw, 400px)` has a ceiling nothing
-will reach, so it is really just a minimum. Check that both bounds are
-plausible at the widths your readers use.
-
-**Using `clamp` where `min` or `max` would do.** If there is only one bound,
-`min()` or `max()` says so more clearly.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A preferred value of pure `vw` | The viewport does not change when a reader zooms text, so the heading they asked to be larger stays exactly where it was — it fails the requirement that text resize to 200% | Always include a `rem` term: `1rem + 2vw` scales with both the window and the reader's setting |
+| Fluid body text | The reader chose a default size for a reason, and a fluid paragraph overrides it | Let headings scale; leave body text at a fixed, readable size |
+| Bounds that never engage | `clamp(16px, 2vw, 400px)` has a ceiling nothing reaches, so it is really just a minimum | Check both bounds are plausible at the widths your readers actually use |
+| `clamp` where `min()` or `max()` would do | Three arguments where one bound was meant, which reads as more deliberate than it is | `min()` or `max()` says it more clearly |
+| Reversed bounds from custom properties | The minimum silently wins and the type sits at the floor forever, looking deliberate | Nothing warns you — check the computed value when fluid type looks stuck |
+| Too steep a slope | `6vw` hits its ceiling almost immediately on a desktop and is tiny on a phone | Choose the bounds first, then let the middle term be the gentle line between them |
 
 ## Practice
 
@@ -191,3 +220,12 @@ minimum always takes precedence when the bounds are reversed.
 This is worth knowing because reversed bounds are easy to produce with custom
 properties and the result looks deliberate. Nothing warns you; the type is
 simply always at the floor.
+
+:::keypoints
+- `clamp(min, preferred, max)` returns the preferred value limited to the range — it is `max(min, min(preferred, max))`.
+- When the bounds are reversed the **minimum** wins, silently.
+- It is a math function resolved at computed-value time, so the arguments can mix units freely and the result is a plain length.
+- It replaces breakpoints because a step function is wrong on both sides of the step and a linear one is right at every width.
+- The preferred value must contain a font-relative unit, or text zoom has no effect on it.
+- It works on any length: a fluid `max-width` such as `clamp(45ch, 60%, 75ch)` is the most useful application after type.
+:::

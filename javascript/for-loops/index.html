@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -34,7 +34,41 @@
 <main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/javascript/">Learn JavaScript, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">for loops</span></nav><h1>for loops</h1>
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Node 24 / ES2024</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Use for...of to walk values, entries() when you also need the index, and the classic three-part for only when you need unusual stepping. Never use for...in on an array — it gives string keys and includes inherited ones.</p></div>
-<div class="prose"><h2 id="for-of-the-default">for...of — the default</h2>
+<div class="prose"><p><strong>Which loop?</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>You want</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Each value</td>
+<td><code>for (const item of items)</code></td>
+</tr>
+<tr>
+<td>Value <strong>and</strong> index</td>
+<td><code>for (const [i, item] of items.entries())</code></td>
+</tr>
+<tr>
+<td>Unusual stepping, or counting</td>
+<td><code>for (let i = 0; i &lt; n; i += 2)</code></td>
+</tr>
+<tr>
+<td>Each key of an <strong>object</strong></td>
+<td><code>for (const key of Object.keys(obj))</code></td>
+</tr>
+<tr>
+<td>A transformed array</td>
+<td><code>items.map(...)</code></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Never use <code>for...in</code> on an array. It gives <strong>string</strong> keys and includes
+inherited properties.</p>
+</div>
+<h2 id="for-of-the-default">for...of — the default</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> colour <span class="hljs-keyword">of</span> [<span class="hljs-string">&quot;red&quot;</span>, <span class="hljs-string">&quot;green&quot;</span>]) {
   <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(colour);
 }
@@ -134,10 +168,36 @@ says there is nothing left. That is why one loop form works on arrays, strings,
 <p><code>Object.entries</code> is the bridge: it turns an object into an array of pairs,
 which <em>is</em> iterable.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong><code>for...in</code> on an array.</strong> String keys, inherited properties, wrong results.</p>
-<p><strong><code>let</code> versus <code>var</code> in the loop head.</strong> <code>var</code> is function-scoped, so every
-callback created in the loop shares one variable. <code>let</code> creates a fresh binding
-per iteration.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>for...in</code> on an array</td>
+<td>String keys, inherited properties, wrong results</td>
+<td><code>for...of</code>, or <code>.entries()</code></td>
+</tr>
+<tr>
+<td><code>var</code> in the loop head</td>
+<td>Every callback made in the loop shares <strong>one</strong> variable</td>
+<td><code>let</code>, which makes a fresh binding per pass</td>
+</tr>
+<tr>
+<td><code>break</code> inside <code>forEach</code></td>
+<td>A syntax error — the body is a function</td>
+<td><code>for...of</code>, or <code>some</code> / <code>find</code></td>
+</tr>
+<tr>
+<td>Modifying the array while looping</td>
+<td>Items get skipped</td>
+<td>Build a new array</td>
+</tr>
+</tbody>
+</table></div><p>The <code>var</code> row is the one that costs an afternoon:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> withVar = [];
 <span class="hljs-keyword">for</span> (<span class="hljs-keyword">var</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">3</span>; i += <span class="hljs-number">1</span>) withVar.<span class="hljs-title function_">push</span>(<span class="hljs-function">() =&gt;</span> i);
 
@@ -146,19 +206,26 @@ per iteration.</p>
 
 <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(withVar.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">f</span>) =&gt;</span> <span class="hljs-title function_">f</span>()), withLet.<span class="hljs-title function_">map</span>(<span class="hljs-function">(<span class="hljs-params">f</span>) =&gt;</span> <span class="hljs-title function_">f</span>()));</code></pre></figure>
 <div class="code-output"><span class="code-output__label">Output</span><pre>[ 3, 3, 3 ] [ 0, 1, 2 ]</pre></div>
-<p><strong>Trying to <code>break</code> out of <code>forEach</code>.</strong> It is not possible. Use <code>for...of</code>.</p>
-<p><strong>Modifying the array while looping over it.</strong> Items get skipped.</p>
 <h2 id="practice">Practice</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> items = [<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;c&quot;</span>];
 <span class="hljs-keyword">let</span> output = <span class="hljs-string">&quot;&quot;</span>;
 <span class="hljs-keyword">for</span> (<span class="hljs-keyword">const</span> i <span class="hljs-keyword">in</span> items) output += i;
 <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(output, <span class="hljs-keyword">typeof</span> output);</code></pre></figure>
-<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<details><summary>Answer</summary>
 <p><code>012 string</code>. <code>for...in</code> yielded the string keys <code>&quot;0&quot;</code>, <code>&quot;1&quot;</code>, <code>&quot;2&quot;</code>, which
 joined rather than summed. With <code>for (const item of items)</code> you would get the
 values instead.</p>
-<p>&lt;/details&gt;</p>
-</div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>for...of</code> is the default: it walks values, and <code>break</code> works inside it.</li>
+<li><code>items.entries()</code> gives index and value together.</li>
+<li><code>for...in</code> walks <strong>keys</strong>, including inherited ones — wrong for arrays.</li>
+<li><code>let</code> in a loop head creates one binding per pass; <code>var</code> creates one for the whole function.</li>
+<li><code>forEach</code> cannot be stopped; <code>some</code>, <code>every</code> and <code>find</code> stop on their own.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between for...of and for...in?</summary><p>for...of gives values and works on anything iterable. for...in gives property names as strings, including inherited ones, and is meant for plain objects rather than arrays.</p></details><details class="faq__item"><summary>Why are the indexes from for...in strings?</summary><p>Because object property keys are strings, and an array is an object. So index + 1 gives &quot;01&quot; instead of 1, which is a genuinely confusing bug.</p></details><details class="faq__item"><summary>Is forEach better than a for loop?</summary><p>Neither is better. forEach reads well for a simple pass, but you cannot break out of it. Use for...of when you may need to stop early.</p></details><details class="faq__item"><summary>How do I loop over an object?</summary><p>Object.entries(obj) with for...of destructuring, which gives you key and value pairs. Object.keys and Object.values give one or the other.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20for%20loops">Report an error on this page</a></div>
@@ -173,7 +240,7 @@ values instead.</p>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"for loops"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/for-loops/","name":"for loops","description":"The four for loops JavaScript has, which one to reach for, and why for...in over an array is nearly always a mistake.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"for loops","item":"https://programming-learning-hub.pages.dev/javascript/for-loops/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#faq-1","name":"What is the difference between for...of and for...in?","acceptedAnswer":{"@type":"Answer","text":"for...of gives values and works on anything iterable. for...in gives property names as strings, including inherited ones, and is meant for plain objects rather than arrays."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#faq-2","name":"Why are the indexes from for...in strings?","acceptedAnswer":{"@type":"Answer","text":"Because object property keys are strings, and an array is an object. So index + 1 gives \"01\" instead of 1, which is a genuinely confusing bug."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#faq-3","name":"Is forEach better than a for loop?","acceptedAnswer":{"@type":"Answer","text":"Neither is better. forEach reads well for a simple pass, but you cannot break out of it. Use for...of when you may need to stop early."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/for-loops/#faq-4","name":"How do I loop over an object?","acceptedAnswer":{"@type":"Answer","text":"Object.entries(obj) with for...of destructuring, which gives you key and value pairs. Object.keys and Object.values give one or the other."}}]}]}</script>
 </body>
 </html>

@@ -9,22 +9,21 @@ runtime: java
 version: OpenJDK 21
 tested: yes
 reviewed: 2026-12-24
-answer: Everything in Java is indexed from zero, and every range runs from a start index up to but not including an end index. The last valid index is therefore always one less than the length, and the length of a range is simply end minus start.
+answer: Everything in Java is indexed from zero, and every range runs from a start index up to but not including an end index. So the last valid index is one less than the length, and the length of a range is end minus start.
 faq:
   - question: Why is the end index excluded?
-    answer: Because it makes the arithmetic come out right — the length of a range is end minus start, and adjacent ranges meet without overlapping or leaving a gap. Once you have written range code both ways, the half-open convention stops feeling arbitrary.
+    answer: Because the arithmetic comes out right — the length of a range is end minus start, and neighbouring ranges meet without overlapping.
   - question: Does Java have negative indexing?
-    answer: No. There is no equivalent of Python's s[-1]; take the length and subtract. For the last character it is charAt(length() - 1), and for the last few it is substring(length() - n).
+    answer: No. There is no equivalent of Python's s[-1]. Take the length and subtract.
   - question: Is subList a copy?
-    answer: No, it is a view onto the same list. Changing an element through the view changes the original, and structurally modifying the original makes the view throw. Wrap it in new ArrayList<>(...) when you want a copy.
-  - question: What is the difference between the two out-of-bounds exceptions?
-    answer: Only where they come from. Arrays throw ArrayIndexOutOfBoundsException, lists throw IndexOutOfBoundsException and strings throw StringIndexOutOfBoundsException, and all three carry the offending index and the length in the message.
+    answer: No, it is a window onto the same list. Changing an element through it changes the original. Wrap it in new ArrayList<>(...) for a copy.
+  - question: Which out-of-bounds exception will I get?
+    answer: Arrays throw ArrayIndexOutOfBoundsException, lists throw IndexOutOfBoundsException, strings throw StringIndexOutOfBoundsException. All three name the index and the length.
   - question: How do I take the last n elements of a list?
-    answer: list.subList(list.size() - n, list.size()), wrapped in a copy if you intend to keep it. Java 21 also adds getFirst and getLast for the single-element cases.
+    answer: list.subList(list.size() - n, list.size()), copied if you intend to keep it. Java 21 also adds getFirst and getLast.
 ---
 
-Strings, arrays and lists all count from zero, and all slice the same way: from a
-start index **up to but not including** an end index.
+Strings, arrays and lists all count from zero.
 
 ```java Indexing.java
 import java.util.List;
@@ -49,13 +48,29 @@ ana cy
 ```
 
 Three containers, one rule. The first element is at 0 and the last is at
-`length - 1`, which is why `length` itself is never a valid index and why the
-most common bug in this area is a loop that goes one step too far.
+`length - 1`.
 
-Java has no negative indexing. There is no `text.charAt(-1)` meaning the last
-character; subtract from the length instead.
+So `length` itself is never a valid index. That is where the most common bug in
+this area comes from.
+
+Java has no negative indexing. Subtract from the length instead.
+
+| Written | Means |
+| --- | --- |
+| `s.charAt(i)` | One character at position `i` |
+| `s.substring(a, b)` | From `a`, **up to but not including** `b` |
+| `list.get(i)` | One element |
+| `list.subList(a, b)` | A **live window**, not a copy |
+
+:::warning
+`substring`'s second argument is a **position**, not a count. So
+`substring(3, 4)` is one character. And there are no negative indexes in Java —
+`charAt(-1)` throws.
+:::
 
 ## Ranges
+
+A range runs from a start index **up to but not including** an end index.
 
 ```java Ranges.java
 import java.util.Arrays;
@@ -83,17 +98,17 @@ public class Ranges {
 4 = 7 - 3
 ```
 
-`substring`, `copyOfRange` and `subList` take the same shape of argument, and the
-last line is the reason the convention is worth liking: **the length of a range is
-`end - start`**, with no adjustment. Two further consequences fall out of it —
-`substring(n, n)` is empty rather than an error, and adjacent ranges such as
-`(0, 3)` and `(3, 6)` fit together exactly, covering everything once with no
-overlap.
+`substring`, `copyOfRange` and `subList` all take the same shape of argument.
+
+The last line is why the convention is worth liking: **the length of a range is
+`end - start`**, with nothing added or subtracted.
+
+Two more things fall out of it:
+
+- `substring(n, n)` is empty rather than an error
+- `(0, 3)` and `(3, 6)` fit together exactly, with no overlap and no gap
 
 ## subList is a window, not a copy
-
-This is the one that surprises people, and it is worth seeing rather than being
-told:
 
 ```java Views.java
 import java.util.ArrayList;
@@ -120,17 +135,15 @@ public class Views {
 [CHANGED, cy]
 ```
 
-One write, visible through both names. `middle` is a window onto `names` that
-stores a start offset and a length rather than any elements of its own, so
-`middle.set(0, ...)` wrote into `names` at index 1 — and reading either of them
-afterwards reads the same storage.
+One write, visible through both names.
 
-If you expected `middle` to be a snapshot taken at the moment `subList` was
-called, this is the correction: nothing was copied, and `middle.set` is just a
-differently spelled `names.set`.
+`middle` stores a start offset and a length, not elements of its own. So
+`middle.set(0, ...)` wrote into `names` at index 1.
 
-Changes pass both ways, which also means keeping a window alive while the
-backing list changes structurally is asking for trouble:
+Nothing was copied. `middle.set` is a differently spelled `names.set`.
+
+Changes pass both ways, so keeping a window while the list grows is asking for
+trouble:
 
 ```java Views.java
 import java.util.ArrayList;
@@ -161,11 +174,13 @@ Exception in thread "main" java.util.ConcurrentModificationException
 [exit status 1]
 ```
 
-Appending to `names` invalidated the window, and the failure arrives at the
-`println` — the first moment the window was asked anything. When you want the
-elements rather than the window, copy: `new ArrayList<>(names.subList(1, 3))`.
+Adding to `names` invalidated the window. The failure arrives at the `println`,
+the first moment the window was asked anything.
 
-## Walking part of something
+When you want the elements rather than the window, copy:
+`new ArrayList<>(names.subList(1, 3))`.
+
+## Part of a list
 
 ```java Partial.java
 import java.util.ArrayList;
@@ -194,27 +209,20 @@ public class Partial {
 ana eve
 ```
 
-`getFirst` and `getLast` arrived in Java 21 and say what `get(0)` and
-`get(size() - 1)` meant. On an older release they are not available, and the
-subtraction is what you write.
+`getFirst` and `getLast` arrived in Java 21. On an older release, write `get(0)`
+and `get(size() - 1)`.
 
 ## Why it works
 
-Indexing from zero is not a convention chosen for its own sake. An index is an
-**offset** from the start of the data: the first element is zero elements along,
-which is why the address arithmetic is `start + index × width` with nothing added
-or subtracted. Counting from one would put a correction into every single access.
+An index is an **offset** from the start. The first element is zero elements
+along, so the address arithmetic is `start + index × width` with nothing added or
+subtracted. Counting from one would put a correction into every access.
 
 The half-open range follows from the same idea. `[3, 7)` means "from offset 3,
-for 4 elements", so the end index is the position where the next range begins.
-Any loop over a range is then `for (int i = start; i < end; i++)` with the same
-`<` you use everywhere else.
+for 4 elements", so the end index is where the next range begins. Every loop over
+a range is then `for (int i = start; i < end; i++)`.
 
-Both choices move the one-off cost to a single place: the last index is `length -
-1`, and that subtraction is the only arithmetic you have to remember.
-
-The bounds themselves are checked on every access, and the three containers each
-throw their own named exception:
+The bounds are checked on every access.
 
 ```java Bounds.java
 import java.util.List;
@@ -238,35 +246,23 @@ Exception in thread "main" java.lang.IndexOutOfBoundsException: Index: 2 Size: 2
 [exit status 1]
 ```
 
-The exception names the index and the size, which answers the only question worth
-asking — but notice that it words it as `Index: 2 Size: 2`, while the array and
-string versions earlier on this page said `Index 2 out of bounds for length 2`.
-The message format is not uniform across the library: the newer checks in
-`jdk.internal.util.Preconditions` produce the longer sentence, and older code
-paths such as this one keep their original wording. Match on the exception type,
-never on the text of its message.
+The message gives the index and the size, which answers the only question worth
+asking.
 
-`List12` in the trace is the class that backs a `List.of` of one or two elements —
-the immutable collections have separate implementations for the small sizes, so
-even the frames differ depending on how many elements you handed them.
+Note that it words it as `Index: 2 Size: 2`, while the array and string versions
+say `Index 2 out of bounds for length 2`. The wording is not uniform across the
+library, so match on the exception type and never on its message text.
 
 ## Common mistakes
 
-**Looping to `<= length`.** One step too far, every time.
-
-**Expecting negative indexes to work.** `charAt(-1)` throws; subtract from the
-length.
-
-**Reading `substring(start, end)` as a count.** The second argument is a
-position, not a length, so `substring(3, 4)` is one character.
-
-**Keeping a `subList` and then changing the backing list.** The window throws the
-next time it is touched.
-
-**Assuming `subList` copied.** Writes through it land in the original.
-
-**`split` indexes on empty input.** `"".split(",")` gives an array of length 1
-holding an empty string, so `parts[0]` is safe and `parts[1]` is not.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Looping to `<= length` | `IndexOutOfBoundsException` | The last index is `length - 1` |
+| Expecting negative indexes | `charAt(-1)` throws | `s.charAt(s.length() - 1)` |
+| Reading `substring(start, end)` as a count | You get fewer characters than expected | The second argument is a position |
+| Keeping a `subList` then changing the backing list | The window throws | Copy it: `List.copyOf(view)` |
+| Assuming `subList` copied | Writes land in the original | It is a view |
+| `"".split(",")` | Length 1 holding an empty string | `parts[1]` is not safe — check the length |
 
 ## Practice
 
@@ -304,14 +300,12 @@ Exception in thread "main" java.lang.StringIndexOutOfBoundsException: Index 4 ou
 [exit status 1]
 ```
 
-Four lines — all of them correct — and then the fifth pass asks for index 4 of a
+Four lines, all correct, then the fifth pass asks for index 4 of a
 four-character string.
 
-`StringLatin1.charAt` in the trace is worth a moment: a string whose characters
-all fit in one byte is stored compactly, and that is the class doing the reading.
-A string containing, say, an em dash would be stored differently and the frame
-would read `StringUTF16.charAt` instead. Same bug, same message, different
-storage underneath.
+`StringLatin1.charAt` in the trace is worth a glance: a string whose characters
+all fit in one byte is stored compactly, and that is the class reading it. A
+string containing an em dash would show `StringUTF16.charAt` instead.
 
 </details>
 
@@ -336,13 +330,18 @@ public class Practice {
 [1, 4, 5]
 ```
 
-The window was emptied, and because it is a window, the elements it covered were
-removed from `numbers` itself.
+The window was emptied, and because it is a window, those elements left
+`numbers` itself.
 
-This is the idiomatic way to remove a range from a list — there is no
-`removeRange` on the `List` interface, and `subList(from, to).clear()` is the
-documented replacement for it. It is the one case where the view's behaviour is
-exactly what you want, and it reads strangely until you remember that the window
-and the list are the same storage.
+This is the normal way to remove a range from a list. There is no `removeRange`
+on `List`, and `subList(from, to).clear()` is the documented replacement.
 
 </details>
+
+:::keypoints
+- Indexes start at 0 and end at `length - 1`; negatives always throw.
+- `substring(a, b)` and `subList(a, b)` both **exclude** the end position.
+- `subList` is a live window over the original — writes go through, and structural changes break it.
+- Splitting an empty string gives one empty element, not zero.
+- Copy a `subList` with `List.copyOf` when you need it to stand alone.
+:::

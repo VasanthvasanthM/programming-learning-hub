@@ -23,6 +23,18 @@ faq:
 
 Eight types: seven primitives and `object`.
 
+**The types**
+
+| Type | Example | Copied or shared |
+| --- | --- | --- |
+| `string` | `"ana"` | Copied |
+| `number` | `19.99` — all numbers are floats | Copied |
+| `boolean` | `true` | Copied |
+| `undefined` | A declared name with no value | Copied |
+| `null` | A deliberate "nothing" | Copied |
+| `bigint`, `symbol` | `10n`, `Symbol()` | Copied |
+| `object` — incl. arrays and functions | `{}`, `[]`, `() => {}` | **Shared** |
+
 ## The ones you will use
 
 ```javascript
@@ -175,16 +187,12 @@ console.log([1, "a", true, null, undefined, {}, [], () => {}].map(check));
 
 ## Common mistakes
 
-**`typeof value === "object"` to detect an object.** It is also true for
-`null`. Check `value !== null` first.
-
-**`typeof` for arrays.** Use `Array.isArray`.
-
-**Comparing floats with `===`.** Compare the difference against a small
-tolerance.
-
-**Treating `null` and `undefined` as the same.** They behave differently with
-default parameters and with `??`, and the distinction is useful information.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `typeof value === "object"` to detect an object | Also true for `null` | Check `value !== null` first |
+| `typeof` for arrays | Reports `"object"` | `Array.isArray(value)` |
+| Comparing floats with `===` | `0.1 + 0.2 === 0.3` is `false` | Compare the difference against a small tolerance |
+| Treating `null` and `undefined` as the same | They differ for default parameters and `??` | The distinction is useful information — keep it |
 
 ## Practice
 
@@ -201,3 +209,11 @@ itself — the only value in the language with that property — which is why yo
 need `Number.isNaN` or `Object.is` to detect it.
 
 </details>
+
+:::keypoints
+- Seven primitive types and one object type; arrays and functions are objects.
+- Primitives are **copied** on assignment; objects are **shared**.
+- Every `number` is a float, so `0.1 + 0.2` is not exactly `0.3`.
+- `typeof` misleads for `null` (`"object"`) and for arrays (`"object"`).
+- Use `Array.isArray` for arrays, and `=== null` for null.
+:::

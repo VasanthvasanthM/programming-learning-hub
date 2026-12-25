@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -36,8 +36,7 @@
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A load test measures how a service behaves under traffic you describe — throughput, latency and errors at a given concurrency. It cannot tell you what traffic you will really get, and that guess decides whether the result means anything.</p></div>
 <div class="prose"><p>Four different tests get called &quot;load testing&quot;. They answer different
 questions.</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Test</th>
 <th>Traffic</th>
@@ -66,11 +65,23 @@ questions.</p>
 <td>Does it leak or degrade over time?</td>
 </tr>
 </tbody>
-</table>
-<p>k6 runs all four. The difference is a few lines of config, not a different
+</table></div><p>k6 runs all four. The difference is a few lines of config, not a different
 tool.</p>
 <p>So the hard part is not k6. It is deciding what traffic to send.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>what each of the four test kinds is for</li>
+<li>how to write the smallest test worth running</li>
+<li>which summary numbers are about speed and which are not</li>
+<li>what a load test cannot tell you, however green it is</li>
+</ul>
 <h2 id="the-smallest-real-test">The smallest real test</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = { <span class="hljs-attr">vus</span>: <span class="hljs-number">1</span>, <span class="hljs-attr">iterations</span>: <span class="hljs-number">1</span> };</code></pre></figure>
+<p><code>vus</code> is how many run at once. <code>iterations</code> is the <strong>total</strong> across all of
+them, not a count for each.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -157,7 +168,57 @@ you catch it.</p>
 HTTP         how many requests, how many failed, how long they took
 EXECUTION    how many iterations, and how long each took
 NETWORK      how much data moved</code></pre></figure>
-<p>People quote <code>http_req_duration</code>. Inside it, the average is the least useful
+<p>Each group holds metrics k6 records for you, with no configuration:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Metric</th>
+<th>Group</th>
+<th>What it measures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>checks_total</code>, <code>checks_succeeded</code>, <code>checks_failed</code></td>
+<td>checks</td>
+<td>how many <code>check()</code> assertions ran and how many held</td>
+</tr>
+<tr>
+<td><code>http_reqs</code></td>
+<td>HTTP</td>
+<td>requests sent, and the rate they went out at</td>
+</tr>
+<tr>
+<td><code>http_req_duration</code></td>
+<td>HTTP</td>
+<td>the full request, from first byte sent to last byte received</td>
+</tr>
+<tr>
+<td><code>http_req_failed</code></td>
+<td>HTTP</td>
+<td>the share of requests k6 judged failures — 4xx and 5xx included</td>
+</tr>
+<tr>
+<td><code>iterations</code></td>
+<td>EXECUTION</td>
+<td>completed runs of the default function</td>
+</tr>
+<tr>
+<td><code>iteration_duration</code></td>
+<td>EXECUTION</td>
+<td>how long one run took, including any <code>sleep()</code></td>
+</tr>
+<tr>
+<td><code>vus</code>, <code>vus_max</code></td>
+<td>EXECUTION</td>
+<td>virtual users active now, and allocated</td>
+</tr>
+<tr>
+<td><code>data_received</code>, <code>data_sent</code></td>
+<td>NETWORK</td>
+<td>bytes over the wire in each direction</td>
+</tr>
+</tbody>
+</table></div><p>People quote <code>http_req_duration</code>. Inside it, the average is the least useful
 number.</p>
 <p>Say 95 requests take 10 ms and 5 take 4 seconds. The average is about 210 ms —
 a number no request actually had. Quote percentiles instead. See
@@ -165,15 +226,31 @@ a number no request actually had. Quote percentiles instead. See
 <h2 id="what-it-cannot-tell-you">What it cannot tell you</h2>
 <p>A load test measures the traffic <strong>you described</strong>. That has three
 consequences.</p>
-<p><strong>It does not discover your real traffic.</strong> 100 requests per second spread
-evenly, and 100 arriving in two bursts of 50, are the same number and a
-different test.</p>
-<p><strong>It does not find wrong answers.</strong> A service returning the wrong user at
-10,000 requests per second has excellent latency. That is what <code>check()</code> is
-for.</p>
-<p><strong>A pass is not proof of speed.</strong> It means one guess about the future was
-survivable.</p>
-<h2 id="the-number-includes-you">The number includes you</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>It cannot</th>
+<th>Because</th>
+<th>So</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>discover your real traffic</td>
+<td>you supplied the pattern</td>
+<td>100/second spread evenly and 100 in two bursts of 50 are the same number and a different test</td>
+</tr>
+<tr>
+<td>find wrong answers</td>
+<td>latency says nothing about correctness</td>
+<td>a service returning the wrong user at 10,000/second has excellent numbers — use <code>check()</code></td>
+</tr>
+<tr>
+<td>prove the service is fast</td>
+<td>one pattern was tried, not all of them</td>
+<td>a pass means one guess about the future was survivable</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-number-includes-you">The number includes you</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -214,6 +291,12 @@ never what you want, and it is why tags and groups exist.</p>
 DNS, TLS handshake, and the load generator's own CPU.</p>
 <p><strong>A load test measures the whole path.</strong> Blaming the service for the result is
 a choice you are making.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Blending a 120 ms endpoint and a 2 ms one into one <code>http_req_duration</code> is the
+default, not an error k6 will report. Separate them with
+<a href="/k6/groups-and-tags/">groups and tags</a> before you quote a percentile.</p>
+</div>
 <h2 id="why-it-works">Why it works</h2>
 <p>A load test is a sampling experiment. You build a set of requests, send them
 at a set concurrency, and measure what comes back.</p>
@@ -226,23 +309,56 @@ mistakes are all in the description:</p>
 <li>Testing an empty database when production has ten million rows.</li>
 <li>Testing a warm cache and assuming the cold path is fine.</li>
 </ul>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>None of those three are k6 problems, and no flag fixes them. They are
+decisions about the sample, made before you open the editor.</p>
+</div>
 <p>The concurrency model matters for the same reason. A virtual user is a loop,
 not a person. It sends a request, waits, and immediately sends the next. Real
 people pause. That gap is what <code>sleep()</code> fills, and a test without it pushes
 much harder than its user count suggests.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong>Reading <code>iterations</code> as per-VU.</strong> It is a total across all VUs.</li>
-<li><strong>Quoting the average duration.</strong> On skewed data it describes nobody. Quote
-percentiles.</li>
-<li><strong>Checking only the status code.</strong> A 200 with wrong data passes.</li>
-<li><strong>Testing one endpoint.</strong> Production is a mix, and the mix is what exhausts
-a connection pool.</li>
-<li><strong>Quoting absolute numbers from a laptop test.</strong> Fine for comparing
-versions, not for capacity planning.</li>
-<li><strong>Treating a pass as proof.</strong> It is one guess, survived.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading <code>iterations</code> as per-VU</td>
+<td>you expect 100 requests and the summary reports 20</td>
+<td>it is a total across all VUs — divide it, or use the <code>per-vu-iterations</code> executor</td>
+</tr>
+<tr>
+<td>Quoting the average duration</td>
+<td>on skewed data the headline number describes no real request</td>
+<td>quote <code>p(95)</code> and <code>p(99)</code> instead</td>
+</tr>
+<tr>
+<td>Checking only the status code</td>
+<td>a 200 carrying the wrong body passes</td>
+<td>add <code>check()</code>s on the shape and contents of the response</td>
+</tr>
+<tr>
+<td>Testing one endpoint</td>
+<td>the connection pool is never exhausted, so the real limit stays hidden</td>
+<td>model the production mix of endpoints</td>
+</tr>
+<tr>
+<td>Quoting absolute numbers from a laptop test</td>
+<td>your network, CPU and k6 itself are inside the measurement</td>
+<td>compare versions on a laptop; size capacity from a dedicated generator</td>
+</tr>
+<tr>
+<td>Treating a pass as proof of speed</td>
+<td>one survived guess gets reported as a guarantee</td>
+<td>state the traffic the test assumed next to the verdict</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>Write a smoke test that would catch a server returning 200 with an empty body.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -289,8 +405,7 @@ versions, not for capacity planning.</li>
     data_sent......................: 152 B &lt;rate&gt;</pre></div>
 <p>Six checks, two iterations, twelve passes. Each check catches something a
 status check would miss:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Check</th>
 <th>What it catches</th>
@@ -322,8 +437,7 @@ status check would miss:</p>
 <td>fields present but null</td>
 </tr>
 </tbody>
-</table>
-<p>The third row is the realistic one. A misconfigured proxy returning its own
+</table></div><p>The third row is the realistic one. A misconfigured proxy returning its own
 HTML error page with a 200 status is common. Only the JSON parse check catches
 it.</p>
 <p>Order matters too. <code>r.json('users').length</code> would throw if the body were not
@@ -331,7 +445,18 @@ JSON, so the cheap structural checks go first.</p>
 <p>k6 keeps going after a failed check instead of stopping the iteration. So a
 later check can still run against a body it cannot handle. See
 <a href="/k6/checks-and-thresholds/">checks and thresholds</a> for what to do about that.</p>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Smoke, load, stress and soak are the same tool asking different questions — the config changes, not k6.</li>
+<li><code>iterations</code> is a total shared by every VU, never a count each one runs.</li>
+<li>A load test measures the traffic you described, so the description <em>is</em> the experiment.</li>
+<li>A 200 can still carry the wrong answer. That is what <code>check()</code> is for.</li>
+<li>The measurement includes your network, DNS, TLS handshake and the load generator's own CPU.</li>
+<li>A pass means one guess about the future was survivable, not that the service is fast.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between a load test and a stress test?</summary><p>A load test applies the traffic you expect and asks if the service holds. A stress test goes past that on purpose to find where it breaks. Same tool, different question.</p></details><details class="faq__item"><summary>Does a passing load test mean the service is fast?</summary><p>No. It means the service survived one guess about its traffic. A different pattern at the same total volume can still fail.</p></details><details class="faq__item"><summary>Should I load-test from my laptop?</summary><p>For learning and for comparing two versions, yes. For a real capacity number, no. Your network, CPU and the test tool all become part of the measurement.</p></details><details class="faq__item"><summary>How much traffic should I test with?</summary><p>Start from your logs, not a round number. Find your real peak requests per second, then test above it. The point is to find the edge before your users do.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20What%20load%20testing%20actually%20measures">Report an error on this page</a></div>

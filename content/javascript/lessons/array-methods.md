@@ -21,6 +21,21 @@ faq:
     answer: Each one walks the array once, so three chained methods make three passes. That is irrelevant for hundreds of items and worth collapsing into one loop for millions.
 ---
 
+**The three**
+
+| Method | Does | Returns |
+| --- | --- | --- |
+| `map` | Transform **every** item | A new array, same length |
+| `filter` | Keep the items that pass a test | A new, shorter array |
+| `reduce` | Collapse everything into one value | Whatever you accumulate |
+
+All three leave the original alone, which is why they chain.
+
+:::warning
+A callback with a **block body** must `return`. Without it, `map` gives you an
+array of `undefined` and `filter` gives you an empty array.
+:::
+
 ## The three
 
 ```javascript
@@ -197,17 +212,12 @@ console.log([1, 2, 3].at(-1), [1, 2, 3].join(" | "));
 
 ## Common mistakes
 
-**A block body with no `return`.** `map` gives `undefined`, `filter` gives an
-empty array.
-
-**`reduce` with no initial value.** Throws on an empty array and behaves
-differently on the first pass.
-
-**`map` for side effects.** If you are not using the result, use `forEach` or
-`for...of`.
-
-**Mutating inside `map`.** The point of these methods is that the original is
-untouched; changing it defeats the reason to use them.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A block body with no `return` | `map` gives `undefined`s, `filter` gives `[]` | `return`, or drop the braces |
+| `reduce` with no initial value | Throws on an empty array, and the first pass differs | Always pass the initial value |
+| `map` for side effects | A new array you throw away | `forEach` or `for...of` |
+| Mutating inside `map` | Defeats the whole reason to use it | Return new values instead |
 
 ## Practice
 
@@ -225,3 +235,11 @@ easier to read — the choice between them is about clarity, not speed, at any
 realistic size.
 
 </details>
+
+:::keypoints
+- `map` transforms, `filter` selects, `reduce` collapses — all return something new.
+- The callback's **return value** is everything; a block body needs an explicit `return`.
+- Always give `reduce` an initial value.
+- If you are not using the result, you wanted `forEach` or `for...of`.
+- `find`, `some`, `every` and `flatMap` cover most of what is left.
+:::

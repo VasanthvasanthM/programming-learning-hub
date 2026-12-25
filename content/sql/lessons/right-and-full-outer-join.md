@@ -31,6 +31,22 @@ INSERT INTO bank   (ref, amount) VALUES ('A2', 250), ('A3', 70), ('A4', 500);
 Two tables that should agree and do not. `A1` is in the ledger only, `A4` in
 the bank only, and `A3` disagrees on the amount.
 
+| Join | Keeps |
+| --- | --- |
+| `LEFT JOIN` | Every row of the **left** table |
+| `RIGHT JOIN` | Every row of the **right** table |
+| `FULL OUTER JOIN` | Every row of **both** |
+
+:::tip
+`RIGHT JOIN` is `LEFT JOIN` with the tables swapped. Swap them and use `LEFT` —
+every reader finds it easier.
+:::
+
+| Database | `FULL OUTER JOIN` |
+| --- | --- |
+| PostgreSQL, SQL Server, Oracle, SQLite 3.39+ | Supported |
+| MySQL | **Not supported** — emulate with `UNION` |
+
 ## RIGHT JOIN is LEFT JOIN backwards
 
 ```sql
@@ -238,17 +254,13 @@ just preserved.
 
 ## Common mistakes
 
-**Using `RIGHT JOIN` for no reason.** Swap the tables and use `LEFT`.
-
-**Labelling rows with one side's column.** Use `COALESCE(l.key, r.key)`, or
-half the rows have a null label.
-
-**`UNION ALL` in the emulation.** Duplicates every matched row.
-
-**Assuming MySQL has `FULL OUTER JOIN`.** It does not.
-
-**Filtering a full outer join in `WHERE` on a non-null-tested column.**
-Removes the unmatched rows, defeating the join.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `RIGHT JOIN` for no reason | Harder to read for no gain | Swap the tables, use `LEFT` |
+| Labelling rows with one side's column | Half the rows get a null label | `COALESCE(l.key, r.key)` |
+| `UNION ALL` in the emulation | Duplicates every matched row | `UNION`, or an explicit anti-join half |
+| Assuming MySQL has `FULL OUTER JOIN` | It does not | Emulate with `UNION` |
+| Filtering a full outer join in `WHERE` | Removes the unmatched rows, defeating the join | Filter in `ON`, or test for null |
 
 ## Practice
 
@@ -288,3 +300,11 @@ unknown rather than true — the same rule from the `NULL` page, now deciding
 whether a reconciliation report finds the missing money.
 
 </details>
+
+:::keypoints
+- `RIGHT JOIN` is the mirror of `LEFT JOIN`; prefer swapping the tables.
+- `FULL OUTER JOIN` keeps unmatched rows from both sides — it is for reconciliation.
+- Label the result with `COALESCE(l.key, r.key)`, since either side can be null.
+- MySQL has no `FULL OUTER JOIN`; emulate it with `UNION` of two outer joins.
+- Any `WHERE` filter on a nullable side quietly turns an outer join inner.
+:::

@@ -31,6 +31,32 @@ Three directives do most of the work in a real playbook:
 
 Handlers are the one that changes how you write playbooks.
 
+On this page you will learn how to:
+
+- repeat a task with `loop`, and recognise when the module takes a list instead
+- write a `when` condition — the one place that takes no curly braces
+- notify a handler, and see why it runs once, at the end
+- stop a later failure throwing away handlers that were already queued
+- decide for yourself what counts as `changed` and what counts as `failed`
+
+:::syntax
+```yaml
+    - name: <a task that changes something>
+      <module>:
+        <parameter>: <value>
+      notify: <handler name>
+
+  handlers:
+    - name: <handler name>
+      ansible.builtin.service:
+        name: <service>
+        state: reloaded
+```
+
+The two names must match exactly. The handler runs once, at the end, and only if
+the task reported `changed`.
+:::
+
 ## At a glance
 
 | Directive | Does |
@@ -68,15 +94,16 @@ Handlers are the one that changes how you write playbooks.
         label: "{{ item.path }}"
 ```
 
-**Add `loop_control.label`** when looping over dictionaries. Without it, Ansible
-prints the whole dictionary on every pass and the output becomes unreadable.
+:::tip
+Add `loop_control.label` whenever you loop over dictionaries. Without it Ansible
+prints the whole dictionary on every pass, and a six-item loop fills the screen.
+:::
 
-**Many modules take a list directly. That is faster.**
-
-The first example is better as one task with `name: [git, make, gcc]`. That is one
-round trip instead of three.
-
-Loop only when the module needs one item at a time.
+:::warning
+Many modules take a list directly, and that is faster. The first example above is
+better written as one task with `name: [git, make, gcc]` — one round trip instead
+of three. Loop only when the module genuinely needs one item at a time.
+:::
 
 | Loop over | Use |
 | --- | --- |
@@ -104,17 +131,20 @@ Loop only when the module needs one item at a time.
       when: not deployed.stat.exists
 ```
 
-**No curly braces in `when`.**
+A `when` condition takes no curly braces:
 
 ```yaml
 when: ansible_distribution == 'Ubuntu'            # correct
 when: "{{ ansible_distribution == 'Ubuntu' }}"    # works, but warns
 ```
 
-`when` is already an expression. This is the opposite of everywhere else in a
-playbook, which is why it keeps catching people.
+:::warning
+`when` is already an expression, so the braces are redundant and Ansible warns
+about them. This is the opposite of the rule everywhere else in a playbook, which
+is exactly why it keeps catching people.
+:::
 
-**A list of conditions means AND:**
+A list of conditions is combined with AND — every one must be true:
 
 ```yaml
       when:
@@ -122,10 +152,11 @@ playbook, which is why it keeps catching people.
         - ansible_distribution_major_version | int >= 22
 ```
 
-**A skipped task is not a failure.** It prints `skipping:` and the play carries on.
-
-So a condition that quietly stops matching gives you a successful run that does
-less than you think.
+:::warning
+A skipped task is not a failure. It prints `skipping:` and the play carries on, so
+a condition that quietly stops matching gives you a successful run that did less
+than you think. Read the `skipped` count in the recap.
+:::
 
 ## Why it works
 
@@ -250,29 +281,30 @@ three things to notice:
      notified -- the config changed and the service was never reloaded.
 ```
 
-**Situation 1 — notified twice, ran once.** Two tasks notified *Reload nginx*. It
-ran one time.
+Read the five situations as one table:
 
-That is the whole point. Three config files can all ask for the same restart.
+| Situation | Handlers notified | Handlers that run | Why |
+| --- | --- | --- | --- |
+| Everything changed | Both, one of them twice | Both, once each | A handler runs once per play however often it is notified |
+| Nothing changed | None | None | No task reported `changed`, so nothing was queued |
+| One config file edited | Both | Both | That single task notifies both handlers |
+| A later task fails | Both | **None** | The play never reached the handler section |
+| The same, with `force_handlers` | Both | Both | The queue is flushed even after a failure |
 
-**Situation 2 — nothing changed, nothing ran.** The service was not touched.
+The first row is the whole point of handlers: three config files can all ask for
+the same restart and get exactly one. The second row is the contrast with a plain
+`service: state=restarted` task, which bounces the service whether anything
+changed or not.
 
-Compare that with a plain `service: state=restarted` task, which restarts it
-anyway.
+:::warning
+The fourth row is the dangerous one. Two config files were rewritten, both
+handlers were queued, and then a later task failed — so the handlers never ran.
+The machine is now in the worst available state: **new** configuration on disk,
+**old** configuration in the running process. The next restart, for any reason at
+all, picks up changes nobody is expecting.
+:::
 
-**Situation 4 — the dangerous one.** Two config files were rewritten. Both handlers
-were queued. Then a later task failed.
-
-The handlers never ran.
-
-The server is now in the worst state:
-
-- **New** config on disk
-- **Old** config in the running process
-
-The next restart — for any reason — picks up changes nobody expected.
-
-**Situation 5 is the fix:**
+The fifth row is the fix, and it is one line on the play:
 
 ```yaml
 - name: Configure the web servers
@@ -284,8 +316,11 @@ The next restart — for any reason — picks up changes nobody expected.
 
 Now the handlers run even though the play failed.
 
-**Handlers run in the order they are *defined*, not notified.** *Reload nginx* ran
-first every time, because it is first in the `handlers:` section.
+:::note
+Handlers run in the order they are *defined*, not the order they were notified.
+*Reload nginx* ran first in every situation above simply because it is first in
+the `handlers:` section.
+:::
 
 ## Writing handlers
 
@@ -304,8 +339,11 @@ first every time, because it is first in the `handlers:` section.
 
 The handler's `name` is its ID. So `notify: Reload nginx` must match it exactly.
 
-**A typo means the handler never runs.** Ansible warns you — but only when the play
-ends.
+:::warning
+A typo in a `notify` name means the handler never runs. Ansible does warn you, but
+only once the play has ended — by which time the configuration is on disk and the
+service was never reloaded.
+:::
 
 ### `listen` — one notify, several handlers
 
@@ -322,8 +360,11 @@ ends.
 
 Now `notify: web stack changed` fires both.
 
+:::tip
 Your tasks no longer need to know which services exist. That is how a role offers
-a restart without exposing its internals.
+a restart without exposing its internals — and how you add a second service to the
+stack later without editing every task that notifies it.
+:::
 
 ## `changed_when` and `failed_when`
 
@@ -346,9 +387,12 @@ a restart without exposing its internals.
 | `changed_when` | Did it change anything? |
 | `failed_when` | Does this count as a failure? |
 
-**The migration example is the useful pattern.** The tool prints `Applied 3
-migrations` or `Nothing to apply`. Testing the output means the handler fires only
-when something really changed.
+:::tip
+The migration example is the pattern worth copying. The tool prints `Applied 3
+migrations` or `Nothing to apply`, so testing its output is what makes the task
+honest — and means any handler it notifies fires only when something really
+changed.
+:::
 
 ## The commands
 
@@ -381,8 +425,11 @@ The handler ran **after** the failure. That is the point.
 Note the recap still says `failed=1`. Forcing handlers does not pretend the play
 worked. It just stops the server being left half-configured.
 
-**Put `force_handlers: true` in the play** for anything that configures a running
-service. Keep the flag for one-off runs of somebody else's playbook.
+:::tip
+Put `force_handlers: true` in the play itself for anything that configures a
+running service. Keep the command-line flag for one-off runs of somebody else's
+playbook, where you cannot edit the file.
+:::
 
 ### Why did `when` skip my task?
 
@@ -393,8 +440,10 @@ TASK [Install the Debian-only package] *****************************************
 skipping: [db-1] => {"changed": false, "false_condition": "ansible_distribution == 'Ubuntu'", "skip_reason": "Conditional result was False"}
 ```
 
-`false_condition` names the exact expression that failed. On a task with three
-conditions, that saves you guessing.
+:::tip
+`false_condition` names the exact expression that came out false. On a task with
+three conditions, that one field saves you from guessing which.
+:::
 
 ## Real-world scenarios
 
@@ -425,13 +474,16 @@ Add `| dict2items`, then use `item.key` and `item.value`.
 
 ## Common mistakes
 
-- No `force_handlers` on a play that configures a running service.
-- A typo in a `notify` name. The handler silently never runs.
-- Expecting handlers in notification order. It is definition order.
-- `{{ }}` around a `when` condition.
-- Looping where the module accepts a list. Three round trips instead of one.
-- No `loop_control.label` on a dictionary loop.
-- A `state: restarted` task where a handler belongs.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No `force_handlers` on a play that configures a running service | A later failure leaves new configuration on disk and the old one in the running process | `force_handlers: true` on the play |
+| A typo in a `notify` name | The handler never runs, and the warning only appears when the play ends | Copy the handler's `name` exactly, or group handlers behind a `listen` name |
+| Expecting handlers in notification order | A handler runs before the one it depends on | They run in definition order — reorder the `handlers:` section |
+| `{{ }}` around a `when` condition | It works but warns, because `when` is already an expression | Write the bare expression: `when: ansible_distribution == 'Ubuntu'` |
+| Looping where the module accepts a list | Three round trips where one would do | `name: [git, make, gcc]` in a single task |
+| No `loop_control.label` on a dictionary loop | Ansible prints the whole dictionary on every pass and the output is unreadable | `loop_control: {label: "{{ item.path }}"}` |
+| A `state: restarted` task where a handler belongs | The service is bounced on every run, changed or not | Notify a handler from the task that writes the config |
+| Checking a handler's result in the same play | The check runs before the handler, so it tests the old process | Put the verification in a second play |
 
 ## Practice
 
@@ -450,10 +502,12 @@ disk and the application has not restarted yet.
 The check asks "is the new config live?" before anything made it live. It fails on
 every run where the config changed — exactly backwards.
 
-**And it causes a second, worse problem.** The failed check fails the play. The
+:::warning
+It causes a second, worse problem too. The failed check fails the play, and the
 failure comes before the handler section, so the restart never happens at all.
-
-That is situation 4 above: new config on disk, old process running.
+That is the fourth row of the table above: new config on disk, old process
+running.
+:::
 
 **The fix is a second play:**
 
@@ -475,5 +529,17 @@ That is situation 4 above: new config on disk, old process running.
       delay: 3
 ```
 
-**The rule:** anything that checks the result of a handler cannot live in the same
-play as the handler.
+:::tip
+Anything that checks the result of a handler cannot live in the same play as that
+handler. Configure in one play, verify in the next.
+:::
+
+:::keypoints
+- A handler runs only if a notifying task reported `changed`, once per play, after every task.
+- Handlers run in the order they are **defined**, not the order they were notified.
+- A failure before the end of the play throws the whole handler queue away — `force_handlers: true` is the fix.
+- A `notify` name that does not match a handler name fails silently until the play ends.
+- `when` is already an expression, so it takes no `{{ }}`; a list of conditions means AND.
+- A skipped task is not a failure, so a condition that stops matching gives you a successful run that did less.
+- Anything that checks the result of a handler belongs in a second play, because handlers have not run yet in the first.
+:::

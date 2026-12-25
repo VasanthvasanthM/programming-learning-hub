@@ -26,6 +26,13 @@ k6 is a single binary.
 Nothing to install alongside it. No `node_modules`. No project setup. That is
 the big practical difference from other JavaScript tools.
 
+On this page you will learn:
+
+- how to get the binary on any platform
+- what a k6 script can and cannot import
+- the handful of flags worth remembering
+- what each exit code tells a pipeline
+
 ## Installing
 
 | Platform | Command |
@@ -52,6 +59,19 @@ layout and some metric names between major versions, so older guides show
 output you cannot reproduce. Every page here ran on k6 2.4.0.
 
 ## Scripts are JavaScript, not Node
+
+:::syntax
+```k6
+import http from 'k6/http';
+
+export default function () {
+  http.get('https://example.test/health');
+}
+```
+
+Every script is an ES module: `import` from the `k6/*` built-ins, and
+`export default` the function one iteration runs.
+:::
 
 ```k6
 import http from 'k6/http';
@@ -104,8 +124,25 @@ __ENV         environment variables, as an object
 __VU, __ITER  which virtual user and which iteration you are in
 ```
 
+What that table means in practice:
+
+| You want | In Node | In k6 |
+| --- | --- | --- |
+| an HTTP request | `fetch`, `axios` | `import http from 'k6/http'` |
+| read a file | `fs.readFileSync` | `open()`, **init stage only** |
+| a large dataset shared by every VU | a module-level constant | `SharedArray` from `k6/data` |
+| an environment variable | `process.env.BASE` | `__ENV.BASE` |
+| a hash or HMAC | `node:crypto` | `k6/crypto` |
+| an npm package | `npm install` | bundle it first, or do without |
+
 `__ENV` is how every script here finds the practice API, and how a real script
 finds its target without hard-coding it.
+
+:::note
+`import` looks like Node and is not. There is no module resolution from
+`node_modules`, so a stray `import fs from 'fs'` fails at parse time rather
+than at the line that uses it.
+:::
 
 ## The flags worth knowing
 
@@ -118,9 +155,12 @@ finds its target without hard-coding it.
 | `--vus` / `--iterations` / `--duration` | override `options`. |
 | `--out` | stream metrics to InfluxDB, Prometheus, Grafana Cloud. |
 
-Use the override flags to explore, then put the answer in the file. A script
-whose load model lives in `options` can be reviewed. One that lives in
-somebody's shell history cannot.
+Use the override flags to explore, then put the answer in the file.
+
+:::tip
+A script whose load model lives in `options` can be reviewed in a pull
+request. One that lives in somebody's shell history cannot.
+:::
 
 ## Overriding from the command line
 
@@ -186,6 +226,12 @@ A pipeline runs `k6 run script.js` and nothing else. A failed threshold fails
 the step, and the deploy stops. Nobody reads the summary or greps a number out
 of it.
 
+:::warning
+Exit 99 and exit 98 look equally red in a pipeline and mean opposite things.
+99 is a verdict about the service; 98 is a bug in your script. Print the code
+in the job log, or you will debug the wrong thing.
+:::
+
 ```k6
 import http from 'k6/http';
 
@@ -236,6 +282,21 @@ That `✗` is what a failing build looks like. k6 exited 99 to say so.
 Notice the script itself was fine — four requests, none failed. **A failed
 threshold is a verdict about speed, not a bug in your test.**
 
+A threshold expression is a metric name, an operator and a value:
+
+| Expression | Reads as |
+| --- | --- |
+| `max<0.001` | the slowest value recorded must be below 0.001 |
+| `p(95)<200` | the 95th percentile must be below 200 |
+| `avg<500` | the mean must be below 500 |
+| `rate==0.0` | nothing in this metric may be a failure |
+| `count==0` | this must not happen at all |
+
+The statistic on the left (`max`, `avg`, `p(n)`, `rate`, `count`) has to be one
+the metric actually keeps: `rate` belongs to a Rate metric, `p(95)` to a Trend.
+Mismatch them and k6 rejects the threshold at startup rather than at the end of
+the run. See [checks and thresholds](/k6/checks-and-thresholds/).
+
 ## Why it works
 
 k6 is a Go program with a JavaScript runtime built into it. That one fact
@@ -258,15 +319,14 @@ and the JSON export are for people. The exit code is for the build.
 
 ## Common mistakes
 
-- **Expecting Node APIs.** No `fs`, no `require`, no npm.
-- **Following a guide written for an older k6.** Check `k6 version` first.
-- **Running without `--quiet` in CI.** The progress bar floods the log.
-- **Treating exit 99 as a broken test.** A threshold failed. That is the
-  feature working.
-- **Putting the load model in shell flags.** The committed script then does
-  not describe the test that ran.
-- **Hard-coding the target URL.** Use `__ENV` so one script works against
-  staging and production.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting Node APIs | `fs`, `require`, `process` and npm are simply absent | use `k6/http`, `open()` in init, `__ENV` and `k6/crypto` |
+| Following a guide written for an older k6 | the summary layout and some metric names do not match what you see | run `k6 version` first and match the guide to it |
+| Running without `--quiet` in CI | the redrawing progress bar becomes thousands of lines of control characters | add `--quiet --no-color` to every CI invocation |
+| Treating exit 99 as a broken test | someone "fixes" the script when the service was the finding | 99 means a threshold failed — that is the feature working |
+| Putting the load model in shell flags | the committed script no longer describes the test that ran | keep `options` in the file and override only to explore |
+| Hard-coding the target URL | the script works against one environment and nowhere else | read it from `__ENV` and pass it with `-e BASE=...` |
 
 ## Practice
 
@@ -350,3 +410,12 @@ you are promising. Inventing one to look thorough is how a threshold ends up
 being raised every time it fails, until it means nothing.
 
 </details>
+
+:::keypoints
+- k6 is one binary. No Node, no `node_modules`, no project scaffolding.
+- Scripts are JavaScript but the runtime is not Node — imports come from `k6/*`, environment from `__ENV`.
+- `--quiet --no-color` belongs on every CI run; the progress bar is for humans.
+- Exit 0 means every threshold passed, 99 means one failed, 98 means the script itself threw.
+- A failed threshold is a verdict about the service, not a bug in the test.
+- Keep the load model in `options` so the committed script is the record of what ran.
+:::

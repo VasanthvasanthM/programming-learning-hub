@@ -42,6 +42,20 @@ Arjun Nair     | 115000
 The subquery produces a value; the outer query filters against it. Nothing
 from `employees` is duplicated and no join is needed.
 
+| Form | Takes | Use for |
+| --- | --- | --- |
+| `col IN (SELECT ...)` | One column | Membership in a set |
+| `NOT IN (SELECT ...)` | One column | **Unsafe with nulls** — prefer `NOT EXISTS` |
+| `EXISTS (SELECT 1 ...)` | A correlated query | "Is there at least one?" |
+| `col > ALL (...)` | One column | Greater than every value |
+| `col > ANY (...)` | One column | Greater than at least one |
+
+:::note
+SQLite does not support `ALL` and `ANY`. The portable equivalents are
+`> (SELECT MAX(...))` and `> (SELECT MIN(...))` — and they behave **better** on
+an empty subquery.
+:::
+
 ## Against a set
 
 ```sql
@@ -301,19 +315,13 @@ leaving a disjunction alone.
 
 ## Common mistakes
 
-**`NOT IN` against a nullable subquery.** Empty result.
-
-**`ALL` against a possibly-empty subquery.** Matches everything, in the
-databases that have it. The aggregate form matches nothing instead.
-
-**A correlated subquery over a large outer table with no index.** One scan
-per row.
-
-**Returning several columns to `IN`.** It takes one, unless you use row
-values.
-
-**Writing `= ANY` instead of `IN`.** Identical where supported, less
-familiar to every reader, and a syntax error on SQLite.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `NOT IN` against a nullable subquery | Empty result, no error | `NOT EXISTS` |
+| `ALL` against a possibly-empty subquery | Matches **everything** | The `MAX`/`MIN` form matches nothing instead |
+| A correlated subquery over a large outer table with no index | One scan per row | Index the correlated column |
+| Returning several columns to `IN` | It takes one | Row values, or `EXISTS` |
+| `= ANY` instead of `IN` | Identical where supported, unfamiliar, and a syntax error on SQLite | `IN` |
 
 ## Practice
 
@@ -343,3 +351,11 @@ true and returns **every** product, as a filter that silently stopped
 filtering. An empty report gets investigated; a complete one does not.
 
 </details>
+
+:::keypoints
+- `IN` tests membership; `EXISTS` tests whether a correlated query finds anything.
+- `NOT IN` with any null in the subquery returns nothing at all.
+- `ALL` and `ANY` are not portable, and behave oddly on an empty subquery.
+- `> (SELECT MAX(...))` is the portable, better-behaved replacement for `> ALL`.
+- A correlated subquery runs per outer row, so the correlated column wants an index.
+:::

@@ -9,18 +9,18 @@ runtime: java
 version: OpenJDK 21
 tested: yes
 reviewed: 2026-12-24
-answer: A Map stores values under keys and finds one again in effectively constant time. A missing key returns null rather than throwing, which is convenient until the value is a number and unboxing it throws a NullPointerException instead.
+answer: A Map stores values under keys and finds one again without searching. A missing key returns null rather than throwing, which is fine in a condition and dangerous in arithmetic.
 faq:
   - question: What order does a HashMap iterate in?
-    answer: An order derived from the keys' hash codes, which is neither insertion order nor sorted order and is not promised by the contract. Use LinkedHashMap for insertion order or TreeMap for sorted order; never depend on what a HashMap happens to do.
-  - question: Why did my map lookup return null when the key is there?
-    answer: Most often because the key object was changed after being put in. A map files an entry by the hash code the key had at the time, so changing the key moves it out from under its own filing position and it can no longer be found.
+    answer: An order that comes from the keys' hash codes. It is neither insertion order nor sorted order, and it is not promised. Use LinkedHashMap or TreeMap instead.
+  - question: Why did my lookup return null when the key is there?
+    answer: Most often because the key object was changed after being put in. The map filed it by the hash code it had at the time.
   - question: What can be a key?
-    answer: Anything with sensible equals and hashCode methods. String, Integer, enum constants and records all qualify out of the box. A class you wrote qualifies only once you have overridden both, which lesson 40 covers.
+    answer: Anything with sensible equals and hashCode. String, Integer, enum constants and records all work. Your own class works once you have written both.
   - question: How do I count things with a map?
-    answer: With merge — counts.merge(word, 1, Integer::sum) — which inserts 1 the first time and adds to the existing value afterwards. It replaces the usual containsKey, get, put dance with one line.
+    answer: With merge — counts.merge(word, 1, Integer::sum). It inserts 1 the first time and adds afterwards, in one line.
   - question: Can a map hold a null key?
-    answer: A HashMap allows one null key and any number of null values. TreeMap rejects a null key because it has to compare keys to sort them, and Map.of rejects nulls entirely.
+    answer: A HashMap allows one null key and any number of null values. TreeMap rejects it, and Map.of rejects nulls entirely.
 ---
 
 A `Map` stores values under keys, and looks one up again without searching.
@@ -52,12 +52,29 @@ true
 false
 ```
 
-`put` with an existing key **replaces** rather than adding, which is why the size
-is 2 after three calls. A map holds each key once.
+`put` with an existing key **replaces**. That is why the size is 2 after three
+calls — a map holds each key once.
 
-The angle brackets name both types: `Map<String, Integer>` is keyed by `String`
-and holds `Integer`. As with lists, the values must be objects, so a count is an
-`Integer` and autoboxing hides the difference most of the time.
+`Map<String, Integer>` names both types: keyed by `String`, holding `Integer`.
+The values must be objects, so a count is an `Integer`.
+
+:::syntax
+```java
+Map<String, Integer> ages = new HashMap<>();
+ages.put("ana", 31);
+ages.get("mei");                  // null if absent — not an error
+ages.getOrDefault("mei", 0);      // your own default
+ages.merge(k, 1, Integer::sum);   // counting, in one line
+```
+:::
+
+**Which map?**
+
+| Implementation | Order | Use when |
+| --- | --- | --- |
+| `HashMap` | **None** | The default |
+| `LinkedHashMap` | Insertion | You need the order back |
+| `TreeMap` | Sorted by key | You need sorted keys |
 
 ## A missing key is null, not an error
 
@@ -87,18 +104,16 @@ Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.l
 [exit status 1]
 ```
 
-`get` returns `null` for a key that is not there. That is pleasant in a condition
-and dangerous in arithmetic: assigning the result to an `int` has to unbox it, so
-`null` becomes a `NullPointerException` on a line that does not mention null at
-all.
+`get` returns `null` for a key that is not there.
 
-Read the message — it is doing a lot of work. *Cannot invoke
-`java.lang.Integer.intValue()` because the return value of
-`java.util.Map.get(Object)` is null* names the unboxing call the compiler
-inserted, and names the map lookup as the source. Java 14 and later generate
-these from the bytecode, which is why the explanation is so specific.
+Assigning that to an `int` has to unwrap it, so `null` becomes a
+`NullPointerException` on a line that does not mention null.
 
-`getOrDefault` is the fix, and it is almost always what you meant.
+Read the message. It names the unwrapping call the compiler inserted
+(`Integer.intValue()`) and the map lookup it came from. Java 14 and later
+generate these, which is why they are so specific.
+
+`getOrDefault` is the fix, and usually what you meant.
 
 ## Counting, the short way
 
@@ -124,11 +139,13 @@ public class Counting {
 {red=3, blue=1, green=1}
 ```
 
-`merge(key, 1, Integer::sum)` means "put 1 if absent, otherwise combine the old
-value with 1 using sum". It replaces the `containsKey` / `get` / `put` sequence
-that this problem used to need, and cannot get the absent case wrong.
+`merge(key, 1, Integer::sum)` means: put 1 if the key is absent, otherwise add 1
+to what is there.
 
-`computeIfAbsent` does the same job for maps of collections:
+It replaces the old `containsKey` / `get` / `put` dance, and cannot get the
+absent case wrong.
+
+`computeIfAbsent` does the same job for maps of lists:
 
 ```java Grouping.java
 import java.util.ArrayList;
@@ -153,8 +170,7 @@ public class Grouping {
 {3=[red], 4=[blue, cyan, jade]}
 ```
 
-The lambda runs only when the key is missing, so each list is created exactly
-once and `add` is called on whichever list is now there.
+The lambda runs only when the key is missing, so each list is created once.
 
 ## Walking a map
 
@@ -189,20 +205,20 @@ apples x5
 pears x12
 ```
 
-`entrySet` is the one to use when you need both halves: asking for the keys and
-then calling `get` on each is two lookups per entry instead of none.
+Use `entrySet` when you need both halves. Asking for the keys and then calling
+`get` on each does two lookups per entry instead of none.
 
 ## Why it works
 
 A `HashMap` keeps an array of buckets. To store a key it calls the key's
-`hashCode()`, mixes the result, and uses the low bits as an index into that
-array — so finding an entry again is arithmetic plus a short scan of one bucket,
-rather than a search. That is what "effectively constant time" means here: the
-cost does not grow with the number of entries.
+`hashCode()`, mixes the result, and uses part of it as an index into that array.
 
-Two consequences follow directly, and both surprise people.
+Finding an entry again is therefore arithmetic plus a short scan of one bucket,
+not a search. The cost does not grow with the number of entries.
 
-**The iteration order comes from the hash codes**, not from you:
+Two things follow, and both surprise people.
+
+**The order comes from the hash codes, not from you.**
 
 ```java Ordering.java
 import java.util.HashMap;
@@ -225,18 +241,15 @@ public class Ordering {
 {1=user1, 2=user2, 3=user3, 4=user4, 5=user5}
 ```
 
-Inserted 5, 3, 1, 4, 2 and printed 1, 2, 3, 4, 5. Nothing sorted anything:
-`Integer.hashCode()` returns the number itself, so the bucket index of each small
-key is the key, and reading the buckets in order happens to read the keys in
+Inserted 5, 3, 1, 4, 2 and printed 1 to 5. Nothing sorted anything:
+`Integer.hashCode()` returns the number itself, so each small key lands in the
+bucket with its own index, and reading the buckets in order reads the keys in
 order.
 
-That "happens to" is the entire point. The order is a side effect of this
-implementation and these keys — change the keys to strings and it looks random,
-grow the map past a resize and it changes again. The `Map` contract promises no
-order whatsoever, so an order you observed is not an order you may rely on.
+Change the keys to strings and the order looks arbitrary. Grow the map past a
+resize and it changes again. The order is not promised, so do not rely on it.
 
-**A key must not change after it goes in.** The entry is filed by the hash code
-the key had at the time:
+**A key must not change after it goes in.**
 
 ```java Keys.java
 import java.util.ArrayList;
@@ -266,18 +279,24 @@ null
 false, size 1
 ```
 
-The entry is still in the map — the size says so — and is now unreachable through
-the very object that was used to store it. Adding `"b"` changed the list's hash
-code, so the map looks in a different bucket and finds nothing. Nothing throws,
-nothing warns.
+The entry is still there — the size says so — and is now unreachable through the
+very object used to store it.
 
-This is why `String`, `Integer`, enum constants and records make good keys: they
-cannot change. Use a mutable object as a key only if you never modify it
-afterwards, and prefer not to.
+Adding `"b"` changed the list's hash code, so the map looks in a different bucket
+and finds nothing. Nothing throws and nothing warns.
+
+That is why `String`, `Integer`, enum constants and records make good keys: they
+cannot change.
 
 ## Choosing the map
 
-Three implementations, same interface, different order:
+Three classes, one interface, different order.
+
+| Class | Order |
+|---|---|
+| `HashMap` | none promised |
+| `LinkedHashMap` | insertion order |
+| `TreeMap` | sorted by key |
 
 ```java Kinds.java
 import java.util.HashMap;
@@ -316,34 +335,21 @@ public class Kinds {
 4 entries, bravo is 5
 ```
 
-`LinkedHashMap` keeps insertion order by threading a linked list through the
-entries. `TreeMap` keeps keys sorted by comparing them, which costs a comparison
-per step instead of a hash. The `HashMap` is printed only through `size()` and
-`get()` — deliberately, because printing it whole would publish an order the
-contract does not promise, and this page is not willing to teach that.
+The `HashMap` is printed only through `size()` and `get()`, because printing it
+whole would show an order you must not depend on.
 
-Pick `HashMap` unless you need an order. Pick `LinkedHashMap` when the output
-should match the input. Pick `TreeMap` when it should be sorted.
+Pick `HashMap` unless you need an order.
 
 ## Common mistakes
 
-**Unboxing a missing key.** `int n = map.get(k)` throws when `k` is absent. Use
-`getOrDefault`.
-
-**Relying on `HashMap` order.** It is not insertion order, not sorted, and not
-promised. Use `LinkedHashMap` or `TreeMap` and say what you meant.
-
-**Changing a key after inserting it.** The entry stays and becomes unfindable.
-
-**Using a class without `equals` and `hashCode` as a key.** Every instance is
-then a different key, even two that look identical, so lookups with a freshly
-built key always miss.
-
-**Calling `get` inside a `keySet` loop.** Use `entrySet` and read both halves at
-once.
-
-**Putting into a `Map.of(...)`.** It is immutable and throws
-`UnsupportedOperationException`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Unwrapping a missing key | `int n = map.get(k)` throws `NullPointerException` | `getOrDefault(k, 0)` |
+| Relying on `HashMap` order | There is none, and it can change | `LinkedHashMap` or `TreeMap` |
+| Changing a key after inserting it | The entry stays and becomes unfindable | Use immutable keys |
+| A key class without `equals`/`hashCode` | Every instance is a different key, so lookups always miss | Implement both, or use a `record` |
+| `get` inside a `keySet` loop | Two lookups per entry | `entrySet()` |
+| `put` into a `Map.of(...)` | `UnsupportedOperationException` | `new HashMap<>(Map.of(...))` |
 
 ## Practice
 
@@ -370,12 +376,10 @@ public class Practice {
 2 1 2
 ```
 
-`ana` was counted twice and `bo` once, and the map holds two entries rather than
-three, because the second `ana` replaced the first entry instead of adding one.
+`ana` was counted twice and `bo` once. The map holds two entries, not three,
+because the second `ana` replaced the first.
 
-Note that this version is printed through `get` and `size` rather than by
-printing the map, so the claim does not depend on iteration order. `merge(name,
-1, Integer::sum)` does the same job in one call.
+`merge(name, 1, Integer::sum)` does the same job in one call.
 
 </details>
 
@@ -404,12 +408,21 @@ true
 2
 ```
 
-Yes — one of them. A `HashMap` stores a null key in bucket zero without calling
-`hashCode` on it, and allows any number of null values besides.
+Yes — one of them. A `HashMap` puts a null key in bucket zero without calling
+`hashCode` on it.
 
-`TreeMap` cannot, because sorting means comparing the key against another, and
-`null` has nothing to compare. `Map.of` rejects nulls on principle. So this
-particular freedom belongs to `HashMap` alone, and leaning on it makes a map that
-cannot later be swapped for either of the others.
+`TreeMap` cannot, because sorting means comparing, and `null` has nothing to
+compare. `Map.of` rejects nulls too.
+
+So this freedom belongs to `HashMap` alone, and using it makes a map that cannot
+later be swapped for either of the others.
 
 </details>
+
+:::keypoints
+- A missing key gives `null`, not an error — which throws later when unboxed.
+- `getOrDefault` and `merge` remove most of the null handling.
+- A key must be immutable and must implement `equals` and `hashCode`.
+- `HashMap` has no order; `LinkedHashMap` keeps insertion, `TreeMap` sorts.
+- Walk with `entrySet()`, not `keySet()` plus `get`.
+:::

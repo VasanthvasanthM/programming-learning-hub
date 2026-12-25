@@ -41,6 +41,16 @@ sort() returns:   None  original: [1, 2, 3]
 Two lines, the whole difference. One produces a value and leaves the list
 alone; the other changes the list and produces nothing.
 
+**The short version**
+
+| | `items.sort()` | `sorted(items)` |
+| --- | --- | --- |
+| Changes the original | Yes, in place | No |
+| Returns | `None` | A new **list** |
+| Works on | Lists only | Anything iterable |
+| `x = items.sort()` | `x` is `None` — a bug | Correct |
+| Memory | No extra list | A second list |
+
 ## Side by side
 
 | | `list.sort()` | `sorted(iterable)` |
@@ -244,3 +254,11 @@ also reverses the order of equal elements.
 
 When in doubt use `sorted`. A function that quietly reorders a list its caller
 passed in is a surprising function.
+
+:::keypoints
+- `.sort()` reorders in place and returns `None`; `sorted()` returns a new list.
+- `names = names.sort()` throws the list away — the single commonest mistake here.
+- `sorted()` accepts any iterable, including a dict, a set and a generator.
+- `key=` chooses what to sort on; `reverse=True` flips the order.
+- Both are stable, so sorting twice is how you sort by two fields.
+:::

@@ -24,6 +24,28 @@ faq:
 A reset is not a ritual. Every line in a good one removes a default you can
 point at. Here are those defaults, with nothing done about them yet.
 
+On this page you will learn:
+
+- which browser defaults actually fight modern layout, measured before and after
+- the ten or so declarations a current reset needs, and what each one fixes
+- the two things a reset must never remove
+- why the reset belongs in the first `@layer`
+
+:::syntax
+```css
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; }
+  h1, h2, h3, p, figure, blockquote, dl, dd { margin: 0; }
+  ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
+  img, picture, video, canvas, svg { display: block; max-width: 100%; }
+  input, button, textarea, select { font: inherit; }
+}
+```
+
+Short, layered first, and every line answers a default you can measure.
+:::
+
 ```html index.html
 <body data-label="body" data-measure="margin-top,margin-left">
   <h1 data-measure="margin-top,margin-bottom">A heading</h1>
@@ -105,6 +127,25 @@ that quietly removes list semantics from every list is doing harm.
 `display: block` on images removes the baseline gap — the few pixels of
 descender space under an inline image, the same gap measured in
 [iframes and embedded content](/html/iframes-and-embeds/).
+
+**Line by line, and the default each one answers.**
+
+| Declaration | The default it replaces | Why it matters |
+| --- | --- | --- |
+| `box-sizing: border-box` on `*`, `*::before`, `*::after` | `content-box` | `width` becomes the width you see, instead of width plus padding plus border |
+| `body { margin: 0 }` | 8px on all four sides | an 8px gutter nobody asked for, visible the moment anything has a background |
+| `margin: 0` on headings and text | `margin-block` in `em` | those margins collapse out of the top of their container, and fight `gap` |
+| `list-style: none; padding: 0` on `[role="list"]` | a 40px indent made of padding | the indent is padding, not margin, so `margin: 0` alone does nothing |
+| `display: block; max-width: 100%` on media | `inline`, unbounded | removes the baseline gap under an image and stops it overflowing its column |
+| `font: inherit` on form controls | the browser's own 13.33px font | form controls never inherit the page font, because an explicit value beats an inherited one |
+| `overflow-wrap: break-word` on text | `normal` | a long unbroken URL stops widening the whole layout |
+
+:::warning
+`ul[role="list"]` rather than plain `ul` is deliberate. Removing the markers
+makes Safari stop announcing it as a list, so the convention is to restate the
+role in the markup and strip only the lists that said so. A reset that silently
+removes list semantics from every list is doing harm.
+:::
 
 ## What a reset must never do
 
@@ -209,17 +250,14 @@ unlayered CSS is the strongest layer of all.
 
 ## Common mistakes
 
-**`outline: none` with nothing in its place.** It deletes the only focus
-indicator a keyboard user has, and it looks fine to whoever wrote it.
-
-**`list-style: none` on every list.** Safari then stops announcing it as a
-list. Scope it to `ul[role="list"]`.
-
-**Resetting every default, as the old resets did.** Browsers agree now.
-Stripping everything creates work.
-
-**Leaving the reset outside `@layer`.** It then beats everything else you
-write.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `outline: none` with nothing in its place | The control stays focusable and in the tab order, but nobody can see where they are — and it looks fine to whoever wrote it with a mouse | Replace the ring, do not delete it: `:focus-visible { outline: 3px solid …; outline-offset: 2px }` |
+| `:focus` where you meant `:focus-visible` | A clicked button sprouts a box, so somebody removes the ring entirely and the keyboard user loses it | `:focus-visible` applies when the browser judges a ring is warranted |
+| `list-style: none` on every list | Safari stops announcing it as a list, so screen reader users lose the structure | Scope it: `ul[role="list"]`, with the role restated in the markup |
+| Resetting every default, as the old resets did | The page is *less* readable until you rebuild every default by hand | Browsers agree now — about ten declarations covers it |
+| Leaving the reset outside `@layer` | Unlayered CSS is the strongest layer, so the reset overrides the components it was meant to sit under | `@layer reset, components;` and put it in `reset` |
+| `* { box-sizing: border-box }` alone | `*` matches elements, not `::before` or `::after`, so a pseudo-element with padding still bursts out of its parent | Name all three: `*, *::before, *::after` |
 
 ## Practice
 
@@ -273,3 +311,12 @@ its parent — `overflowing: yes`, and the scroll width is wider than the box.
 In the second, `::before` is listed, 100px means 100px, and the strip fits.
 
 That is the whole reason resets name all three selectors.
+
+:::keypoints
+- A modern reset is about ten declarations, and each one answers a default you can measure.
+- `box-sizing: border-box` needs all three selectors — `*` does not match `::before` or `::after`.
+- The list indent is padding, not margin, so `margin: 0` on a `ul` changes nothing.
+- Form controls never inherit the page font; `font: inherit` is the fix for the most-reported "my CSS is not applying".
+- Never remove a focus ring without replacing it, and prefer `:focus-visible` to `:focus`.
+- Put the reset in the first `@layer`. Unlayered CSS is the strongest layer of all.
+:::

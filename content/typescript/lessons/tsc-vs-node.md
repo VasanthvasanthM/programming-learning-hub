@@ -67,6 +67,12 @@ Same file. One tool says nothing, the other rejects it.
 
 Only one of them was looking.
 
+| Tool | Deletes types | **Checks** types |
+| --- | --- | --- |
+| `node`, `tsx`, `esbuild`, `swc` | Yes | **No** |
+| `tsc` | Yes | **Yes** |
+| `tsc --noEmit` | No output | **Yes** — the one to run in CI |
+
 ## What Node is really doing
 
 Node does not understand TypeScript. It understands that `.ts` files contain
@@ -100,43 +106,13 @@ order 7 is shipped
 The `interface` and the `type` produced nothing at all. They do not exist
 after compiling. They are notes for a checker that was never invited.
 
-## The dangerous version
-
-The examples above are broken in ways you would notice. This one is not.
-
-```ts lying.ts
-// A real API response, parsed at runtime. The server sent count as a STRING.
-const body: unknown = JSON.parse('{"count": "12"}');
-
-// The assertion tells the checker what we believe. It checks nothing.
-const data = body as { count: number };
-
-// The checker now believes data.count is a number, so this is "addition".
-console.log('count + 1 =', data.count + 1);
-console.log('typeof count:', typeof data.count);
-```
-
-```output
-count + 1 = 121
-typeof count: string
-```
-
-This compiles cleanly under `strict`. There is nothing to find, because `as`
-does not check anything — it overrules the checker.
-
-At runtime `"12" + 1` is string joining, so the number is wrong by about a
-hundred.
-
-Nothing was violated. The type system was just told something false, and by
-the time the value arrived it was gone.
-
 ## Why it works
 
 The two tools answer different questions.
 
 **tsc needs the whole program.** To know whether `order.total` is a number it
-has to resolve `Order`, which may be imported, which may come from a
-declaration file. The answer can change when a file you did not touch changes.
+must resolve `Order`. That may be imported, or come from a declaration file.
+The answer can change when a file you did not touch changes.
 
 **Node loads one file at a time.** It reads a file, runs it, and moves on to
 the next import when it gets there. When Node is handed `broken.ts`, it has no
@@ -145,23 +121,20 @@ idea what else is in the program.
 Deleting annotations is a simple text-level job. You can do it one file at a
 time, knowing nothing else. Checking types is not.
 
-So this is not an oversight. A Node that checked types would have to load and
-analyse your entire project before running a single line.
+So this is not an oversight. A Node that checked types would have to analyse
+your whole project before running a line.
 
-The thing to remember: **type safety is something you assert by running a
-checker, never something you observe by running a program.**
+**Type safety is asserted by running a checker, never observed by running a
+program.**
 
 ## Common mistakes
 
-- **Thinking green tests mean the types are fine.** They mean the tests
-  passed. `tsx`, `esbuild`, `vitest` and `swc` all delete types without
-  checking.
-- **Leaving `tsc --noEmit` out of CI.** If the build bundles with esbuild and
-  the tests run with tsx, nothing in the pipeline has checked anything.
-- **Using `as` to make an error go away.** It moves the failure from compile
-  time, where it was free, to runtime, where it is a customer's problem.
-- **Thinking types exist at runtime.** They do not. To check a shape while the
-  program runs, you need real code.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| Thinking green tests mean the types are fine | `tsx` and `vitest` delete types without checking | Run `tsc --noEmit` too |
+| Leaving `tsc --noEmit` out of CI | Nothing in the pipeline has checked anything | Add it as a step |
+| `as` to make an error go away | Moves the failure from compile time to a customer | Fix the type |
+| Thinking types exist at runtime | They do not | Real validation code at the boundary |
 
 ## Practice
 
@@ -229,3 +202,11 @@ rejected: not an amount: "one hundred"
 when the bad value turns up.
 
 </details>
+
+:::keypoints
+- Running the file and checking the file are two different operations.
+- Every fast runner strips types without looking at them.
+- `tsc --noEmit` is the check, and it belongs in CI.
+- A type error costs nothing at compile time and everything at run time.
+- Nothing about your types survives into the running program.
+:::

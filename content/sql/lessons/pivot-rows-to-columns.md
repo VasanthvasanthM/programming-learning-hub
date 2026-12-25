@@ -64,6 +64,29 @@ EMEA   | Q4      | 2100
 Two things planted here on purpose: **APAC has no Q3**, and **AMER has two Q1
 rows**. Both are what separate a correct pivot from a plausible one.
 
+:::syntax
+```sql
+SELECT region,
+       SUM(CASE WHEN quarter = 'Q1' THEN amount END) AS q1,
+       SUM(CASE WHEN quarter = 'Q2' THEN amount END) AS q2
+FROM sales
+GROUP BY region;
+```
+
+One aggregate per output column, each wrapped in a `CASE`.
+:::
+
+:::warning
+The column names must be **written into the query**. SQL's result shape is fixed
+at parse time, so columns cannot be generated from the data — build the
+statement in your application if the set varies.
+:::
+
+| Aggregate | Use when |
+| --- | --- |
+| `SUM(CASE ...)` | A cell can hold several rows |
+| `MAX(CASE ...)` | A cell holds **at most one** row |
+
 ## The answer
 
 ```sql
@@ -344,22 +367,14 @@ is the only honest way around it.
 
 ## Common mistakes
 
-**`MAX(CASE …)` when cells can hold several rows.** Silently reports one
-value instead of the total.
-
-**Forgetting `GROUP BY`.** You get one row for the whole table rather than one
-per region.
-
-**Treating `NULL` and `0` as interchangeable.** No data and zero are different
-facts.
-
-**Expecting `SUM` of no rows to be 0.** It is `NULL`; `COUNT` is the one that
-gives 0.
-
-**Trying to generate columns from a subquery.** Impossible in pure SQL; build
-the statement instead.
-
-**`SUM(quarter = 'Q1')`.** Works on SQLite and MySQL, fails on PostgreSQL.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `MAX(CASE ...)` when cells can hold several rows | Silently reports one value instead of the total | `SUM(CASE ...)` |
+| Forgetting `GROUP BY` | One row for the whole table instead of one per region | Group by the row key |
+| Treating `NULL` and `0` as interchangeable | No data and zero are different facts | Decide, and use `COALESCE` if you mean zero |
+| Expecting `SUM` of no rows to be `0` | It is `NULL` | `COALESCE`, or use `COUNT` |
+| Generating columns from a subquery | Impossible in pure SQL | Build the statement in code |
+| `SUM(quarter = 'Q1')` | Works on SQLite and MySQL, fails on PostgreSQL | The `CASE` form |
 
 ## Practice
 
@@ -434,3 +449,11 @@ correct and invites the reader to wonder whether rounding made it 99.9 — the
 literal says plainly that this row is the whole.
 
 </details>
+
+:::keypoints
+- A pivot is one conditional aggregate per output column, plus a `GROUP BY`.
+- The column list is fixed at parse time and cannot come from the data.
+- `SUM` when a cell covers several rows, `MAX` when it covers at most one.
+- An empty cell is `NULL`, not `0` — which is usually the honest answer.
+- A varying column set means generating the SQL in your application.
+:::

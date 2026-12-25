@@ -32,6 +32,22 @@ error at all.
 
 That second one is why this page exists.
 
+On this page you will learn how to:
+
+- pick between the five forms of `agent`
+- write a label expression, and see how fast `&&` shrinks the pool
+- find out why a build has been queued with no error at all
+- give one stage its own agent, and move files between them
+- work with a reused workspace instead of against it
+
+:::syntax
+```groovy
+agent { label 'linux && docker && !slow' }
+```
+
+A shopping list, not a machine name: needs Linux, needs Docker, not the slow box.
+:::
+
 ## The forms of `agent`
 
 | Form | Where the build runs |
@@ -84,11 +100,14 @@ machine.
 
 Here is the part that trips everyone.
 
-**Jenkins never checks whether your expression can be satisfied.** It compares the
-expression against each agent. If none match, it queues the build and waits.
+Jenkins never checks whether your expression *can* be satisfied. It compares the
+expression against each agent, and if none match it queues the build and waits —
+because a suitable agent might connect later.
 
-Why? Because a suitable agent might connect later. That is a reasonable
-assumption, and it means a typo produces no error. It produces silence.
+:::warning
+That assumption is reasonable and it means a typo produces no error. It produces
+silence. There is no log to read, because the build never started.
+:::
 
 ```python
 import re
@@ -183,9 +202,11 @@ The third is a typo: `dcoker`.
 
 All three behave identically. The build is accepted, queued, and never runs.
 
-**The typo matters most, because it is the one you will write.** Jenkins has no
-list of valid labels. A label is just a word. `dcoker` is as valid a word as
-`docker` — the only difference is whether an agent carries it.
+:::note
+The typo matters most, because it is the one you will write. Jenkins has no list
+of valid labels — a label is just a word. `dcoker` is as valid a word as `docker`;
+the only difference is whether an agent carries it.
+:::
 
 ### Each `&&` removes agents
 
@@ -208,10 +229,11 @@ $ curl -s -u bhargav:$TOKEN "$JENKINS_URL/queue/api/json?pretty=true" \
       "name" : "shop-api/main",
 ```
 
-**That message is the answer every time.** Jenkins knows exactly why it is waiting
-and says so. It just does not shout about it.
-
-You can also hover the queued item in the web page.
+:::tip
+That `why` field is the answer every time. Jenkins knows exactly what it is
+waiting for and says so — it just does not shout about it. Hovering the queued
+item in the web page shows the same text.
+:::
 
 Check which labels actually exist:
 
@@ -249,17 +271,18 @@ pipeline {
 }
 ```
 
-**`agent none` does not mean "no agent ever".** It means the pipeline itself does
-not hold an executor while it waits.
+:::note
+`agent none` does not mean "no agent ever". It means the pipeline itself does not
+hold an executor while it waits. Without it, a pipeline whose stages each pick
+their own agent wastes one executor for the whole run — on a small Jenkins, most
+of your capacity.
+:::
 
-Without it, a pipeline whose stages each pick their own agent wastes one executor
-for the whole run. On a small Jenkins that is most of your capacity.
-
-**Files do not travel between agents.** Each `agent` block gets its own workspace,
-on its own machine. The `dist/` folder built on Linux simply does not exist on the
-Windows agent.
-
-Nothing warns you. The next step just cannot find the files.
+:::warning
+Files do not travel between agents. Each `agent` block gets its own workspace on
+its own machine, so the `dist/` folder built on Linux simply does not exist on the
+Windows agent. Nothing warns you; the next step just cannot find the files.
+:::
 
 | For | Use |
 | --- | --- |
@@ -267,8 +290,10 @@ Nothing warns you. The next step just cannot find the files.
 | Anything large, or needed after the build | `archiveArtifacts` |
 | Outputs other jobs consume | An artifact repository |
 
-**Do not `stash` large files.** It copies through the controller, putting that
-traffic and disk usage on the one machine you least want to load.
+:::warning
+Do not `stash` large files. It copies through the controller, putting that traffic
+and disk usage on the one machine you least want to load.
+:::
 
 ## Container agents
 
@@ -294,29 +319,33 @@ traffic and disk usage on the one machine you least want to load.
 | `reuseNode true` | Use the **same** agent and workspace as the stage before |
 | `label` | Which agents may host the container |
 
-**Remember `reuseNode true`.** Without it, the container stage can land on a
-different agent with an empty workspace — and your checked-out source is not
-there.
+:::warning
+Remember `reuseNode true`. Without it the container stage can land on a different
+agent with an empty workspace, and your checked-out source is not there.
+:::
 
-**A container agent still needs an agent underneath.** So those machines still need
+:::note
+A container agent still needs an agent underneath, so those machines still need
 labels. A container does not rescue you from an expression that matches nothing.
+:::
 
 ## The workspace
 
 The workspace is a folder on the agent where your build runs. Something like
 `/var/lib/jenkins/workspace/shop-api_main`.
 
-Two things surprise people:
+Two things surprise people.
 
-**It is reused.** The next build of the same job on the same agent gets the same
-folder, with whatever the last build left in it.
+| Property | What it means | What it causes |
+| --- | --- | --- |
+| **Reused** | The next build of the same job on the same agent gets the same folder, with whatever the last build left in it | Warm caches — and a build that passes because of a file no longer in the repository |
+| **Per job and per agent** | The same job on a different agent gets a different, possibly empty folder | "It works on build-2 and fails on build-3" |
 
-That is deliberate — it makes warm caches possible. It also means a build can pass
-because of a file that is no longer in the repository.
-
-**It is per job and per agent.** The same job on a different agent gets a
-different, possibly empty folder. That is why "it works on build-2 and fails on
-build-3" happens.
+:::note
+The reuse is deliberate. It is what makes a cached `node_modules` or a warm Maven
+repository possible, and it is why a clean build is the exception rather than the
+default.
+:::
 
 | Step | What it does |
 | --- | --- |
@@ -335,11 +364,11 @@ build-3" happens.
         }
 ```
 
-**Do not use `deleteDir()` by default.** It throws away every cache and makes every
-build slower.
-
-Add it when you have a real contamination problem, or in `post { cleanup { } }` to
-free disk **after** the build.
+:::warning
+Do not use `deleteDir()` by default. It throws away every cache and makes every
+build slower. Add it when you have a real contamination problem, or in
+`post { cleanup { } }` to free disk **after** the build.
+:::
 
 ## Real-world scenarios
 
@@ -372,13 +401,17 @@ version. Reproduce with `deleteDir()` before the checkout.
 
 ## Common mistakes
 
-- Assuming a bad label is an error. It is a queue entry, forever.
-- `agent any` with more than one kind of machine.
-- Narrowing with `&&` until one agent qualifies. That is a single point of failure.
-- Expecting files to follow the build across agents.
-- `stash` for large files. It routes through the controller.
-- Forgetting `reuseNode true` on a container stage.
-- `deleteDir()` everywhere. It slows every build to fix a problem you may not have.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Assuming a bad label is an error | The build is accepted and queued forever, with no log | Read the `why` field in `/queue/api/json` |
+| A typo in a label | Legal expression, matches nothing, silent queue | Compare against `/computer/api/json` for the labels that exist |
+| `agent any` with more than one kind of machine | An `sh` step eventually lands on Windows | Pin the platform with a label |
+| Narrowing with `&&` until one agent qualifies | A single point of failure that nothing warns you about | Keep at least two agents able to satisfy every expression |
+| Expecting files to follow the build across agents | The next stage cannot find them, with no warning | `stash` / `unstash`, or `archiveArtifacts` |
+| `stash` for large files | The copy routes through the controller and loads the one machine you least want to load | `archiveArtifacts`, or an artifact repository |
+| Forgetting `reuseNode true` on a container stage | The container lands elsewhere with an empty workspace | Add `reuseNode true` |
+| Stage agents without `agent none` | The pipeline holds an executor for the whole run while doing nothing | `agent none` at the top |
+| `deleteDir()` everywhere | Every cache is thrown away and every build is slower | Use it only for a real contamination problem, or in `post { cleanup { } }` |
 
 ## Practice
 
@@ -400,8 +433,7 @@ The moment `gpu-1` goes offline, reboots, loses its Docker daemon, or has a labe
 edited by mistake, the expression matches nothing — and every build queues
 silently.
 
-**Confirm from the queue, not the logs.** There are no logs. The build never
-started:
+Confirm from the queue, not the logs. There are no logs — the build never started:
 
 ```bash
 $ curl -s -u bhargav:$TOKEN "$JENKINS_URL/queue/api/json" | grep '"why"'
@@ -420,3 +452,13 @@ that GPU builds stop when that machine does.
 **The general lesson:** an expression only one machine can satisfy is a single
 point of failure, and **nothing in Jenkins will warn you about it**. Not when you
 write it. Not when it finally matches nothing.
+
+:::keypoints
+- A label is just a word on an agent. Jenkins has no list of valid labels, so a typo is a legal expression.
+- An expression that matches nothing is not an error — the build queues silently and waits.
+- `/queue/api/json` carries a `why` field that names the reason every time.
+- Each `&&` shrinks the pool; an expression only one machine satisfies is a single point of failure.
+- Files do not travel between agents. Use `stash`/`unstash` for small ones, `archiveArtifacts` for the rest.
+- `agent none` stops the pipeline holding an executor while its stages pick their own.
+- A workspace is reused per job and per agent, which is both the warm cache and the "works on build-2" bug.
+:::

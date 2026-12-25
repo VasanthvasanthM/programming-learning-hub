@@ -21,6 +21,14 @@ faq:
     answer: A function defined and called immediately, wrapped in brackets. It was the way to get a private scope before modules existed; today a module or a block does the same job.
 ---
 
+**Three ways to write one**
+
+| Written | Hoisted? | Has its own `this`? |
+| --- | --- | --- |
+| `function f() {}` | **Yes** — callable above its line | Yes |
+| `const f = function () {}` | No — `ReferenceError` above its line | Yes |
+| `const f = () => {}` | No | **No** — inherits it |
+
 ## Three ways
 
 ```javascript
@@ -174,17 +182,12 @@ undefined
 
 ## Common mistakes
 
-**Calling a `const` function above its line.** `ReferenceError` — move the
-call down, or use a declaration.
-
-**Forgetting the brackets.** Silent and truthy.
-
-**Expecting a `return` from a function that only logs.** It returns
-`undefined`.
-
-**Naming a function after a built-in.** `const length = () => 1` shadows
-nothing dangerous here, but `const map = ...` inside a module will confuse the
-next reader.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Calling a `const` function above its line | `ReferenceError` | Move the call down, or use a declaration |
+| Forgetting the brackets | You get the function object — truthy, and silent | `f()` runs it |
+| Expecting a value from a function that only logs | `undefined` | `return` the value |
+| Naming a function after a built-in | Confuses every later reader | Pick a distinct name |
 
 ## Practice
 
@@ -203,3 +206,10 @@ then complains that `NaN` is not a function. The fix is to pass `double`
 without brackets, which is exactly the distinction this lesson is about.
 
 </details>
+
+:::keypoints
+- A `function` declaration is hoisted and callable before its line; a `const` one is not.
+- Functions are ordinary values: store them, pass them, return them.
+- `f` is the function, `f()` is its result — the missing brackets are silent and truthy.
+- No `return` means the function returns `undefined`.
+:::

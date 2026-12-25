@@ -40,6 +40,15 @@ TypeError: config is not iterable
 Array destructuring, `for…of`, spread and `Promise.all` all ask the value for
 an iterator. `undefined` has none.
 
+**Which cause is yours?**
+
+| What you are iterating | Likely cause | Jump to |
+| --- | --- | --- |
+| A plain object | Objects are not iterable | [Cause 1](#cause-1-iterating-a-plain-object) |
+| A field from a response | It was missing | [Cause 2](#cause-2-a-response-field-that-is-missing) |
+| `const [a] = f()` | The function returned nothing | [Cause 3](#cause-3-destructuring-a-function-that-returned-nothing) |
+| `Promise.all(p)` | One promise instead of an array | [Cause 4](#cause-4-promise-all-given-one-promise-instead-of-an-array) |
+
 ## Where it comes from
 
 ```javascript
@@ -312,3 +321,11 @@ destructuring at once. That is the whole iteration protocol.
 4. For an object, pick `Object.keys`, `Object.values` or `Object.entries`.
 5. For `Promise.all`, wrap the argument in an array — and remember it rejects
    rather than throws, so the `await` has to be inside the `try`.
+
+:::keypoints
+- `for...of`, spread and array destructuring all need an **iterable**.
+- A plain object is not iterable — use `Object.keys`, `values` or `entries`.
+- Arrays, strings, `Map`, `Set` and `arguments` are iterable; objects and numbers are not.
+- `undefined` here almost always came from a missing field or a missing `return`.
+- Default to an empty array at the boundary: `const items = data.items ?? []`.
+:::

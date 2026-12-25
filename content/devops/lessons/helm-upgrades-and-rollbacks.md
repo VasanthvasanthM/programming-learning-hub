@@ -30,6 +30,23 @@ difference — then records the result as a new revision.
 That stored history is what makes rollback possible, and understanding it
 explains every surprising thing on this page.
 
+On this page you will learn how to:
+
+- upgrade a release, and read `helm history` afterwards
+- stop losing `--set` values on the next upgrade
+- make a failed rollout roll itself back with `--atomic`
+- roll back to an earlier revision, and know what a rollback cannot restore
+- clear a release stuck in `pending-upgrade`
+
+:::syntax
+```bash
+helm upgrade --install <release> <chart> -f values.yaml --atomic --timeout 5m
+```
+
+`--install` creates it on the first run. `--atomic` undoes it if the rollout
+fails.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -66,13 +83,22 @@ REVISION  UPDATED                  STATUS      CHART       APP VERSION  DESCRIPT
 2         2026-12-23 11:02:18 UTC  deployed    shop-0.1.0  1.0.0        Upgrade complete
 ```
 
-**`superseded` is not a failure.** It means that revision was replaced by a
-later one. Only `deployed` is current, and `failed` or `pending-upgrade` mean
-something went wrong.
+`superseded` is not a failure. Every status you will see in that column:
 
-**`helm upgrade --install` is what belongs in a pipeline.** It installs on the
-first run and upgrades afterwards, so the deploy script does not need to know
-whether the release already exists:
+| Status | What it means | Is it a problem? |
+| --- | --- | --- |
+| `deployed` | The current revision | No — exactly one revision should have this |
+| `superseded` | Replaced by a later revision | No |
+| `failed` | The upgrade did not complete | Yes — and it blocks the next one |
+| `pending-upgrade` | A command was interrupted and never finished | Yes — the release is locked |
+| `pending-install` | A first install timed out | Yes — and there is nothing to roll back to |
+| `uninstalled` | Removed with `--keep-history` | No — it can still be rolled back |
+
+:::tip
+`helm upgrade --install` is what belongs in a pipeline. It installs on the first
+run and upgrades afterwards, so the deploy script never has to know whether the
+release already exists:
+:::
 
 ```bash
 $ helm upgrade --install shop ./shop -n shop --create-namespace \
@@ -93,8 +119,11 @@ image:
   tag: 1.1
 ```
 
-**`replicaCount: 5` is gone.** It was never in a file, so the second command had
-no way to know about it, and the release is back to the chart's default of 2.
+:::warning
+`replicaCount: 5` is gone. It was never in a file, so the second command had no
+way to know about it, and the release quietly went back to the chart's default
+of 2. Nothing in the output says so.
+:::
 
 Three ways out, in increasing order of soundness:
 
@@ -104,11 +133,16 @@ Three ways out, in increasing order of soundness:
 | `--reset-values` | Explicitly start from chart defaults (the default behaviour) |
 | **A committed values file** | The values live in Git and are passed every time |
 
-**`--reuse-values` has a sharp edge.** It also carries forward values the *chart*
-no longer uses, so upgrading to a chart version that renamed a value leaves the
-old key sitting in the release for ever. The durable answer is a values file in
-version control, passed with `-f` on every deploy, so nothing depends on what
-somebody typed last month.
+:::warning
+`--reuse-values` has a sharp edge. It also carries forward values the *chart* no
+longer uses, so upgrading to a chart version that renamed a value leaves the old
+key sitting in the release for ever.
+:::
+
+:::tip
+The durable answer is a values file in version control, passed with `-f` on
+every deploy, so nothing depends on what somebody typed last month.
+:::
 
 ## --atomic and --wait
 
@@ -130,15 +164,25 @@ REVISION  UPDATED                  STATUS      CHART       DESCRIPTION
 4         2026-12-23 11:21:44 UTC  deployed    shop-0.1.0  Rollback to 2
 ```
 
-**Note revision 4.** The rollback is itself a new revision, not a deletion —
-Helm never rewrites history, it only appends. So the failure at revision 3 is
-still on the record, which is exactly what you want when working out what
-happened.
+:::note
+Note revision 4. A rollback is itself a new revision, not a deletion — Helm never
+rewrites history, it only appends. The failure at revision 3 stays on the
+record, which is exactly what you want when working out what happened.
+:::
 
-**Without `--atomic`**, revision 3 would be left as `failed` and the cluster
-would hold a mixture: the new ReplicaSet created and not ready, the old one
-still serving. The release is then in a state where the next `helm upgrade`
-refuses to run.
+What each flag buys you:
+
+| Flag | What it waits for | What happens on failure |
+| --- | --- | --- |
+| Neither | Nothing — success means the API server accepted the manifests | The release is `deployed` while pods crash-loop |
+| `--wait` | Every new pod to become ready | The command fails and the release is left `failed` |
+| `--atomic` | The same as `--wait` (it implies it) | Helm rolls back automatically and the release is `deployed` again |
+
+:::warning
+Without `--atomic`, a failed upgrade leaves revision 3 as `failed` and the
+cluster holding a mixture: the new ReplicaSet created and not ready, the old one
+still serving. The next `helm upgrade` then refuses to run at all.
+:::
 
 ## Rolling back
 
@@ -161,8 +205,11 @@ revision. Either way it is applied as a new revision on top.
 - **PersistentVolumeClaims whose contents changed.** The claim is restored; the
   bytes inside it are whatever the application last wrote.
 
-That first point is the one that matters most in practice: **a rollback is not a
-restore**, and a chart that runs migrations needs a reversal plan of its own.
+:::warning
+That first point is the one that matters most in practice. A rollback is not a
+restore. A chart that runs database migrations needs a reversal plan of its own,
+because Helm has no idea the migration happened.
+:::
 
 ## Why it works — Helm diffs against what it stored
 
@@ -265,9 +312,11 @@ The middle block is the point. **Rolling back to revision 2 restores revision
 records what *that* command produced, so an override dropped at revision 2 is
 gone from every later revision including every rollback target.
 
-This is the strongest practical argument for keeping values in a committed file:
-the release history then matches the repository history, and "what was deployed"
+:::tip
+This is the strongest practical argument for keeping values in a committed file.
+The release history then matches the repository history, and "what was deployed"
 has one answer rather than two.
+:::
 
 ## What this looks like when it breaks
 
@@ -353,21 +402,17 @@ timeout with `--atomic` rolls back cleanly; a timeout without it leaves a
 
 ## Common mistakes
 
-**Expecting `--set` values to persist.** Each upgrade starts from chart defaults.
-Use a committed values file.
-
-**Upgrading without `--atomic`.** A failure leaves the release half applied and
-blocks the next deploy.
-
-**Treating `--wait` as implied.** Without it, success means "accepted", not
-"running".
-
-**`helm uninstall` without `--keep-history` when you may need to roll back.**
-
-**Assuming rollback restores data.** It restores objects only.
-
-**Relying on `--reuse-values` long term.** It preserves keys the chart has
-stopped using.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `--set` values to persist | Each upgrade starts from chart defaults, and the override silently vanishes | Keep values in a committed file and pass it with `-f` every time |
+| Upgrading without `--atomic` | A failure leaves the release `failed`, half applied, and blocks the next deploy | `--atomic --timeout 5m` on every pipeline deploy |
+| Treating `--wait` as implied | Success means "the API server accepted it", not "the pods are running" | `--wait`, or `--atomic` which implies it |
+| `helm uninstall` without `--keep-history` | The revisions go with the release, so there is nothing to roll back to | `--keep-history` when a rollback may still be wanted |
+| Assuming rollback restores data | Objects come back; migrations, feature flags and queued messages do not | Give any chart that migrates a reversal plan of its own |
+| Relying on `--reuse-values` long term | Keys the chart stopped using are carried forward for ever | A values file in version control |
+| Retrying an upgrade on a locked release | `another operation (install/upgrade/rollback) is in progress` | `helm rollback` to the last `deployed` revision to clear it |
+| Trying to patch an immutable field | `spec.selector: field is immutable`, and no upgrade strategy helps | Delete and recreate the object; keep changing labels out of selectors |
+| A `--timeout` shorter than a realistic image pull | A slow pull reads as a failed rollout | Raise the timeout above the worst-case pull, and keep `--atomic` |
 
 ## Practice
 
@@ -389,3 +434,12 @@ Then fix the cause — `kubectl describe` on a pod from the new ReplicaSet will
 say why it never became ready — and redeploy **with `--atomic --timeout 5m`**,
 so the same failure next time rolls itself back and leaves nothing for anyone to
 clean up by hand.
+
+:::keypoints
+- An upgrade is a three-way merge against **the manifest Helm stored**, not a blind re-apply.
+- Values are not remembered. Each upgrade starts from chart defaults plus what you pass this time.
+- `--atomic` implies `--wait` and rolls back automatically, which is what you want in a pipeline.
+- A rollback is appended as a new revision — Helm only ever appends, so the failure stays on the record.
+- A rollback restores Kubernetes objects, not data. Migrations need their own reversal plan.
+- A release stuck `pending-upgrade` is cleared by rolling back to the last `deployed` revision.
+:::

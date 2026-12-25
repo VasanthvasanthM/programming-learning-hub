@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--error">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -45,7 +45,42 @@ TypeError: Cannot read properties of undefined (reading &#39;city&#39;)
 <p>Read the message precisely: <strong>&quot;reading 'city'&quot;</strong> means the thing <em>before</em>
 <code>.city</code> was <code>undefined</code>. <code>user.address</code> is the problem; <code>city</code> is just where it
 was noticed.</p>
-<h2 id="cause-1-the-property-does-not-exist">Cause 1 · the property does not exist</h2>
+<p><strong>Which cause is yours?</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Where the value came from</th>
+<th>Likely cause</th>
+<th>Jump to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>An object you expected a field on</td>
+<td>The property does not exist</td>
+<td><a href="#cause-1-the-property-does-not-exist">Cause 1</a></td>
+</tr>
+<tr>
+<td><code>items[i]</code></td>
+<td>The index is past the end</td>
+<td><a href="#cause-2-an-array-index-that-is-not-there">Cause 2</a></td>
+</tr>
+<tr>
+<td>Your own function</td>
+<td>It returned nothing</td>
+<td><a href="#cause-3-a-function-that-returned-nothing">Cause 3</a></td>
+</tr>
+<tr>
+<td><code>const { a } = thing</code></td>
+<td><code>thing</code> is <code>undefined</code></td>
+<td><a href="#cause-4-destructuring-something-undefined">Cause 4</a></td>
+</tr>
+<tr>
+<td><code>querySelector</code>, or JSON from a request</td>
+<td><a href="#in-the-browser-two-extra-sources">Two extra browser sources</a></td>
+<td>—</td>
+</tr>
+</tbody>
+</table></div><h2 id="cause-1-the-property-does-not-exist">Cause 1 · the property does not exist</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> user = { <span class="hljs-attr">name</span>: <span class="hljs-string">&quot;ana&quot;</span> };
 
 <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(user.<span class="hljs-property">address</span>);                 <span class="hljs-comment">// undefined — fine</span>
@@ -166,7 +201,16 @@ the array is empty — that is the bug</pre></div>
 unknown unknown unknown</pre></div>
 <p>Use <code>?.</code> where a value is genuinely optional. If you find yourself writing four
 in a row, validate the shape once when the data arrives instead.</p>
-</div>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>The property named in the message is what you <em>wanted</em>; the bug is the <code>undefined</code> it was read from.</li>
+<li>Reading a missing property is fine; reading a property <strong>of</strong> <code>undefined</code> throws.</li>
+<li>Work backwards one line and log the container, not the property.</li>
+<li><code>?.</code> stops the chain safely, but use it where data is genuinely optional.</li>
+<li>Guard with <code>=== undefined</code> or <code>??</code>, not with a bare truthiness test.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does the error name the property rather than my variable?</summary><p>Because the engine knows what you asked for, not what you expected. &quot;reading &#39;city&#39;&quot; means the thing before .city was undefined — so look at that expression, not at city.</p></details><details class="faq__item"><summary>What is the quickest fix?</summary><p>Optional chaining, user?.address?.city, which returns undefined instead of throwing. Use it where the value is legitimately optional, not to silence a bug you have not understood.</p></details><details class="faq__item"><summary>Is null the same error?</summary><p>Nearly. null gives &quot;Cannot read properties of null&quot; with the same cause and the same fixes. undefined usually means missing; null usually means deliberately empty.</p></details><details class="faq__item"><summary>Why does it only happen sometimes?</summary><p>Because the data differs. A user with no address, an empty results array, or a response that arrived late all produce it for some inputs and not others.</p></details></section>
 <section class="related"><h2 id="related">Errors people hit right after this one</h2><div class="chips"><a class="chip" href="/javascript/errors/x-is-not-a-function/">TypeError: x is not a function</a><a class="chip" href="/javascript/errors/cannot-access-before-initialization/">ReferenceError: Cannot access before initialization</a></div></section>
 
@@ -181,7 +225,7 @@ in a row, validate the shape once when the data arrives instead.</p>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"TypeError: Cannot read properties of undefined"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/","name":"TypeError: Cannot read properties of undefined","description":"The most common error in JavaScript — where the undefined came from, the four causes in order, and how to find the real line in 20 seconds.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"Errors","item":"https://programming-learning-hub.pages.dev/javascript/errors/"},{"@type":"ListItem","position":4,"name":"TypeError: Cannot read properties of undefined","item":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#faq-1","name":"Why does the error name the property rather than my variable?","acceptedAnswer":{"@type":"Answer","text":"Because the engine knows what you asked for, not what you expected. \"reading 'city'\" means the thing before .city was undefined — so look at that expression, not at city."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#faq-2","name":"What is the quickest fix?","acceptedAnswer":{"@type":"Answer","text":"Optional chaining, user?.address?.city, which returns undefined instead of throwing. Use it where the value is legitimately optional, not to silence a bug you have not understood."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#faq-3","name":"Is null the same error?","acceptedAnswer":{"@type":"Answer","text":"Nearly. null gives \"Cannot read properties of null\" with the same cause and the same fixes. undefined usually means missing; null usually means deliberately empty."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/errors/cannot-read-properties-of-undefined/#faq-4","name":"Why does it only happen sometimes?","acceptedAnswer":{"@type":"Answer","text":"Because the data differs. A user with no address, an empty results array, or a response that arrived late all produce it for some inputs and not others."}}]}]}</script>
 </body>
 </html>

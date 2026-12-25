@@ -50,6 +50,25 @@ INSERT INTO accounts (id, owner, balance) VALUES
     (2, 'Bruno', 300);
 ```
 
+| Letter | Guarantees |
+| --- | --- |
+| **A**tomicity | All of a transaction's changes apply, or none |
+| **C**onsistency | Declared constraints hold before and after |
+| **I**solation | Concurrent transactions do not see each other's partial work |
+| **D**urability | A committed change survives a crash |
+
+:::warning
+ACID does **not** mean serializable. Almost every database defaults to Read
+Committed, which permits non-repeatable reads and lost updates across
+statements.
+:::
+
+| Isolation level | Prevents |
+| --- | --- |
+| Read Committed (the usual default) | Dirty reads |
+| Repeatable Read | Also non-repeatable reads |
+| Serializable | Also phantoms — as if run one at a time |
+
 ## A — Atomicity
 
 ```sql
@@ -292,23 +311,14 @@ specific amount of throughput, and the anomaly table above is the price list.
 
 ## Common mistakes
 
-**Assuming ACID means serializable.** Your database almost certainly defaults
-to Read Committed.
-
-**Confusing ACID consistency with CAP consistency.** Different concepts,
-same word.
-
-**Read-decide-write across statements.** The classic lost update. Put the
-condition in the `UPDATE`.
-
-**Assuming a failed statement rolled back the transaction.** It usually only
-rolled itself back.
-
-**Trusting durability without checking the flush settings.** A tuned server
-may be acknowledging commits it has not yet persisted.
-
-**Thinking constraints make the application correct.** They enforce what you
-declared, not what you meant.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Assuming ACID means serializable | Your database almost certainly defaults to Read Committed | Set the level you need |
+| Confusing ACID consistency with CAP consistency | Different concepts, same word | Know which one is meant |
+| Read-decide-write across statements | The classic lost update | Put the condition in the `UPDATE` |
+| Assuming a failed statement rolled back the transaction | It usually rolled back only itself | Roll back explicitly |
+| Trusting durability without checking flush settings | A tuned server may acknowledge commits it has not persisted | Check the configuration |
+| Thinking constraints make the application correct | They enforce what you declared, not what you meant | Tests as well |
 
 ## Practice
 
@@ -364,3 +374,11 @@ terms: a constraint protects the *database*, not your transaction. Only you
 can decide that a failed step means the rest should be abandoned.
 
 </details>
+
+:::keypoints
+- Atomicity, Consistency, Isolation, Durability — four separate promises.
+- "ACID" says nothing about **which** isolation level you are running at.
+- Read Committed is the common default, and it allows lost updates across statements.
+- Put the decision inside the `UPDATE` rather than reading, deciding, then writing.
+- Durability depends on the server's flush settings, which can be tuned away.
+:::

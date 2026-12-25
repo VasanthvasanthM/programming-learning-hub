@@ -24,6 +24,32 @@ faq:
 HTML needs to escape very little. Three characters are special, and the rest
 of this lesson is about what happens when you escape things that are not.
 
+On this page you will learn:
+
+- which characters genuinely have to be escaped, and where
+- the three spellings of one character reference
+- why a missing semicolon can still change your text
+- how two identical-looking words can be different strings
+
+:::syntax
+```html
+<p>&amp; &lt; &gt; &#8212; &#x2014; &mdash;</p>
+```
+
+A reference starts with `&` and ends with `;`. The name in between is either a
+name, a decimal code point after `#`, or a hexadecimal one after `#x`.
+:::
+
+| Character | Reference | Must you escape it? |
+| --- | --- | --- |
+| `&` | `&amp;` | **Always** — it starts a reference, so a literal one is ambiguous |
+| `<` | `&lt;` | **Always** in text — it starts a tag |
+| `>` | `&gt;` | No, but it costs nothing and avoids a judgement call |
+| `"` | `&quot;` | Only inside a double-quoted attribute value |
+| `'` | `&#39;` | Only inside a single-quoted attribute value |
+| `é`, `—`, `©` | `&eacute;`, `&mdash;`, `&copy;` | No. With UTF-8 declared, type the character |
+
+
 ```html index.html
 <p data-measure="text,codepoints">&amp; &lt; &gt;</p>
 ```
@@ -61,6 +87,20 @@ The first three are three spellings of the same character: decimal,
 hexadecimal and named. The fourth is the one people describe wrongly — it is
 not a space, it is U+00A0, which looks like a space and behaves differently.
 
+| Form | Example | Produces |
+| --- | --- | --- |
+| Named | `&mdash;` | U+2014 |
+| Decimal | `&#8212;` | U+2014 |
+| Hexadecimal | `&#x2014;` | U+2014 |
+| Named, no semicolon | `&copy` | U+A9 — recognised only because it is on a short legacy list |
+| Invented name | `&ampersand;` | `&` followed by the text `ersand;` |
+
+:::warning
+`&nbsp;` is not a space. It is U+00A0, a character that looks like a space and
+refuses to break a line or collapse with its neighbours. Several in a row
+always means the real answer was a margin, a padding or a gap.
+:::
+
 ## The parser forgives a missing semicolon, and that is the trap
 
 ```html index.html
@@ -79,17 +119,22 @@ p       | text     | &ersand;
 
 Read the third row twice. The first line produced a copyright sign, because a
 short list of legacy references is recognised without a semicolon. The second
-is the famous one: `&not` is such a reference, so `&notit;` is the not-sign
-followed by the literal text `it;`. And the third, which looks like a harmless
-invented name, lost four characters — `&amp` is also on the legacy list, so
-`&ampersand;` is an ampersand followed by `ersand;`.
+is the famous one. `&not` is such a reference, so `&notit;` is the not-sign
+followed by the literal text `it;`.
+
+The third looks like a harmless invented name, and it lost four characters.
+`&amp` is on the legacy list too, so `&ampersand;` is an ampersand followed
+by `ersand;`.
 
 That third line is worth the whole page. The author wrote something that is
-not an entity, and still did not get back what they typed. All three are
-recovery behaviour for documents written decades ago, and the rule that
-follows is simple: **always write the semicolon, and always escape a literal
-ampersand as `&amp;`.** A query string containing `&copy=1` or `&amp=1` is
-the real-world version of exactly this.
+not an entity, and still did not get back what they typed.
+
+All three are recovery behaviour for documents written decades ago. The rule
+that follows is simple: **always write the semicolon, and always escape a
+literal ampersand as `&amp;`.**
+
+A query string containing `&copy=1` or `&amp=1` is the real-world version of
+exactly this.
 
 ## Two strings that look the same and are not
 
@@ -116,7 +161,7 @@ will tell them apart. Measuring the code points will.
 ## Why it works
 
 An HTML document is a sequence of bytes. The encoding declaration says how to
-turn those bytes into characters; character references are an escape hatch for
+turn those bytes into characters. Character references are an escape hatch for
 when you cannot, or do not want to, write a character directly.
 
 The ampersand is special because it starts a reference, so a literal one is
@@ -125,35 +170,37 @@ Inside an attribute value the delimiting quote is special for the same reason.
 That is the complete list — three cases, each because the character already
 has a structural job.
 
-Everything else is a matter of encoding, and with UTF-8 the question mostly
-disappears: there is a byte sequence for every character in Unicode, so you
-can type the character. That is why named references for accented letters are
-a historical artefact rather than good practice. They were essential when a
-document might be decoded as one of a dozen single-byte encodings; they are
-noise now.
+Everything else is a matter of encoding, and UTF-8 mostly removes the
+question. It has a byte sequence for every character in Unicode, so you can
+simply type the character.
+
+That is why named references for accented letters are a historical artefact
+rather than good practice. They were essential when a document might be
+decoded as one of a dozen single-byte encodings. They are noise now.
 
 The combining-accent example is a different problem wearing the same clothes.
-Unicode often offers two encodings of the same visual result: one precomposed
-code point, or a base letter plus a combining mark. Both are correct. Nothing
-in HTML will reconcile them, so if you compare, sort or deduplicate text you
-normalise it first — in JavaScript, `String.prototype.normalize('NFC')` —
-because "looks identical" and "is identical" are genuinely different
-questions.
+Unicode often offers two encodings of one visual result: a single precomposed
+code point, or a base letter plus a combining mark. Both are correct.
+
+Nothing in HTML will reconcile them. So normalise text before you compare,
+sort or deduplicate it — in JavaScript, `String.prototype.normalize('NFC')`.
+"Looks identical" and "is identical" are different questions.
 
 ## Common mistakes
 
-**Writing a bare `&` in a URL.** `?from=a&copy=b` contains `&copy`, which the
-parser turns into a copyright sign even without the semicolon. Write `&amp;`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A bare `&` in a URL | `?from=a&copy=b` contains `&copy`, which becomes © even with no semicolon | Write `&amp;` in every URL you put in markup |
+| Leaving the semicolon off | `&notit;` is the not-sign plus `it;`, because `&not` is on the legacy list | Always close a reference with `;` |
+| Using `&nbsp;` for spacing | It is a character, so it affects text selection, line breaking and copied text | Use CSS margin, padding or gap |
+| Escaping accented letters out of habit | Nothing breaks, but the source becomes unreadable for no gain | Declare UTF-8 and type the character |
+| Comparing user-entered text without normalising | Two spellings of the same accented word are different strings, so search and deduplication quietly fail | Normalise first, with `String.prototype.normalize('NFC')` |
 
-**Using `&nbsp;` for spacing.** It is a character, not a layout tool. Several
-of them in a row is a sign that the real fix is a margin or a gap.
-
-**Escaping accented letters out of habit.** With UTF-8 declared, write them
-directly: the source stays readable and the output is identical.
-
-**Comparing user-entered text without normalising it.** Two spellings of the
-same accented word are different strings until you normalise, and search that
-ignores this quietly fails for a large part of the world.
+:::note
+The third and fifth rows are the ones that reach real users. A search box that
+does not normalise its input fails for a large part of the world, and the page
+gives no sign that anything is wrong.
+:::
 
 ## Practice
 
@@ -186,3 +233,12 @@ Whitespace collapsing is therefore not a parsing rule at all. It is
 `white-space: normal` in the browser's default stylesheet, and `<pre>` only
 differs by carrying `white-space: pre` instead. The text never changed; the
 rendering of it did.
+
+:::keypoints
+- Only three characters are genuinely special: `&`, `<`, and the quote that delimits an attribute value.
+- A reference is `&name;`, `&#decimal;` or `&#xhex;` — three spellings of one character.
+- The parser forgives a missing semicolon for a short legacy list, which is why `&copy` in a URL becomes ©.
+- `&nbsp;` is U+00A0, a character, not a layout tool.
+- With UTF-8 declared you can type accented characters directly; named references for them are a historical artefact.
+- Two strings can render identically and still differ — normalise before you compare, sort or deduplicate.
+:::

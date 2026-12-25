@@ -26,6 +26,24 @@ resolve, nothing is listening, something is blocking the connection, or the
 application is answering with an error. Four commands tell you which — and
 running them in order saves hours of guessing.
 
+On this page you will learn how to:
+
+- check the four layers in order, so you never debug the wrong one
+- read a `dig` answer, including the TTL that explains a "stale" DNS change
+- tell `0.0.0.0` from `127.0.0.1` in `ss -ltn`, the single most confusing network fault
+- tell **refused** from **timed out**, which point at completely different causes
+
+:::syntax
+```bash
+dig +short <name>             # does the name resolve?
+nc -zv <host> <port>          # can I reach the port?
+ss -ltn                       # (on the server) what is listening?
+curl -v <url>                 # what does the app say?
+```
+
+Run them in that order. Each one only makes sense if the one above passed.
+:::
+
 ## The commands at a glance
 
 | Command | What it answers |
@@ -52,8 +70,10 @@ running them in order saves hours of guessing.
   4  curl -v https://shop.example.com   what does the APP say?
 ```
 
+:::warning
 Most wasted debugging time comes from starting at step 4 and assuming the
 answer applies to steps 1 to 3.
+:::
 
 ## dig — does the name resolve?
 
@@ -86,13 +106,16 @@ shop.example.com.       280     IN      A       203.0.113.10
 
 Three things to read there:
 
-- **`status: NOERROR`** — the name exists. `NXDOMAIN` instead means it does not.
-- **`280`** in the answer line is the **TTL**: how many more seconds this answer
-  may be cached. It counts down as you repeat the query.
-- **`SERVER:`** is which resolver answered you.
+| In the output | What it tells you |
+| --- | --- |
+| `status: NOERROR` | The name exists. `NXDOMAIN` means it does not. |
+| `280` on the answer line | The **TTL** — how many more seconds this answer may be cached |
+| `SERVER:` | Which resolver answered you |
 
-**When a DNS change has not appeared**, that TTL is almost always the reason.
-Ask the authoritative server directly to see the new value without waiting:
+:::tip
+When a DNS change "has not appeared", that TTL is almost always the reason. Ask
+the authoritative server directly to see the new value without waiting.
+:::
 
 ```bash
 $ dig +short @ns1.example.com shop.example.com
@@ -125,7 +148,7 @@ LISTEN  0       511           127.0.0.1:8080         0.0.0.0:*
 LISTEN  0       128             0.0.0.0:22           0.0.0.0:*
 ```
 
-**The Local Address column is the one that matters**, and it explains the most
+The Local Address column is the one that matters, and it explains the most
 confusing network problem there is.
 
 | Local Address | Who can connect |
@@ -134,10 +157,12 @@ confusing network problem there is.
 | `127.0.0.1:8080` | **Only the machine itself** |
 | `[::]:80` | The same as `0.0.0.0`, over IPv6 |
 
+:::warning
 In that listing, port 80 is open to the world but port 8080 is bound to
 `127.0.0.1`. A `curl localhost:8080` on the server works perfectly; the same
 request from anywhere else is refused. Nothing is wrong with the firewall, and
 hours get lost looking at it.
+:::
 
 The fix is in the application's own configuration — make it listen on `0.0.0.0`
 rather than `127.0.0.1`.
@@ -182,8 +207,10 @@ $ curl -fsS https://shop.example.com/health > /dev/null && echo healthy
 healthy
 ```
 
-Without `-f`, curl exits 0 even on a 500, so a health check reports success
+:::warning
+Without `-f`, curl exits `0` even on a 500, so a health check reports success
 while the site is broken. That is a genuinely common bug in monitoring scripts.
+:::
 
 ## The three failures, and what each one means
 
@@ -319,24 +346,14 @@ it cannot honestly be demonstrated from a single local example.
 
 ## Common mistakes
 
-**Starting with curl.** If the name does not resolve, nothing curl tells you is
-about your application. Run `dig` first.
-
-**Confusing refused with timed out.** Refused means nothing is listening; timed
-out means something is dropping traffic. They lead to completely different
-fixes.
-
-**Forgetting `-f` in a health check.** `curl` exits 0 on a 500 response unless
-you ask it not to, so the check passes while the service is down.
-
-**Testing from the server only.** `curl localhost:8080` succeeds even when the
-service is bound to `127.0.0.1` and unreachable from everywhere else. Check the
-Local Address column in `ss -ltn`.
-
-**Blaming DNS caching without checking.** `dig` prints the remaining TTL. Query
-the authoritative server directly to see what the real answer is now.
-
-**Expecting curl to follow redirects.** It does not, unless you pass `-L`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Starting with `curl` | If the name does not resolve, nothing curl says is about your application | `dig` first, then work down the layers |
+| Confusing refused with timed out | You spend the afternoon on a firewall that was never involved | Refused → check `ss -ltn`; timed out → check the firewall |
+| No `-f` in a health check | `curl` exits `0` on a 500, so the check passes while the site is down | `curl -fsS` |
+| Testing only from the server | `curl localhost:8080` succeeds even when the service is unreachable from everywhere else | Check the Local Address column, and test from outside |
+| Blaming DNS caching without checking | The cache may be innocent, or the change may not be published at all | `dig` shows the TTL; `dig @ns1...` shows the real answer now |
+| Expecting `curl` to follow redirects | A `301` looks like a failure | `curl -L` |
 
 ## Practice
 
@@ -361,3 +378,12 @@ Local Address column. The two likely answers are that the service is not running
 at all, or that it is listening on `127.0.0.1:443` or on a different port such as
 8443. Both show up immediately in that one column, and neither requires touching
 the firewall.
+
+:::keypoints
+- Four layers: the name, the route, the listener, the application. Debug them in that order.
+- `dig` prints the remaining TTL, which is usually why a DNS change "has not appeared"; `@<server>` asks the authority directly.
+- **Refused** means something answered and said no. **Timed out** means nothing answered — a firewall dropping packets.
+- A service bound to `127.0.0.1` works from the server and from nowhere else. Read the Local Address column.
+- `curl` exits `0` on a 500 unless you pass `-f`; use `-fsS` in any health check.
+- `curl` does not follow redirects without `-L`, which is why an endpoint can look broken in the terminal and fine in a browser.
+:::

@@ -21,7 +21,30 @@ faq:
     answer: No. Plenty of excellent Python is functions and dictionaries. Reach for a class when you find yourself passing the same group of values into every function.
 ---
 
-A class describes a kind of thing. An object is one actual thing of that kind.
+A **class** describes a kind of thing. An **object** is one actual thing of that
+kind.
+
+:::syntax
+```python
+class Name:
+    def __init__(self, arg):
+        self.arg = arg
+
+    def method(self):
+        return self.arg
+
+thing = Name("value")       # calling the class builds an object
+```
+:::
+
+| Term | Means |
+| --- | --- |
+| Class | The template — `Dog` |
+| Object / instance | One thing built from it — Ana's dog |
+| Attribute | Data on an object — `dog.name` |
+| Method | Behaviour on the class — `dog.speak()` |
+| `self` | The particular object a method was called on |
+| `__init__` | Runs when an object is built |
 
 ## Defining and using
 
@@ -53,9 +76,9 @@ One class, two independent objects. Each has its own `name`.
 
 ## Why it works — what self actually is
 
-A method is an ordinary function stored on the class. When you call it through an
-instance, Python passes that instance as the first argument. `self` is just the
-conventional name for that parameter.
+A method is an **ordinary function stored on the class**. When you call it
+through an instance, Python passes that instance as the first argument. `self` is
+just the conventional name for that parameter.
 
 The two calls below are the same call:
 
@@ -78,9 +101,10 @@ Rex says woof
 Rex says woof
 ```
 
-So `self.name = name` in `__init__` is not special syntax — it sets an attribute
-on whichever object was passed in. Forget `self` in the parameter list and the
-error says exactly that:
+So `self.name = name` in `__init__` is not special syntax. It sets an attribute on
+whichever object was passed in.
+
+Forget `self` in the parameter list and the error says exactly that:
 
 ```python
 class Broken:
@@ -97,8 +121,10 @@ except TypeError as error:
 TypeError: Broken.speak() takes 0 positional arguments but 1 was given
 ```
 
-"1 was given" is the instance. Python passed it and the method had nowhere to
+:::note
+"1 was given" **is** the instance. Python passed it and the method had nowhere to
 put it.
+:::
 
 ## Class attributes vs instance attributes
 
@@ -126,10 +152,13 @@ changed changed
 only mine changed
 ```
 
-An attribute is looked up on the instance first, then on the class. Assigning
-through the instance creates an instance attribute that hides the class one.
+| Written | Lives on | Shared? |
+| --- | --- | --- |
+| `species = "..."` at class level | The class | Yes, by every instance |
+| `self.name = ...` in `__init__` | The instance | No |
 
-This is why a mutable class attribute is a trap:
+An attribute is looked up on the instance **first**, then on the class. Assigning
+through the instance creates an instance attribute that hides the class one.
 
 ```python
 class Basket:
@@ -147,8 +176,12 @@ print(b.items)
 ['apple']
 ```
 
-`b` sees `a`'s apple, because there is only one list, on the class. Create it in
-`__init__` instead — `self.items = []` — so each instance gets its own.
+:::warning
+`b` sees `a`'s apple, because there is only **one** list, on the class.
+
+Create it in `__init__` instead — `self.items = []` — so each instance gets its
+own. This is the same trap as a mutable default argument.
+:::
 
 ## When a class earns its place
 
@@ -173,26 +206,23 @@ Point(x=3, y=4)
 5.0
 ```
 
-`@dataclass` writes `__init__`, `__repr__` and `__eq__` for you. For a plain
-group of fields it is the shortest honest option — and the printed form is
-readable, which a bare class's is not.
+`@dataclass` writes `__init__`, `__repr__` and `__eq__` for you.
 
-Use a class when data and behaviour belong together. A dictionary is fine when
-there is no behaviour at all.
+| Use | When |
+| --- | --- |
+| A `dict` | A bag of values, no behaviour |
+| A `@dataclass` | A fixed set of fields, maybe a method or two |
+| A full class | Data and behaviour that belong together |
+| A function | One operation, no state to keep |
 
 ## Common mistakes
 
-**Forgetting `self` in the parameter list.** `TypeError: takes 0 positional
-arguments but 1 was given`.
-
-**A mutable class attribute.** Shared by every instance. Assign it in
-`__init__`.
-
-**Writing getters and setters out of habit.** Python has public attributes and
-`@property` when you later need computation; `get_name()` is noise.
-
-**Making a class when a function would do.** A class with one method and no
-state is a function with extra steps.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| No `self` in the parameter list | `takes 0 positional arguments but 1 was given` | `def speak(self):` |
+| A mutable class attribute | Every instance shares one list | Assign it in `__init__` |
+| Getters and setters out of habit | Noise — `get_name()` | A plain attribute, and `@property` later if needed |
+| A class with one method and no state | A function with extra steps | Write the function |
 
 ## Practice
 
@@ -221,3 +251,11 @@ via `self`. Had `count = 0` been written at class level and mutated through
 a list or dict at class level would genuinely be shared.
 
 </details>
+
+:::keypoints
+- A class is the template; calling it builds an instance.
+- A method is a function on the class; Python passes the instance to it as `self`.
+- `self.x = ...` in `__init__` gives each object its own data.
+- A class-level mutable value is shared by every instance — a common bug.
+- Reach for a class when data and behaviour travel together; a dict or dataclass otherwise.
+:::

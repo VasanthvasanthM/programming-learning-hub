@@ -31,6 +31,20 @@ How many rows do you want back?
 That question settles it almost every time. The rest of this page is the
 cases where it does not.
 
+**Choosing, in four questions**
+
+| Question | Answer → |
+| --- | --- |
+| Do you want one row per group? | `GROUP BY` |
+| Do you need the detail rows kept? | A window |
+| Do you need a rank, a running total, or the previous row? | A window — **only** a window |
+| Do you need to filter on the result? | `GROUP BY` + `HAVING`, or a window wrapped in a CTE |
+
+:::note
+They compose: `GROUP BY` first to reduce, then a window **over the groups**. But
+`COUNT(*) OVER ()` after a `GROUP BY` counts **groups**, not rows.
+:::
+
 ## The same split, two outcomes
 
 ```sql
@@ -346,18 +360,13 @@ replace `GROUP BY` with a window, because no expression can remove a row.
 
 ## Common mistakes
 
-**Using a window where `GROUP BY` was wanted.** You get n rows and reach for
-`DISTINCT` to fix it.
-
-**Using `GROUP BY` where a window was wanted.** You lose the detail rows and
-reach for a self join to get them back.
-
-**Filtering a window value in `HAVING`.** Not available yet.
-
-**Forgetting a window after `GROUP BY` sees groups.** `COUNT(*) OVER ()`
-counts groups there, not rows.
-
-**Assuming they cost the same.** `GROUP BY` reduces; a window does not.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A window where `GROUP BY` was wanted | n rows, and you reach for `DISTINCT` | Group |
+| `GROUP BY` where a window was wanted | The detail rows are gone, and you self-join to get them back | A window |
+| Filtering a window value in `HAVING` | Not available yet | Wrap in a CTE and filter outside |
+| Forgetting a window after `GROUP BY` sees groups | `COUNT(*) OVER ()` counts groups | Count before grouping |
+| Assuming they cost the same | `GROUP BY` reduces the rows; a window does not | Expect a window to be heavier |
 
 ## Practice
 
@@ -391,3 +400,11 @@ checking, because a window placed before the grouping rather than after would
 give plausible numbers that do neither.
 
 </details>
+
+:::keypoints
+- `GROUP BY` reduces rows; a window keeps them and adds a column.
+- Ranks, running totals and "the previous row" are window-only.
+- One row per group, and filtering on the aggregate, is `GROUP BY` territory.
+- They compose — but after grouping, a window sees groups, not original rows.
+- A window does not reduce the row count, so it is usually the costlier of the two.
+:::

@@ -37,6 +37,23 @@ Mechanical keys | 110.0
 `SELECT` says which columns come back. `FROM` says where they come from.
 Everything else in a query narrows, groups or orders what those two produce.
 
+:::syntax
+```sql
+SELECT column, expression AS name
+FROM table;
+```
+
+The column list describes the **shape of the result** — not just existing columns.
+:::
+
+| You can put in `SELECT` | Example |
+| --- | --- |
+| A column | `name` |
+| An expression | `price * 0.8 AS sale` |
+| A literal | `'active' AS status` |
+| A function call | `UPPER(name)` |
+| A `CASE` | `CASE WHEN ... END AS band` |
+
 ## Naming columns beats the star
 
 ```sql
@@ -215,17 +232,12 @@ does not exist yet.
 
 ## Common mistakes
 
-**`SELECT *` in application code.** It breaks the day someone adds a column,
-and it breaks quietly.
-
-**Forgetting a comma.** `SELECT name price` is valid SQL for "the `name`
-column, called `price`". Always write `AS`, and the typo becomes visible.
-
-**Expecting an alias to work in `WHERE`.** `SELECT price * 0.8 AS sale WHERE
-sale > 100` fails in most databases: `WHERE` runs before `SELECT`. Repeat the
-expression, or wrap the query.
-
-**Using `||` on MySQL.** It is logical OR there. Use `CONCAT`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `SELECT *` in application code | Breaks the day someone adds a column, and breaks quietly | Name the columns |
+| Forgetting a comma | `SELECT name price` is valid SQL for "`name`, called `price`" | Always write `AS`, and the typo becomes visible |
+| Expecting an alias to work in `WHERE` | `WHERE` runs **before** `SELECT` | Repeat the expression, or wrap the query |
+| `\|\|` on MySQL | There it is logical OR | `CONCAT` |
 
 ## Practice
 
@@ -255,3 +267,11 @@ but only by luck, and `ORDER BY` is one of the few places an alias *is*
 allowed.
 
 </details>
+
+:::keypoints
+- `SELECT` names the columns; `FROM` says where they come from.
+- The column list is a list of **expressions**, not only stored columns.
+- `AS` names a computed column — and makes a missing comma visible.
+- An alias from `SELECT` cannot be used in `WHERE`, because `WHERE` runs first.
+- `SELECT *` is fine while exploring and a liability in code that ships.
+:::

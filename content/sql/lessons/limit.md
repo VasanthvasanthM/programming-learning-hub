@@ -38,6 +38,26 @@ Three rows out of six. The database still had to decide the order of all six
 before it could know which three come first — `LIMIT` caps the output, not
 the work.
 
+:::syntax
+```sql
+SELECT columns FROM table
+ORDER BY unique_column
+LIMIT 10 OFFSET 20;
+```
+:::
+
+:::warning
+`LIMIT` without `ORDER BY` returns **undefined** rows — and it usually looks
+fine in testing. The sort key must also be unique, or paging duplicates and
+skips rows.
+:::
+
+| Dialect | Syntax |
+| --- | --- |
+| SQLite, PostgreSQL, MySQL | `LIMIT n OFFSET m` |
+| SQL Server | `OFFSET m ROWS FETCH NEXT n ROWS ONLY` |
+| Oracle | `FETCH FIRST n ROWS ONLY` |
+
 ## LIMIT needs ORDER BY to mean anything
 
 ```sql
@@ -259,20 +279,13 @@ ambiguity and makes the answer a function of the data rather than of the plan.
 
 ## Common mistakes
 
-**`LIMIT` without `ORDER BY`.** Undefined rows, and it usually looks fine in
-testing.
-
-**`ORDER BY` without a unique tie-breaker when paging.** Duplicated and
-skipped rows, silently.
-
-**Deep `OFFSET` on a large table.** Linear cost per page. Use keyset
-pagination.
-
-**Expecting `LIMIT` to reduce the work.** With no usable index the database
-still sorts everything to find the top ten.
-
-**Assuming the syntax is portable.** `LIMIT` is not in the standard; SQL
-Server and Oracle spell it differently.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `LIMIT` without `ORDER BY` | Undefined rows, and it looks fine in testing | Always order first |
+| `ORDER BY` with no unique tie-breaker when paging | Duplicated and skipped rows, silently | Add the primary key as the last sort key |
+| Deep `OFFSET` on a large table | Linear cost per page | Keyset pagination |
+| Expecting `LIMIT` to reduce the work | With no usable index it still sorts everything | Index the sort column |
+| Assuming the syntax is portable | `LIMIT` is not in the standard | Check your dialect |
 
 ## Practice
 
@@ -299,3 +312,11 @@ the second key the third row is contestable the moment two people tie at that
 salary — and in this table two pairs already do.
 
 </details>
+
+:::keypoints
+- `LIMIT` only means something alongside `ORDER BY`.
+- The sort must be **total** — add a unique column, or paging breaks silently.
+- `OFFSET` makes the database walk and discard, so deep pages get slower.
+- Keyset pagination ("where id > the last one I saw") stays fast at any depth.
+- The syntax is dialect-specific; `LIMIT` is not standard SQL.
+:::

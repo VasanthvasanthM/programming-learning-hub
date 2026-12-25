@@ -51,6 +51,20 @@ INSERT INTO books (id, author_id, title, year) VALUES
     (6, 3, 'Joins in depth',     2025);
 ```
 
+**N+1** is one query for the list, then one more **per row** — 101 queries for
+100 posts. Each one is fast; the count is the problem.
+
+| Fix | Right when | Jump to |
+| --- | --- | --- |
+| A join | You need one child collection | [Fix 1](#fix-1-a-join) |
+| Two queries with `IN` | You need **several** child collections | [Fix 2](#fix-2-two-queries-with-in) |
+| One aggregated query | You only need counts or totals | [Fix 3](#fix-3-one-query-aggregated) |
+| Window functions | You need the top N per group | [Fix 4](#fix-4-window-functions-for-top-n-per-group) |
+
+:::tip
+Count the queries, not the milliseconds. The count is what reveals the growth.
+:::
+
 ## What the code does
 
 ```text
@@ -343,22 +357,14 @@ part, and nothing in the SQL says so.
 
 ## Common mistakes
 
-**Adding an index to fix N+1.** Each query gets faster; there are still N of
-them.
-
-**Joining to fix every case.** Several child collections give a cross
-product. Use separate batched queries.
-
-**Fetching a collection to count it.** Use an aggregate, or a counter cache.
-
-**Chunking an `IN` list one row at a time.** That is N+1 wearing a hat. Chunk
-into thousands.
-
-**Measuring total request time only.** Count the queries; the count is what
-reveals the growth.
-
-**Fixing the one N+1 your profiler found.** They come in clusters — a nested
-loop is N×M.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Adding an index to fix N+1 | Each query gets faster; there are still N of them | Reduce the **number** of queries |
+| Joining to fix every case | Several child collections give a cross product | Separate batched queries |
+| Fetching a collection to count it | All the rows, to produce one number | An aggregate, or a counter cache |
+| Chunking an `IN` list one row at a time | N+1 wearing a hat | Chunk into thousands |
+| Measuring total request time only | Hides the growth pattern | Count the queries |
+| Fixing the one your profiler found | They come in clusters — a nested loop is N×M | Look for the others |
 
 ## Practice
 
@@ -479,3 +485,11 @@ was fetching 6 commit rows to produce 2 numbers, and the real saving came
 from noticing that — not from making the 551 queries faster.
 
 </details>
+
+:::keypoints
+- N+1 is a query count problem, not a query speed problem.
+- Indexes make each query faster and leave the count untouched.
+- One child collection: join. Several: separate queries batched with `IN`.
+- Counts and totals should be aggregated in SQL, never by fetching rows.
+- Count queries per request in development; the number is the symptom.
+:::

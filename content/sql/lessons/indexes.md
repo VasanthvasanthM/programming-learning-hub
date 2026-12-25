@@ -88,6 +88,21 @@ SEARCH people USING INDEX ...        descend log(N) levels, read 1 row
 On five rows the scan is faster, and SQLite would often choose it. On five
 million the scan reads five million rows and the search reads about 23 nodes.
 
+An index is a sorted copy of some columns, so the database can find rows without
+reading them all. It makes reads faster and **every write slower**.
+
+| Index on `(a, b)` serves | |
+| --- | --- |
+| `WHERE a = ?` | **Yes** |
+| `WHERE a = ? AND b = ?` | **Yes** |
+| `WHERE b = ?` | **No** — the leftmost column is required |
+
+| Index this | Not this |
+| --- | --- |
+| Foreign keys (the child side) | Every column |
+| Columns you filter and join on | A boolean or two-value status |
+| Columns you sort by | A column wrapped in a function |
+
 ## The leftmost-prefix rule
 
 This is the rule that decides whether an index gets used, and the one most
@@ -484,23 +499,15 @@ only question is whether the queries you actually run make it a good price.
 
 ## Common mistakes
 
-**Indexing every column.** Write cost on every one, read benefit on few.
-
-**Expecting an index on `(a, b)` to serve `b`.** It does not.
-
-**Wrapping an indexed column in a function.** Index ignored; index the
-expression instead.
-
-**`LIKE '%term%'` and hoping.** Needs full-text or trigram, not a B-tree.
-
-**Indexing a boolean or a three-value status.** Either ignored, or — on
-SQLite — used when a scan would have been cheaper.
-
-**Never running `ANALYZE`.** The planner chooses with statistics it does not
-have.
-
-**Leaving the child side of a foreign key unindexed.** Covered on the
-foreign-key page; it is the most common instance of all of this.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Indexing every column | Write cost on every one, read benefit on few | Index what you filter, join and sort on |
+| Expecting `(a, b)` to serve `b` | It does not — the prefix rule | A separate index |
+| Wrapping an indexed column in a function | The index is ignored | Index the expression instead |
+| `LIKE '%term%'` and hoping | A B-tree cannot do suffix search | Full-text or trigram |
+| Indexing a boolean or three-value status | Ignored, or used when a scan was cheaper | Leave it |
+| Never running `ANALYZE` | The planner chooses with statistics it does not have | Run it |
+| The child side of a foreign key unindexed | Every parent delete scans the child | Index it |
 
 ## Practice
 
@@ -643,3 +650,11 @@ sort, then remove the table lookup — is the whole method, and the plan tells
 you which step you are on.
 
 </details>
+
+:::keypoints
+- An index trades write speed and disk for read speed — never add one by reflex.
+- A composite index serves its **leftmost prefix** only.
+- A function around the column makes the index unusable; index the expression instead.
+- Low-cardinality columns (booleans, two-value statuses) rarely benefit.
+- Run `ANALYZE`, or the planner is choosing blind.
+:::

@@ -1,6 +1,6 @@
 ---
-title: Department-wise top earner
-description: Top-per-group with window functions and with a correlated subquery, why ties mean the answer can have more rows than groups, and how to pick just one.
+title: Department top earner
+description: Routing an approval to each department's highest earner, why a tie stalls the queue, and the difference between keeping every tied row and picking exactly one.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,55 +8,88 @@ order: 63
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Rank within each group using RANK() OVER (PARTITION BY department ORDER BY salary DESC) and keep rank 1. Use RANK to return every tied top earner, or ROW_NUMBER to force exactly one per department.
+reviewed: 2026-12-25
+answer: Rank inside each department with a window function and take the top. Use RANK when every tied top earner should be returned, and ROW_NUMBER with a deterministic tie-break when the caller needs exactly one row per department.
 faq:
-  - question: Should I use RANK or ROW_NUMBER?
-    answer: RANK returns every tied top earner, which is usually what "the top earner" means. ROW_NUMBER returns exactly one, chosen by your tie-break, which is what you want for a one-row-per-group report.
-  - question: Why does GROUP BY not work here?
-    answer: GROUP BY gives you MAX(salary) per department but not the name attached to it, because the name is not functionally dependent on the group. You need to get back to the row.
-  - question: Can the result have more rows than there are departments?
-    answer: Yes, with RANK, when two people share the top salary in one department. That is correct and surprises people expecting one row per group.
-  - question: What about a department with nobody in it?
-    answer: A department table joined with LEFT JOIN keeps it, showing NULL. Ranking the employees table alone can only report departments that have employees.
+  - question: Why does GROUP BY department with MAX(salary) and name not work?
+    answer: The name is not functionally dependent on the group, so the database either rejects the query or picks an arbitrary row. SQLite picks one silently, which is worse.
+  - question: RANK or ROW_NUMBER here?
+    answer: It depends on the caller. RANK returns every person tied at the top; ROW_NUMBER returns exactly one. Neither is more correct — but a routing table needs one row.
+  - question: How do I make ROW_NUMBER deterministic?
+    answer: Add a unique column to the ORDER BY, such as hired_on then id. Without one, two runs of the same query can hand the approval to different people.
+  - question: Why does my query drop a department?
+    answer: Because an inner join or a WHERE against the aggregate removes departments with no employees. Start from the department list and LEFT JOIN the ranking onto it.
 ---
 
-Top-per-group is the single most useful pattern in this block. Once you can
-write it, ten other interview questions are the same query with a different
-`ORDER BY`.
+**Difficulty: Medium** · Tables: `employees` · Needs: `PARTITION BY`
+
+Purchases above a limit route to the highest-paid person in the requester's
+department. That routing table is a query, and it runs every night.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| One row per department | The router reads one approver per department |
+| Name the person, not the figure | A salary cannot approve anything |
+| Never ambiguous | Two people tied at the top stalls the request |
+| Never short | A department missing from the table silently routes nowhere |
+
+Rule 3 is the live one. The sample payroll already contains a tie at the top
+of a department, so this is not a hypothetical.
+
+## The data
 
 This page uses the [sample database](/sql/the-sample-database/).
 
 ```sql
-SELECT department, name, salary FROM employees ORDER BY department, salary DESC;
+SELECT department, name, salary, hired_on
+FROM employees ORDER BY department, salary DESC;
 ```
 
 ```output
-department  | name           | salary
-------------+----------------+-------
-Engineering | Mei Chen       | 140000
-Engineering | Sara Lindqvist | 128000
-Engineering | Arjun Nair     | 115000
-Engineering | Tariq Aziz     | 98000
-Executive   | Dana Reed      | 185000
-Sales       | Paul Mensah    | 120000
-Sales       | Ines Costa     | 92000
-Sales       | Jon Alvarez    | 92000
-Support     | Nia Mwangi     | 67000
-Support     | Leo Fischer    | 67000
+department  | name           | salary | hired_on
+------------+----------------+--------+-----------
+Engineering | Mei Chen       | 140000 | 2020-08-24
+Engineering | Sara Lindqvist | 128000 | 2022-04-25
+Engineering | Arjun Nair     | 115000 | 2021-11-08
+Engineering | Tariq Aziz     | 98000  | 2023-09-18
+Executive   | Dana Reed      | 185000 | 2019-01-07
+Sales       | Paul Mensah    | 120000 | 2020-03-16
+Sales       | Ines Costa     | 92000  | 2021-06-01
+Sales       | Jon Alvarez    | 92000  | 2022-02-14
+Support     | Nia Mwangi     | 67000  | 2023-01-30
+Support     | Leo Fischer    | 67000  | 2024-05-13
 (10 rows)
 ```
 
-Note Support: Nia and Leo both earn 67000. **That tie decides which answer is
-correct**, and it is why the question is asked.
+Support has **two** top earners on 67000. Any query returning "the top
+earner" per department has to decide what to do about that.
 
-## The wrong answer everybody tries first
+:::syntax
+```sql
+SELECT department, name, salary FROM (
+    SELECT department, name, salary,
+           RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS place
+    FROM employees
+) WHERE place = 1;
+```
+
+"Rank inside each department, then keep first place."
+:::
+
+| Approach | Rows for Support | One row always | Jump to |
+| --- | --- | --- | --- |
+| `RANK() = 1` | 2 | No | [Solution 1](#solution-1-rank-keeping-every-tie) |
+| `ROW_NUMBER() = 1` | 1 | Yes | [Solution 2](#solution-2-row-number-exactly-one) |
+| Join to the aggregate | 2 | No | [Solution 3](#solution-3-join-to-the-aggregate) |
+
+## The wrong answer most people try first
 
 ```sql
 SELECT department, name, MAX(salary) AS top_salary
 FROM employees
-GROUP BY department
-ORDER BY department;
+GROUP BY department;
 ```
 
 ```output
@@ -69,54 +102,63 @@ Support     | Nia Mwangi  | 67000
 (4 rows)
 ```
 
-Look at Sales: the top salary is 120000 and the name is Paul Mensah, which
-happens to be right. Now look at Engineering: 140000 and Mei Chen, also right.
-SQLite is being helpful here — it has a documented extension where `MAX` and
-`MIN` make the other bare columns come from the matching row.
+Those names are all correct, and the query is still wrong. `MAX(salary)` is
+computed per group; `name` is not. Engineering's group holds four names and
+the engine hands back one of them.
 
-**That behaviour is not standard.** PostgreSQL and SQL Server reject the query
-outright; MySQL with `ONLY_FULL_GROUP_BY` off returns an arbitrary name.
-Relying on it is relying on one engine's kindness:
+It picks the right one here because of a narrow SQLite rule. With **exactly
+one** `MIN` or `MAX` in the select list, bare columns are read from that
+extreme row. The rule is documented SQLite behaviour rather than standard
+SQL, and the word "one" is load-bearing.
+
+Finance asks for a second column — when the department last hired — and the
+rule stops applying:
 
 ```sql
-SELECT department, name, AVG(salary) AS average_salary
+SELECT department, name,
+       MAX(salary)   AS top_salary,
+       MAX(hired_on) AS last_hire
 FROM employees
 GROUP BY department
 ORDER BY department;
 ```
 
 ```output
-department  | name        | average_salary
-------------+-------------+-------------------
-Engineering | Mei Chen    | 120250.0
-Executive   | Dana Reed   | 185000.0
-Sales       | Paul Mensah | 101333.33333333333
-Support     | Nia Mwangi  | 67000.0
+department  | name        | top_salary | last_hire
+------------+-------------+------------+-----------
+Engineering | Tariq Aziz  | 140000     | 2023-09-18
+Executive   | Dana Reed   | 185000     | 2019-01-07
+Sales       | Jon Alvarez | 120000     | 2022-02-14
+Support     | Leo Fischer | 67000      | 2024-05-13
 (4 rows)
 ```
 
-With `AVG` the extension does not apply, so the `name` is now just *some* row
-from the group — and SQLite happens to pick the same rows, which is precisely
-the danger. Nothing in the output announces that Mei Chen has no particular
-relationship to 120250, and nothing guarantees the next release, or the next
-index, picks her again.
+Engineering now routes to **Tariq Aziz**, who earns 98000, printed beside a
+top salary of 140000. Sales routes to Jon Alvarez on 92000, beside 120000.
+Two aggregates, and the name belongs to neither of them.
 
-Same query shape as the `MAX` version, and confidently wrong.
+Nothing warned you. No error, no null, no duplicate row — just a different
+person holding the approval, in a column that still looks plausible.
 
-The real problem is conceptual: `GROUP BY` collapses rows, so the name is
-gone. Getting a name back means getting back to a **row**.
+PostgreSQL rejects both of these queries outright, and so does MySQL under
+`ONLY_FULL_GROUP_BY`. SQLite answers them. That is the real hazard: a routing
+table that passes review and breaks when somebody adds a column.
 
-## Solution 1: RANK, keeping ties
+:::warning
+A bare column alongside an aggregate is not "the matching row". It is one row
+out of the group, chosen by the engine. Never build a routing rule on it.
+:::
+
+## Solution 1: RANK, keeping every tie
 
 ```sql
-SELECT department, name, salary
-FROM (
+SELECT department, name, salary FROM (
     SELECT department, name, salary,
-           RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS rnk
+           RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS place
     FROM employees
 )
-WHERE rnk = 1
-ORDER BY department, name;
+WHERE place = 1
+ORDER BY department;
 ```
 
 ```output
@@ -125,31 +167,28 @@ department  | name        | salary
 Engineering | Mei Chen    | 140000
 Executive   | Dana Reed   | 185000
 Sales       | Paul Mensah | 120000
-Support     | Leo Fischer | 67000
 Support     | Nia Mwangi  | 67000
+Support     | Leo Fischer | 67000
 (5 rows)
 ```
 
-**Five rows for four departments.** Support returns both Nia and Leo, because
-both earn the department's highest salary and neither is more "the top earner"
-than the other.
+Five rows for four departments. Support returns both people, which is the
+honest answer to "who is the top earner" and the wrong shape for the router.
 
-That is the correct answer to the question as usually worded, and the thing to
-point out before the interviewer does.
+This is the version to give when the caller is a person. Two names and a note
+that they are tied is useful; one name silently chosen is not.
 
-## Solution 2: ROW_NUMBER, exactly one per group
+## Solution 2: ROW_NUMBER, exactly one
 
 ```sql
-SELECT department, name, salary
-FROM (
+SELECT department, name, salary FROM (
     SELECT department, name, salary,
            ROW_NUMBER() OVER (
-               PARTITION BY department
-               ORDER BY salary DESC, hired_on, id
-           ) AS rn
+               PARTITION BY department ORDER BY salary DESC, hired_on, id
+           ) AS place
     FROM employees
 )
-WHERE rn = 1
+WHERE place = 1
 ORDER BY department;
 ```
 
@@ -163,51 +202,40 @@ Support     | Nia Mwangi  | 67000
 (4 rows)
 ```
 
-Four rows for four departments. Support resolves to Nia Mwangi because she
-was hired first — and that is a decision the query states rather than
-stumbles into.
+Four rows for four departments. Support resolves to Nia Mwangi, and it
+resolves to her *every time*, because `hired_on` then `id` breaks the tie.
 
-```text
-ORDER BY salary DESC   the ranking the question asked for
-         hired_on      the tie-break the question did not specify
-         id            a total order, so the result is reproducible
-```
-
-Without the last two terms the winner between Nia and Leo is unspecified, and
-a report built on it can change between runs. **If you use `ROW_NUMBER`, you
-owe the query a tie-break.**
-
-## Solution 3: correlated subquery
+The tie-break is the part that matters. Without it:
 
 ```sql
-SELECT e.department, e.name, e.salary
-FROM employees AS e
-WHERE e.salary = (
-    SELECT MAX(s.salary) FROM employees AS s WHERE s.department = e.department
+SELECT department, name, salary FROM (
+    SELECT department, name, salary,
+           ROW_NUMBER() OVER (PARTITION BY department ORDER BY salary DESC) AS place
+    FROM employees
 )
-ORDER BY e.department, e.name;
+WHERE place = 1 AND department = 'Support';
 ```
 
 ```output
-department  | name        | salary
-------------+-------------+-------
-Engineering | Mei Chen    | 140000
-Executive   | Dana Reed   | 185000
-Sales       | Paul Mensah | 120000
-Support     | Leo Fischer | 67000
-Support     | Nia Mwangi  | 67000
-(5 rows)
+department | name       | salary
+-----------+------------+-------
+Support    | Nia Mwangi | 67000
+(1 row)
 ```
 
-Same five rows as `RANK`, and for the same reason — "equal to the group's
-maximum" is true of both tied rows. This is the answer to give when the
-interviewer says "without window functions", and it reads well.
+One row, which is the right shape and an unsafe answer. `ROW_NUMBER` must
+assign 1 and 2 to the two tied rows, and nothing says which gets 1. A
+different query plan, an index change or a `VACUUM` can swap them.
 
-Its cost is the correlated subquery: one `MAX` per row of `employees`, where
-the window version computes each partition once. On a large table that gap is
-the whole difference.
+:::tip
+`ORDER BY salary DESC, hired_on, id` ends in a unique column. That makes the
+ordering total, so the result cannot change between runs. Longest-serving
+wins the tie, which is also a rule you can defend to the person who lost it.
+:::
 
-## Solution 4: join to the aggregate
+## Solution 3: join to the aggregate
+
+The pre-window-function answer, still worth knowing because it reads well:
 
 ```sql
 SELECT e.department, e.name, e.salary
@@ -215,8 +243,9 @@ FROM employees AS e
 JOIN (
     SELECT department, MAX(salary) AS top_salary
     FROM employees GROUP BY department
-) AS t ON t.department = e.department AND e.salary = t.top_salary
-ORDER BY e.department, e.name;
+) AS tops
+  ON tops.department = e.department AND tops.top_salary = e.salary
+ORDER BY e.department;
 ```
 
 ```output
@@ -225,164 +254,204 @@ department  | name        | salary
 Engineering | Mei Chen    | 140000
 Executive   | Dana Reed   | 185000
 Sales       | Paul Mensah | 120000
-Support     | Leo Fischer | 67000
 Support     | Nia Mwangi  | 67000
+Support     | Leo Fischer | 67000
 (5 rows)
 ```
 
-The portable, pre-window answer. One pass to find each department's maximum,
-one join to recover the rows that have it — which is exactly what the window
-function does internally, written out by hand.
+Two passes over the table, and the same tie behaviour as `RANK` — Support
+returns twice. Both halves of the join condition are required; drop the
+department half and every employee matches every department's maximum.
 
-## Including empty departments
+## Never short: departments with nobody in them
 
-Every form so far can only report departments that have employees. If the
-organisation has a department with nobody in it, you need the department list
-as the driving table:
+Every form above starts from `employees`, so a department with no staff
+cannot appear. Here is what that looks like when the department list is
+real:
+
+```sql setup
+CREATE TABLE departments (
+    name       TEXT PRIMARY KEY,
+    cost_centre TEXT NOT NULL
+);
+
+INSERT INTO departments (name, cost_centre) VALUES
+    ('Engineering', 'CC-100'),
+    ('Executive',   'CC-001'),
+    ('Sales',       'CC-200'),
+    ('Support',     'CC-300'),
+    ('Legal',       'CC-400');
+```
+
+Legal is funded and unstaffed — a department the router still has to have a
+row for.
 
 ```sql
-WITH all_departments(name) AS (
-    VALUES ('Engineering'), ('Sales'), ('Support'), ('Executive'), ('Research')
-),
-ranked AS (
+SELECT d.name AS department, top.name AS approver, top.salary
+FROM departments AS d
+LEFT JOIN (
     SELECT department, name, salary,
-           RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS rnk
+           ROW_NUMBER() OVER (
+               PARTITION BY department ORDER BY salary DESC, hired_on, id
+           ) AS place
     FROM employees
-)
-SELECT d.name AS department,
-       COALESCE(GROUP_CONCAT(r.name, ', '), '(nobody)') AS top_earners,
-       MAX(r.salary) AS salary
-FROM all_departments AS d
-LEFT JOIN ranked AS r ON r.department = d.name AND r.rnk = 1
-GROUP BY d.name
+) AS top
+  ON top.department = d.name AND top.place = 1
 ORDER BY d.name;
 ```
 
 ```output
-department  | top_earners             | salary
-------------+-------------------------+-------
-Engineering | Mei Chen                | 140000
-Executive   | Dana Reed               | 185000
-Research    | (nobody)                | NULL
-Sales       | Paul Mensah             | 120000
-Support     | Leo Fischer, Nia Mwangi | 67000
+department  | approver    | salary
+------------+-------------+-------
+Engineering | Mei Chen    | 140000
+Executive   | Dana Reed   | 185000
+Legal       | NULL        | NULL
+Sales       | Paul Mensah | 120000
+Support     | Nia Mwangi  | 67000
 (5 rows)
 ```
 
-Research appears with `(nobody)`, and Support's two tied earners are collected
-into one row. The pattern — generate the full list of groups, `LEFT JOIN` the
-ranked rows, aggregate — is the same one the
-[Nth-highest](/sql/nth-highest-salary/) page uses, and it is how you make a
-report's shape independent of the data.
+Five rows for five departments. Legal shows a blank approver, which the
+router can escalate; a missing row it would simply not see.
+
+Note where `top.place = 1` sits. In the `ON` clause it filters the right-hand
+side before the join. Moved to `WHERE`, it would test Legal's `NULL` place
+against 1, that test would be unknown, and Legal would vanish — turning the
+outer join back into an inner one.
 
 ## Why it works
 
-`GROUP BY` and window ranking answer two different questions, and the top-per-
-group problem needs both halves at once:
+`PARTITION BY department` is the whole idea. It restarts the window at every
+department boundary, so the ranking is computed inside each group instead of
+across the table.
 
-```text
-GROUP BY     gives you a value per group, and destroys the rows
-RANK OVER    gives you a position per row, and keeps the rows
-```
+The rest is a choice the SQL cannot make for you:
 
-The question asks "which **row** holds the maximum", so any approach has to
-end up at a row. The window function keeps rows throughout and labels them.
-The correlated subquery and the join-to-aggregate both compute the value
-first and then find rows matching it — a two-step recovery of what `GROUP BY`
-threw away.
+| Question | Function |
+| --- | --- |
+| Who is tied at the top? | `RANK` — every tied row, so the count varies |
+| Who gets the approval? | `ROW_NUMBER` with a total order — exactly one row |
 
-That is also why the tie behaviour differs between solutions in the way it
-does. `RANK` and the two value-matching forms all say "every row whose salary
-equals the group maximum", so they return the same five rows. `ROW_NUMBER`
-says "the first row in this order", which is a different question that
-happens to have one answer per group by construction.
+Both are correct answers to different questions. The bug is answering the
+second question with a query that cannot promise one row, or the first with a
+query that silently drops a name.
 
-So the choice is not stylistic. **Ask whether the answer should have one row
-per group or one row per winner** — those are different reports, and the
-function you reach for is the one that encodes the answer.
+The `GROUP BY` version fails for a different reason. An aggregate collapses
+a group to one row, and `name` has no single value in that group. SQL that
+rejects the query is doing you a favour. SQLite's answer is a guess, and a
+guess that is stable in a ten-row test table.
 
 ## Common mistakes
 
-**`GROUP BY department` with a bare `name`.** Rejected by PostgreSQL, silently
-arbitrary on MySQL, and only accidentally right on SQLite with `MAX`.
-
-**Assuming one row per department.** `RANK` returns every tied winner.
-
-**`ROW_NUMBER` with no tie-break.** The winner is unspecified and can change.
-
-**Filtering with `WHERE rnk = 1` inside the same `SELECT`.** Window functions
-are not available in `WHERE`; wrap the query first.
-
-**Reporting only departments with employees** when the question implies all of
-them.
-
-**A correlated subquery on a large table** where a window function does one
-pass.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `GROUP BY department` with a bare `name` | An arbitrary name per group, stable in testing | Rank, then filter |
+| `ROW_NUMBER` with no unique tie-break | One row, but possibly a different person each run | End `ORDER BY` with `id` |
+| `RANK` where the caller needs one row | Extra rows on a tie, so the router sees two approvers | `ROW_NUMBER` |
+| `WHERE place = 1` in the outer query of a `LEFT JOIN` | Unstaffed departments vanish | Put it in the `ON` clause |
+| Joining to the aggregate on salary only | Every employee matches every department's maximum | Join on both columns |
+| `MAX(salary)` as the answer | A number cannot approve a purchase | Return the person |
 
 ## Practice
 
-<details><summary>For each department, show the top earner, the gap to the second-highest salary, and the department's share of total payroll.</summary>
+<details><summary><strong>Medium.</strong> The router also wants a fallback. For each department return the approver and the deputy — the next distinct salary level down — with blanks where there is no deputy.</summary>
+
+Two different rankings over the same window. `ROW_NUMBER` picks the single
+approver; `DENSE_RANK` identifies the next pay level, which is not the same
+as the next row.
 
 ```sql
 WITH ranked AS (
-    SELECT department, name, salary, hired_on, id,
-           ROW_NUMBER() OVER (PARTITION BY department
-                              ORDER BY salary DESC, hired_on, id) AS rn,
-           DENSE_RANK() OVER (PARTITION BY department
-                              ORDER BY salary DESC)                AS dr
+    SELECT department, name, salary,
+           ROW_NUMBER() OVER (
+               PARTITION BY department ORDER BY salary DESC, hired_on, id
+           ) AS seat,
+           DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS level
     FROM employees
-),
-totals AS (
-    SELECT department,
-           SUM(salary) AS dept_payroll,
-           (SELECT SUM(salary) FROM employees) AS company_payroll
-    FROM employees GROUP BY department
 )
-SELECT r.department,
-       r.name                                      AS top_earner,
-       r.salary                                    AS top_salary,
-       MIN(CASE WHEN r2.dr = 2 THEN r2.salary END) AS second_salary,
-       r.salary - MIN(CASE WHEN r2.dr = 2 THEN r2.salary END) AS gap,
-       t.dept_payroll,
-       ROUND(100.0 * t.dept_payroll / t.company_payroll, 1) AS pct_of_payroll
-FROM ranked AS r
-JOIN totals  AS t  ON t.department = r.department
-LEFT JOIN ranked AS r2 ON r2.department = r.department AND r2.dr = 2
-WHERE r.rn = 1
-GROUP BY r.department, r.name, r.salary, t.dept_payroll, t.company_payroll
-ORDER BY pct_of_payroll DESC;
+SELECT department,
+       MAX(CASE WHEN seat = 1 THEN name END) AS approver,
+       MIN(CASE WHEN level = 2 THEN name END) AS deputy
+FROM ranked
+GROUP BY department
+ORDER BY department;
 ```
 
 ```output
-department  | top_earner  | top_salary | second_salary | gap   | dept_payroll | pct_of_payroll
-------------+-------------+------------+---------------+-------+--------------+---------------
-Engineering | Mei Chen    | 140000     | 128000        | 12000 | 481000       | 43.6
-Sales       | Paul Mensah | 120000     | 92000         | 28000 | 304000       | 27.5
-Executive   | Dana Reed   | 185000     | NULL          | NULL  | 185000       | 16.8
-Support     | Nia Mwangi  | 67000      | NULL          | NULL  | 134000       | 12.1
+department  | approver    | deputy
+------------+-------------+---------------
+Engineering | Mei Chen    | Sara Lindqvist
+Executive   | Dana Reed   | NULL
+Sales       | Paul Mensah | Ines Costa
+Support     | Nia Mwangi  | NULL
 (4 rows)
 ```
 
-Four departments, one row each. Three things worth reading closely:
+Support has no deputy. Nia and Leo are on the same figure, so the department
+has two people and one pay level — `DENSE_RANK` never issues a 2. Executive
+has no deputy because it has one employee. Same blank, two different reasons.
 
-```text
-rn = 1        exactly one top earner per department, tie-break included
-dr = 2        the second DISTINCT salary, via a LEFT JOIN back to ranked
-gap = NULL    Executive and Support have no second distinct salary
-```
-
-Executive has one employee, and Support has two who earn the same — so both
-correctly show `NULL` for the gap rather than `0`. Those are different facts,
-and a `COALESCE(gap, 0)` here would merge "there is no second salary" with
-"the second salary is identical", which are not the same situation.
-
-Note that `pct_of_payroll` sums to exactly 100 across the four rows. That is
-the check worth running on any percentage-of-total column, and the
-[percentage of total](/sql/percentage-of-total/) page covers why it is easier
-to get wrong than it looks.
-
-Two `ranked` references in one query is also worth noticing: a CTE can be
-joined to itself, which is what lets the second-highest salary be looked up
-without computing the ranking twice.
+`MIN(CASE …)` rather than `MAX` for the deputy is deliberate: Engineering's
+level 2 holds one person, but a level holding two would otherwise return a
+name chosen by sort order. `MIN` at least makes that choice explicit and
+repeatable.
 
 </details>
+
+<details><summary><strong>Hard.</strong> Finance wants the routing table annotated: each approver, the gap to the next pay level below them, and what share of the department's payroll they take.</summary>
+
+Three different scopes in one row — the approver's own salary, a value from
+another row, and a total over the whole partition. Window functions can
+produce all three in a single pass, with no self join.
+
+```sql
+WITH ranked AS (
+    SELECT department, name, salary,
+           ROW_NUMBER() OVER (
+               PARTITION BY department ORDER BY salary DESC, hired_on, id
+           ) AS seat,
+           salary - LEAD(salary) OVER (
+               PARTITION BY department ORDER BY salary DESC
+           ) AS gap_below,
+           ROUND(100.0 * salary / SUM(salary) OVER (PARTITION BY department), 1) AS pct_of_payroll
+    FROM employees
+)
+SELECT department, name, salary, gap_below, pct_of_payroll
+FROM ranked
+WHERE seat = 1
+ORDER BY department;
+```
+
+```output
+department  | name        | salary | gap_below | pct_of_payroll
+------------+-------------+--------+-----------+---------------
+Engineering | Mei Chen    | 140000 | 12000     | 29.1
+Executive   | Dana Reed   | 185000 | NULL      | 100.0
+Sales       | Paul Mensah | 120000 | 28000     | 39.5
+Support     | Nia Mwangi  | 67000  | 0         | 50.0
+(4 rows)
+```
+
+Read Support's row. `gap_below` is 0, not `NULL`, because Leo earns the same
+as Nia — there is a row below and no gap. Executive's is `NULL`: no row
+below at all. Those two cases look alike in a report and mean opposite
+things.
+
+`SUM(salary) OVER (PARTITION BY department)` has no `ORDER BY`, so its frame
+is the whole partition rather than a running total. That is the one-word
+difference between "share of department payroll" and "share of payroll so
+far", and it is the most common mistake in this shape.
+
+The `WHERE seat = 1` runs after the windows are computed, which is why the
+percentage is still of the full department. Filter to the top earner first
+and every share becomes 100%.
+
+</details>
+
+:::keypoints
+- `PARTITION BY` restarts the ranking at each group, which is the whole mechanism.
+- `RANK` keeps every tied row; `ROW_NUMBER` guarantees one. Pick by what the caller needs.
+- A `ROW_NUMBER` tie-break must end in a unique column or the winner can change between runs.
+- A bare column beside an aggregate is an arbitrary row, and SQLite will not tell you.
+- To keep empty groups, start from the group list and put the rank filter in `ON`.
+:::

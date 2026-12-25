@@ -63,6 +63,21 @@ works that way.
 Note `added_on` on the new row: it was not supplied, and the column's
 `DEFAULT` filled it in.
 
+:::syntax
+```sql
+INSERT INTO table (col_a, col_b)     -- always name the columns
+VALUES (1, 'x'), (2, 'y')            -- several rows in one statement
+RETURNING id;                        -- get the generated key back
+```
+:::
+
+| | |
+| --- | --- |
+| Always name the columns | Or adding a column silently misplaces data |
+| One statement, many rows | Orders of magnitude faster than a loop |
+| A failed multi-row insert | Leaves **no** rows — it is one statement |
+| Getting the new id | `RETURNING`, never `SELECT MAX(id)` |
+
 ## Defaults
 
 ```sql
@@ -295,18 +310,13 @@ column currently sits. Schemas are living things, and positions move.
 
 ## Common mistakes
 
-**Omitting the column list.** Works until a column is added, then puts data
-in the wrong place — sometimes without failing.
-
-**One statement per row in a loop.** Orders of magnitude slower than a batch.
-
-**`SELECT MAX(id)` to find what you just inserted.** Wrong under
-concurrency. Use `RETURNING`.
-
-**Assuming a failed multi-row insert left some rows.** It left none.
-
-**Inserting a string into a numeric column on SQLite.** Permitted unless the
-table is `STRICT` — see the data-types page.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Omitting the column list | Works until a column is added, then misplaces data — sometimes without failing | Name the columns |
+| One statement per row in a loop | Orders of magnitude slower | One multi-row `INSERT` |
+| `SELECT MAX(id)` to find what you inserted | Wrong under concurrency | `RETURNING` |
+| Assuming a failed multi-row insert left some rows | It left none | Expected — it is one statement |
+| Inserting a string into a numeric column on SQLite | Permitted unless the table is `STRICT` | Use `STRICT` tables |
 
 ## Practice
 
@@ -355,3 +365,11 @@ column default, which is the right home for it — a value the table knows
 about, rather than one every insert has to remember to supply.
 
 </details>
+
+:::keypoints
+- Name the columns, every time — the positional form breaks on the next migration.
+- A multi-row `INSERT` is one statement: all of it applies, or none of it.
+- Batching rows is the single biggest insert speed-up available.
+- `RETURNING` is the only concurrency-safe way to learn the generated key.
+- `INSERT ... SELECT` loads from a query without a round trip.
+:::

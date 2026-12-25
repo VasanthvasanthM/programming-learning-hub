@@ -1,6 +1,6 @@
 ---
 title: Comments and style
-description: The three comment forms, what Javadoc adds, and the naming and brace conventions every Java codebase follows — none of which the compiler enforces.
+description: The three comment forms, what Javadoc adds, and the naming and brace conventions every Java codebase follows, none of which the compiler enforces.
 kind: lesson
 track: java
 block: A · Getting started
@@ -8,22 +8,33 @@ order: 7
 runtime: java
 version: OpenJDK 21
 tested: yes
-reviewed: 2026-12-23
-answer: Java has three comment forms — // to end of line, /* */ over several lines, and /** */ for Javadoc documentation. The naming conventions around them are conventions, not rules, and the compiler will happily accept code that breaks every one of them.
+reviewed: 2026-12-24
+answer: Java has three comment forms — // to the end of the line, /* */ across lines, and /** */ for Javadoc. The naming conventions around them are conventions, not rules, and the compiler accepts code that breaks every one.
 faq:
-  - question: What makes a Javadoc comment different from an ordinary one?
-    answer: Only the extra asterisk, as far as the compiler is concerned. The javadoc tool reads /** */ comments placed immediately before a class, method or field and generates HTML documentation from them, and IDEs show them when you hover over a call.
-  - question: Do comment conventions actually matter if the compiler ignores them?
-    answer: Yes, because the compiler is not your audience. Java codebases live for decades and are read far more than they are written, and a name that breaks convention makes a reader stop and check whether something unusual is happening.
+  - question: What makes a Javadoc comment different?
+    answer: Only the extra asterisk, as far as the compiler is concerned. The javadoc tool reads /** */ comments before a class or method and generates documentation, and IDEs show them when you hover.
+  - question: Do conventions matter if the compiler ignores them?
+    answer: Yes, because the compiler is not your audience. A name that breaks convention makes a reader stop and check whether something unusual is happening.
   - question: Should I comment out code instead of deleting it?
-    answer: No. Version control remembers it; a commented-out block only tells the next reader that someone was unsure. Delete it. The one exception is a short commented line showing an alternative you deliberately rejected, with the reason.
+    answer: No. Version control remembers it. A commented-out block only tells the next reader that someone was unsure.
   - question: Why four spaces and not tabs?
-    answer: Convention, and a strong one — the standard Java style guides, the JDK source and every mainstream formatter use four spaces. Nothing breaks if you use tabs, but you will be fighting the tooling and every diff you produce.
+    answer: Convention, and a strong one. The standard style guides, the JDK source and every mainstream formatter use four spaces.
 ---
 
-Java has three ways to write a comment, and a set of naming conventions so widely
-followed that breaking them reads as a mistake even though the compiler does not
-care.
+| Form | Used for |
+| --- | --- |
+| `// ...` | To the end of the line |
+| `/* ... */` | Across lines — **cannot** be nested |
+| `/** ... */` | Javadoc, for the API others call |
+
+| Thing | Convention |
+| --- | --- |
+| Class | `PascalCase` |
+| Method, variable | `camelCase` |
+| Constant | `UPPER_SNAKE_CASE` |
+| Package | `all.lower.case` |
+
+The compiler ignores every one of those. Every reader does not.
 
 ## The three forms
 
@@ -46,13 +57,15 @@ https://example.com/orders
 100 % of 50 /* still a string */
 ```
 
-The last two lines are the point. Comment markers inside a string literal are
-ordinary characters: the `//` in a URL does not start a comment, and neither does
-the `/*` inside the second string. The compiler reads string literals before it
-reads comments, so there is no ambiguity — but a syntax highlighter that gets this
-wrong will colour half your file green, which is how you know it is a bad one.
+- `//` comments to the end of the line
+- `/* */` comments across lines
+- `/** */` is Javadoc, below
 
-The third form carries documentation:
+Note the two printed lines. The `//` inside `https://` is not a comment, and
+neither is the `/* */` inside the string. Comment markers inside a string literal
+are just characters.
+
+## Javadoc
 
 ```java Style.java
 public class Style {
@@ -78,21 +91,17 @@ public class Style {
 1249
 ```
 
-A `/** */` block placed immediately before a class, method or field is **Javadoc**.
-The `javadoc` tool turns these into HTML, and every IDE shows them when you hover
-over a call — which is the real reason to write them. `@param` describes one
-argument, `@return` the result, and `@throws` an exception the caller should know
-about.
+The extra asterisk is the only difference the compiler sees. The `javadoc` tool
+turns these into documentation, and your editor shows them when you hover over a
+call.
 
-Document the things a caller cannot see from the signature: the units, whether
-null is allowed, what counts as invalid. "Returns the total" adds nothing; "in
-whole pence" prevents a defect.
+Worth writing on anything another person will call. Not worth writing on a
+three-line private helper.
 
 ## Why it works
 
-A comment is removed by the compiler before your code is analysed, so a comment
-can never change behaviour. That is worth stating because of one case where it
-nearly looks as though it could:
+The compiler strips comments before it does anything else. So a comment cannot
+change behaviour — and it also cannot be nested:
 
 ```java Style.java
 public class Style {
@@ -112,23 +121,13 @@ Style.java:5: error: ';' expected
 1 error
 ```
 
-**Block comments do not nest.** The comment ended at the first `*/`, so
-`still outer? */` is code — and nonsense. This is why commenting out a region that
-already contains a block comment breaks, and why `//` on every line, which your
-editor can do in one keystroke, is the safe way to disable a block of code.
+The first `*/` ended the comment. Everything after it is code again, and
+`still outer? */` is not valid Java.
 
-### The conventions, and what happens when you ignore them
+This is why commenting out a block that already contains a block comment breaks.
+Use `//` on each line instead — your editor does it for you.
 
-| Thing | Convention | Example |
-|---|---|---|
-| class, interface, record, enum | `UpperCamelCase`, a noun | `OrderTotal` |
-| method | `lowerCamelCase`, usually a verb | `calculateTotal` |
-| variable, parameter, field | `lowerCamelCase` | `unitPrice` |
-| constant (`static final`) | `UPPER_SNAKE_CASE` | `MAX_RETRIES` |
-| package | all lower case, dots, no underscores | `com.example.orders` |
-| type parameter | one capital letter | `T`, `K`, `V` |
-
-Now watch the compiler not care:
+## Conventions the compiler ignores
 
 ```java style.java
 public class style {
@@ -148,20 +147,22 @@ public class style {
 15
 ```
 
-Every name in that file breaks a convention and it compiles and runs perfectly.
-That is the whole reason conventions have to be discussed: nothing enforces them,
-and a codebase where half the authors invent their own becomes unreadable one file
-at a time.
+That compiles and runs, and every name in it is wrong by convention.
 
-The reason they are worth following is that a Java reader uses capitalisation as
-information. `Order.process()` is a static call on a class; `order.process()` is a
-call on an object. `MAX_RETRIES` cannot change; `maxRetries` might. Break the
-convention and every reader has to look it up.
+| Thing | Convention | Example |
+|---|---|---|
+| class | UpperCamelCase | `OrderTotal` |
+| method | lowerCamelCase | `orderTotal` |
+| variable | lowerCamelCase | `unitPrice` |
+| constant | UPPER_SNAKE_CASE | `MAX_USERS` |
+| package | all lower case | `com.example.orders` |
 
-### Braces and indentation
+So the version above should be `class Style`, `MAX_USERS`, `mainThing` and
+`value`.
 
-The Java convention is the opening brace at the **end** of the line, four spaces
-of indentation, and braces even around single statements:
+The compiler does not care. Every reader does, and so does every tool.
+
+## Braces and spacing
 
 ```java Style.java
 public class Style {
@@ -181,30 +182,26 @@ public class Style {
 sold out
 ```
 
-This differs from C#, where the brace goes on its own line, and from nothing else
-that matters. Keeping the braces on single-statement `if`s is not fussiness: it is
-the fix for a specific class of bug where a second line is added later and
-silently falls outside the condition.
+The house style across Java, used by the JDK itself:
 
-Let a formatter do all of this. Every IDE has one, `google-java-format` and
-Spotless run in a build, and an argument about brace placement is an argument
-nobody should be paid to have.
+- opening brace on the same line
+- `} else {` on one line
+- four spaces of indentation, never tabs
+- a space after `if`, `for` and `while`
+- always braces, even for one statement
+
+None of it is enforced. All of it is expected.
 
 ## Common mistakes
 
-**Commenting what the code says.** `i++; // increment i` is noise. Comment the
-*why*: the constraint, the reason for the odd order, the bug this guards against.
-
-**Leaving commented-out code in place.** Git remembers it. The next reader cannot
-tell whether it matters.
-
-**Nesting block comments.** They do not nest; use `//` per line.
-
-**Writing Javadoc that repeats the signature.** `@param items the items` is worse
-than no comment, because it has to be maintained.
-
-**Starting a class name with a lower-case letter,** or a variable with a capital.
-Both compile; both make every later reader hesitate.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Nesting block comments | The first `*/` ends it | Use `//` per line |
+| Commenting out code instead of deleting it | The file gets harder to read | Delete it; version control remembers |
+| Comments that repeat the code | `// add one to count` is noise | Explain **why** |
+| Stale comments | Worse than none — they are believed | Update or delete with the code |
+| Breaking the naming conventions | Compiles, and slows every reader | Follow them |
+| Javadoc on everything | Noise that rots | Write it for the API others call |
 
 ## Practice
 
@@ -218,34 +215,27 @@ public class Style {
 }
 ```
 
-<details><summary>Does either line contain a comment?</summary>
+<details><summary>There are slashes everywhere. Which ones are comments?</summary>
 
 ```output
 C:\Users\ana
 division: 10 // 3
 ```
 
-Neither. The `//` on the first line is after the string, in real code, and is a
-comment — but it is not part of the output. The `//` inside the second string is
-just two characters.
+Only the one after the closing quote on the first line.
 
-The backslashes are a separate rule: `\\` in a string literal means one backslash,
-because a single `\` starts an escape sequence. A Windows path in Java source
-needs every separator doubled, which is one reason `java.nio.file.Path` exists.
+The `\\` in the path is an escaped backslash, so it prints as one. And the `//`
+inside the second string is inside a string, so it prints as text.
 
-</details>
-
-<details><summary>Which of these names would a Java reader expect, and why: userCount, UserCount, USER_COUNT?</summary>
-
-All three are legal, and each says something different to a reader.
-
-`userCount` is a variable or a field — something that holds a value and may change.
-`UserCount` is a type: a class, record or interface, so a reader expects to be able
-to write `new UserCount(...)` or use it as a type. `USER_COUNT` is a `static final`
-constant, fixed at compile time and usually shared across the class.
-
-Choosing the wrong one does not break the build. It makes every reader of that line
-check what kind of thing they are looking at, which is exactly the cost conventions
-exist to remove.
+Comment markers only work outside string literals. Syntax highlighting in your
+editor is the quickest way to see which is which.
 
 </details>
+
+:::keypoints
+- Three comment forms; `/* */` cannot be nested.
+- Javadoc (`/** */`) is tooling-readable and belongs on public API.
+- Naming conventions are not enforced, and every reader relies on them anyway.
+- Comment the reason, the unit, or the workaround — never the syntax.
+- A stale comment is worse than no comment, because it is trusted.
+:::

@@ -25,6 +25,23 @@ An environment variable is just a name and a value that a program inherits from
 whatever started it. They are how configuration reaches a program without being
 written into its code — and how secrets reach it without being written into Git.
 
+On this page you will learn how to:
+
+- set a variable for a shell, for one command, or from a file
+- see why `export` is the word that decides whether a program can read it
+- keep a secret out of `ps`, your shell history and the repository
+- mask secrets in your own logs, which no amount of careful supply can fix
+
+:::syntax
+```bash
+export NAME=value           # set it, and hand it to child processes
+NAME=value command          # set it for one command only
+set -a; source .env; set +a # load a whole file, exported
+```
+
+No spaces around the `=`. Without `export`, only the shell can see it.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -69,9 +86,11 @@ $ python -c "import os; print(os.environ.get('DATABASE_PORT'))"
 5432
 ```
 
-**Variables are inherited, never sent back.** A program cannot change your
-shell's environment, which is why a script that calls `export` has no effect on
-the terminal that ran it.
+:::note
+Variables are inherited, never sent back. A program cannot change your shell's
+environment, which is why a script that calls `export` has no effect on the
+terminal that ran it.
+:::
 
 ## Setting a variable for one command
 
@@ -119,16 +138,26 @@ $ chmod 600 .env
 $ echo ".env" >> .gitignore
 ```
 
-Permission `600` keeps other accounts on the machine from reading it.
-`.gitignore` keeps it out of the repository. Commit a `.env.example` holding the
-*names* with empty or fake values, so a colleague knows what to set without
-receiving your credentials.
+| Rule | What it prevents |
+| --- | --- |
+| `chmod 600 .env` | Other accounts on the machine reading it |
+| `.env` in `.gitignore` | The values reaching the repository and every clone |
+| Commit `.env.example` instead | A colleague guessing which names to set |
+
+:::tip
+`.env.example` holds the *names* with empty or fake values, so somebody can set
+up the project without receiving your credentials.
+:::
 
 ## Why it works — a command line is public, a file is not
 
 The most common way a secret leaks is not a hack. It is passing it as an
-argument, because **the full command line of every running process is readable by
-every user on the machine**.
+argument.
+
+:::warning
+The full command line of every running process is readable by every user on the
+machine.
+:::
 
 ```bash
 $ ./shop-api --db-password=hunter2 &
@@ -277,23 +306,14 @@ a command line. How it arrives changes; that rule does not.
 
 ## Common mistakes
 
-**Leaving off `export`.** The shell sees the variable and the program does not,
-which looks like the program ignoring its configuration.
-
-**Passing a secret as a command-line argument.** Visible in `ps` to every user
-on the machine, and saved in your history.
-
-**Committing `.env`.** Add it to `.gitignore` before the first commit, not
-after. Commit `.env.example` with the names only.
-
-**Thinking `git rm` undoes a leak.** The value is still in the old commit and in
-every clone. Rotate the secret first; history rewriting is secondary.
-
-**Printing the whole environment when debugging.** `printenv` in a log dumps
-every credential the process holds. Mask by name instead.
-
-**Setting secrets in `.bashrc`.** Every program you ever run then inherits them,
-including anything you install from the internet.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Leaving off `export` | The shell sees the variable, the program does not — it looks like the app ignoring its config | `export NAME=value` |
+| A secret as a command-line argument | Visible in `ps` to every user on the machine, and saved in your history | Pass it in the environment, read from a file |
+| Committing `.env` | The value is in the repository and in every clone, permanently | `.gitignore` it before the first commit; commit `.env.example` with names only |
+| Thinking `git rm` undoes a leak | The value is still in the old commit | **Rotate the secret first**; rewriting history is secondary |
+| `printenv` in a debug log | Dumps every credential the process holds | Mask values whose name contains `PASSWORD`, `TOKEN`, `SECRET`, `KEY` |
+| Secrets in `.bashrc` | Every program you ever run inherits them, including things you install | Load them only where they are needed |
 
 ## Practice
 
@@ -325,3 +345,12 @@ psql "postgresql://shop@db.example.com:5432/shop" -c "SELECT 1"
 The command line now holds only a path and a username. Confirm the fix the same
 way an attacker would check: run `ps aux | grep psql` while it is working and
 make sure there is nothing to read.
+
+:::keypoints
+- Without `export`, the shell sees the variable and the program it starts does not.
+- Variables are inherited downwards only — a script can never change the environment of the shell that ran it.
+- The full command line of every process is readable by every account on the machine, so a secret must never be an argument.
+- A `.env` file at `600` and in `.gitignore` is the only local method that leaks by no route; commit `.env.example` with names only.
+- `git rm` does not undo a leak — rotate the secret first, rewrite history second.
+- Mask by name (`PASSWORD`, `TOKEN`, `SECRET`, `KEY`) before anything is written, not after.
+:::

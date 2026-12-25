@@ -45,6 +45,17 @@ TypeError: 'set' object is not subscriptable
 Both answer the membership question. Only one answers it quickly, and only one
 can be indexed.
 
+**The short version**
+
+| | `list` | `set` |
+| --- | --- | --- |
+| `x in collection` | Scans every item | **One step**, any size |
+| Order | Kept | None |
+| Duplicates | Allowed | Dropped |
+| Indexing — `c[0]` | Yes | No |
+| Can hold a list | Yes | No — items must be hashable |
+| Empty literal | `[]` | `set()`, **not** `{}` |
+
 ## Why `in` is different
 
 A list compares against each element in turn. A set hashes the value and looks
@@ -227,3 +238,11 @@ Three questions, in order:
 
 If the answer is "I need fast lookup *and* order", you want a dict: keys give
 you set-speed membership and insertion order at the same time.
+
+:::keypoints
+- The reason to pick a set is `in` — one step regardless of size, against a full scan.
+- Sets have no order and no positions, so `my_set[0]` is an error.
+- Items must be hashable: a tuple can go in, a list cannot.
+- `{}` is an empty dict; `set()` is the empty set.
+- A loop that scans a list to test membership is the pattern a set replaces.
+:::

@@ -29,6 +29,29 @@ metric near a target. "Horizontal" means more pods, not bigger ones.
 It is mostly arithmetic, and knowing the formula explains every surprising thing
 it does.
 
+On this page you will learn how to:
+
+- satisfy the two prerequisites, and diagnose `<unknown>/70%`
+- see why the CPU **request** silently sets your scaling point
+- apply the one formula that explains every decision the HPA makes
+- tune `behavior`, and recognise flapping before you cause it
+
+:::syntax
+```yaml
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+```
+
+`averageUtilization` is a percentage of the **request**, not of a core.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -64,7 +87,11 @@ $ kubectl describe hpa shop-api | grep -A2 Warning
            failed to get cpu utilization: missing request for cpu in container api
 ```
 
-`<unknown>` is almost always one of those two causes.
+:::tip
+`<unknown>` is almost always one of those two causes. `kubectl top pods`
+distinguishes them: an error means no metrics-server, working output means the
+request is missing.
+:::
 
 ## The manifest
 
@@ -118,8 +145,10 @@ shop-api   Deployment/shop-api   42%/70%         2         10        3          
 | `averageUtilization` | A **percentage of the CPU request**, averaged over pods |
 | `behavior` | How fast it may move in each direction |
 
-**Use `autoscaling/v2`.** The older `v1` supports CPU only and has no
-`behavior` section.
+:::warning
+Use `autoscaling/v2`. The older `v1` supports CPU only and has no `behavior`
+section.
+:::
 
 ## Why requests matter so much
 
@@ -133,9 +162,12 @@ resources:
 ```
 
 With a 200m request, the target is 140m per pod. With a 1000m request and the
-same HPA, the target is 700m — five times as much work before it scales. So the
-request silently sets the scaling point, and a request copied from another
+same HPA, the target is 700m — five times as much work before it scales.
+
+:::warning
+The request silently sets the scaling point, so a request copied from another
 service gives you scaling behaviour nobody chose.
+:::
 
 ## Reading what it decided
 
@@ -162,9 +194,11 @@ Events:
   Normal  SuccessfulRescale  18s   horizontal-pod-autoscaler  New size: 5; reason: cpu resource utilization above target
 ```
 
+:::tip
 Note `88% (176m) / 70%` — both the percentage and the absolute value, which makes
 the request obvious. And `ScalingLimited: False` tells you it is not pinned at a
 bound.
+:::
 
 When it **is** pinned, that is where you look:
 
@@ -173,7 +207,10 @@ $ kubectl describe hpa shop-api | grep ScalingLimited
   ScalingLimited  True    TooManyReplicas   the desired replica count is more than the maximum replica count
 ```
 
-That is the HPA telling you it wants more pods than `maxReplicas` allows.
+:::note
+That is the HPA telling you it wants more pods than `maxReplicas` allows — the
+signal that the maximum, not the metric, is the binding constraint.
+:::
 
 ## Why it works — one formula
 
@@ -260,8 +297,10 @@ That asymmetry is deliberate. Adding a pod is cheap and reversible;
 removing one you are about to need causes a second spike.
 ```
 
-The `desired` column is the **raw recommendation** from the formula. Scale-up
-acts on it immediately; scale-down does not, which the block underneath shows.
+:::note
+The `desired` column is the raw recommendation from the formula. Scale-up acts on
+it immediately; scale-down does not, which the block underneath shows.
+:::
 
 Three things that output makes concrete.
 
@@ -273,11 +312,13 @@ inside the 10% tolerance, so the HPA does not react to noise. The same at 60 and
 is computed from the current, already-overloaded pods. That is the safe
 direction to be wrong in.
 
-**The recommendation falls long before the replica count does.** At 90 seconds
-the formula asks for 4 and at 105 seconds for 3 — but the stabilisation window
-takes the *highest* recommendation from the last five minutes, which is still 8.
-So the pods stay until those high values age out. People report this as a bug; it
-is the setting working exactly as configured.
+:::warning
+The recommendation falls long before the replica count does. At 90 seconds the
+formula asks for 4 and at 105 seconds for 3 — but the stabilisation window takes
+the *highest* recommendation from the last five minutes, which is still 8. So the
+pods stay until those high values age out. People report this as a bug; it is the
+setting working exactly as configured.
+:::
 
 ## behavior — controlling the speed
 
@@ -308,13 +349,17 @@ behavior:
 | `policies[].type: Percent` | Change by at most this percentage per period |
 | `policies[].type: Pods` | Change by at most this many pods per period |
 
-With several policies, scale-up takes the **most permissive** and scale-down the
-**most restrictive** — the bias toward safety again.
+:::note
+With several policies, scale-up takes the most permissive and scale-down the most
+restrictive — the bias toward safety again.
+:::
 
-**Shorten the scale-down window if your load is genuinely spiky** and you are
-paying for idle pods. Do not set it to zero: that is how you get flapping, where
-the HPA removes pods, utilisation rises, it adds them back, and the cycle repeats
-every minute.
+:::warning
+Shorten the scale-down window if your load is genuinely spiky and you are paying
+for idle pods. Do not set it to zero: that is how you get flapping, where the HPA
+removes pods, utilisation rises, it adds them back, and the cycle repeats every
+minute.
+:::
 
 ## Scaling on memory and other metrics
 
@@ -334,14 +379,18 @@ metrics:
         averageUtilization: 80
 ```
 
-With several metrics the HPA computes a desired count for each and **takes the
-highest**.
+:::note
+With several metrics the HPA computes a desired count for each and takes the
+highest.
+:::
 
-**Memory is usually the wrong metric.** Most applications allocate and hold
-memory — a cache, a connection pool, a runtime heap — so usage does not fall when
-load falls, and adding pods does not reduce per-pod memory. The result is an
-autoscaler that scales up and never comes down. Queue length or requests per
-second are far better signals, and both need custom metrics.
+:::warning
+Memory is usually the wrong metric. Most applications allocate and hold memory — a
+cache, a connection pool, a runtime heap — so usage does not fall when load falls,
+and adding pods does not reduce per-pod memory. The result is an autoscaler that
+scales up and never comes down. Queue length or requests per second are far
+better signals, and both need custom metrics.
+:::
 
 ## Real-world scenarios
 
@@ -360,9 +409,11 @@ $ kubectl describe pod shop-api-6b9c4d7f8e-n8k3p | tail -2
   Warning  FailedScheduling  2m  default-scheduler  0/3 nodes are available: 3 Insufficient cpu.
 ```
 
+:::warning
 The HPA did its job and the cluster has nowhere to put the pods. The HPA adds
-pods; the **cluster autoscaler** adds nodes. Without the latter, `maxReplicas`
-is effectively capped by your current nodes.
+pods; the cluster autoscaler adds nodes. Without the latter, `maxReplicas` is
+effectively capped by your current nodes.
+:::
 
 **"It keeps flapping between 4 and 7 pods."**
 
@@ -384,30 +435,23 @@ standard HPA cannot do because `minReplicas` is at least 1.
 
 **"The HPA and our deploy pipeline are fighting over `replicas`."**
 
+:::warning
 They will. If your manifest sets `replicas: 3` and you re-apply it, you reset
 whatever the HPA chose. Remove `replicas` from the Deployment entirely once an
 HPA manages it, or exclude that field from your tooling.
+:::
 
 ## Common mistakes
 
-**No CPU requests.** The HPA cannot compute a percentage of nothing.
-
-**Copying requests between services.** The request sets the scaling point, so a
-copied value gives you unchosen behaviour.
-
-**Scaling on memory.** Most applications never give it back, so it only ever
-scales up.
-
-**Setting the scale-down window to zero.** That is flapping, by construction.
-
-**Expecting the HPA to add nodes.** It adds pods. Pair it with a cluster
-autoscaler.
-
-**Keeping `replicas` in a Deployment managed by an HPA.** Every `apply` undoes
-the autoscaler.
-
-**`minReplicas: 1`.** One pod means a rollout or a node failure is a full
-outage. Two is the sensible floor for anything serving traffic.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No CPU requests | `TARGETS` shows `<unknown>` — there is no denominator for a percentage | Set `resources.requests.cpu` on the container |
+| Copying requests between services | The request sets the scaling point, so you inherit behaviour nobody chose | Size the request from measurement |
+| Scaling on memory | Most applications allocate and hold, so it scales up and never comes down | Use CPU, or a custom metric such as queue length |
+| A scale-down window of zero | Pods are removed, utilisation rises, they come back — flapping by construction | Keep a window of a few minutes |
+| Expecting the HPA to add nodes | It adds pods, which then sit `Pending` | Pair it with a cluster autoscaler |
+| Keeping `replicas` in an HPA-managed Deployment | Every `apply` resets whatever the autoscaler chose | Remove the field, or exclude it from your tooling |
+| `minReplicas: 1` | A rollout or a node failure becomes a full outage | Two is the sensible floor for anything serving traffic |
 
 ## Practice
 
@@ -425,3 +469,12 @@ pods and will stay pinned at the maximum, with `ScalingLimited` permanently true
 That condition is the signal that `maxReplicas` is the binding constraint rather
 than the metric — and the fix is either a higher maximum with the nodes to back
 it, or accepting that this service runs hot at peak.
+
+:::keypoints
+- The HPA needs metrics-server installed **and** CPU requests on the pods. `<unknown>` is almost always one of those two.
+- `averageUtilization: 70` means 70% of the CPU request, so the request chooses the scaling point.
+- `desired = ceil(current × currentMetric / target)`, clamped to the bounds, and ignored within 10% of target.
+- Scale-up acts immediately; scale-down takes the **highest** recommendation in the stabilisation window, so pods linger on purpose.
+- With several metrics the HPA takes the highest desired count. Memory is usually the wrong one — most apps never give it back.
+- The HPA adds pods; a cluster autoscaler adds nodes. Without one, `maxReplicas` is capped by your current nodes.
+:::

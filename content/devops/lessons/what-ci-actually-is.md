@@ -29,6 +29,22 @@ you push**, instead of somebody doing it by hand before a release.
 That is the whole idea. The rest of this block is the mechanics of making it
 happen on GitHub. This page is about why it is worth the setup.
 
+On this page you will learn how to:
+
+- read a run list, and find the failing step without wading through logs
+- see why a runner starting from nothing is the whole point
+- tell continuous integration, delivery and deployment apart
+- order the stages of a pipeline so failures arrive cheaply
+
+:::syntax
+```bash
+gh run list --limit 5
+gh run view <id> --log-failed
+```
+
+`--log-failed` prints only the step that broke, not the whole log.
+:::
+
 ## The commands at a glance
 
 These read what a pipeline did. The whole block uses them.
@@ -54,10 +70,14 @@ STATUS  TITLE                      WORKFLOW  BRANCH          EVENT         ID   
 -       Nightly dependency audit   Audit     main            schedule      12583700214  —        8h
 ```
 
-Four things to read there. `STATUS` is the tick or cross. `EVENT` says **what
-triggered it** — a push, a pull request, a schedule. `ELAPSED` is how long people
-waited. And `-` in the status column means cancelled or skipped, which is not
-the same as passing.
+Four things to read there:
+
+| Column | What it tells you |
+| --- | --- |
+| `STATUS` | The tick or the cross |
+| `EVENT` | What triggered it — a push, a pull request, a schedule |
+| `ELAPSED` | How long people waited |
+| `-` in `STATUS` | Cancelled or skipped, which is **not** the same as passing |
 
 ```bash
 $ gh run view 12583901882 --log-failed
@@ -68,8 +88,10 @@ test	Run npm test	2026-12-23T09:14:51.2895Z       Received: 20
 test	Run npm test	2026-12-23T09:14:51.3011Z   Tests: 1 failed, 47 passed
 ```
 
-**`--log-failed` is the one to remember.** A full CI log is thousands of lines of
+:::tip
+`--log-failed` is the one to remember. A full CI log is thousands of lines of
 dependency installation; this prints only the step that broke.
+:::
 
 ## What a runner is
 
@@ -93,10 +115,12 @@ your steps on, and throws away.
    the runner is destroyed, a tick or a cross is recorded
 ```
 
-**That the runner starts from nothing is the point.** It has none of your
-environment variables, no globally installed tools you forgot about, and no
-uncommitted files. "Works on my machine" is exactly the class of problem this
-catches, and it catches it because the runner has no machine of its own.
+:::note
+That the runner starts from nothing is the point. It has none of your environment
+variables, no globally installed tools you forgot about, and no uncommitted
+files. "Works on my machine" is exactly the class of problem this catches, and it
+catches it because the runner has no machine of its own.
+:::
 
 ## Why it works — the cost of finding a bug late
 
@@ -182,13 +206,15 @@ one they have learned to ignore.
 
 Two conclusions from that.
 
-**The multiplier is the argument.** A defect reaching production costs more than
-a thousand times what it costs in the editor, and CI moves a large share of them
+The multiplier is the argument. A defect reaching production costs more than a
+thousand times what it costs in the editor, and CI moves a large share of them
 from the "a week later" row to the "two minutes later" row.
 
-**Speed decides whether it works at all.** The table at the bottom is not about
+:::warning
+Speed decides whether it works at all. The table at the bottom is not about
 machines; it is about attention. A 45-minute pipeline stops being feedback and
 becomes a formality that people route around, and a formality catches nothing.
+:::
 
 ## CI, delivery, deployment
 
@@ -200,9 +226,11 @@ Three terms, often muddled:
 | **Continuous delivery** | It is made releasable, and a human decides when |
 | **Continuous deployment** | It goes to production automatically |
 
-**Almost everybody means CI and continuous delivery.** Continuous deployment is a
-real practice and it requires tests you genuinely trust, feature flags and fast
+:::note
+Almost everybody means CI and continuous delivery. Continuous deployment is a
+real practice, and it requires tests you genuinely trust, feature flags and fast
 rollback. Start at CI; the rest of this block builds up to delivery.
+:::
 
 ## What belongs in a pipeline
 
@@ -217,9 +245,11 @@ In the order they should run, because each one is slower than the last:
 | Integration tests | 5–15 minutes | Slow, needs services |
 | Deploy to staging | minutes | Only for changes that passed |
 
-**Order matters because failing early is cheaper.** A formatting error should not
+:::tip
+Order matters because failing early is cheaper. A formatting error should not
 wait behind a fifteen-minute integration suite. The same logic drives caching and
 matrix design, which have their own lessons here.
+:::
 
 ## Real-world scenarios
 
@@ -267,18 +297,14 @@ the next lesson covers the trigger block properly.
 
 ## Common mistakes
 
-**Tolerating a red `main`.** The signal stops meaning anything.
-
-**Re-running until green.** That is a flaky test being hidden, not fixed.
-
-**Putting slow checks first.** A lint error should fail in ten seconds.
-
-**Treating green as proof of correctness.** It means your checks passed.
-
-**A pipeline so slow nobody waits.** It is no longer feedback.
-
-**Only running CI on `main`.** The point is to catch a change *before* it merges,
-so run it on pull requests.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Tolerating a red `main` | The tick stops meaning anything and everyone ignores it | Whoever broke it fixes it immediately; nothing else merges |
+| Re-running until green | A flaky test is hidden, not fixed, and people learn to ignore red | Quarantine it, fix it, keep the signal meaningful |
+| Putting slow checks first | A formatting error waits behind a fifteen-minute suite | Cheapest checks first |
+| Treating green as proof of correctness | It means "the checks we wrote passed" | Add a test reproducing each bug as part of its fix |
+| A pipeline so slow nobody waits | It is a notification, not feedback, and people merge on a hope | Fix the slowest step; aim under five minutes for pull requests |
+| Running CI only on `main` | The change is tested after it is already merged | Run it on pull requests, and require it before merge |
 
 ## Practice
 
@@ -301,3 +327,12 @@ Then make red mean something: require the check to pass before merging, so the
 pipeline is a gate rather than a notification. Once people are actually waiting
 for a fast, trusted pipeline, more tests become worth adding — and until then
 they are cost without benefit.
+
+:::keypoints
+- CI builds and tests every push, so a defect is found in minutes rather than weeks.
+- A runner is a fresh machine with none of your environment, which is exactly why it catches "works on my machine".
+- `gh run view <id> --log-failed` is the command worth memorising.
+- Continuous **integration** tests, **delivery** makes it releasable, **deployment** ships it. Most teams mean the first two.
+- Order the stages cheapest first: lint, types, unit tests, build, integration.
+- A fast pipeline people trust beats a thorough one they have learned to ignore.
+:::

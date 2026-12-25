@@ -28,6 +28,25 @@ Ansible has hundreds of modules. You will use about eight.
 What really matters is the `state:` value you give them. That is what decides
 whether your playbook is safe to run again.
 
+On this page you will learn how to:
+
+- reach for the eight modules that cover most real work
+- look an option up offline with `ansible-doc -s`
+- read a `state:` value and know what it does on the thirtieth run
+- tell `copy` from `template`, and `started` from `restarted`
+- recognise the four `state:` values that report `changed` every single time
+
+:::syntax
+```yaml
+- name: <what this task does>
+  ansible.builtin.<module>:
+    <parameter>: <value>
+    state: <present | absent | directory | started | ...>
+```
+
+One module per task. The `state:` value decides whether it is safe to run again.
+:::
+
 ## The eight
 
 | Module | What it manages |
@@ -79,11 +98,11 @@ ansible.builtin.slurp            Slurps a file from remote nodes
 ansible.builtin.stat             Retrieve file or filesystem status
 ```
 
-**Use `-s` daily.** It gives you a skeleton to paste, so you cannot mistype an
-option name.
-
-**Search before writing a `command` task.** A real module gives you idempotence
-and check mode for free.
+:::tip
+Use `-s` daily. It hands you a skeleton to paste, so you cannot mistype an option
+name. And search the list before writing a `command` task — a real module gives
+you idempotence and check mode at no cost.
+:::
 
 ## `package` — software
 
@@ -128,10 +147,11 @@ Use `apt` or `dnf` directly only if you need an option only they have.
 | `touch` | Create the file, or bump its timestamp |
 | `file` | **Only sets permissions.** Creates nothing. |
 
-**Careful: `state: file` does not create a file.** It only changes permissions on
-something that already exists, and fails if it does not.
-
-To create an empty file, use `touch`. To create one with content, use `copy`.
+:::warning
+`state: file` does not create a file. It only changes permissions on something
+that already exists, and fails if it does not. Use `touch` for an empty file and
+`copy` or `template` for one with content.
+:::
 
 ## `copy` and `template`
 
@@ -157,14 +177,22 @@ To create an empty file, use `touch`. To create one with content, use `copy`.
 | `backup: true` | Keep a copy of what was replaced |
 | `validate` | Test the file before installing it |
 
-**`validate` is worth learning.** Ansible writes the file somewhere temporary, runs
-your command on it (`%s` is the temp path), and only installs it if the command
-passes.
+:::tip
+`validate` is worth learning. Ansible writes the file somewhere temporary, runs
+your command against it — `%s` is the temporary path — and installs it only if
+the command passes. A broken nginx config then fails the task instead of
+breaking nginx.
+:::
 
-A broken nginx config then fails the task — instead of breaking nginx.
+Which of the two to use comes down to one question:
 
-**Use `copy` if the file has no variables.** `template` does the same job plus
-variable substitution. No variables, no need for it.
+| | `copy` | `template` |
+| --- | --- | --- |
+| Sends the file | As it is, byte for byte | Rendered through Jinja2 first |
+| `{{ variables }}` in the file | Arrive literally | Substituted |
+| Conditionals and loops in the file | No | Yes |
+| Source lives in | `files/` | `templates/`, named `.j2` |
+| Reach for it when | The file has no variables | The file has even one |
 
 ## `service` — running and enabled
 
@@ -183,15 +211,16 @@ variable substitution. No variables, no need for it.
 | `restarted` | Stop and start. **Always.** |
 | `reloaded` | Reload. **Always.** |
 
-**`started` is not `restarted`.**
+:::warning
+`started` is not `restarted`. `started` means "be running" and does nothing if it
+already is; `restarted` means "restart now", on every single run. Picking the
+wrong one is how a playbook bounces production nightly.
+:::
 
-- `started` means "be running". Does nothing if it already is.
-- `restarted` means "restart now". Every single run.
-
-Picking the wrong one is how a playbook bounces production on every run.
-
-**Set `enabled` too.** A service can be running but not enabled at boot. It works
-until the next reboot, then quietly does not come back.
+:::tip
+Set `enabled: true` as well. A service can be running and not enabled at boot —
+it works perfectly until the next reboot, and then quietly does not come back.
+:::
 
 ## `user`
 
@@ -205,8 +234,20 @@ until the next reboot, then quietly does not come back.
         append: true
 ```
 
-**Do not forget `append: true`.** Without it, `groups:` *replaces* every group the
-user is in. A task meant to add one group removes all the others.
+| Option | Does |
+| --- | --- |
+| `name` | The account name |
+| `system: true` | A system account, with no home directory by default |
+| `shell` | Login shell — `/usr/sbin/nologin` for a service account |
+| `groups` | Supplementary groups |
+| `append: true` | **Add** to the groups rather than replacing them |
+| `state: absent` | Remove the account |
+
+:::warning
+Do not forget `append: true`. Without it, `groups:` *replaces* every group the
+user belongs to, so a task meant to add one group silently removes all the
+others.
+:::
 
 ## `lineinfile`
 
@@ -226,16 +267,18 @@ user is in. A task meant to add one group removes all the others.
 | `state: absent` | Delete matching lines |
 | `insertafter` / `insertbefore` | Where to put it if missing |
 
-**`regexp` finds the line. `line` is only the new text.**
+:::warning
+`regexp` is what finds the line; `line` is only the text to write. If the regexp
+matches nothing, Ansible **adds** your line rather than replacing one, so a wrong
+regexp gives you two conflicting settings and no error at all. The `^#?Port `
+above matches the commented-out default too, which is exactly the point.
+:::
 
-If the regexp does not match, Ansible **adds** your line instead of replacing one.
-So a wrong regexp gives you duplicate settings, not an error.
-
-The `^#?Port ` above also matches the commented-out default. That is on purpose.
-
-**Use `lineinfile` only for files you do not own.** If your playbook controls the
-whole file, use `template` instead. One whole file is easier to follow than ten
+:::tip
+Use `lineinfile` only on files you do not own. When your playbook controls the
+whole file, render it with `template` — one readable file beats ten scattered
 line edits.
+:::
 
 ## Why it works
 
@@ -340,24 +383,40 @@ a task that always reports changed notifies its handlers on every
 run -- so these are the tasks that restart your service for no reason.
 ```
 
-**Look at the `state: latest` row.** It changed on run 2 and not run 3.
+Look at the `state: latest` row. It changed on run 2 and not on run 3. Your
+playbook did not change — someone upstream published a package. So the playbook
+now behaves differently depending on *when* you run it, which is a strange
+property for a file you keep in version control.
 
-Your playbook did not change. Someone upstream published a package.
+Here is every common `state:` value, judged by that one question:
 
-So your playbook now behaves differently depending on *when* you run it. That is a
-strange thing for a file you keep in git.
+| Module and state | Second run | Why |
+| --- | --- | --- |
+| `package: present` | `ok` | The package is there or it is not |
+| `package: absent` | `ok` | Likewise, in reverse |
+| `package: latest` | `ok`, until upstream publishes | Compared against a moving target |
+| `file: directory` | `ok` | The directory exists or it does not |
+| `file: absent` | `ok` | Nothing left to delete |
+| `file: link` | `ok` | The link points where you said |
+| `file: touch` | **`changed`** | The timestamp moves every time, by design |
+| `copy` / `template` | `ok` | Content is compared by checksum |
+| `service: started` | `ok` | Already running, nothing to do |
+| `service: stopped` | `ok` | Already stopped |
+| `service: restarted` | **`changed`** | Unconditional, by definition |
+| `service: reloaded` | **`changed`** | Unconditional, by definition |
 
-**Use `state: present` on servers.** Pin the version if it matters. `latest` is
-fine on your laptop and awkward on a fleet — two servers built a week apart end up
-running different software.
+:::tip
+Use `state: present` on servers, and pin the version when it matters. `latest` is
+fine on your own machine and awkward across a fleet, where two machines built a
+week apart end up running different software.
+:::
 
-**`touch` and `restarted` are never idempotent.** That is their job. The problem is
-using them by accident:
-
-- `restarted` when you meant `started`
-- `touch` to mark that a deploy happened
-
-Both notify every handler, every run.
+:::warning
+`touch`, `restarted` and `reloaded` are never idempotent, and that is their job.
+The danger is reaching for them by accident — `restarted` when you meant
+`started`, or `touch` to record that a deploy happened. Both notify every handler
+they are attached to, on every run.
+:::
 
 ## Real-world scenarios
 
@@ -387,13 +446,16 @@ Add `validate: nginx -t -c %s` to the `template` task.
 
 ## Common mistakes
 
-- `state: restarted` when you meant `started`. It bounces the service every run.
-- `state: latest` on servers. Your fleet drifts by build date.
-- `state: file` expecting a file to appear. It only sets permissions.
-- `groups:` without `append: true`. It replaces the user's groups.
-- A `lineinfile` regexp that does not match. You get duplicates, not an error.
-- `template` without `validate` on a config that can break a service.
-- `state: started` without `enabled`. It works until the next reboot.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `state: restarted` where you meant `started` | The service is bounced on every run, taking a short outage with it each time | `state: started` means "be running"; restart from a handler when something changed |
+| `state: latest` on servers | The fleet drifts by build date — two machines built a week apart run different software | `state: present`, and pin the version when it matters |
+| `state: file` expecting a file to appear | The task fails, because that state only sets permissions on something already there | `touch` for an empty file, `copy` or `template` for one with content |
+| `groups:` without `append: true` | Every other group the user belonged to is removed | Add `append: true` whenever you mean "also in this group" |
+| A `lineinfile` `regexp` that does not match | A second copy of the setting is appended, and nothing reports an error | Make the `regexp` match the existing line, commented-out form included |
+| `template` without `validate` on a config that can break a service | A syntax error is written to disk and the service falls over on reload | `validate: nginx -t -c %s`, or whatever the service's own check is |
+| `state: started` without `enabled` | The service runs now and does not come back after the next reboot | Set `enabled: true` alongside it |
+| `lineinfile` on a file your playbook fully controls | Ten scattered line edits that nobody can read as a whole | Render the whole file with `template` |
 
 ## Practice
 
@@ -437,5 +499,18 @@ Fix both:
 Now the version changes when **you** change it. And the restart happens only when
 the config file actually changed.
 
-**The habit:** read every `state:` value and ask "what does this do on the 30th
-run?" That one question catches `latest`, `restarted`, `reloaded` and `touch`.
+:::tip
+Read every `state:` value and ask "what does this do on the thirtieth run?" That
+one question catches `latest`, `restarted`, `reloaded` and `touch` before they
+reach a server.
+:::
+
+:::keypoints
+- Eight modules — `package`, `file`, `copy`, `template`, `service`, `user`, `lineinfile`, `get_url` — cover most real work.
+- The `state:` value, not the module, is what decides whether a task is idempotent.
+- `latest`, `touch`, `restarted` and `reloaded` report `changed` every run by design, and notify handlers every run with it.
+- `state: present` on servers; `latest` makes the result depend on the day you ran it.
+- `state: file` only sets permissions — it creates nothing and fails if the path is missing.
+- `groups:` without `append: true` replaces every group the user was in.
+- A `lineinfile` whose `regexp` misses appends a duplicate line rather than failing.
+:::

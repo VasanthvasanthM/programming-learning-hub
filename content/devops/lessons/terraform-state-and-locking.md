@@ -29,6 +29,25 @@ It is Terraform's record of **which real resource each address in your
 configuration maps to**. Without it, Terraform could not tell the difference
 between "create this" and "you already created this".
 
+On this page you will learn how to:
+
+- read what is actually inside a state file, secrets included
+- rename a resource without rebuilding it, with `state mv` or a `moved` block
+- tell `state rm` from `destroy` — one forgets, the other deletes
+- configure a remote backend and understand what locking protects you from
+- accept a manual change into state with `apply -refresh-only`
+
+:::syntax
+```bash
+terraform state list            # every address under management
+terraform state show <address>  # one resource's recorded attributes
+terraform state mv <from> <to>  # rename an address, rebuilding nothing
+```
+
+The `state` subcommands act on Terraform's bookkeeping, never on real
+infrastructure.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -129,17 +148,19 @@ terraform output redacts it:
 ...and the state file does not. sensitive controls DISPLAY only.
 ```
 
-**That is the single most important fact about state.** The variable was marked
+:::warning
+That is the single most important fact about state. The variable was marked
 `sensitive`, `terraform output` redacted it, and the state file holds it in
 plain text anyway.
+:::
 
 Everything follows from that:
 
-- **Never commit state to Git.** Add `terraform.tfstate*` to `.gitignore`.
-- **Store it encrypted**, with access control — an S3 bucket with encryption and
-  a tight policy, not a shared drive.
-- **Anyone who can read state can read every secret in it**, so state access is
-  production credentials access.
+| Rule | What it means in practice |
+| --- | --- |
+| Never commit state to Git | Add `terraform.tfstate*` to `.gitignore`. If it is already committed, rotate every secret in it |
+| Store it encrypted | An S3 bucket with encryption and a tight policy, not a shared drive and not a laptop |
+| State access is credentials access | Anyone who can read state can read every secret in it, so grant it like production access |
 
 ## Why it works — state maps an address to a real thing
 
@@ -229,16 +250,17 @@ longer knows the resource exists. state rm forgets; it does not destroy.
 
 Three results there, each worth naming.
 
-**Renaming proposed one create and one destroy.** No attribute changed; only the
-address did. On a database that is data loss from a refactor.
+| Action | What the plan said | What it means |
+| --- | --- | --- |
+| Renamed the resource block | `1 to add, 0 to change, 1 to destroy` | No attribute changed; only the address did. On a database that is data loss from a refactor |
+| `terraform state mv` | `No changes.` | It rewrites the address in state, so the existing resource is recognised under its new name |
+| `terraform state rm` | `1 to add, 0 to change, 0 to destroy` | The real resource is still alive and Terraform has forgotten it, so the next apply tries to create a duplicate |
 
-**`state mv` fixed it with no changes at all.** It rewrites the address in state
-so the existing resource is recognised under its new name.
-
-**`state rm` left the real resource alive and the plan wanting to create it.**
-This is the distinction people get wrong: `state rm` means *forget*, and
-`destroy` means *delete*. Using `state rm` to "get rid of" something leaves it
-running and unmanaged, and the next apply tries to create a duplicate.
+:::warning
+`state rm` means *forget*. `destroy` means *delete*. Using `state rm` to "get
+rid of" something leaves it running, unmanaged and billable — and using
+`destroy` when you meant `state rm` deletes a resource you wanted to keep.
+:::
 
 ## moved blocks — the reviewable version
 
@@ -268,15 +290,19 @@ Terraform will perform the following actions:
 Plan: 0 to add, 0 to change, 0 to destroy.
 ```
 
-**Prefer `moved` blocks to `state mv`.** The command is a one-off on one
-machine; the block is in the repository, reviewed with the rename, and applied
-by everyone including CI. Leave it in place for a release or two, then delete it.
+:::tip
+Prefer `moved` blocks to `state mv`. The command is a one-off on one machine;
+the block is in the repository, reviewed with the rename, and applied by
+everyone including CI. Leave it in place for a release or two, then delete it.
+:::
 
 ## Remote backends and locking
 
-**The problem with local state.** It lives on one laptop, so nobody else can
-apply, there is no backup, and there is **no locking at all** — two people can
-apply simultaneously and the second write silently overwrites the first.
+:::warning
+Local state lives on one laptop, so nobody else can apply and there is no
+backup. Worse, there is no locking at all — two people can apply simultaneously
+and the second write silently overwrites the first.
+:::
 
 ```hcl
 terraform {
@@ -344,9 +370,12 @@ mid-apply, wait. If the lock is stale because a pipeline was killed, release it:
 $ terraform force-unlock 9f3b7c1e-5a2d-8046-f7e1-c4b93a5d2e8f
 ```
 
-**`force-unlock` is dangerous if the other apply is still running**, because you
+:::warning
+`force-unlock` is dangerous if the other apply is still running, because you
 then get exactly the concurrent write the lock existed to prevent. Confirm the
-other process is dead first.
+other process is dead first — a cancelled CI job is the normal cause of a stale
+lock, and a colleague mid-apply is not.
+:::
 
 ## Drift and refresh
 
@@ -377,8 +406,10 @@ when somebody's manual change was correct and you want state to agree before
 deciding what the configuration should say. It is the honest alternative to
 immediately reverting them.
 
-**`terraform refresh` is deprecated** in favour of `apply -refresh-only`, which
+:::note
+`terraform refresh` is deprecated in favour of `apply -refresh-only`, which
 shows you a plan first.
+:::
 
 ## Real-world scenarios
 
@@ -419,21 +450,16 @@ on one does not block the other.
 
 ## Common mistakes
 
-**Committing state to Git.** It contains every secret in plain text.
-
-**Using local state with more than one person.** No locking, no backup, one
-laptop.
-
-**Thinking `sensitive` protects state.** It affects display only.
-
-**Confusing `state rm` with `destroy`.** One forgets, the other deletes.
-
-**`force-unlock` while another apply is running.** You cause the corruption the
-lock prevents.
-
-**Renaming resources without `moved` blocks.** The plan rebuilds them.
-
-**One state file for every environment.** A staging mistake reaches production.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Committing state to Git | Every secret in it is exposed in plain text, in history, to everyone with read access | Rotate the secrets, move to a remote backend, add `terraform.tfstate*` to `.gitignore` |
+| Using local state with more than one person | No locking, no backup, and the state lives on one laptop | A remote backend with locking — `s3` with `use_lockfile`, `azurerm`, `gcs` |
+| Thinking `sensitive` protects state | The value is redacted in output and stored in the file in plain text | Treat state access as production credentials access |
+| Confusing `state rm` with `destroy` | The resource keeps running, unmanaged, and the next apply tries to create a duplicate | `state rm` plus deleting the resource block; `destroy` when you really mean delete |
+| `force-unlock` while another apply is running | You cause exactly the concurrent write the lock existed to prevent | Read `Who` and `Created` in the error, confirm the process is dead, then unlock |
+| Renaming resources without `moved` blocks | The plan proposes one destroy and one create per rename — data loss from a refactor | A `moved` block per address, reviewed with the rename |
+| One state file for every environment | A staging mistake reaches production, and one lock blocks everybody | Separate keys or separate buckets, one per environment |
+| `destroy -target` to stop managing something | The resource and its contents are deleted; `-target` only narrows *which* | `terraform state rm <address>` and delete the resource block |
 
 ## Practice
 
@@ -455,3 +481,13 @@ The general rule worth carrying: **`destroy` acts on infrastructure, `state`
 acts on bookkeeping.** When the goal is "Terraform should stop caring about
 this", the answer is always a `state` subcommand plus a configuration change,
 and never `destroy`.
+
+:::keypoints
+- State maps each configuration address to a real resource — the address is the identity.
+- State holds every value in plain text, `sensitive` ones included. Anyone who can read it can read your secrets.
+- Never commit state; store it in an encrypted remote backend with tight access control.
+- Renaming a resource proposes a destroy and a create. `moved` blocks (preferred) or `state mv` fix that.
+- `state rm` forgets a resource and leaves it running; `destroy` deletes it. They are not interchangeable.
+- Local state has no locking at all. Use a backend that locks, and `force-unlock` only once the other process is confirmed dead.
+- One state file per environment, so a staging mistake cannot reach production.
+:::

@@ -25,6 +25,25 @@ Headings are the single most used navigation feature on the web that most
 developers never see working. A screen-reader user commonly starts a page by
 listing its headings, and that list *is* the page to them.
 
+On this page you will learn:
+
+- why heading sizes stop being useful at level four
+- that a nested `<h1>` is no longer shrunk, and never acted as an `<h2>`
+- which elements become landmarks, and what each one is for
+- why a skipped level is a defect rather than a style choice
+
+:::syntax
+```html
+<h1>The page</h1>
+<h2>A part of it</h2>
+<h3>A part of that part</h3>
+```
+
+The number is the **depth in the outline**, not the size. Pick the level, then
+set the size in CSS.
+:::
+
+
 Which means the sizes are the least important part. Here they are anyway,
 because they explain why so many people pick the wrong one.
 
@@ -52,8 +71,8 @@ p       | font-size | 16px
 
 Read the last three rows together. `<h4>` is **exactly the same size as body
 text**, and `<h5>` and `<h6>` are *smaller* than it. A heading that looks like
-a heading stops at level three, which is precisely why people reach for `<h3>`
-when they need `<h4>` and break the outline to keep the appearance.
+a heading stops at level three. That is why people reach for `<h3>` when they
+need `<h4>`, and break the outline to keep the appearance.
 
 The fix is to choose the level by depth and set the size with CSS. The two
 decisions are unrelated.
@@ -83,10 +102,10 @@ h1 in section > article | font-size | 32px
 ```
 
 All three are 32px. The old "document outline algorithm" promised that
-sectioning elements would adjust heading levels automatically, no screen
-reader ever implemented it, and it was removed from the specification along
-with the font-size rule that hinted at it. **The heading level you write is
-the heading level you get**, at every depth.
+sectioning elements would adjust heading levels for you. No screen reader
+ever implemented it. It was removed from the specification, along with the
+font-size rule that hinted at it. **The heading level you write is the
+heading level you get**, at every depth.
 
 ## Landmarks are the other way through a page
 
@@ -118,13 +137,40 @@ list that a `<div>`-only page would not have. Headings give the *outline*;
 landmarks give the *regions*. Readers use both, and they are independent of
 each other.
 
+Landmarks come from a short, fixed list of elements. Nothing else creates one.
+
+| Element | Landmark role | What it is for | How many per page |
+| --- | --- | --- | --- |
+| `<main>` | `main` | The content unique to this page | Exactly one |
+| `<nav>` | `navigation` | A set of navigation links | Any number — label each one |
+| `<header>` | `banner` | Site-level introductory content | One, and only when it is **not** nested in an article or section |
+| `<footer>` | `contentinfo` | Site-level closing content | One, with the same nesting rule |
+| `<aside>` | `complementary` | Related but separable content | Any number — label each one |
+| `<section>` | `region` | A named region of content | Any number, each with a heading or an `aria-label` |
+| `<form>` | `form` | A form, once it has an accessible name | Any number |
+
+:::note
+`<header>` and `<footer>` change meaning with position. Straight inside
+`<body>` they become the `banner` and `contentinfo` landmarks for the whole
+page. Inside an `<article>` or `<section>` they are just that piece's header
+and footer, and no landmark at all.
+:::
+
+:::tip
+Give every repeated landmark an `aria-label` — `<nav aria-label="Main">` and
+`<nav aria-label="Breadcrumb">`. Without labels a landmark list shows several
+identical entries, which is no more useful than having none.
+:::
+
 ## Why it works
 
-A screen reader does not read a page top to bottom any more than you do. It
-offers the same two shortcuts a sighted reader uses without thinking: skim the
-headings to find the part you want, and glance at the regions to find the
-navigation or the footer. Both shortcuts are built from markup and nothing
-else — there is no heuristic looking at font sizes.
+A screen reader does not read a page top to bottom, any more than you do. It
+offers the same two shortcuts a sighted reader uses without thinking. Skim the
+headings to find the part you want. Glance at the regions to find the
+navigation or the footer.
+
+Both shortcuts are built from markup and nothing else. No heuristic is looking
+at your font sizes.
 
 That is why a skipped level is a real defect rather than a style preference.
 The heading list is a tree, and a jump from `<h2>` to `<h4>` means a branch
@@ -140,19 +186,20 @@ browsers have always actually done.
 
 ## Common mistakes
 
-**Choosing a heading level by how big it looks.** The sizes stop being useful
-at level three and stop being headings at all at level four. Pick the level,
-then set the size.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Choosing a level by how big it looks | `<h4>` is body-text size and `<h5>`/`<h6>` are smaller, so appearance pushes you to the wrong level | Pick the level by depth, then set the size in CSS |
+| Skipping a level to get a smaller heading | The outline has a branch with no label, and only the people who rely on it can see the damage | Write the correct level and style it |
+| No `<h1>`, or an `<h1>` that is the site name on every page | The page's own outline has no root, and every page claims the same title | The `<h1>` names *this page*; the site name goes in the header and the `<title>` |
+| Wrapping the whole page in `<main>`, header and footer included | "Skip to main content" skips to the top of the page, which is where the reader already was | `<main>` holds only what is unique to this page |
+| Using a heading purely to make text big | It appears in the heading list as a section that does not exist | Use a `<p>` with a class, and keep the outline honest |
+| Expecting `<h1>` in a `<section>` to act as `<h2>` | It does not, and never did in any assistive technology | Write the level you mean at every depth |
 
-**Skipping a level to get a smaller heading.** Write the correct level and
-style it. A skipped level is only visible to the people who rely on it most.
-
-**No `<h1>`, or an `<h1>` that is the site name on every page.** The `<h1>`
-names *this page*. The site name belongs in the header and in the title.
-
-**Wrapping the whole page in `<main>` including the header and footer.**
-`<main>` is the content unique to this page, which is what makes "skip to main
-content" useful.
+:::warning
+A skipped heading level is invisible to you and immediately obvious to someone
+listing the headings. It is the cheapest accessibility defect to avoid and one
+of the most common to ship.
+:::
 
 ## Practice
 
@@ -183,3 +230,12 @@ heading list between the others regardless of which region it sits in.
 Headings and landmarks are two separate structures over the same document, so
 a heading inside an `<aside>` is both "in the aside" and "in the outline". If
 that heading does not belong in the page's outline, it should not be a heading.
+
+:::keypoints
+- Headings are a navigation feature: many readers start a page by listing them.
+- The level is the depth in the outline; the size is a CSS decision, and the two are unrelated.
+- `<h4>` is exactly body-text size and `<h5>`/`<h6>` are smaller — which is why people pick the wrong level.
+- A nested `<h1>` stays 32px; the old outline algorithm was removed because nothing ever implemented it.
+- Landmarks come from a fixed list of elements, and repeated ones need an `aria-label` to be told apart.
+- Headings and landmarks are two independent structures over the same document, and readers use both.
+:::

@@ -21,6 +21,39 @@ faq:
     answer: Because their methods are implemented in C and do not call each other the way you expect. Overriding append does not affect extend, so your subclass is correct through one door and wrong through another, with no error anywhere.
 ---
 
+Inheritance binds you to a parent's implementation — for every instance, for
+ever. Composition binds you to one published method, and lets the choice be made
+when the object is built.
+
+On this page you will learn:
+
+- the fragile base class bug, in Python *and* in Java with the compiler satisfied
+- the three differences between the two that are not matters of taste
+- why behaviours that wrap add up while behaviours that subclass multiply
+- the three tests for inheriting anyway
+
+:::syntax
+```python
+class Retrying:
+    def __init__(self, inner: Channel, attempts: int) -> None:
+        self.inner = inner                      # holds a Channel, and is one
+
+    def send(self, text: str) -> str:
+        return f"[retry x{self.attempts}] {self.inner.send(text)}"
+```
+
+A wrapper implements the same interface as the thing it holds. That one property
+is what makes any stack of wrappers legal.
+:::
+
+| Property | Inheritance | Composition |
+| --- | --- | --- |
+| What you are coupled to | The parent's implementation, including the order it calls its own methods | One published method |
+| When the choice is made | At class-definition time, for every instance, for ever | When the object is built — per call site, or from configuration |
+| How behaviours combine | They multiply: a name for every combination | They add: one wrapper per behaviour |
+| What can break you | A parent reorganising its internals, with no signature change at all | A change to the interface, which a type checker can see |
+| Two transports, three behaviours | Up to sixteen classes | Five classes |
+
 ## The bug that proves the parent is not yours
 
 `list` looks like the easiest class in Python to extend. Here is a counting list,
@@ -90,6 +123,13 @@ len: 3 added: 3
 The second version cannot have that bug, because there is no second door into the
 data. Every path in goes through `add`, and it goes through `add` because the
 class controls which methods exist at all.
+
+:::warning
+`list.extend` and `ArrayList.addAll` are implemented without calling `append` or
+`add`, so an override is simply bypassed. The subclass is correct through one
+door and silently wrong through another — no error anywhere, and `@Override`
+present and accepted.
+:::
 
 ## Why it works — three differences that are not matters of taste
 
@@ -287,30 +327,28 @@ pattern and inheritance is the natural fit.
 A useful summary: **inherit a contract freely, inherit an implementation
 reluctantly, and inherit from code you do not own almost never.**
 
+Collected as a decision table:
+
+| Test | Inherit if | Compose if |
+| --- | --- | --- |
+| Does it pass Liskov? | Every existing caller accepts the child without being re-read | You are overriding a method in order to take something away |
+| Do you own every subclass? | The whole hierarchy fits in one module you can see at once | The parent comes from a library whose internal call order is not documented |
+| Is real implementation shared? | The parent holds an algorithm with a hole in it — that is template method | The parent only declares method names — that is an interface, so use one |
+
+:::tip
+Inherit a contract freely, inherit an implementation reluctantly, and inherit
+from code you do not own almost never.
+:::
+
 ## Common mistakes
 
-**Inheriting to reuse a utility method.** The most frequent cause of a bad
-hierarchy. You wanted one helper and you took a parent, its state, its lifecycle
-and its future changes. Import the helper.
-
-**Hierarchies more than two levels deep.** By the third level, understanding one
-method means reading three files and working out which override wins. In Python
-with multiple inheritance it means reading the method resolution order too, and
-the resolution order depends on the class list at the bottom — so the same mixin
-behaves differently in two subclasses.
-
-**Treating protected fields as the subclass interface.** The moment subclasses
-read `self._items`, the parent can never change how it stores anything. A
-protected field is a published interface with a misleading name.
-
-**Overriding a method to make it do nothing.** A no-op override is the quiet form
-of `raise NotImplementedError` — same broken promise, and it fails later and
-further away.
-
-**Using composition and then exposing the inner object.** A wrapper with an
-`inner` attribute that callers reach through has all the coupling of inheritance
-and none of the convenience. Forward what you support; do not hand out the thing
-you wrapped.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Inheriting to reuse a utility method | You wanted one helper and took a parent, its state, its lifecycle and all its future changes | Import the helper |
+| Hierarchies more than two levels deep | Understanding one method means reading three files — plus the method resolution order, in Python | Keep it shallow, or compose |
+| Treating protected fields as the subclass interface | The parent can never change how it stores anything again | A protected field is a published interface with a misleading name: forward a method instead |
+| Overriding a method to make it do nothing | The quiet form of `raise NotImplementedError` — same broken promise, failing later and further away | Narrow the interface so the method was never promised |
+| Composing and then exposing the inner object | All the coupling of inheritance and none of the convenience | Forward what you support; do not hand out the thing you wrapped |
 
 ## Practice
 
@@ -326,3 +364,12 @@ As a wrapper there is one audit class, and it also composes with the cache in
 either order — and which order you choose is a real design decision (audit outside
 the cache records intent, audit inside records actual reads) that inheritance
 would not even let you express.
+
+:::keypoints
+- Inheritance couples you to the parent's implementation; composition couples you to one published method.
+- The fragile base class bug needs no dynamism — Java reproduces it exactly, with `@Override` and a satisfied compiler.
+- Inheritance is fixed when the class is defined. Composition is decided when the object is built.
+- Wrappers add, subclasses multiply: two transports and three behaviours are five classes or sixteen.
+- Inherit only when all three tests pass — Liskov holds, you own every subclass, and real implementation is shared.
+- An abstract class with only abstract methods is an interface, and carries none of these costs.
+:::

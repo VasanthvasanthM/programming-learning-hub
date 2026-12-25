@@ -53,6 +53,15 @@ The order is worth a second look: the `await` on the last line finished
 timers and let the script continue; the `await` suspended the script until
 its own timer fired, by which time the other two had already resolved.
 
+**The short version**
+
+| | Callback | Promise | `async`/`await` |
+| --- | --- | --- | --- |
+| What it is | A function you pass in | An object for a future value | Syntax over promises |
+| Error handling | An `error` first argument | `.catch` | `try`/`catch` |
+| Nesting | Grows sideways | Flattens into a chain | Reads top to bottom |
+| Write this today | Only for event APIs | When composing | **Yes, by default** |
+
 ## Callbacks, and why they stopped being enough
 
 ```javascript
@@ -288,3 +297,11 @@ ignoring it.
 Write `async`/`await`. Reach for the promise methods when you need
 concurrency, and keep callbacks only at the boundary with code that predates
 them.
+
+:::keypoints
+- All three express the same thing; only the readability differs.
+- Write `async`/`await` by default — it reads in the order it happens.
+- Promises are still what you compose with: `all`, `race`, `any`, `allSettled`.
+- Callbacks remain correct for event APIs, which fire many times.
+- You can always wrap a callback API in a promise at the boundary.
+:::

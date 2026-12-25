@@ -174,8 +174,28 @@ function listDir(path) {
  * servicing update, and the symptom would be a missing file rather than a
  * sentence explaining it.
  */
-function toolchain(dotnet) {
-  const root = dirname(dotnet);
+/**
+ * The dotnet installation root.
+ *
+ * NOT dirname(dotnet): the host is frequently found as the bare command `dotnet`
+ * on PATH, and dirname of that is ".", which sent the first run of this script
+ * looking for `./sdk/*​/Roslyn/bincore`. Ask the CLI instead — `--list-sdks`
+ * prints `9.0.321 [C:\Program Files\dotnet\sdk]`, and the bracketed path is
+ * authoritative wherever the SDK was installed.
+ */
+function dotnetRoot(dotnet, env) {
+  const listed = spawnSync(dotnet, ['--list-sdks'], { encoding: 'utf8', env });
+  const match = /\[(.+)\]\s*$/m.exec(listed.stdout || '');
+  if (match) return dirname(match[1].trim());
+
+  // Fall back to the directory the binary sits in, which is right whenever the
+  // candidate list matched an absolute path.
+  const guess = dirname(dotnet);
+  return guess === '.' ? '' : guess;
+}
+
+function toolchain(dotnet, env) {
+  const root = dotnetRoot(dotnet, env);
 
   let csc = null;
   for (const sdk of newestFirst(listDir(join(root, 'sdk')))) {
@@ -256,24 +276,6 @@ function main() {
     process.exit(3);
   }
 
-  const { csc, refs, runtime } = toolchain(dotnet);
-  if (!csc) {
-    console.error(`Error: no Roslyn compiler found under ${dirname(dotnet)}/sdk/*/Roslyn/bincore.`);
-    process.exit(3);
-  }
-  if (!refs) {
-    console.error(
-      `Error: no reference assemblies found under ${dirname(dotnet)}/packs/Microsoft.NETCore.App.Ref.`,
-    );
-    process.exit(3);
-  }
-  if (!runtime) {
-    console.error(
-      `Error: no shared runtime found under ${dirname(dotnet)}/shared/Microsoft.NETCore.App.`,
-    );
-    process.exit(3);
-  }
-
   const env = {
     ...process.env,
     // The SDK's first run prints a welcome banner and may generate a
@@ -289,6 +291,23 @@ function main() {
     // not depend on the machine that produced it.
     DOTNET_CLI_UI_LANGUAGE: 'en',
   };
+
+  const root = dotnetRoot(dotnet, env);
+  const { csc, refs, runtime } = toolchain(dotnet, env);
+  if (!csc) {
+    console.error(`Error: no Roslyn compiler found under ${root}/sdk/*/Roslyn/bincore.`);
+    process.exit(3);
+  }
+  if (!refs) {
+    console.error(
+      `Error: no reference assemblies found under ${root}/packs/Microsoft.NETCore.App.Ref.`,
+    );
+    process.exit(3);
+  }
+  if (!runtime) {
+    console.error(`Error: no shared runtime found under ${root}/shared/Microsoft.NETCore.App.`);
+    process.exit(3);
+  }
 
   const code = readFileSync(source, 'utf8');
   const dir = dirname(source);

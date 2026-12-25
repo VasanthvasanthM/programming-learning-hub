@@ -24,6 +24,36 @@ faq:
 Four properties place things in a flex container, and three of them are
 routinely confused with each other. The positions make the difference plain.
 
+On this page you will learn:
+
+- what each `justify-content` keyword does to the gaps, with the pixel positions
+- why `align-content` does nothing until the container wraps
+- what `gap` does that a margin does not
+- how one `auto` margin splits a navigation bar in two
+
+:::syntax
+```css
+.container {
+  display: flex;
+  justify-content: space-between;  /* main axis: distribute free space  */
+  align-items: center;             /* cross axis: place items in a line */
+  align-content: center;           /* cross axis: place the LINES       */
+  gap: 20px;                       /* between items, never at the edges */
+}
+```
+
+Three alignment properties, each answering a different question. `gap` answers none of them.
+:::
+
+| Property | Applies to | Axis | Does nothing when |
+| --- | --- | --- | --- |
+| `justify-content` | all items at once | main | the items already fill the line |
+| `align-items` | each item within its line | cross | — |
+| `align-self` | **one** item, overriding `align-items` | cross | — |
+| `align-content` | the **lines** within the container | cross | there is only one line, i.e. no `flex-wrap: wrap` |
+| `gap` | the space between items | both | — |
+| `margin: auto` | one item, before `justify-content` runs | either | there is no free space |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -73,6 +103,22 @@ keywords do it differently:
 
 `space-around` is the one that looks wrong in a design and is hard to name. If
 you want even spacing, `space-evenly` is the keyword.
+
+**The distribution keywords, with two 60px items in a 400px row.**
+
+| Keyword | First item at | Second item at | Gaps |
+| --- | --- | --- | --- |
+| `flex-start` (default) | 0px | 60px | all 280px left over at the end |
+| `flex-end` | 280px | 340px | all 280px at the start |
+| `center` | 140px | 200px | 140px at each end |
+| `space-between` | 0px | 340px | all of it in the middle, flush at both edges |
+| `space-around` | 70px | 270px | outer gaps are **half** the inner one |
+| `space-evenly` | 93.3px | 246.7px | every gap identical — 280 ÷ 3 |
+
+:::tip
+`space-around` is the one that looks subtly wrong in a design and is hard to
+name afterwards. If you want even spacing, the keyword is `space-evenly`.
+:::
 
 ## align-content does nothing until the container wraps
 
@@ -234,16 +280,14 @@ does not appear at the ends, and it needs no exception for the last child.
 
 ## Common mistakes
 
-**Using `align-content` on a single-line container.** It does nothing. Add
-`flex-wrap: wrap`.
-
-**Reaching for `space-around` for even spacing.** The outer gaps are half the
-inner ones. `space-evenly` is the one.
-
-**Spacing items with `margin-right` and stripping the last one.** Use `gap`.
-
-**Expecting `justify-content` to move an item when the row is already full.**
-There is no free space to distribute; make something shrink first.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `align-content` on a single-line container | Nothing at all — one line cannot be distributed | Add `flex-wrap: wrap`; the fix is never a different value |
+| `space-around` for even spacing | The outer gaps come out half the size of the inner ones | `space-evenly` |
+| Spacing items with `margin-right` and stripping the last one | A trailing 20px nobody can see that still pushes the next block and widens the scroll area, plus a `:last-child` rule to remember | `gap` applies only between items |
+| Expecting `justify-content` to move an item when the row is already full | There is no free space to distribute, so `space-between` looks identical to `flex-start` | Make something shrink first, or set a smaller basis |
+| `align-items: baseline` on boxes with no text | A flex item with no text has its baseline at its bottom margin edge, so the bottoms line up and the tops go ragged | It is for aligning the first line of a label with the first line of text beside it |
+| Using `justify-content` to push one item to the end | It applies to every item at once | `margin-left: auto` on that one item — auto margins take free space *before* `justify-content` sees it |
 
 ## Practice
 
@@ -278,3 +322,12 @@ bottom edges and leaves their tops ragged. Put text in them and the baselines
 become the text baselines instead, which is what the value is really for —
 aligning the first line of a label with the first line of a paragraph beside
 it, however tall their boxes are.
+
+:::keypoints
+- `justify-content` distributes leftover space along the main axis, and does nothing when the items already fill the line.
+- `align-items` positions each item within its line; `align-content` positions the lines within the container.
+- `align-content` needs `flex-wrap: wrap` and more than one line before it does anything.
+- `space-around` gives half-size gaps at the ends; `space-evenly` makes every gap the same.
+- `gap` is space the container puts *between* items, so there is no trailing margin and no `:last-child` exception.
+- An `auto` margin absorbs free space before `justify-content` is consulted, which is how one item gets pushed to the far end.
+:::

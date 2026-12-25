@@ -25,6 +25,23 @@ A shell script is just a file of commands. What separates a script you can rely
 on from one that corrupts data at three in the morning is mostly three lines at
 the top and the habit of quoting variables.
 
+On this page you will learn how to:
+
+- write and run a script, and what the three header lines buy you
+- quote variables so a filename with a space cannot delete the wrong thing
+- capture command output, test a condition and loop over files
+- report success or failure in the only way cron and CI read
+
+:::syntax
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+```
+
+Every script starts with these two lines. The first says what runs the file,
+the second says "stop when something is wrong".
+:::
+
 ## The pieces at a glance
 
 | Piece | What it does |
@@ -87,9 +104,11 @@ $ ./clean.sh
 Cleaned up
 ```
 
+:::warning
 Read that carefully. The `cd` **failed**, bash carried on anyway, and
 `rm -rf ./old` ran in whatever directory you happened to be in. The script then
 cheerfully reported success. That is the shape of most shell-script disasters.
+:::
 
 With the header:
 
@@ -170,8 +189,10 @@ my report.pdf
 Unquoted, bash split the value on the space and passed **two** arguments.
 Quoted, it passed one. Imagine that with `rm` instead of `ls`.
 
-**The rule:** always write `"$variable"`, every time, unless you specifically
-want the splitting.
+:::warning
+The rule: always write `"$variable"`, every time, unless you specifically want
+the splitting.
+:::
 
 ## Capturing output
 
@@ -194,7 +215,9 @@ Date: 2026-03-01
 Files on the site: 14
 ```
 
-Use `$(...)`, not backticks — it nests and it reads better.
+:::tip
+Use `$(...)`, not backticks — it nests, and it reads better.
+:::
 
 ## if — make a decision
 
@@ -231,9 +254,10 @@ The tests you will use constantly:
 | `"$a" == "$b"` | Two strings are equal |
 | `"$n" -gt 10` | A number is greater than 10 |
 
-**Note `>&2`.** That sends the message to standard error instead of standard
-output, so error text does not end up inside a file or a pipeline that was
-collecting results.
+:::note
+`>&2` sends the message to standard error instead of standard output, so error
+text does not end up inside a file or a pipeline that was collecting results.
+:::
 
 ## for — loop over a list
 
@@ -298,9 +322,11 @@ echo "Healthy"
 exit 0
 ```
 
-**A script that prints "ERROR" and exits 0 is a script that CI will call
-successful.** The message is for humans; the exit code is for machines, and
-only the exit code is read automatically.
+:::warning
+A script that prints "ERROR" and exits `0` is a script that CI will call
+successful. The message is for humans; the exit code is for machines, and only
+the exit code is read automatically.
+:::
 
 ## Why it works — bash stops only if you ask it to
 
@@ -368,23 +394,14 @@ success. `set -e` turns that into a stop at step one with a failure code.
 
 ## Common mistakes
 
-**Leaving out `set -euo pipefail`.** The default behaviour is to carry on after
-failure, which is right for a terminal and wrong for a script.
-
-**Unquoted variables.** `$file` splits on spaces, `"$file"` does not. This is
-the bug behind most "it deleted the wrong thing" stories.
-
-**Spaces around `=`.** `name = value` is not an assignment; bash reads it as
-running a command called `name`.
-
-**Printing an error and exiting 0.** Whatever runs your script only reads the
-exit code. Always `exit 1` on failure.
-
-**Assuming your environment exists.** Cron and CI do not load your shell
-profile, so your `PATH` and your aliases are not there. Use absolute paths.
-
-**Parsing `ls`.** Use a glob (`for f in *.log`) or `find`. `ls` output is for
-people, not for scripts.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No `set -euo pipefail` | A failed `cd` is ignored and every later line runs in the wrong directory | Put both header lines in every script |
+| Unquoted `$file` | The value splits on spaces into several arguments — the bug behind "it deleted the wrong thing" | `"$file"`, every time |
+| Spaces around `=` | `name = value` runs a command called `name` | `name=value` |
+| Printing an error and exiting `0` | Cron, CI and monitoring all record a success | `exit 1` on failure, and send the message with `>&2` |
+| Assuming your environment exists | Cron and CI load no shell profile, so `PATH` and aliases are absent | Absolute paths, and `${VAR:-default}` |
+| Parsing `ls` | Any filename with a space breaks the loop | `for f in *.log`, or `find` |
 
 ## Practice
 
@@ -422,3 +439,12 @@ echo "Backup complete"
 environment, the path to `pg_dump` is absolute, and the header means any
 failure stops the script with a non-zero exit code that cron will actually
 report.
+
+:::keypoints
+- `#!/usr/bin/env bash` plus `set -euo pipefail` are the two lines that separate a reliable script from a dangerous one.
+- `-e` stops on failure, `-u` catches an unset variable before `rm -rf "$DIR/"` becomes `rm -rf /`, `pipefail` catches a failing stage mid-pipeline.
+- Always write `"$variable"`. Unquoted, bash splits the value on spaces and passes several arguments.
+- `name=value` takes **no spaces** around the `=`.
+- Capture output with `$(...)`, never backticks; loop over a glob, never over `ls`.
+- Only the exit code is read automatically — printing "ERROR" and exiting `0` reports success.
+:::

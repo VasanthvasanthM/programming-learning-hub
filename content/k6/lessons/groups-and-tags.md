@@ -35,7 +35,27 @@ one p(95) over a mixed workload
 
 Tags are how you say **which** requests a number is about.
 
+On this page you will learn:
+
+- how to tag a request and gate a threshold on that tag
+- how to scope a promise to one phase of a run
+- why a parameterised URL quietly creates thousands of metrics
+- why a misspelled tag makes a threshold pass
+
 ## Tagging a request
+
+:::syntax
+```k6
+http.get(url, { tags: { endpoint: 'list' } });
+
+export const options = {
+  thresholds: { 'http_req_duration{endpoint:list}': ['p(95)<500'] },
+};
+```
+
+The threshold key is a **selector**: a metric name, then the tag that picks
+one slice of it out.
+:::
 
 ```k6
 import http from 'k6/http';
@@ -110,6 +130,18 @@ That is the only way to get a per-endpoint breakdown out of the default
 summary. **k6 prints a sub-metric row when something refers to it.** A tag with
 no threshold is recorded but not shown — so if you want an endpoint broken out,
 give it a threshold, even a generous one.
+
+k6 attaches a set of system tags of its own to every request:
+
+| System tag | Value | Watch for |
+| --- | --- | --- |
+| `name` | the request URL, unless you override it | the cardinality trap below |
+| `method` | `GET`, `POST`, … | — |
+| `status` | the response status code | useful for splitting errors out |
+| `expected_response` | whether the status was in the expected range | the sub-row you see on every summary |
+| `scenario` | the scenario's key in `options.scenarios` | free, and why naming scenarios pays |
+| `group` | the `::`-separated group path | empty outside a `group()` |
+| `url` | the full URL | high cardinality; off by default in output |
 
 ## Scoping a threshold to one stage
 
@@ -215,6 +247,12 @@ http.get(`/users/${id}`) for 5,000 ids
 with a name tag  1 time series, named /users/:id
 ```
 
+:::warning
+A UUID or a timestamp in a path creates one time series **per request**. The
+test still runs; the cost lands on whatever stores the metrics, and on
+whoever opens the dashboard afterwards.
+:::
+
 The fix is one option:
 
 ```k6
@@ -281,6 +319,18 @@ export default function () {
 
 Use the route template, not a label. `/users/:id` tells a reader which endpoint
 it is. `user detail` makes them go and look it up.
+
+What belongs in a tag value, and what does not:
+
+| Tag value | Cardinality | Verdict |
+| --- | --- | --- |
+| `/users/:id` | one per route | **yes** — this is the intended use |
+| `list`, `detail`, `checkout` | one per endpoint role | yes |
+| `expected`, `overload` | one per test phase | yes |
+| `GET`, `POST` | one per method | yes, and k6 adds it for you |
+| `/users/4821` | one per record | no — collapse it with a `name` tag |
+| a user id or session id | one per user | no |
+| a timestamp | one per request | never |
 
 ## Groups
 
@@ -368,6 +418,20 @@ k6 run --summary-mode=full script.js
 That output is shown as plain text rather than a verified block, because this
 site's k6 runner uses the default summary mode for every example.
 
+| | Groups | Tags |
+| --- | --- | --- |
+| What it labels | a section of the script | one request, or everything in scope |
+| How you set it | `group('name', fn)` | `{ tags: { … } }`, or `options.tags` |
+| Metric it adds | `group_duration` | none — it slices existing metrics |
+| Threshold key | `group_duration{group:::name}` | `http_req_duration{tag:value}` |
+| Gives any isolation? | **no** — it is a label, not a scope | no |
+
+:::note
+A `group()` does not scope anything. A threshold written inside one still
+applies to the whole run, and `sleep()` inside one still counts towards that
+group's duration.
+:::
+
 ## A threshold that measures nothing
 
 The failure that makes all of this worth being careful about: misspell a tag and
@@ -452,6 +516,12 @@ So a latency gate can sit in your pipeline, green on every run, measuring the
 empty set. The `count` threshold is what turns that from a silent lie into a red
 build.
 
+:::tip
+Pair every tagged latency threshold with a count threshold on the same
+selector. `'http_reqs{endpoint:list}': ['count>0']` costs one line and is the
+only thing standing between you and a gate that measures nothing.
+:::
+
 ## Why it works
 
 A k6 metric is not one series. It is a name plus a set of tags, and every sample
@@ -480,14 +550,15 @@ per request.
 
 ## Common mistakes
 
-- **No tags at all**, then reading one `p(95)` across a mixed workload.
-- **Parameterised URLs without a `name` tag.** One time series per id.
-- **Expecting a tag to appear in the summary.** It shows up only when something
-  refers to it. Give it a threshold.
-- **Expecting `group()` to scope a threshold.** It only labels samples.
-- **Tagging with high-cardinality values** such as a user id or a timestamp.
-- **Forgetting the `::` in a group threshold key.** `group:browse` matches
-  nothing, and a threshold that matches nothing passes silently.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No tags at all | one `p(95)` spans a mixed workload, and a fast endpoint hides a broken one | tag by endpoint and give each its own threshold |
+| Parameterised URLs without a `name` tag | one time series per id, and a dashboard that cannot be loaded | pass `tags: { name: '/users/:id' }` |
+| Expecting a tag to appear in the summary | the samples are recorded but nothing is printed | reference it in a threshold, even a generous one |
+| Expecting `group()` to scope a threshold | the threshold applies to the whole run regardless | a group labels samples; scope with tags |
+| Tagging with a user id, session id or timestamp | cardinality grows with traffic rather than with routes | tag by role or route template |
+| Forgetting the `::` in a group threshold key | `group:browse` matches nothing, and matching nothing passes | the path is `::browse`, so the key is `group:::browse` |
+| A misspelled tag name | the sub-metric is empty, the percentile is computed over nothing, and the gate goes green | add `count>0` on the same selector |
 
 ## Practice
 
@@ -608,3 +679,13 @@ Asserting the count turns a silent mismatch into a red build, which is the only
 reason to trust the other thresholds at all.
 
 </details>
+
+:::keypoints
+- A metric is a name plus a set of tags, so a threshold key is a selector into a family of series.
+- Without tags, every threshold covers every request and a mixed `p(95)` describes none of them.
+- k6 prints a sub-metric row only when something refers to it — a threshold is how you make a tag visible.
+- `name` defaults to the URL, so parameterised paths need `tags: { name: '/users/:id' }` or they explode into thousands of series.
+- A group is a label on samples, not a scope. Its path uses `::`, giving keys like `group_duration{group:::browse}`.
+- A threshold on a tag that nothing emits **passes**. Pair every tagged gate with `count>0`.
+- Keep tag values low-cardinality: routes, roles and phases, never ids or timestamps.
+:::

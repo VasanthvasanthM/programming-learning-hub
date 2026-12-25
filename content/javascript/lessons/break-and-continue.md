@@ -54,6 +54,18 @@ for (let n = 0; n < 6; n += 1) {
 5
 ```
 
+| Statement | Effect | Works in `forEach`? |
+| --- | --- | --- |
+| `break` | Leave the loop | **No** — syntax error |
+| `continue` | Skip the rest of this pass | **No** |
+| `return` | Leave the whole function | Skips one item only |
+
+:::warning
+`forEach` cannot be stopped. Its body is a **function**, so `break` is a syntax
+error and `return` only ends that one call. Use `for...of`, or `some` / `find`,
+which stop on their own.
+:::
+
 ## Why it works — and why forEach is different
 
 `break` and `continue` are statements that act on the **loop** enclosing them.
@@ -185,14 +197,12 @@ rather than the body.
 
 ## Common mistakes
 
-**`break` inside `forEach`.** A syntax error. Use `for...of`.
-
-**`return` inside `forEach` expecting it to stop the loop.** It skips one item.
-
-**Expecting `break` to leave both nested loops.** It leaves one. Use a function
-and `return`, or a label if you must.
-
-**`continue` above the increment in a `while`.** Infinite loop, frozen tab.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `break` inside `forEach` | A syntax error | `for...of` |
+| `return` inside `forEach` expecting it to stop | It skips one item and carries on | `some`, `find`, or `for...of` |
+| Expecting `break` to leave both nested loops | Only the inner one ends | A function plus `return`, or a label |
+| `continue` above the increment in a `while` | Infinite loop, frozen tab | Increment first |
 
 ## Practice
 
@@ -213,3 +223,11 @@ pushed. Note that the increment still ran on the skipped pass — in a `for` loo
 `continue` jumps to the increment, not past it.
 
 </details>
+
+:::keypoints
+- `break` ends the loop, `continue` ends only this pass — both affect the innermost loop.
+- Neither works in `forEach`, because the body is a function call.
+- `some`, `every` and `find` stop early by design, and read better than a flag.
+- To leave nested loops, extract a function and `return`; a label is the last resort.
+- In a `while`, put the increment above any `continue`.
+:::

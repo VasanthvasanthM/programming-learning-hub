@@ -45,6 +45,27 @@ Tom Becker | NULL
 (1 row)
 ```
 
+`NULL` is not a value. It is the **absence** of one, and it makes SQL's logic
+three-valued: `TRUE`, `FALSE`, `UNKNOWN`.
+
+| Expression | Result |
+| --- | --- |
+| `NULL = NULL` | `UNKNOWN` — never true |
+| `NULL <> 'a'` | `UNKNOWN` — so the row is dropped |
+| `1 + NULL` | `NULL` |
+| `'a' \|\| NULL` | `NULL` |
+| `COUNT(col)` | Skips nulls |
+| `AVG(col)` | Divides by the **non-null** count |
+
+**The four tools**
+
+| Need | Use |
+| --- | --- |
+| Is it null? | `IS NULL` / `IS NOT NULL` |
+| A substitute value | `COALESCE(col, fallback)` |
+| Null when two values match | `NULLIF(a, b)` |
+| Null-safe equality | `IS DISTINCT FROM` |
+
 ## Null is not a value, it is the absence of one
 
 ```sql
@@ -301,19 +322,14 @@ not told you their country, an employee at the top of the tree.
 
 ## Common mistakes
 
-**`= NULL` or `<> NULL`.** Never match. Use `IS NULL` / `IS NOT NULL`.
-
-**`NOT IN` against a nullable subquery.** Silently empty.
-
-**Expecting `<>` to include nulls.** Add `OR col IS NULL`.
-
-**Assuming `AVG` divides by the row count.** It divides by the non-null
-count.
-
-**Using `''` or `-1` instead of null.** Now every query needs to know the
-sentinel, and `AVG` quietly includes it.
-
-**Making columns nullable by default.** The real fix is upstream.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `= NULL` or `<> NULL` | Never match anything | `IS NULL` / `IS NOT NULL` |
+| `NOT IN` against a nullable subquery | Silently returns **nothing** | `NOT EXISTS`, or exclude nulls |
+| Expecting `<>` to include nulls | It does not | `OR col IS NULL` |
+| Assuming `AVG` divides by the row count | It divides by the non-null count | Decide which you want |
+| `''` or `-1` instead of null | Every query must now know the sentinel, and `AVG` includes it | Use null |
+| Columns nullable by default | Nulls spread through every later query | Constrain at the schema |
 
 ## Practice
 
@@ -347,3 +363,11 @@ which is also the portable trick for controlling where nulls land in an
 `ORDER BY`.
 
 </details>
+
+:::keypoints
+- `NULL` is the absence of a value, so no comparison with it is ever true.
+- SQL logic is three-valued, and only `TRUE` rows survive a `WHERE`.
+- Any arithmetic or concatenation involving null produces null.
+- Aggregates skip nulls, which is why `AVG` and `COUNT(col)` can surprise you.
+- `NOT IN` with a nullable subquery is the classic silent-empty-result bug.
+:::

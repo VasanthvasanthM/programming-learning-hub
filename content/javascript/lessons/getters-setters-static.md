@@ -21,6 +21,18 @@ faq:
     answer: For alternative constructors — fromJSON, fromString — and for helpers that belong with the class conceptually but need no instance.
 ---
 
+| | Getter | Setter | Static |
+| --- | --- | --- | --- |
+| Written | `get area() {}` | `set area(v) {}` | `static make() {}` |
+| Used as | `obj.area` — no brackets | `obj.area = v` | `Class.make()` |
+| Good for | A computed value | Validation on assignment | Factories, constants |
+| Not on | — | — | Instances |
+
+:::tip
+A getter should be **cheap**. Callers assume property access costs nothing, so
+expensive work there is a surprise.
+:::
+
 ## Getters
 
 ```javascript
@@ -226,13 +238,12 @@ On a plain object the getter **is** an own property, so it does appear in JSON
 
 ## Common mistakes
 
-**An expensive getter.** Callers assume property access is cheap.
-
-**A getter with no setter, then assigning.** Throws in strict mode.
-
-**Expecting class getters in `JSON.stringify`.** Add a `toJSON`.
-
-**Calling a static through an instance.** It is not there.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| An expensive getter | Callers assume property access is cheap | A method, or cache the result |
+| A getter with no setter, then assigning | Throws in strict mode | Add a setter, or document it as read-only |
+| Expecting class getters in `JSON.stringify` | They are not own properties | Add a `toJSON()` |
+| Calling a static through an instance | It is not there | `Class.method()` |
 
 ## Practice
 
@@ -256,3 +267,11 @@ into `items` is immediately reflected — no invalidation step and no chance of 
 stale total.
 
 </details>
+
+:::keypoints
+- A getter is a function the property lookup calls, so the value cannot go stale.
+- A setter is where validation belongs, because every assignment goes through it.
+- `static` members live on the class — ideal for alternative constructors.
+- Getters are not own properties, so they do not appear in `JSON.stringify`.
+- Keep getters cheap; anything slow should look like a method.
+:::

@@ -37,6 +37,23 @@ Sara Lindqvist | 128000
 Six operators, one rule: each produces true, false or **unknown**, and
 `WHERE` keeps only true.
 
+| Operator | Means |
+| --- | --- |
+| `=` | Equal |
+| `<>` (or `!=`) | Not equal — **excludes nulls** |
+| `<` `<=` `>` `>=` | Ordering |
+
+:::warning
+Comparison follows the **column's type**. Numbers stored as text compare as
+text, so `'100' < '20'` is true. No careful querying works around a wrong
+column type.
+:::
+
+:::note
+Chained comparisons do not work. `a < b < c` parses as `(a < b) < c` and means
+something else entirely.
+:::
+
 ## The six
 
 ```sql
@@ -239,18 +256,13 @@ except writing the cast yourself.
 
 ## Common mistakes
 
-**Numbers stored as text.** `'100' < '20'` is true. Fix the column type; no
-amount of careful querying works around it.
-
-**Chaining comparisons.** `a < b < c` parses and means something else.
-
-**Closing a date range with `<=`.** Use `>= start AND < next_start`.
-
-**Assuming cross-type comparison behaves the same everywhere.** It does not.
-`CAST` both sides.
-
-**Expecting `<>` to include nulls.** It does not, and the next lesson but one
-is about exactly that.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Numbers stored as text | `'100' < '20'` is true | Fix the column type |
+| Chaining comparisons | `a < b < c` parses and means something else | `a < b AND b < c` |
+| Closing a date range with `<=` | Misses part of the last day | `>= start AND < next_start` |
+| Assuming cross-type comparison is portable | It is not | `CAST` both sides |
+| Expecting `<>` to include nulls | It does not | `OR col IS NULL` |
 
 ## Practice
 
@@ -286,3 +298,11 @@ that is the portable form — `WHERE line_total > 200` happens to work in
 SQLite and fails on PostgreSQL, MySQL and SQL Server.
 
 </details>
+
+:::keypoints
+- Comparison semantics come from the column's declared type, not from the literal.
+- Numbers kept as text sort and compare as text — the fix is the schema.
+- SQL has no chained comparison; write `a < b AND b < c`.
+- Half-open ranges (`>= start AND < next_start`) are the safe way to bound dates.
+- `<>` silently drops rows where the column is null.
+:::

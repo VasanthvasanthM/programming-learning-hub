@@ -36,6 +36,15 @@ Traceback (most recent call last):
 KeyError: 'eraser'
 ```
 
+**Which cause is yours?**
+
+| What you are doing | Likely cause | Jump to |
+| --- | --- | --- |
+| Reading a key you are sure you added | A typo, or different case or spacing | [Cause 1](#cause-1-the-key-was-never-added) |
+| Reading a key that is sometimes absent | Brackets where `.get()` belongs | [Cause 2](#cause-2-absence-is-normal-and-you-used-brackets) |
+| `counts[k] += 1` in a loop | Nothing to read on the first sighting | [Cause 3](#cause-3-counting-without-a-starting-value) |
+| Reading a field from JSON or an API | The field was not in the response | [Cause 4](#cause-4-the-data-did-not-have-the-field) |
+
 The quoted name is the exact key that was asked for and not found.
 
 ## Cause 1 · the key was never added
@@ -180,3 +189,11 @@ missing required keys: ['locale']
 
 Checking a whole set of required keys at once gives a far better message than
 discovering them one failed lookup at a time.
+
+:::keypoints
+- The key in the message is exactly what was asked for — the question is why it is absent.
+- Keys compare exactly: `"Pen"`, `"pen "` and `"pen"` are three different keys.
+- `print(sorted(the_dict))` above the failing line answers it in seconds.
+- `[...]` means "this must exist"; `.get()` means "it might not".
+- For counting, use `.get(k, 0)`, `defaultdict(int)` or `Counter`.
+:::

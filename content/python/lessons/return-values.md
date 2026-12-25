@@ -21,8 +21,15 @@ faq:
     answer: Usually because the return is inside an if that did not run, so execution fell off the end. Make the final line an explicit return or raise.
 ---
 
-`return` sends a value back to whoever called the function, and ends the function
-on the spot.
+`return` sends a value back to whoever called the function, and **ends the
+function on the spot**.
+
+| | `print` | `return` |
+| --- | --- | --- |
+| Shows text to a person | Yes | No |
+| Gives the caller a value | No — `None` | Yes |
+| Usable in an expression | No | Yes |
+| Use for | Debugging, output to a user | Everything other code consumes |
 
 ## The basics
 
@@ -58,7 +65,10 @@ print(both, type(both))
 (1, 3) <class 'tuple'>
 ```
 
-It is really one value — a tuple — which the caller usually unpacks.
+:::note
+It is really **one** value — a tuple — which the caller usually unpacks. Python
+has no mechanism for returning two things; it just makes one tuple read like two.
+:::
 
 ## Early return
 
@@ -77,16 +87,19 @@ print(describe(-2), describe(0), describe(7))
 negative zero positive
 ```
 
+:::tip
 Returning early keeps the nesting flat. The alternative — one return at the
 bottom with a variable assigned in each branch — is longer and no clearer.
+:::
 
 ## Why it works
 
-`return` does two things at once: it ends the function, and it supplies the value
-the call expression becomes.
+`return` does two things at once:
 
-That second half is what makes the difference from `print` concrete. `print`
-writes characters to the screen; the call still produces `None`:
+1. It **ends** the function.
+2. It **supplies the value** that the call expression becomes.
+
+That second half is what makes the difference from `print` concrete:
 
 ```python
 def shown(n):
@@ -109,10 +122,12 @@ b = 10
 11
 ```
 
-`shown` printed `10` as a side effect and handed back nothing. You cannot add 1
-to it, store it, or test it.
+`shown` printed `10` as a side effect and handed back nothing. You cannot add 1 to
+it, store it, or test it.
 
-The "ends the function" half explains the other common bug — falling off the end:
+### Falling off the end
+
+The "ends the function" half explains the other common bug:
 
 ```python
 def classify(n):
@@ -129,13 +144,16 @@ positive
 None
 ```
 
+:::warning
 Nothing is wrong syntactically, nothing raises, and the caller silently receives
 `None`. One step later that becomes
-`TypeError: 'NoneType' object is not subscriptable`, several lines away from the
-real cause. Make the last line of such a function an explicit `return` or a
-`raise`.
+`TypeError: 'NoneType' object is not subscriptable` — several lines away from the
+real cause.
 
-## Returning a function, and returning early from a loop
+Make the last line of such a function an explicit `return` or a `raise`.
+:::
+
+## return inside a loop
 
 ```python
 def find_first_even(numbers):
@@ -153,19 +171,17 @@ print(find_first_even([1, 3]))
 None
 ```
 
-`return` inside a loop leaves the loop **and** the function, which is why it is
-usually clearer than `break` plus a flag.
+`return` inside a loop leaves the loop **and** the function — which is why it is
+usually clearer than `break` plus a flag variable.
 
 ## Common mistakes
 
-**Printing when you meant to return.** The caller gets `None`.
-
-**A branch with no return.** Falls off the end and returns `None`.
-
-**Code after a return.** It never runs. Most editors grey it out.
-
-**`return` outside a function.** `SyntaxError: 'return' outside function` —
-usually an indentation slip.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Printing when you meant to return | The caller gets `None` | `return` the value |
+| A branch with no return | Falls off the end, returns `None` | An explicit final `return` or `raise` |
+| Code after a `return` | Never runs | Delete it — most editors grey it out |
+| `return` at the left margin | `SyntaxError: 'return' outside function` | Usually an indentation slip |
 
 ## Practice
 
@@ -186,3 +202,10 @@ falls off the end and returns `None` — which is not `"fail"`, and will not beh
 like a string anywhere downstream.
 
 </details>
+
+:::keypoints
+- `return` ends the function and supplies the value the call becomes.
+- `print` shows; `return` gives. A function other code uses must return.
+- Several values means one tuple, which the caller unpacks.
+- A function that can fall off the end returns `None` silently — close every path.
+:::

@@ -21,6 +21,34 @@ faq:
     answer: A factory decides which class to make in one step. A builder makes one known class in many steps. If the answer to "what type am I creating" is already known and the difficulty is the number of parts, you want a builder.
 ---
 
+A builder collects an object's parts one call at a time and validates them all at
+the end — so there is never a half-built object, and no constructor with eight
+parameters.
+
+On this page you will learn:
+
+- how a long constructor and a chain of setters each fail, in different ways
+- where the invalid state actually goes, because it does not disappear
+- the two cases where a builder genuinely earns its place
+- why Python needs it far less than Java does
+
+:::syntax
+```python
+query = (QueryBuilder("orders")
+         .select("id", "total_cents")
+         .where("status = 'paid'")
+         .limit(10)
+         .build())          # the one place cross-field rules are checked
+```
+
+Every method returns `self`, which is what makes the chain readable. `build`
+validates once and hands back something frozen.
+:::
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| A constructor whose parameter list has stopped being readable — and the chain of setters that replaces it, which leaves a window where the object is invalid | Parts arrive one at a time or conditionally, or a rule spans several fields | Three fields and no cross-field rule: write the constructor |
+
 ## Assembling a query one call at a time
 
 ```python
@@ -128,6 +156,15 @@ holds, the rules are checked once at the end, and what comes out is finished and
 frozen. **The invalid state still exists — it has just been moved into an object
 whose only job is to be temporarily invalid.** That is the trade, and it is a
 good one, because the builder is never passed to anybody.
+
+The three ways to assemble something, compared:
+
+| Question | Long constructor | Chain of setters | Builder |
+| --- | --- | --- | --- |
+| Can it validate across fields? | Yes — which is exactly why it has nine parameters | No: the method may change after the body was set | Yes, once, in `build()` |
+| Is there a window where the object is invalid? | No | Yes, and anybody holding it can see it | Yes — but only inside a throwaway nobody else holds |
+| Can the product be immutable? | Yes | No: the setters have to stay | Yes |
+| Adding parts conditionally, in a loop | Awkward | Natural | Natural |
 
 ## Python has most of this already
 
@@ -276,27 +313,22 @@ supposedly immutable record afterwards.
 That copy is the most commonly forgotten line in a Java builder, and it is the
 kind of detail an interviewer notices.
 
+:::warning
+The most commonly forgotten line in a builder is the defensive copy.
+`tuple(self._columns)` in Python and `List.copyOf(columns)` in Java stop the
+caller still holding the mutable list that went in. Without it, a "frozen"
+product can be changed from outside after it was built.
+:::
+
 ## Common mistakes
 
-**A builder that returns a mutable object.** If `build()` hands out something
-with setters, nothing has been gained — the half-built window is back, just
-later.
-
-**Reusing a builder after `build()`.** Call `build()` twice and the second query
-may include filters added for the first. Either forbid reuse, or have `build()`
-copy everything, as both versions above do.
-
-**No validation at all.** A builder whose `build` only calls the constructor is
-a chain of setters with a nicer name. The validation is the reason the pattern
-exists.
-
-**Forgetting the defensive copy.** The Java note above. In Python, `tuple(...)`
-in `build` is doing the same job — pass the list straight through and the caller
-can still append to it.
-
-**Building it before you need it.** Three fields do not need a builder in any
-language. Write the constructor; add the builder when the parameter list stops
-being readable or the first cross-field rule appears.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A builder that returns a mutable object | The half-built window is back, just later | `build()` must return something frozen |
+| Reusing a builder after `build()` | The second product quietly includes filters added for the first | Forbid reuse, or have `build()` copy everything |
+| No validation at all | A `build` that only calls the constructor is a chain of setters with a nicer name | The cross-field checks are the reason the pattern exists |
+| Forgetting the defensive copy | The caller still holds the list that went in, and can append to a supposedly immutable product | `tuple(...)` on the way out, or `List.copyOf(...)` in Java |
+| Building it before you need it | Three fields wrapped in a fluent chain in any language | Write the constructor; add the builder when the parameter list stops being readable or the first cross-field rule appears |
 
 ## Practice
 
@@ -313,3 +345,12 @@ the clearest small example of what a builder buys you over a chain of setters.
 Keep a second check in the request's own constructor as well: the builder
 protects the usual path, and the constructor protects the object from everybody
 who did not use it.
+
+:::keypoints
+- A builder accumulates parts on a throwaway object and validates them once, so nothing half-built is ever handed out.
+- The invalid state has not gone — it moved into an object whose only job is to be temporarily invalid, and which nobody else holds.
+- `build()` is where rules spanning several fields belong, because no single setter can check them.
+- Keep validation in the product's own constructor too: the builder protects the usual path, the constructor protects the object from everybody else.
+- Copy collections on the way out, or a frozen product can still be changed by whoever passed the list in.
+- In Python, keyword arguments and dataclass defaults already remove the telescoping constructor — reach for a builder when parts arrive in a loop.
+:::

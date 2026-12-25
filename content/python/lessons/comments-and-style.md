@@ -21,11 +21,19 @@ faq:
     answer: For a reader, yes. PEP 8 is the convention nearly all Python follows, so code that departs from it costs every future reader a moment. Tools such as ruff or black apply it automatically.
 ---
 
-A comment starts with `#` and the interpreter ignores the rest of the line.
-Everything else in this lesson is convention — but convention that every Python
+A comment starts with `#`, and the interpreter ignores the rest of the line.
+
+Everything else on this page is convention — but convention that every Python
 codebase you will ever read follows.
 
 ## Comments
+
+:::syntax
+```python
+# a whole-line comment
+code()        # a trailing comment
+```
+:::
 
 ```python style.py
 # A whole-line comment.
@@ -42,14 +50,25 @@ print(total, attempts)
 42 3
 ```
 
-The first two comments are noise — the code says the same thing. The third is
-worth keeping, because nothing in the code can tell you *why* the number is three,
-and the next person will otherwise "simplify" it back to one.
+The first two comments are noise — the code already says that. The third earns its
+place.
+
+| Comment this | Not this |
+| --- | --- |
+| **Why** a number is 3 | That 3 is being assigned |
+| The unit a number is in | The name of the variable |
+| The bug a line works around | What an obvious line does |
+| A decision someone will want to undo | Code you deleted |
+
+:::note
+A comment that repeats the code goes stale, and then it lies. That is worse than
+having no comment, because a reader trusts it.
+:::
 
 ## Docstrings
 
-A string as the first statement of a function is a docstring, and unlike a comment
-it survives into the running program:
+A string as the **first statement** of a function is a docstring. Unlike a
+comment, it survives into the running program:
 
 ```python
 def area(width, height):
@@ -65,7 +84,17 @@ print(area.__doc__)
 Return the area of a rectangle, in square metres.
 ```
 
+That is what `help(area)` prints, and what your editor shows when you hover the
+name.
+
 ## Naming
+
+| Thing | Convention | Example |
+| --- | --- | --- |
+| Variable, function | `snake_case` | `total_items`, `send_email` |
+| Constant | `UPPER_CASE` | `MAX_RETRIES` |
+| Class | `CapWords` | `OrderLine` |
+| Internal, not for outside use | leading `_` | `_cache` |
 
 ```python
 total_items = 10            # snake_case for variables and functions
@@ -84,14 +113,15 @@ print(total_items, MAX_RETRIES, OrderLine.__name__, _internal)
 ```
 
 A leading underscore means "this is internal, do not rely on it". Python does not
-enforce it; it is a message to a reader.
+enforce it — it is a message to a reader.
 
 ## Why it works
 
-Indentation in Python is not formatting — it is **syntax**. Other languages use
-braces to say where a block starts and ends, and let you indent however you like.
-Python uses the indentation itself, so getting it wrong changes what the program
-means, or stops it running:
+Indentation in Python is not formatting. It is **syntax**.
+
+Other languages use braces to mark where a block starts and ends, and let you
+indent however you like. Python uses the indentation itself, so getting it wrong
+changes what the program means:
 
 ```python
 def check(n):
@@ -110,30 +140,39 @@ always runs
 ```
 
 Move that last `print` one level in and it belongs to the `if`, so `check(-1)`
-would print nothing at all. The indentation *is* the structure.
+would print nothing at all. The indentation **is** the structure.
 
+:::warning
 This is why mixing tabs and spaces is a real error rather than an annoyance: two
-lines can look identical and be at different depths. Python 3 refuses the
-ambiguity outright with `TabError`.
+lines can look identical on screen and be at different depths. Python 3 refuses
+the ambiguity outright with `TabError`.
 
-Four spaces is the convention, from PEP 8 — the style document the standard
-library follows. The other rules worth adopting on day one: lines under about 80
-characters, two blank lines between top-level functions, spaces around operators
-but not inside brackets.
+Set your editor to insert **four spaces** when you press Tab.
+:::
+
+The rest of PEP 8 — the style document the standard library follows — worth
+adopting on day one:
+
+| Rule | Why |
+| --- | --- |
+| Four spaces per level | The universal convention |
+| Lines under ~80 characters | Side-by-side diffs, and phones |
+| Two blank lines between top-level functions | Visual separation |
+| Spaces around operators, none inside brackets | `f(a, b) + 1`, not `f( a,b )+1` |
+
+:::tip
+Do not apply this by hand. `ruff format` or `black` rewrites a file to PEP 8 in
+one command, and most editors will run it on save.
+:::
 
 ## Common mistakes
 
-**`IndentationError: unexpected indent`** — a line is indented where no block was
-opened. Usually a stray space at the start of a line.
-
-**`IndentationError: expected an indented block`** — a line ending in `:` must be
-followed by an indented line. An empty function body needs `pass`.
-
-**`TabError: inconsistent use of tabs and spaces in indentation`** — exactly what
-it says. Turn on "show whitespace" in your editor and convert the file to spaces.
-
-**Commenting out code and leaving it there.** Version control remembers it;
-commented-out blocks just make the file harder to read.
+| Error | Cause | The fix |
+| --- | --- | --- |
+| `IndentationError: unexpected indent` | A line is indented where no block was opened | Remove the stray leading space |
+| `IndentationError: expected an indented block` | A line ending in `:` is not followed by an indented line | Indent the body, or write `pass` for an empty one |
+| `TabError: inconsistent use of tabs and spaces` | Exactly that | Turn on "show whitespace" and convert the file to spaces |
+| Commented-out code left behind | Nothing breaks — the file just gets harder to read | Delete it; version control remembers |
 
 ## Practice
 
@@ -150,3 +189,10 @@ ended at the line above. Python raises
 `SyntaxError: 'return' outside function`. Indent the `return` by four spaces.
 
 </details>
+
+:::keypoints
+- `#` starts a comment. Write comments that say **why**, because the code already says what.
+- A docstring is the first string in a function and survives into the running program.
+- `snake_case` for names, `CapWords` for classes, `UPPER_CASE` for constants, leading `_` for internal.
+- Indentation is syntax. Four spaces, never tabs mixed in.
+:::

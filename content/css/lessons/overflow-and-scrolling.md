@@ -24,6 +24,32 @@ faq:
 An overflow is a comparison, not a property. Two measurements decide it, and
 they are available in every browser.
 
+On this page you will learn:
+
+- how to tell whether content really overflows, in any browser
+- what each `overflow` value does to the box, and what it costs
+- why `hidden` and `clip` are not the same thing
+- the three things `position: sticky` needs before it will stick
+
+:::syntax
+```css
+.box { overflow: auto; }    /* a scrollbar only when there is something to scroll */
+.box { overflow: clip; }    /* cut off, and NOT a scroll container */
+.head { position: sticky; top: 0; }   /* the offset is required — there is no default */
+```
+
+An overflow is a comparison — `scrollWidth` against `clientWidth` — not a
+property.
+:::
+
+| Value | Content outside the box | Is it a scroll container? | Scrollbar | Starts a stacking context |
+| --- | --- | --- | --- | --- |
+| `visible` (default) | painted, spilling out | no | none | no |
+| `hidden` | cut off | **yes** — can still be scrolled by script or a focused child | none visible | yes |
+| `clip` | cut off | **no** | none, ever | no |
+| `auto` | scrollable | yes | only when needed | yes |
+| `scroll` | scrollable | yes | always, with room reserved | yes |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -50,11 +76,11 @@ element                | property     | value
 200px box, 100px child | overflowing  | no
 ```
 
-`client.width` is the box you can see; `scroll.width` is how far the content
-reaches. When the second exceeds the first, there is an overflow — 500 against
+`client.width` is the box you can see. `scroll.width` is how far the content
+reaches. When the second exceeds the first there is an overflow — 500 against
 200 here.
 
-Note the second row carefully: with a 100px child, `scroll.width` is **200px**,
+Read the second row carefully. With a 100px child, `scroll.width` is **200px**,
 not 100px. The scroll size never reports less than the box, so the test is
 always "greater than", never "different from".
 
@@ -89,20 +115,12 @@ overflow: clip    | scroll.width | 500px
 overflow: clip    | overflowing  | yes
 ```
 
-All four report the same 500px. The property decides what the reader sees —
-spilling out, cut off, scrollable — and changes nothing about whether the
-content is larger than its box.
+All four report the same 500px. The property decides what the reader sees:
+spilling out, cut off, scrollable. It changes nothing about whether the content
+is larger than its box.
 
-That is worth knowing because it means the detection works everywhere. A
-"shall I show a scroll shadow" check does not need to know how the element was
-styled.
-
-A measurement this page deliberately does not publish: how much narrower
-`client.width` becomes when a scrollbar appears. The build runs Chrome with
-scrollbars hidden, so `overflow: scroll` reports the full 200px here. On a
-machine with classic scrollbars it would report roughly 15px less, and on one
-with overlay scrollbars the full width — a number that belongs to the
-platform rather than to CSS, so there is none to quote.
+So the detection works everywhere. A "shall I show a scroll shadow" check does
+not need to know how the element was styled.
 
 ## hidden and clip are not the same
 
@@ -128,17 +146,16 @@ overflow: clip   | overflow-x    | clip
 overflow: clip   | scroll.height | 200px
 ```
 
-Both clip the content and both report the same scroll height. The difference
-is not in the measurement: `hidden` makes the element a **scroll container**
-that simply has no visible scrollbar, so it can still be scrolled by script,
-by a focused child, or by a screen reader moving through it. `clip` is not a
-scroll container at all.
+Both clip the content and both report the same scroll height. The difference is
+not in the measurement.
 
-Two practical consequences. `hidden` on an ancestor stops a `sticky`
-descendant from sticking, because the sticky element now scrolls inside that
-container rather than inside the page; `clip` does not. And `overflow: hidden`
-can be scrolled to reveal content that was supposed to be inaccessible, which
-`clip` cannot.
+`hidden` makes the element a **scroll container** that simply has no visible
+scrollbar. It can still be scrolled by script, by a focused child, or by a
+screen reader moving through it. `clip` is not a scroll container at all.
+
+Two consequences follow. `hidden` on an ancestor stops a `sticky` descendant
+from sticking: that descendant now scrolls inside the container, not the page.
+And `hidden` can be scrolled to reveal content meant to be inaccessible.
 
 ## sticky needs somewhere to stick
 
@@ -168,67 +185,53 @@ sticky, nothing to scroll in | position | sticky
 sticky, nothing to scroll in | rect.top | 100px
 ```
 
-Both elements report `position: sticky` and both are at the top of their
-parent, because nothing has been scrolled. Sticky is the one value whose
-effect cannot be seen in a static measurement — it only acts *while*
-scrolling, which is also why it is so often reported as broken when the real
-problem is that there was never anything to scroll.
+Both elements report `position: sticky`. Both sit at the top of their parent,
+because nothing has been scrolled.
 
-Three things it needs, and all three are easy to miss:
+Sticky is the one value whose effect cannot be seen in a static measurement: it
+acts only *while* scrolling. That is why it is so often reported as broken when
+nothing was ever scrollable.
 
-1. **An offset.** `position: sticky` with no `top`, `bottom`, `left` or
-   `right` never sticks. There is no default.
-2. **A scrolling ancestor.** The nearest one with `overflow` set to `auto`,
-   `scroll`, `hidden` or `clip`, or the page itself.
-3. **Room in its own parent.** A sticky element moves only within its direct
-   parent's box. A header inside a parent exactly as tall as itself has
-   nowhere to travel, which is why `height: 100%` on a wrapper silently
-   disables it.
+**Why a sticky element is not sticking.** It needs all three:
+
+| Requirement | Missing it looks like | Check |
+| --- | --- | --- |
+| An **offset** — `top`, `bottom`, `left` or `right` | nothing happens at all; there is no implied `top: 0` | is an offset declared? |
+| A **scrolling ancestor** — the nearest with `overflow` set to `auto`, `scroll`, `hidden` or `clip`, or the page | it sticks to a tiny box instead of the window | walk up the tree looking for `overflow: hidden` |
+| **Room in its own parent** | it sticks and immediately unsticks | is the parent taller than the sticky element? |
 
 ## Why it works
 
-`scrollWidth` and `scrollHeight` report the size of the **scrollable overflow
-area** — the union of the box's padding box and everything its descendants
-occupy. Defining it as a union is why it can never be smaller than the box
-itself, and why the comparison with `clientWidth` is one-directional.
+`scrollWidth` and `scrollHeight` report the **scrollable overflow area**. That
+is the union of the padding box and everything the descendants occupy.
 
-The overflow values are a scale of increasing restriction, and each step costs
-something:
+A union can never be smaller than the box itself. That is why the comparison
+with `clientWidth` is one-directional.
 
-- `visible` lets content paint outside, and the box is not a scroll container.
-- `clip` cuts the content off and creates no scroll container, so nothing can
-  be reached by scrolling.
-- `hidden` cuts the content off and *does* create a scroll container, which is
-  the historical behaviour and the source of its surprises.
-- `auto` shows a scrollbar when needed; `scroll` always reserves room for one.
-
-`clip` was added because `hidden` had been doing two jobs for twenty years and
-people nearly always wanted only one of them. If the intent is "cut this off",
-`clip` says exactly that and avoids the side effects.
+`hidden` has done two jobs for twenty years, and people nearly always want only
+one of them. `clip` was added for that. If the intent is "cut this off", `clip`
+says exactly that.
 
 Sticky is a hybrid of relative and fixed, and the specification describes it
-exactly that way: the element is in flow and keeps its space like a relative
-one, and once the scroll position would carry it past its offset, it is held
-there like a fixed one — but only as far as its parent's box allows. That last
-clause is the whole explanation for most sticky failures. The element is not
-pinned to the viewport; it is pinned within a region, and when that region is
-no taller than the element there is no region to move in.
+that way. The element is in flow and keeps its space like a relative one. Once
+the scroll position would carry it past its offset, it is held there like a
+fixed one.
+
+But only as far as its parent's box allows, and that clause explains most sticky
+failures. The element is not pinned to the viewport; it is pinned within a
+region. When that region is no taller than the element, there is no region to
+move in.
 
 ## Common mistakes
 
-**Checking the `overflow` property to detect an overflow.** Compare
-`scrollWidth` with `clientWidth`; the property is unrelated to whether content
-fits.
-
-**Reaching for `overflow: hidden` to cut content off.** It also makes a scroll
-container, which breaks sticky descendants and can still be scrolled. Use
-`clip`.
-
-**`position: sticky` with no offset.** It will never stick; there is no
-implied `top: 0`.
-
-**A wrapper the same height as the sticky element.** There is nowhere to
-travel, and nothing reports it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Checking the `overflow` property to detect an overflow | The property is unrelated to whether content fits — all five values report the same scroll size | Compare `scrollWidth` with `clientWidth`, or `scrollHeight` with `clientHeight` |
+| Testing for "different from" rather than "greater than" | The scroll size never reports less than the box, so a 100px child in a 200px box still reports 200px | The test is always `scrollWidth > clientWidth` |
+| `overflow: hidden` to cut content off | It also makes a scroll container, which breaks sticky descendants and can still be scrolled to reach the hidden content | `overflow: clip` |
+| `position: sticky` with no offset | It never sticks, and nothing reports why | Declare `top`, `bottom`, `left` or `right` |
+| A wrapper exactly as tall as the sticky element | There is nowhere to travel, and nothing reports it | Let the parent be the region the element should move through |
+| `overflow: hidden` on an ancestor of a sticky header | The header now sticks inside that box rather than inside the page | `clip`, or move the overflow somewhere else |
 
 ## Practice
 
@@ -265,15 +268,25 @@ parent: overflow clip   | scroll.height | 220px
 its sticky child        | position      | sticky
 ```
 
-Both children still *are* sticky — the property is unchanged — and the two
-parents behave differently in a way no static measurement shows. The `hidden`
-parent is a scroll container, so its sticky child now sticks relative to that
-tiny 80px box instead of to the page, which looks like "not sticking" to
-anyone scrolling the window. The `clip` parent is not a scroll container, so
-the child keeps the page as its scrolling context.
+Both children still *are* sticky; the property is unchanged. The two parents
+behave differently in a way no static measurement shows.
 
-This is the measurement's honest limit, and worth stating: the runner can
-prove both elements are sticky and both parents clip, and it cannot scroll the
-page to show you the difference. The mechanism is in the "why it works"
-section above, and the two `scroll.height` values are the evidence that both
-parents really do contain 220px of content.
+The `hidden` parent is a scroll container. Its sticky child now sticks relative
+to that tiny 80px box instead of the page, which to anyone scrolling the window
+looks like "not sticking".
+
+The `clip` parent is not a scroll container, so the child keeps the page as its
+scrolling context.
+
+The runner can prove both elements are sticky and both parents clip. It cannot
+scroll the page to show the difference. The two `scroll.height` values only
+prove that both parents really contain 220px of content.
+
+:::keypoints
+- Content overflows when `scrollWidth` exceeds `clientWidth` — a comparison that holds whatever the `overflow` property says.
+- The scroll size is the union of the padding box and everything inside it, so it can never be smaller than the box.
+- `overflow` decides the treatment — spilling, clipped, or scrollable — and never the measurement.
+- `hidden` makes the element a scroll container with no visible scrollbar; `clip` makes no scroll container at all.
+- `clip` is almost always what "cut this off" meant, and it does not trap sticky descendants.
+- Sticky needs an offset, a scrolling ancestor, and room inside its own parent. Missing any one of them is silent.
+:::

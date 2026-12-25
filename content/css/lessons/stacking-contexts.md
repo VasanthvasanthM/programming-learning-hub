@@ -25,6 +25,35 @@ Every "z-index does not work" report is one of three situations, and all three
 can be measured directly: the browser will say which element is painted at a
 given point.
 
+On this page you will learn:
+
+- the three reasons a `z-index` appears not to work
+- which properties start a stacking context without mentioning z-index
+- why `opacity`, `transform` and `filter` *have* to contain their subtrees
+- the honest way to create a context on purpose
+
+:::syntax
+```css
+.thing { position: relative; z-index: 2; }  /* orders it among its SIBLINGS */
+.thing { isolation: isolate; }              /* start a context, change nothing else */
+```
+
+`z-index` is a position among siblings in one stacking context, never a global depth.
+:::
+
+| Declaration | Starts a stacking context? | Usually added for |
+| --- | --- | --- |
+| `position: relative/absolute/fixed/sticky` with `z-index` other than `auto` | yes | layering, deliberately |
+| `opacity` below 1 — `0.99` included | **yes** | a fade |
+| `transform` — `translateZ(0)` included | **yes** | an animation, or a GPU hint |
+| `filter`, `backdrop-filter` — `blur(0px)` included | **yes** | an effect |
+| `mix-blend-mode` other than `normal` | yes | a blend |
+| `isolation: isolate` | yes, and nothing else | containing a component's z-indexes |
+| `contain: paint` / `contain: strict` | yes | a performance optimisation |
+| `will-change` naming any of the above | **yes** | making an animation smoother |
+| `z-index` on a `position: static` block | **no** — and the computed style still reports your number | a bug |
+| `z-index` on a flex or grid item | yes, even with no `position` | the one genuine exception |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -191,19 +220,39 @@ element in". Keeping the number of contexts small and deliberate — with
 `isolation: isolate` where one is wanted — is what makes layering predictable,
 and a short scale of 1, 10, 100 is sufficient once contexts are under control.
 
+**Painting order inside one stacking context**, back to front:
+
+| Order | What is painted |
+| --- | --- |
+| 1 | the context root's background and borders |
+| 2 | descendants with a **negative** `z-index` |
+| 3 | in-flow, non-positioned block boxes |
+| 4 | floats |
+| 5 | in-flow inline content |
+| 6 | positioned descendants with `z-index: 0` or `auto` |
+| 7 | positioned descendants with a **positive** `z-index`, in numerical order |
+
+The whole of a nested stacking context is painted as a **single unit** at its
+own level in this list — which is why no descendant can escape it, however
+large its number.
+
+:::tip
+Stop treating `z-index` as a number line. A value like 9999 is a claim about a
+competition it may not even be entered in. The useful question is never "how
+high should this be" but "which context is this element in" — and a scale of
+1, 10, 100 is plenty once contexts are deliberate.
+:::
+
 ## Common mistakes
 
-**Raising z-index to fix a layering bug.** If an ancestor created a context,
-no value can win. Find the context first.
-
-**`z-index` on a `position: static` element.** Reported in the computed style,
-ignored in painting. Flex and grid items are the exception.
-
-**`opacity: 0.99` or `translateZ(0)` for performance.** Both create stacking
-contexts and both silently re-layer everything beneath them.
-
-**A z-index scale with four digits.** It is a sign the real problem is an
-unnoticed stacking context, and the numbers are a symptom.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Raising `z-index` to fix a layering bug | If an ancestor created a context, no value can win — 999 loses to 2 because 999 is not in that competition | Find the context first; the ancestor is what has to change |
+| `z-index` on a `position: static` element | Completely ignored in painting, and the computed style still reports your number — so reading the styles in a debugger tells you nothing | Add `position: relative`, or note that flex and grid items are the exception |
+| `opacity: 0.99` or `translateZ(0)` for performance | Both create stacking contexts and silently re-layer everything beneath them, from a file that never mentions the component it broke | If you want a context, say `isolation: isolate`; if you want a layer, measure whether you need one |
+| `will-change: transform` to smooth an animation | Same effect — a new stacking context, action at a distance | Add it to the element being animated, not to a wrapper |
+| A z-index scale with four digits | A symptom, not a solution: the real problem is an unnoticed stacking context | Contain components with `isolation: isolate` and shorten the scale |
+| Expecting a descendant to paint above an uncle | A stacking context is rendered as one finished picture, so the subtree moves together | Move the element out of the context, or raise the context itself |
 
 ## Practice
 
@@ -243,3 +292,12 @@ way to say so.
 It is a small exception and it matters in practice: a card grid where the
 hovered card should rise above its neighbours needs no `position: relative`
 at all.
+
+:::keypoints
+- `z-index` orders elements only within the same stacking context — it is never a global depth.
+- A whole nested context is painted as one unit at its own level, so no descendant can escape it.
+- `opacity` below 1, any `transform`, `filter`, `backdrop-filter`, `mix-blend-mode`, `isolation: isolate`, `contain: paint` and `will-change` naming any of those all start one.
+- `opacity`, `transform` and `filter` *must* contain their subtrees, because each needs a finished picture of the subtree to work on.
+- `z-index` does nothing on a `position: static` block, and the computed value still reports the number you wrote.
+- Flex and grid items are the exception: their `z-index` applies with no `position` at all.
+:::

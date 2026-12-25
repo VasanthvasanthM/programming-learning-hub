@@ -28,6 +28,23 @@ into six templates, that is six places to change and five chances to forget one.
 
 A **named template** is a reusable block. Define it once, include it everywhere.
 
+On this page you will learn how to:
+
+- define a helper and insert it with `include`
+- write the four helpers that nearly every chart has
+- see why `include` can be piped into `nindent` and `template` cannot
+- pass the right scope, and recognise the silent bug when you pass the wrong one
+- keep changing labels out of an immutable selector
+
+:::syntax
+```yaml
+{{- include "shop.labels" . | nindent 4 }}
+```
+
+The template name first, then the scope. `include` returns a string, so it can
+be piped.
+:::
+
 ## The pieces at a glance
 
 | Piece | What it does |
@@ -37,7 +54,7 @@ A **named template** is a reusable block. Define it once, include it everywhere.
 | `template "name" .` | Insert it, written straight out |
 | `templates/_helpers.tpl` | Where they live. The `_` stops it being a manifest. |
 | `printf` | Build the strings helpers usually return |
-| `trunc 63 | trimSuffix "-"` | Fit the Kubernetes name limit |
+| `trunc 63 \| trimSuffix "-"` | Fit the Kubernetes name limit |
 
 ## The helpers every chart has
 
@@ -76,20 +93,18 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 
 Four conventions in there, all worth copying:
 
-**Namespace the names.** `shop.labels`, not `labels`. Named templates are global
-across a chart *and all its subcharts*, so an unprefixed name collides with a
-dependency's.
+| Convention | Why it is there |
+| --- | --- |
+| Namespace the names — `shop.labels`, not `labels` | Named templates are global across a chart *and all its subcharts*, so an unprefixed name collides with a dependency's |
+| `{{- -}}` on every line | Helpers return strings, and a stray newline in a returned string lands in the middle of your YAML |
+| `selectorLabels` kept separate from `labels` | A Deployment's `selector` is immutable after creation, so it may contain only labels that never change |
+| `trunc 63 \| trimSuffix "-"` | Kubernetes caps many names at 63 characters, and truncating can leave a trailing hyphen, which is not a valid ending |
 
-**The `{{- -}}` on every line.** Helpers return strings, and stray newlines in a
-returned string end up in the middle of your YAML.
-
-**`selectorLabels` is separate from `labels`.** A Deployment's `selector` is
-immutable after creation, so it must contain only labels that never change.
-`labels` includes the chart version, which changes on every release; putting
-that in a selector makes the Deployment un-upgradeable.
-
-**`trunc 63 | trimSuffix "-"`.** Kubernetes caps many names at 63 characters, and
-truncating can leave a trailing hyphen, which is not a valid ending.
+:::warning
+The third row is the expensive one. `labels` includes the chart version, which
+changes on every release. Put that in a selector and the Deployment becomes
+un-upgradeable — and the only way out is to delete and recreate it.
+:::
 
 ## include and template — use include
 
@@ -107,9 +122,20 @@ metadata:
     {{- template "shop.labels" . | nindent 4 }}
 ```
 
-**`template` is an action, not a function**, so there is nothing for the pipe to
-receive. Since almost every insertion of a multi-line block needs `nindent`, the
-practical rule is simply: **always use `include`**.
+`template` is an action, not a function, so there is nothing for the pipe to
+receive:
+
+| Behaviour | `include "name" .` | `template "name" .` |
+| --- | --- | --- |
+| What it gives back | A string | Nothing — it writes straight out |
+| Can be piped into `nindent` | Yes | No |
+| Can be stored in a variable | Yes | No |
+| When to reach for it | Always | Effectively never |
+
+:::tip
+Since almost every insertion of a multi-line block needs `nindent`, the
+practical rule is simply: always use `include`.
+:::
 
 ## The dot is the scope
 
@@ -126,9 +152,12 @@ own**, so whatever you pass becomes `.` inside it — pass nothing and `.Values`
 omitting the dot is caught with a clear arity error, as the rendered output
 below shows.
 
-The quieter version of this bug is passing the **wrong** scope rather than none
-— `include "shop.labels" .Values` is two valid arguments, and the helper then
-finds no `.Chart` and renders an empty string with no complaint at all.
+:::warning
+The quieter version of this bug is passing the **wrong** scope rather than none.
+`include "shop.labels" .Values` is two valid arguments, so the arity check
+passes — the helper then finds no `.Chart`, renders an empty string, and
+complains about nothing at all.
+:::
 
 ## Why it works — a helper is a function returning a string
 
@@ -311,9 +340,11 @@ metadata:
     {{- include "common.labels" . | nindent 4 }}
 ```
 
-**`type: library` is what makes it render nothing of its own.** Declare an
+:::note
+`type: library` is what makes a chart render nothing of its own. Declare an
 ordinary `application` chart as a dependency and you get all of its manifests
 too, which is not what you wanted.
+:::
 
 ## Real-world scenarios
 
@@ -360,19 +391,16 @@ large chart several of them are easier to navigate than one long file.
 
 ## Common mistakes
 
-**Using `template` where you need `include`.** It cannot be piped.
-
-**Forgetting the trailing dot.** The helper loses all context.
-
-**Unprefixed helper names.** They collide with subcharts.
-
-**Putting changing labels in `selectorLabels`.** The Deployment becomes
-un-upgradeable.
-
-**Missing `{{- -}}` in a helper.** Stray newlines land inside your YAML.
-
-**Declaring an application chart as a shared-helper dependency.** You get its
-manifests too. Use `type: library`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Using `template` where you need `include` | `wrong type for value; expected string; got common.Values` — the pipe bound to the argument, not the output | Use `include`; only it returns a value |
+| Forgetting the trailing dot | `wrong number of args for include: want 2 got 1` | `include "shop.labels" .` — the name *and* a scope |
+| Passing the wrong scope, such as `.Values` | The helper finds no `.Chart`, renders an empty string, and says nothing | Pass `.`, or `$` from inside a `range` |
+| Unprefixed helper names | A subchart defines the same name, the last one parsed wins, and the result depends on load order | Prefix every helper with the chart name |
+| Putting changing labels in `selectorLabels` | `spec.selector: field is immutable` on the next version bump | Keep only `app.kubernetes.io/name` and `/instance` there, then delete and recreate the Deployment |
+| Missing `{{- -}}` in a helper | Stray newlines land inside your YAML | Trim both ends of every line in the helper |
+| Declaring an `application` chart as a shared-helper dependency | You get all of its manifests as well as its helpers | `type: library` in the helper chart's `Chart.yaml` |
+| Helper block indented in the template *and* piped through `nindent` | Double indentation breaks the YAML | `{{- include "x" . \| nindent 4 }}` — the dash trims, `nindent` supplies the spaces |
 
 ## Practice
 
@@ -391,3 +419,12 @@ the life of the release. Then, because the live object still carries the bad
 selector, the Deployment has to be **deleted and recreated** — there is no patch
 that gets you out of it, which is exactly why charts split `labels` from
 `selectorLabels` in the first place.
+
+:::keypoints
+- A named template is `define`d once and inserted with `include`; `templates/_helpers.tpl` is where they live.
+- Use `include`, never `template` — only `include` returns a string you can pipe into `nindent`.
+- The second argument is the scope. Omit it and you get an arity error; pass the wrong one and you get silence.
+- Helper names are global across a chart and its subcharts, so prefix every one with the chart name.
+- Keep `selectorLabels` free of anything that changes — a Deployment's selector is immutable after creation.
+- A `type: library` chart shares helpers between charts and renders no manifests of its own.
+:::

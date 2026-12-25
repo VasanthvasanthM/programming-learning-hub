@@ -1,6 +1,6 @@
 ---
 title: Top N per category
-description: Returning the best few rows from every group, why LIMIT cannot do it, and the lateral-join alternative that stops early instead of ranking everything.
+description: Filling a best-sellers rail with the top products in each category, why LIMIT cannot do it, and what to do when a tie lands exactly on the cut-off.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,413 +8,562 @@ order: 77
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Rank within each group with ROW_NUMBER() OVER (PARTITION BY category ORDER BY metric DESC) and keep rows numbered N or below. LIMIT applies to the whole result, so it cannot take N from each group.
+reviewed: 2026-12-25
+answer: Number the rows inside each category with ROW_NUMBER() OVER (PARTITION BY category ORDER BY measure DESC), then filter to the first N in an outer query. LIMIT cannot do this because it caps the whole result, not each group.
 faq:
-  - question: Why can I not just use LIMIT?
-    answer: LIMIT truncates the final result, not each group. Ten categories with LIMIT 3 gives you three rows in total, almost certainly all from the same category.
+  - question: Why can't I just use LIMIT?
+    answer: LIMIT truncates the final result set, so it returns N rows in total rather than N per category. One busy category would fill the whole rail and the others would get nothing.
   - question: ROW_NUMBER, RANK or DENSE_RANK?
-    answer: ROW_NUMBER for exactly N rows per group, RANK to include ties beyond N. The question "top 3" is ambiguous, and the function you pick is the answer.
-  - question: Is there a faster way for large tables?
-    answer: A lateral join — LATERAL on PostgreSQL, CROSS APPLY on SQL Server — runs a LIMIT N query per group and stops early, instead of ranking every row.
-  - question: What if a category has fewer than N rows?
-    answer: You get what it has. If every category must show N rows including blanks, generate the N slots and LEFT JOIN into them.
+    answer: ROW_NUMBER when the rail has a fixed number of tiles, because it guarantees exactly N. RANK returns more than N when a tie straddles the cut-off, which is honest but breaks a fixed grid.
+  - question: Why does my tie-break change between runs?
+    answer: Because the ORDER BY is not a total order. Two rows with the same measure can be numbered either way, so end the ORDER BY with a unique column such as the product id.
+  - question: How do I keep categories that have fewer than N products?
+    answer: They are already kept — they just return fewer rows. If the grid needs exactly N tiles, generate the slot numbers and LEFT JOIN the ranking onto them.
 ---
 
-The single most useful reporting query there is, and the one where `LIMIT`
-visibly does the wrong thing.
+**Difficulty: Medium** · Needs: `PARTITION BY`, a derived table
 
-This page uses the [sample database](/sql/the-sample-database/).
+Every category page on the storefront opens with a best-sellers rail. The rail
+is a fixed grid, and the query that fills it runs once an hour.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| Up to two products per category | The rail is two tiles wide |
+| Ranked by revenue | Merchandising is paid on revenue, not units |
+| Deterministic | The rail must not reshuffle between refreshes |
+| Short categories still render | A category with one product shows one tile, not a broken grid |
+
+## The data
+
+The [sample database](/sql/the-sample-database/) has six products in three
+categories. That is too shallow to show the pattern: a top-two of two is
+every row. So this page reads the merchandising rollup the storefront itself
+queries:
+
+```sql setup
+CREATE TABLE catalogue_sales (
+    product   TEXT    NOT NULL,
+    category  TEXT    NOT NULL,
+    units     INTEGER NOT NULL,
+    revenue   REAL    NOT NULL,
+    PRIMARY KEY (product)
+);
+
+INSERT INTO catalogue_sales (product, category, units, revenue) VALUES
+    ('Standing desk',   'Furniture',   12, 3840.00),
+    ('Office chair',    'Furniture',    9, 2160.00),
+    ('Desk lamp',       'Furniture',   46, 2093.00),
+    ('Monitor riser',   'Furniture',   21,  630.00),
+    ('Mechanical keys', 'Peripherals', 31, 3410.00),
+    ('Mouse',           'Peripherals', 88, 2464.00),
+    ('Webcam',          'Peripherals', 16, 2464.00),
+    ('Headset',         'Peripherals', 11,  869.00),
+    ('Monitor 27in',    'Displays',    14, 3360.00),
+    ('Monitor 34in',    'Displays',     6, 2340.00),
+    ('Monitor arm',     'Displays',    23, 1730.75),
+    ('USB-C cable',     'Cables',      64,  832.00);
+```
 
 ```sql
-SELECT p.category, p.name, SUM(oi.quantity) AS units
-FROM order_items AS oi
-JOIN products    AS p ON p.id = oi.product_id
-GROUP BY p.category, p.name
-ORDER BY p.category, units DESC;
+SELECT category, product, units, revenue
+FROM catalogue_sales
+ORDER BY category, revenue DESC;
 ```
 
 ```output
-category    | name            | units
-------------+-----------------+------
-Displays    | Monitor 27in    | 4
-Displays    | Monitor arm     | 3
-Furniture   | Desk lamp       | 5
-Furniture   | Standing desk   | 3
-Peripherals | Mouse           | 8
-Peripherals | Mechanical keys | 4
-(6 rows)
+category    | product         | units | revenue
+------------+-----------------+-------+--------
+Cables      | USB-C cable     | 64    | 832.0
+Displays    | Monitor 27in    | 14    | 3360.0
+Displays    | Monitor 34in    | 6     | 2340.0
+Displays    | Monitor arm     | 23    | 1730.75
+Furniture   | Standing desk   | 12    | 3840.0
+Furniture   | Office chair    | 9     | 2160.0
+Furniture   | Desk lamp       | 46    | 2093.0
+Furniture   | Monitor riser   | 21    | 630.0
+Peripherals | Mechanical keys | 31    | 3410.0
+Peripherals | Mouse           | 88    | 2464.0
+Peripherals | Webcam          | 16    | 2464.0
+Peripherals | Headset         | 11    | 869.0
+(12 rows)
 ```
 
-Three categories with two products each. The question: the top 2 products per
-category — or the top 1, where the difference is visible.
+Three things in there will matter. Mouse and Webcam are tied on revenue at
+2464. Cables holds one product. And units and revenue do not agree about
+which product is best.
+
+:::syntax
+```sql
+SELECT category, product, revenue FROM (
+    SELECT category, product, revenue,
+           ROW_NUMBER() OVER (
+               PARTITION BY category ORDER BY revenue DESC
+           ) AS slot
+    FROM catalogue_sales
+) WHERE slot <= 2;
+```
+
+"Number the rows inside each category, then keep the first N."
+:::
 
 ## Why LIMIT cannot do it
 
 ```sql
-SELECT p.category, p.name, SUM(oi.quantity) AS units
-FROM order_items AS oi
-JOIN products    AS p ON p.id = oi.product_id
-GROUP BY p.category, p.name
-ORDER BY units DESC
-LIMIT 1;
+SELECT category, product, revenue
+FROM catalogue_sales
+ORDER BY category, revenue DESC
+LIMIT 2;
 ```
 
 ```output
-category    | name  | units
-------------+-------+------
-Peripherals | Mouse | 8
-(1 row)
+category | product      | revenue
+---------+--------------+--------
+Cables   | USB-C cable  | 832.0
+Displays | Monitor 27in | 3360.0
+(2 rows)
 ```
 
-One row in total, from one category. `LIMIT` applies to the **final result
-set**, after everything else, so it cannot know about groups at all.
+Two rows for the whole storefront. `LIMIT` truncates the final result set; it
+has no idea the rows belong to groups.
 
-That is not a deficiency to work around — `LIMIT` is a presentation
-instruction, applied last by definition. "N per group" is a filtering
-question, and filtering happens earlier.
+Sorting by revenue first makes it worse, not better:
+
+```sql
+SELECT category, product, revenue
+FROM catalogue_sales
+ORDER BY revenue DESC
+LIMIT 8;
+```
+
+```output
+category    | product         | revenue
+------------+-----------------+--------
+Furniture   | Standing desk   | 3840.0
+Peripherals | Mechanical keys | 3410.0
+Displays    | Monitor 27in    | 3360.0
+Peripherals | Mouse           | 2464.0
+Peripherals | Webcam          | 2464.0
+Displays    | Monitor 34in    | 2340.0
+Furniture   | Office chair    | 2160.0
+Furniture   | Desk lamp       | 2093.0
+(8 rows)
+```
+
+Eight rows, and Cables is not among them. Furniture takes three of the eight
+while a whole category gets no tile at all. No value of `LIMIT` fixes this,
+because the quantity being limited is the wrong one.
 
 ## The answer
 
 ```sql
-SELECT category, name, units
+SELECT category, product, revenue, slot
 FROM (
-    SELECT p.category, p.name, SUM(oi.quantity) AS units,
-           ROW_NUMBER() OVER (PARTITION BY p.category
-                              ORDER BY SUM(oi.quantity) DESC, p.name) AS rn
-    FROM order_items AS oi
-    JOIN products    AS p ON p.id = oi.product_id
-    GROUP BY p.category, p.name
+    SELECT category, product, revenue,
+           ROW_NUMBER() OVER (
+               PARTITION BY category ORDER BY revenue DESC, product
+           ) AS slot
+    FROM catalogue_sales
 )
-WHERE rn = 1
+WHERE slot <= 2
+ORDER BY category, slot;
+```
+
+```output
+category    | product         | revenue | slot
+------------+-----------------+---------+-----
+Cables      | USB-C cable     | 832.0   | 1
+Displays    | Monitor 27in    | 3360.0  | 1
+Displays    | Monitor 34in    | 2340.0  | 2
+Furniture   | Standing desk   | 3840.0  | 1
+Furniture   | Office chair    | 2160.0  | 2
+Peripherals | Mechanical keys | 3410.0  | 1
+Peripherals | Mouse           | 2464.0  | 2
+(7 rows)
+```
+
+Seven rows: two for each of three categories, one for Cables. Every category
+is represented, and no category can crowd out another.
+
+The filter has to be in an outer query. Window functions are computed after
+`WHERE`, so `WHERE ROW_NUMBER() OVER (…) <= 2` is a syntax error rather than
+a shortcut:
+
+```sql
+SELECT category, product
+FROM catalogue_sales
+WHERE ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC) <= 2;
+```
+
+```output
+Error: misuse of window function ROW_NUMBER()
+```
+
+A derived table or a CTE is how you get a second pass to filter in.
+
+## The tie that lands on the cut
+
+Mouse and Webcam both made 2464 in Peripherals, and the rail has one slot
+left. The three ranking functions answer differently:
+
+```sql
+SELECT product, revenue,
+       ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC) AS row_number,
+       RANK()       OVER (PARTITION BY category ORDER BY revenue DESC) AS rank,
+       DENSE_RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS dense_rank
+FROM catalogue_sales
+WHERE category = 'Peripherals'
+ORDER BY revenue DESC, product;
+```
+
+```output
+product         | revenue | row_number | rank | dense_rank
+----------------+---------+------------+------+-----------
+Mechanical keys | 3410.0  | 1          | 1    | 1
+Mouse           | 2464.0  | 2          | 2    | 2
+Webcam          | 2464.0  | 3          | 2    | 2
+Headset         | 869.0   | 4          | 4    | 3
+(4 rows)
+```
+
+| Function | Rows where `slot <= 2` | Good for |
+| --- | --- | --- |
+| `ROW_NUMBER` | Exactly 2 | A fixed grid |
+| `RANK` | 3 — both tied products | A report that must not hide a tie |
+| `DENSE_RANK` | 3 — same here | Ranking by distinct measure values |
+
+`RANK` is the honest answer and the wrong one for a two-tile rail:
+
+```sql
+SELECT product, revenue, rank FROM (
+    SELECT product, revenue,
+           RANK() OVER (PARTITION BY category ORDER BY revenue DESC) AS rank
+    FROM catalogue_sales WHERE category = 'Peripherals'
+)
+WHERE rank <= 2
+ORDER BY rank, product;
+```
+
+```output
+product         | revenue | rank
+----------------+---------+-----
+Mechanical keys | 3410.0  | 1
+Mouse           | 2464.0  | 2
+Webcam          | 2464.0  | 2
+(3 rows)
+```
+
+Three products for two tiles. The page either overflows or drops one
+arbitrarily in the template, which is the same bug moved somewhere harder to
+find.
+
+`ROW_NUMBER` guarantees two — and silently picks which. That choice must be
+written down:
+
+```sql
+SELECT product, revenue, slot FROM (
+    SELECT product, revenue,
+           ROW_NUMBER() OVER (
+               PARTITION BY category ORDER BY revenue DESC, product
+           ) AS slot
+    FROM catalogue_sales WHERE category = 'Peripherals'
+)
+WHERE slot <= 2
+ORDER BY slot;
+```
+
+```output
+product         | revenue | slot
+----------------+---------+-----
+Mechanical keys | 3410.0  | 1
+Mouse           | 2464.0  | 2
+(2 rows)
+```
+
+`ORDER BY revenue DESC, product` ends in a unique column, so Mouse wins the
+tie every run. Without the second term the database may number the two tied
+rows either way, and the rail would reshuffle on a refresh for no visible
+reason.
+
+:::warning
+A `ROW_NUMBER` whose `ORDER BY` is not a total order is not wrong on any one
+run. It is unreproducible, which is worse: it passes review and then differs
+in production.
+:::
+
+## Which measure
+
+Revenue and units rank these products very differently:
+
+```sql
+SELECT category,
+       MAX(CASE WHEN by_revenue = 1 THEN product END) AS top_by_revenue,
+       MAX(CASE WHEN by_units   = 1 THEN product END) AS top_by_units
+FROM (
+    SELECT category, product,
+           ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC, product) AS by_revenue,
+           ROW_NUMBER() OVER (PARTITION BY category ORDER BY units   DESC, product) AS by_units
+    FROM catalogue_sales
+)
+GROUP BY category
 ORDER BY category;
 ```
 
 ```output
-category    | name         | units
-------------+--------------+------
-Displays    | Monitor 27in | 4
-Furniture   | Desk lamp    | 5
-Peripherals | Mouse        | 8
-(3 rows)
+category    | top_by_revenue  | top_by_units
+------------+-----------------+-------------
+Cables      | USB-C cable     | USB-C cable
+Displays    | Monitor 27in    | Monitor arm
+Furniture   | Standing desk   | Desk lamp
+Peripherals | Mechanical keys | Mouse
+(4 rows)
 ```
 
-One row per category, the best in each. Changing `rn = 1` to `rn <= 2` gives
-the top two; the number is a parameter rather than part of the structure.
+Three of the four categories disagree. Furniture's revenue leader is the
+standing desk at twelve units; its volume leader is the desk lamp at
+forty-six.
 
-Two details:
+Two windows over the same rows, computed in one pass. That is the cheap way
+to compare orderings — self-joining the table to itself would cost a second
+scan and read far worse.
 
-```text
-ORDER BY SUM(...) DESC   you can order a window by an aggregate, because
-                         windows run after GROUP BY
-                , p.name a tie-break, so the winner is deterministic
-```
+## Padding a short rail
 
-The filter has to live **outside** the subquery. Window functions are not
-available in `WHERE`, because `WHERE` runs before they are computed — which is
-the reason this query always has two levels.
-
-## ROW_NUMBER or RANK
+Cables returns one row, which is correct and still leaves a hole in a
+two-tile grid. If the template needs two rows per category, generate them:
 
 ```sql
-WITH totals AS (
-    SELECT p.category, p.name, SUM(oi.quantity) AS units
-    FROM order_items AS oi
-    JOIN products    AS p ON p.id = oi.product_id
-    GROUP BY p.category, p.name
-)
-SELECT category, name, units,
-       ROW_NUMBER() OVER (PARTITION BY category ORDER BY units DESC, name) AS rn,
-       RANK()       OVER (PARTITION BY category ORDER BY units DESC)       AS rnk
-FROM totals
-ORDER BY category, rn;
-```
-
-```output
-category    | name            | units | rn | rnk
-------------+-----------------+-------+----+----
-Displays    | Monitor 27in    | 4     | 1  | 1
-Displays    | Monitor arm     | 3     | 2  | 2
-Furniture   | Desk lamp       | 5     | 1  | 1
-Furniture   | Standing desk   | 3     | 2  | 2
-Peripherals | Mouse           | 8     | 1  | 1
-Peripherals | Mechanical keys | 4     | 2  | 2
-(6 rows)
-```
-
-The two columns agree everywhere, because no category has a tie — every
-product sold a different number of units from its sibling. That is the case
-where the choice does not matter, and it is worth seeing before the case where
-it does:
-
-```sql
-WITH tied(category, name, units) AS (
-    VALUES ('Displays', 'Monitor 27in', 7),
-           ('Displays', 'Monitor arm',  7),
-           ('Displays', 'Stand',        2)
-)
-SELECT category, name, units,
-       ROW_NUMBER() OVER (PARTITION BY category ORDER BY units DESC, name) AS rn,
-       RANK()       OVER (PARTITION BY category ORDER BY units DESC)       AS rnk
-FROM tied
-ORDER BY rn;
-```
-
-```output
-category | name         | units | rn | rnk
----------+--------------+-------+----+----
-Displays | Monitor 27in | 7     | 1  | 1
-Displays | Monitor arm  | 7     | 2  | 1
-Displays | Stand        | 2     | 3  | 3
-(3 rows)
-```
-
-Now they diverge. Both monitors sold 7, so `RANK` gives them both 1 while
-`ROW_NUMBER` gives 1 and 2. Filtering on `rn = 1` returns one product;
-filtering on `rnk = 1` returns both.
-
-```text
-"the top product"          ROW_NUMBER = 1  — exactly one row, tie broken
-"the top-selling products" RANK = 1        — every product that tied
-```
-
-Neither is wrong, and a report that silently picks one of two equal products
-without saying so is. The [ranking with ties](/sql/rank-with-ties/) page covers
-the three functions in full.
-
-## Padding out short categories
-
-If every category must show N rows even when it has fewer:
-
-```sql
-WITH totals AS (
-    SELECT p.category, p.name, SUM(oi.quantity) AS units
-    FROM order_items AS oi
-    JOIN products    AS p ON p.id = oi.product_id
-    GROUP BY p.category, p.name
+WITH RECURSIVE slots(n) AS (
+    SELECT 1 UNION ALL SELECT 2
 ),
 ranked AS (
-    SELECT category, name, units,
-           ROW_NUMBER() OVER (PARTITION BY category ORDER BY units DESC, name) AS rn
-    FROM totals
+    SELECT category, product, revenue,
+           ROW_NUMBER() OVER (
+               PARTITION BY category ORDER BY revenue DESC, product
+           ) AS slot
+    FROM catalogue_sales
 ),
-slots(n) AS (VALUES (1), (2), (3)),
-cats AS (SELECT DISTINCT category FROM totals)
-SELECT c.category, s.n AS position,
-       COALESCE(r.name, '—') AS product,
-       r.units
-FROM cats AS c
+categories AS (SELECT DISTINCT category FROM catalogue_sales)
+SELECT c.category, s.n AS slot,
+       COALESCE(r.product, '—') AS tile,
+       r.revenue
+FROM categories AS c
 CROSS JOIN slots AS s
-LEFT JOIN ranked AS r ON r.category = c.category AND r.rn = s.n
+LEFT JOIN ranked AS r ON r.category = c.category AND r.slot = s.n
 ORDER BY c.category, s.n;
 ```
 
 ```output
-category    | position | product         | units
-------------+----------+-----------------+------
-Displays    | 1        | Monitor 27in    | 4
-Displays    | 2        | Monitor arm     | 3
-Displays    | 3        | —               | NULL
-Furniture   | 1        | Desk lamp       | 5
-Furniture   | 2        | Standing desk   | 3
-Furniture   | 3        | —               | NULL
-Peripherals | 1        | Mouse           | 8
-Peripherals | 2        | Mechanical keys | 4
-Peripherals | 3        | —               | NULL
-(9 rows)
+category    | slot | tile            | revenue
+------------+------+-----------------+--------
+Cables      | 1    | USB-C cable     | 832.0
+Cables      | 2    | —               | NULL
+Displays    | 1    | Monitor 27in    | 3360.0
+Displays    | 2    | Monitor 34in    | 2340.0
+Furniture   | 1    | Standing desk   | 3840.0
+Furniture   | 2    | Office chair    | 2160.0
+Peripherals | 1    | Mechanical keys | 3410.0
+Peripherals | 2    | Mouse           | 2464.0
+(8 rows)
 ```
 
-Nine rows for three categories, with the third slot empty in each because no
-category has three products. The shape is the same one the
-[Nth-highest](/sql/nth-highest-salary/) page uses: generate the full grid of
-groups and positions, then `LEFT JOIN` the data into it.
-
-## The lateral join, where you have it
-
-```text
-PostgreSQL   SELECT c.category, t.*
-             FROM categories AS c
-             CROSS JOIN LATERAL (
-                 SELECT name, units FROM product_totals AS p
-                 WHERE p.category = c.category
-                 ORDER BY units DESC LIMIT 3
-             ) AS t;
-
-SQL Server   CROSS APPLY (SELECT TOP 3 ...) AS t
-Oracle       CROSS APPLY, or LATERAL
-MySQL 8+     LATERAL
-SQLite       no lateral joins — use the window-function form
-```
-
-A lateral join runs the inner query **once per group**, with `LIMIT` applied
-inside — so it stops after N rows per category rather than ranking every row
-and discarding most of them.
-
-```text
-window function   rank all n rows, keep the top N per group
-lateral join      fetch N rows per group, stop early
-
-With an index on (category, metric DESC), the lateral form reads
-groups x N rows. The window form reads all n.
-```
-
-On a table of millions with a few hundred categories, that difference is
-large. On anything smaller the window version is simpler and portable, which
-is why it is the answer to give first.
-
-## Top N by a different measure
-
-The pattern is indifferent to what "top" means:
-
-```sql
-WITH totals AS (
-    SELECT p.category, p.name,
-           SUM(oi.quantity)                           AS units,
-           ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
-    FROM order_items AS oi
-    JOIN products    AS p ON p.id = oi.product_id
-    GROUP BY p.category, p.name
-)
-SELECT category, name, units, revenue,
-       ROW_NUMBER() OVER (PARTITION BY category ORDER BY units   DESC, name) AS by_units,
-       ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC, name) AS by_revenue
-FROM totals
-ORDER BY category, by_revenue;
-```
-
-```output
-category    | name            | units | revenue | by_units | by_revenue
-------------+-----------------+-------+---------+----------+-----------
-Displays    | Monitor 27in    | 4     | 960.0   | 1        | 1
-Displays    | Monitor arm     | 3     | 225.75  | 2        | 2
-Furniture   | Standing desk   | 3     | 960.0   | 2        | 1
-Furniture   | Desk lamp       | 5     | 227.5   | 1        | 2
-Peripherals | Mechanical keys | 4     | 440.0   | 2        | 1
-Peripherals | Mouse           | 8     | 224.0   | 1        | 2
-(6 rows)
-```
-
-Two rankings side by side, and in Displays they disagree — the product that
-sold more units earned less revenue. **Which metric defines "top" is a
-business question**, and putting both in one result is often the most useful
-answer.
+Eight rows for four categories, always. Cables keeps its second slot with a
+placeholder, so the grid renders and the gap is visible rather than silent.
 
 ## Why it works
 
-`LIMIT` and `ROW_NUMBER` operate at different points in the pipeline, and
-that is the whole explanation.
+`LIMIT` and `ROW_NUMBER` both cut a result short. They differ in what they
+can see.
 
-```text
-FROM / JOIN
-WHERE          window functions not yet computed
-GROUP BY
-HAVING
-WINDOW         ROW_NUMBER evaluated here, per partition
-SELECT
-ORDER BY
-LIMIT          applied to the finished result
-```
+| | Scope | Knows about groups |
+| --- | --- | --- |
+| `LIMIT` | The final result set | No |
+| `ROW_NUMBER() … PARTITION BY` | One group at a time | Yes |
 
-`LIMIT` is last, so it sees one undifferentiated result set and can only
-truncate it. `ROW_NUMBER` is evaluated per partition before the result is
-assembled, so it can label each row with its position *within its group* —
-and a label can be filtered on, which is what makes N-per-group expressible at
-all.
+`PARTITION BY category` restarts the counter at each category boundary. That
+restart is the entire mechanism, and everything else on this page is a
+consequence of it.
 
-The need for two query levels follows from the same ordering. `WHERE` runs
-before window functions exist, so filtering on `rn` inside the same `SELECT`
-is not merely disallowed by convention — the value does not yet exist. The
-subquery or CTE creates a point in the pipeline where it does.
+The second idea is clause order. A window function runs after `FROM`,
+`WHERE` and `GROUP BY`, because it may need to see the rows those clauses
+produced. So a window result cannot be used in the `WHERE` of the same query
+— it does not exist yet. Wrapping the query gives the number somewhere to
+live before it is filtered.
 
-The lateral join is a genuinely different strategy rather than a syntactic
-variant. Instead of computing positions for every row and discarding most of
-them, it treats each group as a separate small query with its own `LIMIT`.
-That turns the cost from "proportional to the table" into "proportional to
-groups × N", which is why it wins when the table is large and N is small — and
-why its absence from SQLite is worth knowing before porting a query onto it.
+:::note
+This is the same reason you cannot put a window function in `HAVING` either.
+The fix is always another level of query, never a different syntax.
+:::
 
 ## Common mistakes
 
-**`LIMIT` instead of a window function.** Truncates the whole result, not each
-group.
-
-**Filtering on `rn` in the same `SELECT` that computes it.** The value does
-not exist in `WHERE`.
-
-**`ROW_NUMBER` with no tie-break.** The winner among equals is arbitrary and
-can change.
-
-**`RANK` when exactly N rows are required.** Ties push the count above N.
-
-**Assuming short categories will be padded.** They return what they have.
-
-**Porting a `CROSS APPLY` query to SQLite.** No lateral joins; rewrite as a
-window function.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `LIMIT 2` on the grouped query | Two rows in total, not two per category | `ROW_NUMBER` with `PARTITION BY` |
+| `WHERE ROW_NUMBER() OVER (…) <= 2` | Syntax error — the window has not run yet | Filter in an outer query |
+| `PARTITION BY` omitted | One numbering across the whole table, so later categories never reach slot 1 | Add it |
+| `ORDER BY` without a unique tie-break | Tied rows numbered either way, so the rail reshuffles | End with a unique column |
+| `RANK` where the grid is fixed | More than N rows when a tie straddles the cut | `ROW_NUMBER` |
+| Assuming "best" means units | Merchandising and finance read different reports | Name the measure in the column |
 
 ## Practice
 
-<details><summary>Show the top 2 products per category by revenue, with each one's share of its category and the runner-up gap.</summary>
+<details><summary><strong>Medium.</strong> For each category return the top two by revenue, each one's share of its category revenue, and the gap to the product below it.</summary>
+
+Three different scopes again: the row itself, the whole partition, and the
+next row down. All three are window functions over the same frame.
 
 ```sql
-WITH totals AS (
-    SELECT p.category, p.name,
-           SUM(oi.quantity)                           AS units,
-           ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
-    FROM order_items AS oi
-    JOIN products    AS p ON p.id = oi.product_id
-    GROUP BY p.category, p.name
-),
-ranked AS (
-    SELECT category, name, units, revenue,
-           ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC, name) AS rn,
-           SUM(revenue) OVER (PARTITION BY category) AS category_revenue,
-           LEAD(revenue) OVER (PARTITION BY category ORDER BY revenue DESC, name) AS next_best
-    FROM totals
+WITH ranked AS (
+    SELECT category, product, revenue,
+           ROW_NUMBER() OVER (
+               PARTITION BY category ORDER BY revenue DESC, product
+           ) AS slot,
+           ROUND(100.0 * revenue / SUM(revenue) OVER (PARTITION BY category), 1) AS pct_of_category,
+           revenue - LEAD(revenue) OVER (
+               PARTITION BY category ORDER BY revenue DESC, product
+           ) AS gap_below
+    FROM catalogue_sales
 )
-SELECT category, rn AS position, name, units, revenue,
-       ROUND(100.0 * revenue / category_revenue, 1) AS pct_of_category,
-       ROUND(revenue - next_best, 2) AS lead_over_next
+SELECT category, slot, product, revenue, pct_of_category, gap_below
 FROM ranked
-WHERE rn <= 2
-ORDER BY category, rn;
+WHERE slot <= 2
+ORDER BY category, slot;
 ```
 
 ```output
-category    | position | name            | units | revenue | pct_of_category | lead_over_next
-------------+----------+-----------------+-------+---------+-----------------+---------------
-Displays    | 1        | Monitor 27in    | 4     | 960.0   | 81.0            | 734.25
-Displays    | 2        | Monitor arm     | 3     | 225.75  | 19.0            | NULL
-Furniture   | 1        | Standing desk   | 3     | 960.0   | 80.8            | 732.5
-Furniture   | 2        | Desk lamp       | 5     | 227.5   | 19.2            | NULL
-Peripherals | 1        | Mechanical keys | 4     | 440.0   | 66.3            | 216.0
-Peripherals | 2        | Mouse           | 8     | 224.0   | 33.7            | NULL
-(6 rows)
+category    | slot | product         | revenue | pct_of_category | gap_below
+------------+------+-----------------+---------+-----------------+----------
+Cables      | 1    | USB-C cable     | 832.0   | 100.0           | NULL
+Displays    | 1    | Monitor 27in    | 3360.0  | 45.2            | 1020.0
+Displays    | 2    | Monitor 34in    | 2340.0  | 31.5            | 609.25
+Furniture   | 1    | Standing desk   | 3840.0  | 44.0            | 1680.0
+Furniture   | 2    | Office chair    | 2160.0  | 24.8            | 67.0
+Peripherals | 1    | Mechanical keys | 3410.0  | 37.0            | 946.0
+Peripherals | 2    | Mouse           | 2464.0  | 26.8            | 0.0
+(7 rows)
 ```
 
-Six rows — two per category — each with its share and the gap to whatever came
-next.
+The percentages are still of the **whole** category, not of the two tiles
+shown. That is because `WHERE slot <= 2` runs after the windows are computed.
+Filter first and Furniture's two tiles would sum to 100%, which would be a
+different and much less useful number.
 
-Three windows in one CTE, each answering a different question about the same
-partition:
+Both blank-looking gaps are in this output and they mean opposite things.
+`USB-C cable` shows `NULL`: no product beneath it at all. Mouse shows `0.0`:
+a product beneath it on exactly the same revenue, which is Webcam. A report
+that renders both as an empty cell has thrown that away.
 
-```text
-ROW_NUMBER   position within the category
-SUM OVER     the category total, for the share calculation
-LEAD         the next product's revenue, for the gap
-```
-
-The `LEAD` is the detail that justifies computing all rows before filtering.
-It looks at the row *after* the current one in revenue order — so for the
-second-placed product it reports the third-placed one's revenue, a row the
-`WHERE rn <= 2` then removes. Filtering first and computing `LEAD` afterwards
-would give `NULL` there instead, because the third row would no longer exist
-to look at.
-
-That is the same ordering lesson as the
-[gaps and islands](/sql/gaps-and-islands/) practice: **compute relationships
-on the full set, then filter.** Here it means the runner-up gap is measured
-against reality rather than against the truncated report — and in each
-category the second product's `lead_over_next` is `NULL` only because these
-categories genuinely have no third product.
+`SUM(revenue) OVER (PARTITION BY category)` carries no `ORDER BY`, so its
+frame is the entire partition. Add an `ORDER BY` and it silently becomes a
+running total.
 
 </details>
+
+<details><summary><strong>Hard.</strong> Merchandising wants a single rail per category, choosing the revenue leader unless a product sells at least three times the units for at least half the revenue. Flag which rule fired.</summary>
+
+The rule compares two different rankings of the same group. Both have to be
+on the row before the choice can be made.
+
+```sql
+WITH scored AS (
+    SELECT category, product, units, revenue,
+           ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC, product) AS rev_rank,
+           MAX(revenue) OVER (PARTITION BY category) AS top_revenue,
+           MAX(units)   OVER (PARTITION BY category) AS top_units
+    FROM catalogue_sales
+),
+eligible AS (
+    SELECT category, product, units, revenue, rev_rank,
+           units   >= 3 * MIN(units) FILTER (WHERE rev_rank = 1) OVER (PARTITION BY category)
+             AND revenue >= 0.5 * top_revenue AS volume_pick
+    FROM scored
+)
+SELECT category,
+       product,
+       units,
+       revenue,
+       CASE WHEN volume_pick THEN 'volume rule' ELSE 'revenue rule' END AS chosen_by
+FROM eligible
+WHERE volume_pick OR rev_rank = 1
+ORDER BY category, volume_pick DESC, revenue DESC;
+```
+
+```output
+category    | product         | units | revenue | chosen_by
+------------+-----------------+-------+---------+-------------
+Cables      | USB-C cable     | 64    | 832.0   | revenue rule
+Displays    | Monitor 27in    | 14    | 3360.0  | revenue rule
+Furniture   | Desk lamp       | 46    | 2093.0  | volume rule
+Furniture   | Standing desk   | 12    | 3840.0  | revenue rule
+Peripherals | Mechanical keys | 31    | 3410.0  | revenue rule
+(5 rows)
+```
+
+Furniture returns two rows, because the desk lamp satisfies the volume rule
+while the standing desk is still the revenue leader. The rail takes one, so
+the query is not finished — it has surfaced the choice rather than made it.
+
+`FILTER (WHERE …)` restricts which rows an aggregate sees. Combined with
+`OVER (PARTITION BY category)` it puts the revenue leader's unit count on
+every row of the category. That is what the "three times" comparison needs.
+PostgreSQL and SQLite support `FILTER`; on MySQL you would write
+`MAX(CASE WHEN rev_rank = 1 THEN units END)` instead.
+
+The honest finish is a second `ROW_NUMBER` over the survivors, preferring the
+volume pick:
+
+```sql
+WITH scored AS (
+    SELECT category, product, units, revenue,
+           ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC, product) AS rev_rank,
+           MAX(revenue) OVER (PARTITION BY category) AS top_revenue
+    FROM catalogue_sales
+),
+eligible AS (
+    SELECT category, product, units, revenue, rev_rank,
+           units >= 3 * MIN(units) FILTER (WHERE rev_rank = 1) OVER (PARTITION BY category)
+             AND revenue >= 0.5 * top_revenue AS volume_pick
+    FROM scored
+),
+picked AS (
+    SELECT category, product, units, revenue, volume_pick,
+           ROW_NUMBER() OVER (
+               PARTITION BY category
+               ORDER BY volume_pick DESC, revenue DESC, product
+           ) AS pick
+    FROM eligible
+    WHERE volume_pick OR rev_rank = 1
+)
+SELECT category, product, units, revenue,
+       CASE WHEN volume_pick THEN 'volume rule' ELSE 'revenue rule' END AS chosen_by
+FROM picked
+WHERE pick = 1
+ORDER BY category;
+```
+
+```output
+category    | product         | units | revenue | chosen_by
+------------+-----------------+-------+---------+-------------
+Cables      | USB-C cable     | 64    | 832.0   | revenue rule
+Displays    | Monitor 27in    | 14    | 3360.0  | revenue rule
+Furniture   | Desk lamp       | 46    | 2093.0  | volume rule
+Peripherals | Mechanical keys | 31    | 3410.0  | revenue rule
+(4 rows)
+```
+
+Four rows for four categories, and Furniture's tile is now the desk lamp.
+Stacking a second `ROW_NUMBER` on the output of the first is the normal way
+to apply a preference after a filter. Each CTE does one thing, so the reader
+can run them separately.
+
+</details>
+
+:::keypoints
+- `LIMIT` caps the result; `PARTITION BY` caps each group. They are not alternatives.
+- A window function cannot appear in `WHERE` or `HAVING` — wrap the query and filter outside.
+- `ROW_NUMBER` guarantees exactly N; `RANK` keeps every tie and can exceed N.
+- End the window's `ORDER BY` with a unique column or the result is unreproducible.
+- Naming the measure matters: revenue and units pick different winners.
+:::

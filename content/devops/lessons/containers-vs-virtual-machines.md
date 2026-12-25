@@ -29,6 +29,21 @@ gets the *sizes* right and the *reason* wrong.
 The real difference is one sentence: **a virtual machine runs its own kernel; a
 container shares the host's.** Everything else follows from that.
 
+On this page you will learn how to:
+
+- see a container for what it is: an ordinary process with a restricted view
+- name the three kernel features Docker wraps
+- work out why startup, density and image size all come from one cause
+- know where a VM still wins, and why that answer is firm
+
+:::syntax
+```bash
+docker inspect <container> --format '{{.State.Pid}}'
+```
+
+The PID on the **host**. Inside the container the same process is PID 1.
+:::
+
 ## What each one actually is
 
 ```text
@@ -52,8 +67,10 @@ container shares the host's.** Everything else follows from that.
    Three kernels booting.
 ```
 
-A container is not a small machine. It is **an ordinary process** that the
-kernel has given a restricted view of the system.
+:::note
+A container is not a small machine. It is an ordinary process that the kernel
+has given a restricted view of the system.
+:::
 
 ## The three mechanisms
 
@@ -87,8 +104,11 @@ $ ps -o pid,comm -p 24817
 ```
 
 The same process, two views. Inside the container it is PID 1; on the host it is
-PID 24817, visible in `ps` and killable with `kill`. **There is no machine
-boundary — just a relabelled process.**
+PID 24817, visible in `ps` and killable with `kill`.
+
+:::note
+There is no machine boundary — just a relabelled process.
+:::
 
 And the kernel is the host's:
 
@@ -99,9 +119,11 @@ $ docker run --rm alpine:3.20 uname -r
 6.8.0-51-generic
 ```
 
+:::note
 Alpine has no kernel of its own in that output, because an image contains no
 kernel at all. That is also why a container image is 200 MB and a VM image is
 several gigabytes.
+:::
 
 ## Why it works — the arithmetic of sharing one kernel
 
@@ -174,7 +196,9 @@ to fit roughly ten times as many services on the same hardware, and restart any
 of them in under a second, is what made deploying fifty small services a
 reasonable idea rather than an expensive one.
 
-**But notice what the table does not say: it says nothing about isolation.**
+:::warning
+Notice what the table does not say: it says nothing about isolation.
+:::
 
 ## Where the VM wins — isolation
 
@@ -196,8 +220,10 @@ running your workload next to a stranger's, CI services building unknown pull
 requests — use VMs at the boundary, often with containers inside them. The
 industry did not keep VMs out of nostalgia.
 
+:::warning
 For code you wrote, running next to other code you wrote, container isolation is
 usually proportionate. For a stranger's code, it is not.
+:::
 
 ## When to use which
 
@@ -209,9 +235,11 @@ usually proportionate. For a stranger's code, it is not.
 | You deploy many small services | You need kernel modules or custom kernels |
 | You want image layer sharing | Compliance demands hardware-level separation |
 
-**They are also not exclusive.** Nearly every managed Kubernetes cluster is
+:::note
+They are also not exclusive. Nearly every managed Kubernetes cluster is
 containers running inside VMs: the VM gives the tenant boundary, the container
 gives the packaging and the density.
+:::
 
 ## Docker Desktop is a virtual machine
 
@@ -227,12 +255,11 @@ A Mac is not running `linuxkit`. Docker Desktop boots a small Linux VM and runs
 your containers inside it, because a Linux container needs a Linux kernel to
 share. Three consequences follow:
 
-- **Bind mounts are slower.** Every file access crosses the VM boundary, which
-  is why a large `node_modules` is noticeably slow on macOS and native on Linux.
-- **`--memory` limits are inside the VM's allocation**, so the VM's own limit is
-  the real ceiling.
-- **`host.docker.internal` exists** to reach the real machine from a container,
-  because `localhost` is the VM.
+| Behaviour | Why |
+| --- | --- |
+| Bind mounts are slow | Every file access crosses the VM boundary — native on Linux, noticeable on macOS |
+| `--memory` is inside the VM's allocation | The VM's own limit is the real ceiling |
+| `host.docker.internal` exists | `localhost` is the VM, so you need another name for the real machine |
 
 ## Real-world scenarios
 
@@ -277,21 +304,14 @@ moving it to a container weakens a boundary somebody is relying on.
 
 ## Common mistakes
 
-**Treating a container as a security boundary for untrusted code.** It shares
-your kernel.
-
-**Expecting a container to behave like a small VM.** It has no init system, no
-cron, no syslog and no kernel. Run one process and let the orchestrator handle
-the rest.
-
-**Running containers without memory limits.** One leaking service can take down
-the host.
-
-**Assuming Docker on macOS is native.** It is a Linux VM, which explains the slow
-bind mounts.
-
-**Trying to load a kernel module from a container.** The kernel is the host's.
-That is the host's job.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Treating a container as a boundary for untrusted code | A kernel vulnerability reaches every container on the host | VM-grade isolation — a VM, Firecracker or gVisor |
+| Expecting a container to behave like a small VM | No init system, no cron, no syslog, no kernel | One process per container; let the orchestrator do the rest |
+| No memory limit | One leaking service takes down the whole host | `--memory=512m`, and watch for `Exited (137)` |
+| Assuming Docker on macOS is native | Bind mounts are slow and `localhost` is the VM | It is a Linux VM; use `host.docker.internal` to reach your machine |
+| Loading a kernel module from a container | The kernel is the host's | Do it on the host |
+| Sizing thread pools from the host CPU count | The runtime sizes for hardware the cgroup forbids | Set `GOMAXPROCS` or `UV_THREADPOOL_SIZE` to match the limit |
 
 ## Practice
 
@@ -311,3 +331,12 @@ explanation. Getting that the right way round is what tells you when a VM costs
 you nothing: a long-running service that starts once a month gains very little
 from containers in performance terms, and the real wins there are packaging and
 density.
+
+:::keypoints
+- A virtual machine runs its own kernel; a container shares the host's. Everything else follows from that.
+- Docker wraps three kernel features: namespaces (what it can see), cgroups (what it can use), a union filesystem (layers).
+- A container image contains no kernel, which is why it is 200 MB rather than several gigabytes.
+- Startup, density and size all come from the same cause: there is no kernel to boot and none to carry.
+- One kernel is one shared attack surface, so untrusted code belongs behind a VM boundary.
+- Docker Desktop on macOS and Windows is a Linux VM, which explains the slow bind mounts and `host.docker.internal`.
+:::

@@ -26,6 +26,16 @@ faq:
 A `SyntaxError` means the file could not be parsed. **Nothing ran** — not even
 the lines above the mistake.
 
+**Which cause is yours?**
+
+| What you see | Likely cause | Jump to |
+| --- | --- | --- |
+| The named line looks perfectly fine | An unclosed bracket on the line **before** | [Cause 1](#cause-1-an-unclosed-bracket-on-the-line-before) |
+| The caret sits on an `=` inside an `if` | `=` instead of `==` | [Cause 2](#cause-2-instead-of) |
+| The caret is at the end of a `def`, `if` or `for` | A missing colon | [Cause 3](#cause-3-a-missing-colon) |
+| `unterminated string literal` | A quote is not closed | [Cause 4](#cause-4-an-unterminated-string) |
+| `print "hello"` | Python 2 code | [Cause 5](#cause-5-python-2-code) |
+
 ## Cause 1 · an unclosed bracket on the line before
 
 ```python app.py
@@ -145,3 +155,11 @@ Let an editor parse as you type. Any editor with Python support underlines a
 syntax error the moment it exists, which turns a five-minute hunt into a red
 squiggle. `python -m py_compile app.py` does the same from the command line
 without running the file.
+
+:::keypoints
+- A `SyntaxError` stops the whole file — **nothing** runs, not even line 1.
+- The reported line is where Python gave up, which is often one line **after** the mistake.
+- An unclosed bracket is the commonest cause, and it always blames the next line.
+- Check the line above before you study the line named.
+- An editor that matches brackets and highlights strings prevents most of these.
+:::

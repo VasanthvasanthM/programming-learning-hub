@@ -40,6 +40,22 @@ Standing desk   | 320.0
 Cheapest first. `ORDER BY` runs near the end of the query, after the rows have
 been chosen, so it sorts the result rather than the table.
 
+:::syntax
+```sql
+SELECT columns FROM table
+ORDER BY column1 ASC, column2 DESC;
+```
+
+Direction is **per column**. The default is `ASC`.
+:::
+
+| Fact | Consequence |
+| --- | --- |
+| Ties are not ordered | The "top 3" can change between runs |
+| Null placement varies by database | Be explicit — `NULLS LAST` where supported |
+| Text sorts by collation | `'10' < '9'` is true for text |
+| `ORDER BY` runs after `SELECT` | So a `SELECT` alias **can** be used here |
+
 ## Direction, per column
 
 ```sql
@@ -276,16 +292,12 @@ that algorithm, not a promise.
 
 ## Common mistakes
 
-**`LIMIT` without a total order.** The "top 3" changes between runs when rows
-tie. Always add a unique column such as the primary key as the last sort key.
-
-**Assuming null placement.** It differs by database. Make it explicit.
-
-**Sorting numbers stored as text.** `'10' < '9'` is true as text. Store
-numbers as numbers, or cast before sorting.
-
-**Sorting a huge result to show ten rows.** The database still sorts
-everything. An index on the sort column lets it stop early instead.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `LIMIT` without a total order | The "top 3" changes between runs when rows tie | Add a unique column as the last sort key |
+| Assuming null placement | It differs by database | Make it explicit |
+| Sorting numbers stored as text | `'10' < '9'` is true | Store numbers as numbers, or cast |
+| Sorting a huge result to show ten rows | The database sorts everything | An index on the sort column lets it stop early |
 
 ## Practice
 
@@ -318,3 +330,11 @@ makes the order **total** — with it, there is exactly one correct answer and
 the query returns the same rows in the same order every time.
 
 </details>
+
+:::keypoints
+- Without `ORDER BY` there is no order, however stable the output looks today.
+- Direction is per column: `ORDER BY a, b DESC` sorts `a` ascending.
+- Ties are unordered, so `LIMIT` needs a unique final sort key to be reproducible.
+- Null placement is database-specific — say where you want them.
+- `ORDER BY` can use a `SELECT` alias, because it runs after `SELECT`.
+:::

@@ -63,6 +63,21 @@ day        | visits | distinct_users
 Per-day counts are easy. The cumulative version is the question: 2, 3, 5, 5,
 6 distinct users seen so far.
 
+:::warning
+`COUNT(DISTINCT x) OVER (...)` is **not valid** as a window function in most
+engines. The pattern below is the portable answer.
+:::
+
+| Step | Expression |
+| --- | --- |
+| 1. Mark each value's **first** appearance | `ROW_NUMBER() OVER (PARTITION BY value ORDER BY day, id) = 1` |
+| 2. Running total of those markers | `SUM(is_first) OVER (ORDER BY day ROWS UNBOUNDED PRECEDING)` |
+
+:::note
+This works because a cumulative frame only ever **grows**. It does not extend to
+sliding windows, where values can leave again.
+:::
+
 ## The query that does not work
 
 ```sql
@@ -290,22 +305,14 @@ SQL or with an approximate structure such as HyperLogLog.
 
 ## Common mistakes
 
-**`COUNT(DISTINCT x) OVER (…)`.** Not valid; rejected by most engines.
-
-**Forgetting the frame clause on the running sum.** The default `RANGE` frame
-makes tied days share a total.
-
-**Partitioning the inner `ROW_NUMBER` by the reporting group.** A user's first
-visit is not relative to the group.
-
-**Using the correlated subquery at scale.** Quadratic, and correct, which is
-the worst combination.
-
-**Counting first appearances without a tie-break.** Two visits on the same day
-make which one is "first" arbitrary — harmless for the count, not for the
-date.
-
-**Assuming it extends to sliding windows.** It does not; values can leave.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `COUNT(DISTINCT x) OVER (...)` | Rejected by most engines | The mark-and-sum pattern |
+| Forgetting the frame clause on the running sum | The default `RANGE` frame makes tied days share a total | `ROWS UNBOUNDED PRECEDING` |
+| Partitioning the inner `ROW_NUMBER` by the reporting group | A user's first visit is not relative to the group | Partition by the **value** |
+| The correlated subquery at scale | Quadratic — and correct, which is the worst combination | The window pattern |
+| Counting first appearances without a tie-break | Which visit is "first" becomes arbitrary | Add `, id` |
+| Assuming it extends to sliding windows | Values can leave a sliding frame | It is cumulative only |
 
 ## Practice
 
@@ -378,3 +385,11 @@ both readings agree here — and they would silently diverge on real traffic,
 which is why the column is named for what it actually measures.
 
 </details>
+
+:::keypoints
+- There is no `COUNT(DISTINCT ...)` window function — mark first appearances instead.
+- `ROW_NUMBER() OVER (PARTITION BY value ORDER BY day) = 1` is the marker.
+- A running `SUM` of those markers is the cumulative distinct count.
+- Partition the marker by the **value**, not by the reporting group.
+- The trick depends on the frame only growing, so it does not work for sliding windows.
+:::

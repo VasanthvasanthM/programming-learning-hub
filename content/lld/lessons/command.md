@@ -21,6 +21,49 @@ faq:
     answer: Every job queue is this pattern: a serialised command, stored, picked up by a worker, retried on failure. So is every migration framework, where up() and down() are do and undo.
 ---
 
+A command turns a method call into an object, so a request can be stored,
+queued, logged, retried or undone.
+
+On this page you will learn:
+
+- why the undo information has to live in the command and not in the receiver
+- what having the request as an object buys beyond an undo button
+- why a new edit must clear the redo stack
+- which commands can be immutable, and which cannot be
+
+:::syntax
+```python
+@dataclass
+class Delete(Command):
+    at: int
+    length: int
+    removed: str = ""        # filled in by do(), and needed by undo()
+
+    def do(self, document: Document) -> None:
+        self.removed = document.delete(self.at, self.length)
+
+    def undo(self, document: Document) -> None:
+        document.insert(self.at, self.removed)
+```
+
+Two methods and one field. That field is what makes the request reversible,
+because after `do` runs the deleted text exists nowhere else.
+:::
+
+| Participant | Here | Its job |
+| --- | --- | --- |
+| Command interface | `Command` | `do` and `undo`, both taking the receiver |
+| Concrete commands | `Insert`, `Delete` | Carry their arguments, and whatever `undo` will need |
+| Invoker | `Editor` | Runs commands and keeps the two stacks |
+| Receiver | `Document` | Does the work, and knows nothing about history |
+
+| Because the request is an object | You get |
+| --- | --- |
+| It can go in a list, a queue, or a broker | Every background job system: a serialised command, stored, picked up, retried |
+| It can be written to a log | An audit trail that reads as intent rather than as state diffs — replaying it is event sourcing |
+| It can hold other commands | A `Macro` whose `do` runs forwards and whose `undo` runs **backwards**: multi-step undo in nine lines, and it nests |
+| It carries its own reverse | Undo that costs the size of the *change*, not the size of the document |
+
 ## An editor with undo and redo
 
 ```python
@@ -273,26 +316,29 @@ the command immutable — it makes the history safe to share between threads.
 extends `Vector` and synchronises every call, which is both slower and an example
 of the inheritance mistake the composition page describes.
 
+Which commands can be frozen:
+
+| The command | Mutable? | Why |
+| --- | --- | --- |
+| Knows everything up front (`Insert`) | No — keep it frozen | Safe to store, and safe to share between threads |
+| Discovers state while running (`Delete`) | Yes, necessarily | It must keep what it found, and it found it during `do` |
+| Could read what it needs before running | No | Prefer this wherever you can: compute the undo information in the constructor |
+
+:::warning
+`run` must clear the redo stack. Those recorded commands were computed against
+offsets in a document that no longer exists, so replaying them after a new edit
+applies changes in the wrong places. Clearing is correctness, not laziness.
+:::
+
 ## Common mistakes
 
-**Undo that recomputes instead of remembering.** "To undo a delete, re-read the
-file" works until the file has changed. The command must capture what it needs
-at the moment it runs.
-
-**Commands that hold the receiver.** `Insert(document, 0, "x")` seems natural and
-makes the history unusable against a different document — and unserialisable,
-because the document goes with it. Pass the receiver to `do`, as above.
-
-**Forgetting to clear the redo stack.** The result is an edit history that
-applies changes at stale offsets, producing corruption that looks random.
-
-**A command that is not reversible but pretends to be.** Sending an email has no
-undo. Either the command declares that it cannot be reversed, or the undo issues
-a compensating action — a cancellation notice — and says so.
-
-**Using it for everything.** A command object for a request with no undo, no
-queue and no log is a function with ceremony. The pattern earns its place when
-at least one of storing, queueing, logging or reversing is a requirement.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Undo that recomputes instead of remembering | "To undo a delete, re-read the file" works until the file has changed | Capture what undo needs at the moment `do` runs |
+| Commands that hold the receiver | `Insert(document, 0, "x")` makes the history unusable against another document, and unserialisable, because the document goes with it | Pass the receiver to `do` |
+| Forgetting to clear the redo stack | An edit history that applies changes at stale offsets, producing corruption that looks random | Clear `_undone` in `run` |
+| A command that is not reversible but pretends to be | Sending an email has no undo, and the macro reports success anyway | Declare it irreversible, or make `undo` a compensating action and say so |
+| Using it for everything | A command object for a request with no undo, no queue and no log is a function with ceremony | Use it when at least one of storing, queueing, logging or reversing is a requirement |
 
 ## Practice
 
@@ -311,3 +357,12 @@ irreversible so the macro's `undo` can report that it partly succeeded. The
 general lesson is the valuable one: **undo is only as good as the least
 reversible step**, and discovering which step that is usually changes the
 product decision, not just the code.
+
+:::keypoints
+- Undo is a property of the request, not of the receiver — only the request knows what the world looked like before it ran.
+- Storing the difference costs the size of the change; snapshotting costs the size of the document, per edit.
+- Pass the receiver to `do` rather than storing it, or the command cannot be serialised or replayed elsewhere.
+- A new command must clear the redo stack, or later commands replay at stale offsets.
+- A `Macro` runs forwards and undoes backwards, and is itself a command, so it nests.
+- Undo is only as good as the least reversible step, and finding that step often changes the product decision.
+:::

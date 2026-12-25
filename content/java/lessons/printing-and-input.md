@@ -1,6 +1,6 @@
 ---
 title: Printing and reading input
-description: println, print and printf, text blocks, and why Scanner hands you a string even when the person typed a number — plus the locale trap in formatted output.
+description: println, print and printf, text blocks, and why Scanner hands you a string even when the person typed a number, plus the locale trap in formatted output.
 kind: lesson
 track: java
 block: A · Getting started
@@ -8,21 +8,33 @@ order: 5
 runtime: java
 version: OpenJDK 21
 tested: yes
-reviewed: 2026-12-23
-answer: System.out.println writes a line, print omits the newline and printf formats values into a template. Reading input needs a Scanner over System.in, and it always hands you text — convert it yourself with Integer.parseInt before doing arithmetic.
+reviewed: 2026-12-24
+answer: System.out.println writes a line, print leaves out the newline, and printf fills a template. Reading input needs a Scanner, and it always gives you text — convert it with Integer.parseInt before doing arithmetic.
 faq:
   - question: What is the difference between print, println and printf?
-    answer: print writes exactly what you give it. println adds a line break afterwards. printf fills placeholders in a template and adds nothing, so you write %n yourself where you want the line to end.
+    answer: print writes exactly what you give it. println adds a line break. printf fills placeholders in a template and adds nothing, so you write %n yourself.
   - question: Why is it System.out.println and not just print?
-    answer: Because out is a field of the System class holding a PrintStream, and println is a method on that stream. There is no free-standing function in Java — everything belongs to a class, and printing is no exception.
-  - question: Why does my input come back as a string when I typed a number?
-    answer: Because a keyboard produces characters and Java will not guess what they mean. Convert it yourself with Integer.parseInt for a whole number or Double.parseDouble for a fractional one, and handle the case where the text is not a number.
+    answer: Because out is a field of System holding a PrintStream, and println is a method on it. Java has no free-standing functions.
+  - question: Why does my input come back as text when I typed a number?
+    answer: Because a keyboard produces characters and Java will not guess. Convert with Integer.parseInt, and handle the case where the text is not a number.
   - question: Should I use %n or \n in printf?
-    answer: Use %n. It emits the line separator the operating system actually uses, where \n is always a single line-feed character. For output read only by people the difference rarely matters; for a file another program parses, it can.
+    answer: Use %n. It writes the line ending the operating system actually uses, where \n is always a single line-feed character.
 ---
 
-Printing is the first tool you have for seeing what your program is doing, and
-three methods cover almost everything.
+**Three ways to print**
+
+| Call | Does |
+| --- | --- |
+| `System.out.println(x)` | Prints and ends the line |
+| `System.out.print(x)` | Prints, no newline |
+| `System.out.printf(fmt, ...)` | Fills a template — needs `%n` for a newline |
+
+| Format | Means |
+| --- | --- |
+| `%d` | Whole number — **never** a decimal |
+| `%.2f` | Two decimal places |
+| `%s` | Anything, via `toString()` |
+| `%n` | A platform newline |
 
 ## Three ways to print
 
@@ -46,11 +58,9 @@ no newline — still the same line
 after a blank line
 ```
 
-`println` writes its argument and ends the line. `print` writes its argument and
-nothing else. `println()` with no argument just ends the line, which is how you
-get a blank one.
-
-`printf` is the third, and it is the one worth learning properly:
+- `println` writes a line and ends it
+- `print` writes without ending the line
+- `println()` with nothing in it ends the current line
 
 ```java Printing.java
 public class Printing {
@@ -76,35 +86,21 @@ total: 12
 total: 3
 ```
 
-The placeholders you will use:
+`printf` placeholders, in order of how often you need them:
 
 | Placeholder | Means |
 |---|---|
-| `%s` | any value, as text |
+| `%s` | any value as text |
 | `%d` | a whole number |
-| `%f` | a fractional number; `%.2f` for two decimal places |
-| `%-10s` | left-aligned in 10 characters |
-| `%5d` | right-aligned in 5 characters |
-| `%%` | a literal per-cent sign |
-| `%n` | end of line |
+| `%.2f` | a decimal, two places |
+| `%-10s` | text, padded right to 10 |
+| `%5d` | a number, padded left to 5 |
+| `%n` | a line ending |
 
-`String.format` takes the same template and returns the text instead of printing
-it, which is what you want when the result goes into a message, a file or a test.
+The last two lines of output are the trap. `"total: " + 1 + 2` runs left to right:
+the text joins with `1`, then that joins with `2`. Brackets fix it.
 
-Look at the last two lines of that output. `"total: " + 1 + 2` prints
-`total: 12`, because `+` works left to right: the string absorbs the `1`, and then
-the result absorbs the `2`. Brackets fix it. This is the single most common
-surprise in Java string building, and `printf` avoids it entirely.
-
-## Why it works
-
-`System` is a class. `out` is a field in it holding a `PrintStream`, which is an
-object that knows how to write bytes somewhere. `println` is a method on that
-object. So `System.out.println("x")` is three ordinary things — a class, a field,
-a method call — and not special syntax at all. That is why it is so long, and why
-you cannot shorten it to `print("x")`.
-
-There is a second stream next to it:
+## Standard output and standard error
 
 ```java Printing.java
 public class Printing {
@@ -122,20 +118,15 @@ and this is output again
 this goes to standard error
 ```
 
-Read that output carefully, because it is lying about the order. The program
-printed the error line **second**. `System.out` and `System.err` are two separate
-streams, and this site captures them separately and prints output before errors —
-so anything written to `err` appears at the end of the block, whatever order it
-happened in. In your terminal both streams go to the same screen and the lines
-appear in the order they were written.
+Look at the order. The error line printed second and appears last.
 
-The distinction is not cosmetic. In a shell you can redirect one and not the
-other, which is why diagnostics belong on `err` and results on `out`. Every stack
-trace you have seen arrives on `err`.
+They are two separate streams, and they are flushed at different times. So never
+rely on the order of `System.out` and `System.err` lines relative to each other.
 
-### Text blocks
+Use `System.err` for errors, so that a user can redirect one stream and not the
+other.
 
-For anything multi-line, Java 15 and later has a triple-quoted block:
+## Text blocks
 
 ```java Printing.java
 public class Printing {
@@ -156,12 +147,18 @@ Order summary
   total: 19.50
 ```
 
-The indentation of the closing `"""` decides how much leading whitespace is
-stripped from every line, so the block can be indented to match the code around it
-without that indentation appearing in the string. Note `print` rather than
-`println`: a text block ending in a newline already has one.
+The shared indentation is removed automatically, so the text can line up with
+your code.
 
-### The locale trap in formatted output
+## Why it works
+
+`System.out` is not a keyword. It is a field called `out` on a class called
+`System`, holding a `PrintStream`. `println` is a method on that stream.
+
+That is why the name is so long: Java has no free-standing functions, so even
+printing belongs to an object.
+
+`printf` formats according to a **locale**, which decides the decimal separator:
 
 ```java Printing.java
 import java.util.Locale;
@@ -182,16 +179,15 @@ public class Printing {
 1,234.50
 ```
 
-The same number, the same template, two different decimal separators. When you
-call `printf` or `String.format` **without** a locale, Java uses the machine's
-default — so the same code produces `1234.50` on your laptop and `1234,50` on a
-server in Berlin. For text a person reads, that is correct and desirable. For a
-number another program must parse, it is a defect waiting for a deployment, and
-the fix is to pass `Locale.ROOT` explicitly.
+Germany writes the decimal point as a comma. If you do not pass a locale, Java
+uses whatever the machine is set to — so the same code can produce `1234.50` on
+your computer and `1234,50` on a user's.
+
+For output another program will read, always pass `Locale.ROOT`.
 
 ## Reading input
 
-Input needs a `Scanner` wrapped around `System.in`:
+A `Scanner` reads from `System.in`.
 
 ```java Printing.java
 import java.util.Scanner;
@@ -211,11 +207,11 @@ public class Printing {
 }
 ```
 
-That example has no output block, because there is nobody at this keyboard to type
-into it — the examples on this site are run by a build, with no terminal attached.
-Run it yourself and it behaves as it reads.
+That example has no output block, because it waits for someone to type. Run it
+yourself.
 
-What it does show is the habit worth forming: **read whole lines, then convert**.
+`nextLine()` always returns a `String`, even when the person typed digits. Convert
+it:
 
 ```java Printing.java
 public class Printing {
@@ -231,32 +227,26 @@ public class Printing {
 31
 ```
 
-`Scanner` also offers `nextInt`, `nextDouble` and friends, which read a number
-directly. They are a trap for a specific reason: `nextInt` consumes the digits and
-leaves the line break sitting in the buffer, so the next `nextLine` returns an
-empty string rather than waiting for anything. Thousands of people have lost an
-evening to that, and it has its own page under the error pages. Reading lines and
-converting them yourself avoids it completely.
+Without the conversion, `typed + 1` would give `"301"` — joining text, not adding
+numbers.
+
+`Integer.parseInt` throws `NumberFormatException` when the text is not a number,
+which has its own error page.
+
+Use `nextLine()` rather than `nextInt()`. Mixing the two leaves the line ending in
+the buffer and makes the next `nextLine()` return an empty string, which is the
+single most common `Scanner` complaint.
 
 ## Common mistakes
 
-**`"total: " + 1 + 2`.** Left to right: you get `total: 12`. Bracket the
-arithmetic.
-
-**Expecting `printf` to end the line.** It does not. Finish the template with
-`%n`.
-
-**Mixing `nextInt` and `nextLine`.** The leftover line break makes the next read
-return nothing.
-
-**`NumberFormatException: For input string: "abc"`.** `Integer.parseInt` throws
-when the text is not a number — including when it has a space on the end, which is
-what happens when someone types `30 `. Use `.trim()`, and catch the exception if
-a person is typing.
-
-**Closing a `Scanner` on `System.in`.** It closes the underlying stream, so every
-later read fails. For a program that reads from the keyboard, simply do not close
-it.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| `"total: " + 1 + 2` | `total: 12` — it joins left to right | Add brackets: `+ (1 + 2)` |
+| `%d` for a decimal | `IllegalFormatConversionException` | `%f`, or `%.2f` |
+| Forgetting `%n` in `printf` | Output runs together on one line | End the format with `%n` |
+| Formatting without a locale | The decimal separator follows the machine | Pass a `Locale` |
+| Expecting input to be a number | `Scanner` gives text | Convert it yourself |
+| Mixing `nextInt()` and `nextLine()` | The next `nextLine()` comes back empty | Consume the rest of the line first |
 
 ## Practice
 
@@ -271,18 +261,22 @@ public class Printing {
 }
 ```
 
-<details><summary>Predict both lines exactly.</summary>
+<details><summary>Two lines, same numbers. Why do they look different?</summary>
 
 ```output
 3 items at 4.50 each = 13.50
 total: 13.5
 ```
 
-Two things to notice. `%.2f` pads to two decimal places, so `4.5` prints as
-`4.50`; plain string concatenation prints the `double` as Java writes it, which is
-`13.5` with no trailing zero. And `items * each` binds tighter than `+`, so the
-second line multiplies first and does not suffer the `total: 12` problem — though
-bracketing it anyway costs nothing and removes the need to think about it.
+`printf` was told to show two decimal places, so it printed `13.50`.
+
+`println` printed the `double` as Java writes it, which is the shortest text that
+round-trips back to the same value — so the trailing zero is left off.
+
+Neither is wrong. Use `printf` when the format matters, such as money.
+
+Note also that `"total: " + items * each` printed `13.5` rather than joining
+`3` — because `*` binds tighter than `+`, so the multiplication happened first.
 
 </details>
 
@@ -296,15 +290,23 @@ public class Printing {
 }
 ```
 
-<details><summary>How many lines of output is this?</summary>
+<details><summary>Three calls. How many lines?</summary>
 
 ```output
 onetwothree
 ```
 
-One line. Only the last call ends it. This is the usual cause of "my output is all
-on one line" — `print` where `println` was meant — and the usual cause of the
-reverse, a blank line between every item, is a `println` inside a loop that was
-meant to be a `print`.
+One line. `print` adds nothing between the values, and only the final `println`
+ends the line.
+
+If you want spaces, write them: `System.out.print("one ");`
 
 </details>
+
+:::keypoints
+- `println` ends the line, `print` does not, `printf` fills a template.
+- `+` with a string joins left to right, so bracket your arithmetic.
+- `%d` is whole numbers only; a decimal there throws.
+- `printf` needs `%n` — it adds no newline of its own.
+- A `Scanner` gives text, and `nextInt` leaves the newline behind for `nextLine`.
+:::

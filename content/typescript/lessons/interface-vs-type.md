@@ -52,6 +52,16 @@ hello, Ada
 
 The interesting question is where they differ. There are three places.
 
+**The short version**
+
+| | `interface` | `type` |
+| --- | --- | --- |
+| A plain object shape | Yes | Yes — interchangeable |
+| Unions, tuples, mapped, conditional | **No** | **Yes** |
+| Declaration merging (reopening) | **Yes** | No |
+| Clash when combining | An **error**, where you wrote it | Silently `never`, downstream |
+| A library's extensible public shape | Prefer this | — |
+
 ## 1. Only a type alias can express these
 
 ```ts aliases-only.ts
@@ -234,16 +244,13 @@ contradiction rather than an addition.
 
 ## Common mistakes
 
-- **Arguing about it.** For a plain object shape the choice has no
-  consequence. Pick one and be consistent.
-- **Using `&` to extend an object shape.** Prefer `extends`: clashes become
-  errors where you wrote them, not `never` somewhere downstream.
-- **Exporting a type alias as a library's public shape.** Consumers cannot
-  extend it.
-- **Assuming an interface declaration is complete.** Another file may have
-  reopened it.
-- **Reaching for a mapped type and declaring an interface.** `Partial<T>`,
-  `Record<K, V>` and anything built from `keyof` need a type alias.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| Arguing about it | For a plain object shape there is no consequence | Pick one, be consistent |
+| `&` to extend an object shape | A clash becomes `never` somewhere downstream | `extends`, which errors where you wrote it |
+| Exporting a type alias as a library's public shape | Consumers cannot extend it | An interface |
+| Assuming an interface declaration is complete | Another file may have reopened it | Search before you trust it |
+| Reaching for a mapped type with an interface | Interfaces cannot express it | A type alias |
 
 ## Practice
 
@@ -299,3 +306,11 @@ global`, so it targets the library's declaration instead of creating a local
 one. The merging rule is the same; only the scope changes.
 
 </details>
+
+:::keypoints
+- For a plain object shape they are interchangeable — the argument is not worth having.
+- Only a type alias expresses unions, tuples, mapped and conditional types.
+- Only an interface merges, which libraries rely on and which can surprise you.
+- `extends` reports a clash where you wrote it; `&` quietly produces `never`.
+- Error messages are effectively the same now; that difference is out of date.
+:::

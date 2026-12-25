@@ -21,6 +21,18 @@ faq:
     answer: Throw when the caller has a bug or cannot continue. Return null for an expected absence, such as a search that found nothing — and document which you chose.
 ---
 
+:::warning
+Throw an `Error` object, **never** a string. Only an `Error` carries a stack
+trace and a name, and the stack is most of what makes a failure diagnosable.
+:::
+
+| Need | Write |
+| --- | --- |
+| A general failure | `throw new Error("message")` |
+| Callers must catch yours specifically | A subclass of `Error` |
+| Keep the original failure attached | `new Error("msg", { cause: error })` |
+| Rethrow unchanged | `throw error;` |
+
 ## Throw an Error, not a string
 
 ```javascript
@@ -206,13 +218,12 @@ Rethrowing the same object preserves the original stack. Wrapping it in a new
 
 ## Common mistakes
 
-**Throwing a string.** No stack, no name.
-
-**A message with no values.** "Invalid input" names nothing.
-
-**Forgetting `this.name` in a subclass.** Logs show `Error`.
-
-**Returning `undefined` for a failure.** It travels and fails somewhere else.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Throwing a string | No stack, no name, nothing to inspect | `throw new Error(...)` |
+| A message with no values | "Invalid input" names nothing | Include the offending value |
+| Forgetting `this.name` in a subclass | Logs show `Error` instead of your class | Set it in the constructor |
+| Returning `undefined` for a failure | It travels and fails somewhere else | Throw at the point of the problem |
 
 ## Practice
 
@@ -244,3 +255,11 @@ a caller can handle it specifically while a generic handler still recognises
 it.
 
 </details>
+
+:::keypoints
+- Only an `Error` object carries a stack trace — never throw a string.
+- Put the offending value in the message; "invalid input" helps nobody.
+- Subclass `Error` when callers need to catch your failures specifically, and set `name`.
+- `{ cause: error }` keeps the original failure attached to the new one.
+- A bare `throw error;` rethrows with the stack intact.
+:::

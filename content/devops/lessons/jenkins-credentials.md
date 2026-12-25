@@ -30,6 +30,24 @@ environment variables for the steps that need them.
 The storage part is straightforward. The injection part has one behaviour that
 leaks secrets into build logs, and it comes from Groovy rather than from Jenkins.
 
+On this page you will learn how to:
+
+- bind a secret with `withCredentials`, and pick the right binding type
+- read the three variables `environment { X = credentials('id') }` creates
+- see exactly how a double-quoted `sh` string puts a secret in the log
+- recognise what log masking does not catch
+- scope credentials so one team's job cannot reach another's secrets
+
+:::syntax
+```groovy
+withCredentials([string(credentialsId: '<id>', variable: '<NAME>')]) {
+  sh 'command --token "$<NAME>"'
+}
+```
+
+Single quotes around the script. The shell expands it; Groovy never sees the value.
+:::
+
 ## The pieces
 
 | Piece | What it does |
@@ -61,8 +79,11 @@ leaks secrets into build logs, and it comes from Groovy rather than from Jenkins
         }
 ```
 
-**Note the single quotes around the whole script.** That is not a style choice;
-the next section is about why.
+:::warning
+Note the single quotes around the whole script. That is not a style choice — with
+double quotes Groovy pastes the password into the command text, and Jenkins echoes
+that command. The "Why it works" section measures it.
+:::
 
 | Binding | What you get |
 | --- | --- |
@@ -71,9 +92,16 @@ the next section is about why.
 | `sshUserPrivateKey(credentialsId: 'id', keyFileVariable: 'KEY')` | `$KEY`, a path to a temporary key file |
 | `file(credentialsId: 'id', variable: 'CONF')` | `$CONF`, a path to a temporary file |
 
-**`sshUserPrivateKey` and `file` give you a path, not the content.** Jenkins writes
-the secret to a temporary file, sets the variable to its path, and deletes it when
-the block ends. Reading it with `cat` and echoing it defeats the whole design.
+:::note
+`sshUserPrivateKey` and `file` give you a path, not the content. Jenkins writes the
+secret to a temporary file, sets the variable to its path, and deletes it when the
+block ends — so pass `-i "$KEY"` to the command that needs it.
+:::
+
+:::warning
+`cat "$KEY"` defeats the whole design. The point of a file binding is that the
+value never passes through a variable, a command line or a log.
+:::
 
 ## `environment` — the convenient form
 
@@ -91,14 +119,17 @@ One line, and Jenkins creates **three** variables:
 | `REGISTRY_USR` | the username |
 | `REGISTRY_PSW` | the password |
 
-**The `_USR` and `_PSW` suffixes are not documented anywhere you will look first**,
-and they are the reason `environment { X = credentials(...) }` confuses people: you
-wrote one name and three appeared.
+:::note
+The `_USR` and `_PSW` suffixes are not documented anywhere you will look first, and
+they are why this form confuses people: you wrote one name and three appeared.
+:::
 
-**Prefer `withCredentials` anyway.** An `environment` block at pipeline level puts
-the secret into every step of every stage, including the ones that have no business
+:::warning
+Prefer `withCredentials` anyway. An `environment` block at pipeline level puts the
+secret into every step of every stage, including the ones that have no business
 seeing it. `withCredentials` scopes it to the steps that need it, which is a much
 smaller surface when something goes wrong.
+:::
 
 ## Why it works — and where the leak comes from
 
@@ -206,26 +237,27 @@ so a base64 of a secret in a log IS the secret, and Jenkins
 does not recognise it.
 ```
 
-**Look at the second and fourth forms.** Writing `sh "..."` with double quotes
-means Groovy builds the command string containing the real password, and *that
-string* is what Jenkins echoes before running it. Masking does catch it here — the
-exact value appears, so it is replaced — but you are now depending on masking
-instead of never printing it.
+Look at the second and fourth forms. Writing `sh "..."` with double quotes means
+Groovy builds the command string containing the real password, and *that string*
+is what Jenkins echoes before running it. Masking does catch it here — the exact
+value appears, so it is replaced — but you are now depending on masking instead of
+never printing it.
 
-**The transform table is where that dependency fails — four of its five rows pass
-straight through.** Only the untouched value is masked. Base64 it and the mask does
-not fire, because the log no longer contains the secret's characters; and base64
-is reversible, so a reader of that log has the password. URL encoding does the
-same thing, and it happens automatically the moment a token with a `+` or a `/` in
-it goes into a URL — which is most tokens.
+:::warning
+The transform table is where that dependency fails: four of its five rows pass
+straight through. Base64 does not fire the mask, because the log no longer
+contains the secret's characters — and base64 is reversible, so a reader of that
+log has the password. URL encoding does the same thing, automatically, the moment
+a token containing a `+` or a `/` goes into a URL. Which is most tokens.
+:::
 
-**The rule that follows is simple:**
+The rules that follow:
 
-- **Single quotes in `sh`.** Let the shell expand the variable. Groovy never sees
-  the value, so it can never put it in a command string.
-- **Never transform a secret and print the result.** No base64, no `echo`-into-a-
-  hash, no building a URL with the token in it.
-- **Treat masking as a last line of defence**, not as permission to be careless.
+| Rule | Why |
+| --- | --- |
+| Single quotes in `sh` | The shell expands the variable, so Groovy never sees the value and cannot put it in a command string |
+| Never print a transformed secret | No base64, no hash, no URL built around the token — the mask matches the exact value and nothing else |
+| Treat masking as a last line of defence | It is a safety net for a mistake, not permission to make one |
 
 ## Checking what a build can see
 
@@ -239,10 +271,17 @@ deploy-key            deploy@shop-api (SSH key)
 sonar-token           Sonar analysis token
 ```
 
-**Credentials can be scoped to a folder.** A credential stored in a folder is
-visible only to jobs inside it, which is how you stop one team's pipeline from
-reaching another team's secrets. Global credentials are visible to every job,
-including a job somebody adds next month.
+| Scope | Visible to |
+| --- | --- |
+| **Global** | Every job on the controller, including one somebody adds next month |
+| **Folder** | Only jobs inside that folder |
+| **Build-level binding** | Only the steps inside the `withCredentials` block |
+
+:::tip
+Folder scope is how you stop one team's pipeline from reaching another team's
+secrets. It is a real boundary rather than a convention, and it costs nothing to
+set up when the credential is first stored.
+:::
 
 ## Real-world scenarios
 
@@ -281,22 +320,17 @@ rotation mid-build; the next build gets the new value.
 
 ## Common mistakes
 
-**Double quotes around an `sh` script containing a secret.** Groovy puts the
-value in the command text.
-
-**Trusting masking.** It matches exact occurrences and nothing else.
-
-**Printing a transformed secret.** Base64 is not encryption and is not masked.
-
-**Binding credentials at pipeline level.** Every step sees them, including the
-ones that should not.
-
-**`cat` on a credential file.** It defeats the point of file binding.
-
-**Global credentials for team-specific secrets.** Scope them to a folder.
-
-**Secrets in build parameters.** Parameter values are stored and shown in the
-build's own pages.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Double quotes around an `sh` script containing a secret | Groovy builds the command with the real value in it, and Jenkins echoes that command | Single quotes, and let the shell expand `$VAR` |
+| Trusting masking | It matches exact occurrences and nothing else | Never print the secret in any form |
+| Printing a transformed secret | Base64, a hash, a substring or URL encoding all pass straight through the mask | Nothing derived from a secret goes to the log |
+| Binding credentials at pipeline level | Every step of every stage sees them, including the ones that should not | `withCredentials` around the steps that need it |
+| `cat` on a credential file | The content reaches the log, defeating the point of a file binding | Pass the path, as in `-i "$KEY"` |
+| Global credentials for team-specific secrets | Every job on the controller can reach them, including next month's | Scope them to the team's folder |
+| Secrets in build parameters | Parameter values are stored and shown in the build's own pages | Store them as credentials and bind them |
+| `npm config set` or similar with a token | The secret is written into the workspace, which the next build reuses | A `file` binding Jenkins cleans up, or a temporary file you delete |
+| Expecting a rotation to apply mid-build | The running build captured the old value when the block started | Nothing picks it up until the next build |
 
 ## Practice
 
@@ -334,3 +368,12 @@ now sitting in a file on disk long after the build that needed it finished. Writ
 it to a temporary file you delete, or use `withCredentials` with a `file` binding
 so Jenkins cleans it up for you. Quoting stops the secret reaching the log;
 nothing but you stops it reaching the disk.
+
+:::keypoints
+- `withCredentials` scopes a secret to the steps that need it. An `environment` block at pipeline level hands it to every step.
+- `environment { X = credentials('id') }` creates `X`, `X_USR` and `X_PSW` — one name in, three out.
+- `sshUserPrivateKey` and `file` give you a **path** to a temporary file, not the content.
+- Single quotes in `sh` let the shell expand the variable. Double quotes let Groovy paste the value into the command Jenkins echoes.
+- Masking replaces exact occurrences only — base64, URL encoding, a hash or a substring all walk straight past it.
+- Scope credentials to a folder, and keep them out of build parameters, which are stored and displayed.
+:::

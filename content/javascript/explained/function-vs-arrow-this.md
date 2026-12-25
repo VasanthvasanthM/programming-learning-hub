@@ -44,6 +44,16 @@ arrow method:   undefined
 The arrow did not get the object. Object literals do not create a scope, so
 it took `this` from the module around it — which in a module is `undefined`.
 
+**The short version**
+
+| | Arrow | Regular `function` |
+| --- | --- | --- |
+| `this` | From **where it was written**, fixed forever | From **how it is called** |
+| `bind`/`call`/`apply` can change it | No | Yes |
+| Has `arguments` | No | Yes |
+| Usable with `new` | No | Yes |
+| Right for | Callbacks | Object methods, constructors |
+
 ## What an arrow does not have
 
 | | regular `function` | arrow `=>` |
@@ -283,3 +293,11 @@ handler.
 
 **Never use an arrow as a method in an object literal.** It is the one case
 that looks right and silently is not.
+
+:::keypoints
+- An arrow has no `this` of its own, so it keeps the one from its surroundings.
+- That makes it immune to the detached-callback problem — and useless as a method.
+- `bind`, `call` and `apply` cannot change an arrow's `this`.
+- A regular function's `this` is decided entirely at the call site.
+- Methods: regular. Callbacks: arrow. That covers nearly every case.
+:::

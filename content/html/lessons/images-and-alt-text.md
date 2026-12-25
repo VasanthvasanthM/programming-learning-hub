@@ -24,6 +24,23 @@ faq:
 An image has two sizes that are easy to confuse: the size of the file, and the
 size of the box on the page.
 
+On this page you will learn:
+
+- the difference between the size of the file and the size of the box
+- why `width` and `height` still matter when CSS sets the size
+- why an empty `alt` and a missing `alt` are not the same thing
+- what to write in an `alt`, and when to write nothing
+
+:::syntax
+```html
+<img src="chart.png" alt="Orders rose to 4,200 in March" width="800" height="400">
+```
+
+Four attributes, and every one has a job: the file, its replacement text, and
+the two that tell the browser the shape before the file arrives.
+:::
+
+
 ```html index.html
 <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Crect width='80' height='40' fill='%230a7'/%3E%3C/svg%3E"
      alt="A green rectangle"
@@ -56,6 +73,22 @@ knows the shape from the attributes and reserves correctly-sized space before
 the file arrives. Without them it reserves nothing, the page is laid out, the
 image lands, and everything below it jumps — the layout shift that every
 performance audit flags.
+
+| Attribute | Does | Leave it out and |
+| --- | --- | --- |
+| `src` | Names the file | There is no image, only a box |
+| `alt` | **Replaces** the image for anyone not seeing it | A screen reader reads the file name aloud |
+| `width`, `height` | Give the browser the ratio before the file loads | The layout shifts when the image lands |
+| `loading="lazy"` | Defers the fetch until the image is near the viewport | Nothing — but never apply it above the fold |
+| `decoding="async"` | Lets the browser decode off the main thread | Nothing noticeable on small images |
+| `srcset`, `sizes` | Offer several files and say how wide it will be drawn | One file serves every screen, usually the wrong one |
+
+:::note
+`width` and `height` are no longer a size — CSS overrides them. Modern browsers
+read them as a **ratio**, so `width: 100%; height: auto` plus the attributes
+lets the browser compute the height before a single byte arrives. That is why
+both are needed now, rather than one or the other.
+:::
 
 ## An empty alt and a missing alt are different
 
@@ -90,6 +123,20 @@ it reports an empty string either way. Only `attr.alt` distinguishes
 
 Every image needs one or the other. There is no third option.
 
+| The image is | Write | Because |
+| --- | --- | --- |
+| A chart or a diagram | The conclusion it shows | The reader came for the number, not the picture |
+| A photo that carries information | What the reader would have learned from it | `alt` replaces the image, so write its replacement |
+| Decoration, or repeats nearby text | `alt=""` | "Nothing to say here" is a decision, and it is announced as silence |
+| The only content of a link | Where the link goes | The alt becomes the link's accessible name |
+| Alongside a `<figcaption>` | Something *different* from the caption | Both are read aloud, so repeating makes a listener hear it twice |
+| A logo | The organisation's name | Not "logo" — the reader wants the name |
+
+:::tip
+The test that settles almost every case: if the image vanished, what would the
+reader have lost? Write that. If the answer is "nothing", write `alt=""`.
+:::
+
 ## A broken image still has a box
 
 ```html index.html
@@ -105,11 +152,13 @@ broken image | prop.naturalWidth | 0
 broken image | prop.alt          | Quarterly revenue, rising to 4.2 million
 ```
 
-`complete` is true — the browser finished trying — and `naturalWidth` is 0
-because there is no image. The alt text is drawn in place of the picture,
-which is the other reason to write it well: it is what a reader sees when a
-file is missing, a connection is slow or a format is unsupported, not only
-what a screen reader announces.
+`complete` is true, because the browser finished trying. `naturalWidth` is 0,
+because there is no image.
+
+The alt text is drawn in place of the picture. That is the other reason to
+write it well. It is not only what a screen reader announces. It is what a
+reader sees when a file is missing, a connection is slow, or a format is
+unsupported.
 
 ## Why it works
 
@@ -120,34 +169,39 @@ A photograph of a laptop on a desk next to the words "our offices" teaches
 nothing extra, so its replacement is nothing: `alt=""`. A chart teaches a
 number, so its replacement is the number.
 
-The sizing rules follow from a different problem: the browser must lay out the
-page before the image has arrived. Historically it guessed nothing, leaving a
-0-height box that grew when the file landed and pushed everything down. The
-`width` and `height` attributes were the old fix, CSS then overrode them, and
-the modern browsers resolved the conflict by treating the attributes as a
-**ratio** rather than a size. `width: 100%; height: auto` plus the attributes
-means the browser can compute the height from the width before it has a single
-byte of the image, which is why both are needed now, not one or the other.
+The sizing rules follow from a different problem. The browser must lay out the
+page before the image has arrived.
+
+Historically it guessed nothing. That left a 0-height box which grew when the
+file landed and shoved everything down. The `width` and `height` attributes
+were the old fix. Then CSS overrode them, and the conflict came back.
+
+Modern browsers resolved it by treating the attributes as a **ratio** rather
+than a size. Give them `width: 100%; height: auto` as well, and the browser
+can compute the height from the width before a single byte of the image
+arrives. That is why you now need both, not one or the other.
 
 `loading="lazy"` works against this. It tells the browser not to fetch until
-the image is near the viewport, which saves bandwidth for the long tail of a
-page and delays the most important picture on it if applied at the top. The
-rule is the simple one: never lazy-load anything visible without scrolling.
+the image is near the viewport. Down the page that saves real bandwidth. At
+the top it delays the most important picture on the page. So the rule is
+simple: never lazy-load anything visible without scrolling.
 
 ## Common mistakes
 
-**No `alt` at all.** A screen reader reads the file name. Choose: text, or an
-explicit `alt=""`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No `alt` at all | A screen reader falls back to the file name: "i-m-g underscore 4 7 2 1 dot p-n-g" | Choose deliberately — text, or an explicit `alt=""` |
+| `alt="image of a chart"` | The reader already knows it is an image, and still does not know what it shows | Write what the chart shows |
+| Dropping `width` and `height` because CSS sets the size | The browser no longer knows the shape, so the page jumps when the file lands | Keep both attributes; CSS still wins on the actual size |
+| Lazy loading the hero image | It delays the largest element on the screen, which is the measurement it is judged by | Never lazy-load anything visible without scrolling |
+| Repeating the caption in the `alt` | A listener hears the same sentence twice | The `alt` says what the picture shows; the caption says what it means |
+| Relying on the image to carry text | The words cannot be searched, selected, translated or resized | Put the text in HTML and let the image illustrate it |
 
-**`alt="image of a chart"`.** The reader already knows it is an image. Write
-what the chart shows.
-
-**Dropping `width` and `height` because CSS sets the size.** The attributes
-are now how the browser knows the shape before loading, and losing them brings
-back layout shift.
-
-**Lazy loading the hero image.** It delays the largest element on the screen,
-which is exactly the measurement it will be judged by.
+:::warning
+`prop.alt` cannot tell an empty `alt` from a missing one — both report an empty
+string. Only the attribute distinguishes them, and that distinction is the whole
+decision: `alt=""` means "skip this", while no `alt` means nobody decided.
+:::
 
 ## Practice
 
@@ -173,3 +227,12 @@ Both carry text, and a screen reader reads both. So they must not say the same
 thing: the `alt` describes what the picture *shows*, and the caption says what
 it *means*. Repeating the caption in the alt makes a listener hear the same
 sentence twice, which is a common and avoidable annoyance.
+
+:::keypoints
+- `naturalWidth` is the file; `rect.width` is the box on the page. They are rarely the same number.
+- `width` and `height` now supply a ratio, which is how the browser reserves correct space before loading.
+- `alt=""` and a missing `alt` differ: one says "skip this", the other says nobody decided.
+- `alt` is a replacement for the image, not a description of it — write what the reader would otherwise lose.
+- A broken image still has a box, and the alt text is what the reader sees in it.
+- Never lazy-load an image that is visible without scrolling.
+:::

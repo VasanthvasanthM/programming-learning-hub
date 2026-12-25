@@ -26,6 +26,22 @@ shown rather than executed. The **event mechanics** underneath them are the
 standard `EventTarget` interface, which Node also implements — so those parts
 on this page are run and verified like every other example.
 
+**The everyday API**
+
+| Job | Use |
+| --- | --- |
+| Find one element | `document.querySelector(".x")` |
+| Find all of them | `document.querySelectorAll(".x")` |
+| Set text **safely** | `el.textContent = value` |
+| Add or remove a class | `el.classList.add/remove/toggle` |
+| Listen | `el.addEventListener("click", fn)` |
+| Read a form field | `input.value` — always a string |
+
+:::warning
+`innerHTML` with text a person typed is a script-injection hole. Use
+`textContent`.
+:::
+
 ## Selecting
 
 ```text
@@ -212,14 +228,12 @@ form.addEventListener("submit", (event) => {
 
 ## Common mistakes
 
-**A script without `defer`.** Elements below it do not exist yet.
-
-**`innerHTML` with user content.** Script injection. Use `textContent`.
-
-**A listener per row.** Delegate to the container instead.
-
-**Trying to remove an inline arrow listener.** Keep a reference, or use
-`{ once: true }` or an `AbortSignal`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A script without `defer` | Elements below it do not exist — `querySelector` gives `null` | Add `defer` |
+| `innerHTML` with user content | Script injection | `textContent` |
+| A listener per row | Thousands of listeners, and none on rows added later | Delegate to the container |
+| Removing an inline arrow listener | There is no reference to remove | Keep a reference, or use `{ once: true }` / an `AbortSignal` |
 
 ## Practice
 
@@ -238,3 +252,11 @@ is the one you want. Filtering with `event.target.closest(".row")` turns this
 into delegation.
 
 </details>
+
+:::keypoints
+- The DOM is an object model of the page that JavaScript reads and changes.
+- An event travels **down** to the target and then **bubbles up** again.
+- Bubbling is what makes delegation work: one listener on a container handles every row.
+- `textContent` is safe; `innerHTML` with user input is not.
+- `preventDefault` stops the browser's action; `stopPropagation` stops the bubbling.
+:::

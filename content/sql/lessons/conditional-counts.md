@@ -40,6 +40,25 @@ total | shipped | pending | cancelled
 One pass over the table, four numbers. The alternative is four queries, or a
 `GROUP BY` that gives the answers as rows when you wanted columns.
 
+:::syntax
+```sql
+SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END)   -- needs ELSE 0
+COUNT(CASE WHEN status = 'paid' THEN 1 END)        -- must NOT have ELSE
+COUNT(*) FILTER (WHERE status = 'paid')            -- PostgreSQL, SQLite 3.30+
+```
+:::
+
+| Form | `ELSE 0`? | Why |
+| --- | --- | --- |
+| `SUM(CASE ...)` | **Required** | Without it, an all-null group gives `NULL`, not `0` |
+| `COUNT(CASE ...)` | **Must not** | `COUNT` ignores nulls; `ELSE 0` makes every row count |
+| `FILTER (WHERE ...)` | — | Clearest, but not on MySQL or SQL Server |
+
+:::tip
+The point: one pass over the table counts several different things, instead of
+one query per condition.
+:::
+
 ## Three spellings of the same idea
 
 ```sql
@@ -269,18 +288,13 @@ exists". Knowing which you are using decides whether you need the `ELSE`.
 
 ## Common mistakes
 
-**Omitting `ELSE 0` from a `SUM`.** All-null groups return null instead of
-zero.
-
-**Adding `ELSE 0` to a `COUNT`.** Now every row counts, and the condition
-does nothing.
-
-**Integer division in a percentage.** Use `100.0`.
-
-**Running one query per condition.** One pass does all of them.
-
-**Using `FILTER` in code that must run on MySQL or SQL Server.** Neither
-supports it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Omitting `ELSE 0` from a `SUM` | All-null groups return `NULL` instead of `0` | Add it |
+| Adding `ELSE 0` to a `COUNT` | Every row counts, so the condition does nothing | Remove it |
+| Integer division in a percentage | Truncated or all-zero results | `100.0` |
+| One query per condition | Several passes over the table | One pass with conditional aggregates |
+| `FILTER` in code that must run on MySQL or SQL Server | Neither supports it | The `CASE` form |
 
 ## Practice
 
@@ -320,3 +334,11 @@ about units, not lines. Picking the wrong denominator is how a percentage
 ends up plausible and wrong, and no error ever appears.
 
 </details>
+
+:::keypoints
+- Put the condition **inside** the aggregate, not in `WHERE`, to count several things at once.
+- `SUM(CASE ... ELSE 0 END)` needs the `ELSE`; `COUNT(CASE ...)` must not have one.
+- `COUNT` ignoring nulls is exactly what makes the `COUNT(CASE ...)` form work.
+- `FILTER (WHERE ...)` is the clearest syntax where it is supported.
+- Multiply by `100.0` for percentages, or integer division truncates.
+:::

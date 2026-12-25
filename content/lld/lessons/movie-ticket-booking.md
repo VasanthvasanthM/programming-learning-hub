@@ -21,23 +21,52 @@ faq:
     answer: Booking several seats together, all or nothing. It turns one atomic claim into a multi-row transaction and raises the question of what happens when the fourth seat of four is gone.
 ---
 
+The bookable unit is a **show**, not a movie, and a seat goes free → held →
+booked rather than straight to booked. The hold with an expiry is the whole
+design.
+
+On this page you will learn:
+
+- why a hold is needed at all, and what breaks without one
+- why expiry must be arithmetic rather than a background job
+- the single statement that makes a seat claim atomic
+- why the seats you ask for, not the ones you hold, are the hard part of "four together"
+
+:::syntax
+```python
+@dataclass
+class SeatState:
+    state: str              # FREE | HELD | BOOKED
+    held_by: str | None
+    expires_at: datetime | None     # a hold is a LEASE, not a flag
+```
+
+A hold whose deadline has passed is expired whether or not anything has cleaned
+it up. That is what makes correctness independent of any job.
+:::
+
+| Seat state | What it means | How it ends |
+| --- | --- | --- |
+| `FREE` | Sellable now | A successful claim |
+| `HELD` | Claimed by one customer while they pay | `confirm`, or the lease simply expiring — no sweeper required |
+| `BOOKED` | Paid for | Nothing; this is terminal |
+
+| What is actually graded | The answer |
+| --- | --- |
+| The real entity | A show: one film, one screen, one start time. Say it in the first minute |
+| Why the hold exists | Paying takes thirty seconds, and the seat must not be sellable during them |
+| How the claim is made atomic | One guarded `UPDATE` whose row count tells you whether you won |
+| What is locked | Rows, never the show — a lock per screening serialises a blockbuster's opening night through one mutex |
+
 ## Clarify first
 
-**Is the unit a movie, a screen, or a show?** A show — one film, one screen, one
-start time. Saying this in the first minute establishes you can find the real
-entity.
-
-**Are seats numbered, or is it open seating?** Numbered seats are the whole
-problem. Open seating reduces to a counter.
-
-**Can a customer hold seats while paying?** Say yes and explain why; it is the
-central mechanism.
-
-**All-or-nothing for a group of seats?** Almost always yes, and it is the
-extension question.
-
-**Are there seat classes and different prices?** Usually, and pricing goes behind
-an interface for the same reason the parking lot's fee does.
+| Ask | Why it matters |
+| --- | --- |
+| Is the unit a movie, a screen, or a show? | A show — one film, one screen, one start time. Saying this early establishes that you can find the real entity |
+| Are seats numbered, or is it open seating? | Numbered seats are the whole problem. Open seating reduces to a counter |
+| Can a customer hold seats while paying? | Say yes, and explain why. It is the central mechanism |
+| All-or-nothing for a group of seats? | Almost always yes — and it is the extension question |
+| Are there seat classes and different prices? | Usually. Pricing goes behind an interface, for the same reason the parking lot's fee does |
 
 ## Entities and relationships
 
@@ -227,6 +256,16 @@ to load the map is a lost sale.
 idempotent — a retried confirmation of an already-booked seat by the same user is
 a success, not a conflict.
 
+Collected, with what each one protects:
+
+| The concern | The answer | What it protects |
+| --- | --- | --- |
+| Claiming a seat | One guarded `UPDATE`; the row count tells you whether you won | Two customers reaching a payment page for the same seat |
+| Several seats at once | One transaction, claiming seats in a deterministic order — sorted by seat identifier | Two overlapping groups deadlocking by locking in opposite orders |
+| What to lock | Rows, not the parent | A blockbuster's opening night serialising through one mutex |
+| Reading the seat map | A cache that may be a second or two stale, with the claim as the only authority | A lost sale: a stale seat is a mild annoyance, an unloadable map is not |
+| Payment | A hold that outlives a slow gateway, and a `confirm` that is idempotent | A retried confirmation by the same user being treated as a conflict |
+
 ## The same design in Java
 
 ```java
@@ -351,25 +390,14 @@ under load, when the boundary is hit constantly.
 
 ## Common mistakes
 
-**No hold at all.** Seats go from free to booked, so two customers both reach
-payment and one gets charged then refunded.
-
-**Seat state on the screen rather than the show.** Two screenings of the same film
-then share one seat map.
-
-**Expiry only in a background job.** Correctness becomes dependent on a cron entry.
-
-**Locking the show.** Serialises the busiest screenings through one lock, which is
-exactly backwards.
-
-**Claiming several seats in request order.** Two groups wanting `A1, A2` and
-`A2, A1` can deadlock. Sort first.
-
-**A non-idempotent confirm.** A customer whose network dropped taps again and gets
-an error for seats they already own.
-
-**Modelling the cinema, the projector and the ticket printer.** No decisions in
-any of them.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Making the movie the bookable unit | Two screenings of the same film share a seat map | The show — one film, one screen, one start time |
+| Going straight from free to booked | Two customers both reach a payment page, and one is charged and then refunded | A held state with an expiry, between the two |
+| Expiring holds with a background job only | If the job stops, seats stay held for nobody for ever | Compute expiry on read; keep the job for releasing rows and sending notifications |
+| Check-then-set in application code | The last-parking-space race, on the busiest row in the system | One guarded `UPDATE`, acting only if a row changed |
+| Locking the show | The whole screening is serialised through one mutex | Lock rows, not the parent |
+| A non-idempotent `confirm` | A retry after a timeout is rejected as a conflict, for a seat that user already owns | Confirming an already-booked seat for the same user is a success |
 
 ## The extension question
 
@@ -392,3 +420,12 @@ more damaging to a sold-out show than holding one, so group holds often get a
 shorter lease than single-seat holds. That is a product decision the design has to
 be able to express — which it can, because the lease length is a parameter rather
 than a constant.
+
+:::keypoints
+- The bookable unit is a show: one film, one screen, one start time.
+- A seat passes free → held → booked, and the hold is what gives a customer time to pay.
+- A hold is a lease with a deadline, so an expired hold is claimable without anything having cleaned it up.
+- One guarded `UPDATE` per seat makes the claim atomic, and the row count says whether you won.
+- Claim multiple seats in sorted order inside one transaction — the cheapest deadlock prevention there is.
+- Lock rows and not the show, and serve the seat map from a cache that is allowed to be slightly stale.
+:::

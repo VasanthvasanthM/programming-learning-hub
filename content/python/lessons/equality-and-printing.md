@@ -24,6 +24,13 @@ faq:
 By default an object prints as its type and address, and compares equal only to
 itself. Three dunder methods fix that.
 
+| Method | Gives you | Write it when |
+| --- | --- | --- |
+| `__repr__` | Useful printing, for developers | Always |
+| `__str__` | Friendly printing, for users | The two should differ |
+| `__eq__` | `==` by value instead of identity | Two objects with the same data are the same thing |
+| `__hash__` | Use in a `set` or as a dict key | You defined `__eq__` |
+
 ## The default is unhelpful
 
 ```python point.py
@@ -74,9 +81,11 @@ Point(1, 2)
 (1, 2) vs Point(1, 2)
 ```
 
-Note the third line: a list prints its items with `__repr__`, never `__str__`.
-That is why `__repr__` is the one to write if you write only one — debugging
-output is mostly inside containers.
+:::tip
+Note the third line: a list prints its items with `__repr__`, **never**
+`__str__`. That is why `__repr__` is the one to write if you write only one —
+debugging output is mostly inside containers.
+:::
 
 The convention for `__repr__` is to look like the call that would recreate the
 object.
@@ -108,9 +117,11 @@ False
 True
 ```
 
-Returning `NotImplemented` for an unknown type lets Python try the other
-object's `__eq__` before deciding — which is why `p == "x"` gives `False`
-rather than raising.
+:::note
+Returning `NotImplemented` for an unknown type lets Python try the **other**
+object's `__eq__` before deciding — which is why `p == "x"` gives `False` rather
+than raising.
+:::
 
 ## Why it works — and the hashing trap
 
@@ -135,12 +146,18 @@ None
 TypeError: unhashable type: 'Point'
 ```
 
-Defining `__eq__` sets `__hash__` to `None`. That is deliberate, and the reason
-is a rule hash tables depend on: **objects that compare equal must have the same
-hash.** The default hash is based on identity, so two equal-by-value points
-would hash differently, land in different buckets, and a set would happily hold
-both. Rather than let that corruption happen quietly, Python removes hashing
-until you say what it should be:
+:::warning
+Defining `__eq__` sets `__hash__` to `None`. Your object silently stops working in
+sets and as a dictionary key.
+:::
+
+That is deliberate. Hash tables depend on one rule: **objects that compare equal
+must have the same hash.** The default hash is based on identity, so two
+equal-by-value points would hash differently, land in different buckets, and a
+set would happily hold both.
+
+Rather than let that corruption happen quietly, Python removes hashing until you
+say what it should be:
 
 ```python
 class Point:
@@ -165,9 +182,13 @@ True True
 first
 ```
 
-The set collapsed the duplicates and the dictionary found the value under an
-equal-but-separate key. Hash over **the same fields** `__eq__` uses — anything
-else reintroduces the inconsistency.
+The set collapsed the duplicates, and the dictionary found the value under an
+equal-but-separate key.
+
+:::warning
+Hash over **the same fields** `__eq__` uses. Anything else reintroduces the
+inconsistency the error was protecting you from.
+:::
 
 ## Let a dataclass write them
 
@@ -189,9 +210,13 @@ Point(x=1, y=2)
 True 1
 ```
 
-`@dataclass` writes `__init__`, `__repr__` and `__eq__`; `frozen=True` also
-makes it immutable and adds `__hash__`. For a value object this is the whole
-lesson in two lines.
+| Written | Generates |
+| --- | --- |
+| `@dataclass` | `__init__`, `__repr__`, `__eq__` |
+| `@dataclass(frozen=True)` | Those, plus `__hash__`, and immutability |
+| `@dataclass(order=True)` | Those, plus `<`, `<=`, `>`, `>=` |
+
+For a value object that is the whole lesson in two lines.
 
 ## Ordering
 
@@ -212,20 +237,17 @@ print(Version(1, 2) < Version(1, 9))
 True
 ```
 
-`order=True` adds the comparison methods, comparing fields in declaration order.
+`order=True` compares fields in **declaration order**, so put the most
+significant one first.
 
 ## Common mistakes
 
-**No `__repr__`.** Every debug print and log line shows an address.
-
-**`__eq__` without `__hash__`.** The object silently stops working in sets and
-as a dict key.
-
-**Hashing over different fields than `__eq__` uses.** Equal objects hash
-differently and dictionaries lose entries.
-
-**A mutable object used as a dict key.** Change a field and its hash changes;
-the entry becomes unreachable. Use `frozen=True`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No `__repr__` | Every debug print and log line shows an address | Write one that looks like the constructor call |
+| `__eq__` without `__hash__` | `unhashable type` in sets and dict keys | Define `__hash__` over the same fields |
+| Hashing different fields than `__eq__` uses | Equal objects hash apart; dictionaries lose entries | Use the same tuple for both |
+| A mutable object as a dict key | Change a field and the entry becomes unreachable | `@dataclass(frozen=True)` |
 
 ## Practice
 
@@ -249,3 +271,10 @@ except TypeError as error:
 one item.
 
 </details>
+
+:::keypoints
+- Write `__repr__` on every class — containers and logs use it, not `__str__`.
+- `__eq__` makes `==` compare values; return `NotImplemented` for other types.
+- Defining `__eq__` removes `__hash__`; define it over the same fields.
+- `@dataclass(frozen=True)` writes all four correctly in one line.
+:::

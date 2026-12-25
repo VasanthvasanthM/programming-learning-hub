@@ -31,8 +31,26 @@ directions:
 - **nodeSelector** and **affinity** are on the **pod** and **attract** it to
   nodes with particular labels.
 
-The pairing that confuses everyone: **a toleration permits, it does not
-attract.** A pod that tolerates a taint may still be scheduled anywhere else.
+:::warning
+The pairing that confuses everyone: a toleration permits, it does not attract. A
+pod that tolerates a taint may still be scheduled anywhere else.
+:::
+
+On this page you will learn how to:
+
+- keep taints and selectors apart: one repels, the other attracts
+- read a taint's three effects, and why `NoExecute` empties a node
+- pair a toleration with a `nodeSelector`, which is almost always required
+- choose between `nodeSelector` and node affinity
+
+:::syntax
+```bash
+kubectl taint nodes <node> <key>=<value>:NoSchedule
+kubectl taint nodes <node> <key>=<value>:NoSchedule-
+```
+
+`key=value:effect`. The trailing `-` removes the taint.
+:::
 
 ## The commands at a glance
 
@@ -65,8 +83,10 @@ A taint is three parts — `key=value:effect` — and the effect is what matters
 | `PreferNoSchedule` | Avoid if possible, but allow if there is nowhere else |
 | `NoExecute` | No new pods **and evict running ones** that do not tolerate it |
 
-**`NoExecute` is the dangerous one.** Applying it to a busy node evicts every pod
-that does not tolerate it, immediately:
+:::warning
+`NoExecute` is the dangerous one. Applying it to a busy node evicts every pod
+that does not tolerate it, immediately.
+:::
 
 ```bash
 $ kubectl taint nodes worker-2 maintenance=true:NoExecute
@@ -75,8 +95,8 @@ $ kubectl get pods -o wide | grep worker-2
 shop-api-7d4b8c9f5d-8mn4w   1/1     Terminating   0   12m   10.244.2.17   worker-2
 ```
 
-That is sometimes exactly what you want — draining a node for maintenance — but
-it is not reversible for the pods already gone.
+That is sometimes exactly what you want — draining a node for maintenance — but it
+is not reversible for the pods already gone.
 
 Kubernetes sets several taints itself:
 
@@ -89,9 +109,11 @@ worker-2    <none>
 worker-3    [map[effect:NoSchedule key:workload value:gpu]]
 ```
 
-**The control-plane taint is why your pods never land on a control-plane node**,
-and it is deliberate: a workload that starves the API server takes the whole
-cluster with it.
+:::note
+The control-plane taint is why your pods never land on a control-plane node, and
+it is deliberate: a workload that starves the API server takes the whole cluster
+with it.
+:::
 
 ## Tolerations — let a pod ignore a taint
 
@@ -132,15 +154,19 @@ spec:
 | `effect` | Which effect to tolerate. Omit it to tolerate all three. |
 | `tolerationSeconds` | For `NoExecute`: stay this long before being evicted |
 
-**Notice the manifest has both a toleration and a `nodeSelector`.** That is the
+Notice the manifest has both a toleration and a `nodeSelector`. That is the
 correct pairing and the point of this page:
 
-- The **toleration** says "I am allowed on the GPU node."
-- The **nodeSelector** says "I must be on the GPU node."
+| Field | What it says |
+| --- | --- |
+| The toleration | "I am **allowed** on the GPU node" |
+| The `nodeSelector` | "I **must be** on the GPU node" |
 
+:::warning
 With only the toleration, the scheduler is free to put the pod on any untainted
 node — so your GPU workload ends up on a plain worker with no GPU, and nothing
 reports an error.
+:::
 
 A toleration with no key tolerates **everything**, which is how DaemonSets run
 on every node including the control plane:
@@ -169,7 +195,11 @@ spec:
 ```
 
 It is a plain equality match on every key given, with no operators and no
-preferences. If nothing matches, the pod stays `Pending` forever:
+preferences.
+
+:::warning
+If nothing matches, the pod stays `Pending` forever.
+:::
 
 ```bash
 $ kubectl describe pod shop-db-0 | tail -2
@@ -211,9 +241,11 @@ That example reads: **must** be in one of two zones, and **prefer** an SSD node
 within them. `nodeSelector` cannot express either the two-value choice or the
 preference.
 
+:::note
 The long field names are worth decoding once: `IgnoredDuringExecution` means the
 rule is applied when scheduling and **not** re-checked afterwards. Relabel a node
 and running pods stay where they are.
+:::
 
 ## Why it works — repel, then attract
 
@@ -326,8 +358,10 @@ right, the node exists, and the pod will not schedule.
 **Both together** is the intent, and it is why the two mechanisms are nearly
 always written as a pair.
 
-Note also that the DaemonSet tolerating everything is eligible for the control
-plane too, which is exactly how node-level agents get to run there.
+:::note
+The DaemonSet tolerating everything is eligible for the control plane too, which
+is exactly how node-level agents get to run there.
+:::
 
 ## Real-world scenarios
 
@@ -364,9 +398,11 @@ $ kubectl drain worker-2 --ignore-daemonsets --delete-emptydir-data
 node/worker-2 drained
 ```
 
+:::tip
 `cordon` marks it unschedulable, `drain` evicts the pods respecting disruption
 budgets. Afterwards, `kubectl uncordon worker-2`. This is nearly always better
 than a manual `NoExecute` taint.
+:::
 
 **"Pods were evicted and I taint nothing."**
 
@@ -383,23 +419,15 @@ constraints balance.
 
 ## Common mistakes
 
-**Toleration without `nodeSelector`.** Permitted everywhere, attracted nowhere.
-
-**`nodeSelector` at a tainted node without a toleration.** Permanently
-`Pending`.
-
-**Using `NoExecute` to stop new scheduling.** It evicts what is already there.
-Use `NoSchedule`.
-
-**Forgetting the trailing `-` when removing a taint.** `key=value:NoSchedule-`
-removes; without the dash you add it again.
-
-**Tolerating everything with `operator: Exists` on an ordinary workload.** It
-becomes eligible for nodes reserved for something else, including the control
-plane.
-
-**Expecting a relabelled node to move running pods.** `IgnoredDuringExecution`
-means scheduling-time only.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Toleration without `nodeSelector` | Permitted everywhere, attracted nowhere — the GPU pod runs on a plain worker and fails at runtime | Add the matching selector |
+| `nodeSelector` at a tainted node with no toleration | Permanently `Pending`, with the label looking correct | Add the toleration too |
+| `NoExecute` to stop new scheduling | Every pod that does not tolerate it is evicted immediately | `NoSchedule`, or `kubectl drain` |
+| Forgetting the trailing `-` when removing a taint | You add it again instead of removing it | `key=value:NoSchedule-` |
+| `operator: Exists` with no key on an ordinary workload | It becomes eligible for nodes reserved for something else, including the control plane | Reserve that only for node-level agents |
+| Expecting a relabelled node to move running pods | `IgnoredDuringExecution` means scheduling-time only | Recreate the pods if the placement must change |
+| Reaching for affinity to spread pods across zones | Affinity attracts; it does not balance | `topologySpreadConstraints` |
 
 ## Practice
 
@@ -414,6 +442,19 @@ without a GPU, and the pod will start successfully and then fail at runtime when
 it looks for a device that is not there.
 
 The fix is to add `nodeSelector: {workload: gpu}`, which turns four eligible
-nodes into one. The general rule worth remembering: **taints and tolerations
-control *permission*, labels and selectors control *placement*.** You almost
-always need both, and the failure from having only the toleration is silent.
+nodes into one.
+
+:::tip
+The general rule worth remembering: taints and tolerations control *permission*,
+labels and selectors control *placement*. You almost always need both, and the
+failure from having only the toleration is silent.
+:::
+
+:::keypoints
+- Taints live on the **node** and repel pods. Selectors and affinity live on the **pod** and attract it.
+- A toleration permits; it does not attract. Without a `nodeSelector` the pod may land anywhere.
+- A `nodeSelector` pointing at a tainted node with no toleration stays `Pending` forever.
+- `NoSchedule` stops new pods; `NoExecute` also evicts the ones already running.
+- `requiredDuringScheduling` is a hard rule, `preferredDuringScheduling` is a weighted preference — and `IgnoredDuringExecution` means neither is re-checked later.
+- Use `cordon` and `drain` to take a node out of service, not a manual `NoExecute` taint.
+:::

@@ -21,6 +21,42 @@ faq:
     answer: Yes. Python can intercept unknown attributes with __getattr__, and Java has java.lang.reflect.Proxy for interfaces. Both are how frameworks add transactions and caching without writing a proxy class per service.
 ---
 
+A proxy implements the same interface as the real object and controls access to
+it — deciding whether, when and how often the call reaches the thing behind.
+
+On this page you will learn:
+
+- the one sentence that separates a proxy from a decorator
+- the four kinds, and what each one controls
+- why a refused call can avoid building the expensive object entirely
+- the stacking order that turns a protection proxy into a denial of service
+
+:::syntax
+```python
+class LazyReport:
+    def render(self) -> str:
+        if self._real is None:          # decides WHEN the real object exists
+            self._real = RealReport(self._name)
+        return self._real.render()
+```
+
+Same interface as the real object, and a decision in front of the call. A
+decorator forwards; a proxy may not.
+:::
+
+> A decorator adds to a call that will happen. A proxy decides whether the call
+> happens.
+
+| Participant | Here | Its job |
+| --- | --- | --- |
+| Subject interface | `Report` | What the caller depends on, and what every proxy publishes |
+| Real subject | `RealReport` | Does the work, and is expensive to build |
+| Proxies | `LazyReport`, `RoleChecked` | Decide when, and whether, the real subject is reached |
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| A caller that should not know whether the object exists yet, is permitted, is cached, or is on another machine | Access itself is the varying concern: lifetime, permission, locality or frequency | The behaviour must always reach through — that is a decorator |
+
 ## Lazy, and guarded
 
 ```python
@@ -236,28 +272,29 @@ method from *inside* the same class does nothing — the call never leaves the
 object, so it never passes through the proxy. It is one of the most common
 surprises in Java codebases and it is this pattern, visible.
 
+Stacking order is not cosmetic:
+
+| Stack | What an unauthorised request costs | Verdict |
+| --- | --- | --- |
+| `RoleChecked(LazyReport(...))` | Nothing — the refusal happens before anything is built | Right |
+| `LazyReport(RoleChecked(...))` | A full construction, then a refusal | A denial of service waiting to be found |
+| Cache outside the permission check | One user's authorised result served to the next user | Always wrong |
+
+:::warning
+`if self._real is None` is the singleton race in a new costume. Under
+concurrency, a virtual proxy needs the same double-checked locking that page
+described.
+:::
+
 ## Common mistakes
 
-**Hiding a network call behind a plain method.** A remote proxy with the same
-interface as a local object invites `for item in items: proxy.get(item)` — a
-thousand round trips written as a loop. Make remoteness visible in the
-interface, through a batch method or an explicitly asynchronous return.
-
-**Lazy loading inside a loop.** The N+1 problem. Each item looks cheap; the
-aggregate is not. If a collection will be fully used, load it eagerly in one
-query.
-
-**A protection proxy that checks the wrong thing.** Permission usually depends on
-the *caller* and the *object*, so a proxy holding only a role string cannot
-answer "may this user read this particular report". Pass the subject and the
-resource, or the check is decoration.
-
-**Stacking the cache outside the permission check.** Then one user's authorised
-result is served to the next user from the cache. Permission outermost, always.
-
-**Thread safety in the virtual proxy.** The `if real is None` check is the
-singleton race from two pages ago, in a new costume. Under concurrency it needs
-the same treatment.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Hiding a network call behind a plain method | `for item in items: proxy.get(item)` — a thousand round trips written as a loop | Make remoteness visible: a batch method, or an explicitly asynchronous return |
+| Lazy loading inside a loop | The N+1 problem: each item looks cheap and the aggregate is not | If the collection will be fully used, load it eagerly in one query |
+| A protection proxy that checks the wrong thing | A proxy holding only a role string cannot answer "may *this user* read *this report*" | Pass the subject and the resource, or the check is decoration |
+| Stacking the cache outside the permission check | One user's authorised result is served to the next user | Permission outermost, always |
+| Ignoring thread safety in the virtual proxy | Two threads both find `real is None` and build two objects | The same double-checked locking as the singleton page |
 
 ## Practice
 
@@ -278,3 +315,12 @@ freshness requirements from the rest of the user record. The thing not to do is
 shorten the time to live and call it fixed: that reduces the window without
 changing the fact that the system enforces stale permissions, which is the part
 a security reviewer will object to.
+
+:::keypoints
+- A decorator adds to a call that will happen; a proxy decides whether the call happens at all.
+- Four kinds: virtual controls *when*, protection controls *whether*, remote controls *where*, caching controls *how often*.
+- Because a proxy may refuse, a rejected call can avoid constructing the expensive object entirely — which a decorator cannot do.
+- Permission goes outermost. Laziness or caching outside it means paying for, or leaking, work the caller was not entitled to.
+- Every lazy ORM relationship is a virtual proxy, and every N+1 query is one used without thinking about the loop around it.
+- The virtual proxy's null check is the singleton race again, and needs the same treatment under concurrency.
+:::

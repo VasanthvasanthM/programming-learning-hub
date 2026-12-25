@@ -27,6 +27,23 @@ CI needs credentials: a registry password, a cloud key, a deploy token. It also
 runs code that strangers can propose. Those two facts are in tension, and the
 rules GitHub applies follow from it.
 
+On this page you will learn how to:
+
+- store a secret without putting it in your shell history
+- see why a fork's pull request receives no secrets at all
+- recognise why log masking is a safety net and not a boundary
+- replace a long-lived cloud key with OIDC
+
+:::syntax
+```yaml
+      - run: ./deploy.sh
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+```
+
+Secrets go in `env:`, never in the `run:` command — that line is printed.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -55,13 +72,17 @@ AWS_REGION  eu-west-1
 LOG_LEVEL   info
 ```
 
-**`gh secret list` shows names, never values.** Secrets are write-only — once
-set, nobody including you can read them back through the API or the UI. If you
-need to know the value, you need the original.
+:::note
+`gh secret list` shows names, never values. Secrets are write-only — once set,
+nobody including you can read them back through the API or the UI. If you need to
+know the value, you need the original.
+:::
 
-**Prefer the prompt or a file to an argument.** `gh secret set NAME --body
-"hunter2"` puts the value in your shell history, which is the mistake the Linux
-secrets lesson covers.
+:::warning
+Prefer the prompt or a file to an argument. `gh secret set NAME --body "hunter2"`
+puts the value in your shell history, which is the mistake the Linux secrets
+lesson covers.
+:::
 
 ## Using one in a workflow
 
@@ -95,12 +116,16 @@ jobs:
 | `${{ vars.NAME }}` | A variable |
 | `${{ secrets.GITHUB_TOKEN }}` | The token GitHub creates for every run |
 
-**Pass secrets through `env:`, not into the command line.** A secret in a `run:`
+:::warning
+Pass secrets through `env:`, not into the command line. A secret in a `run:`
 command appears in the step's command, which is printed; one in `env:` does not.
+:::
 
-**Set `permissions:` explicitly.** The automatic `GITHUB_TOKEN` otherwise gets
+:::tip
+Set `permissions:` explicitly. The automatic `GITHUB_TOKEN` otherwise gets
 whatever the repository default is, which on older repositories is write access
 to everything. Start from `contents: read` and add only what a job needs.
+:::
 
 ## Where a secret can live
 
@@ -110,10 +135,12 @@ to everything. Start from `contents: read` and add only what a job needs.
 | **Environment** | Only jobs declaring `environment: name` |
 | **Organisation** | Repositories you select |
 
-**Environment secrets are the useful one.** A production deploy key stored on the
+:::tip
+Environment secrets are the useful one. A production deploy key stored on the
 `production` environment is unreachable from a job that does not declare that
 environment — and because environments also carry required reviewers, the
 approval and the credential are configured in the same place.
+:::
 
 ## Why it works — a fork pull request gets nothing
 
@@ -214,10 +241,12 @@ transformation of it -- so the only safe answer for untrusted code
 is to supply no secret at all.
 ```
 
-The bottom block is the whole argument. **Masking is a safety net, not a
-boundary.** It replaces exact occurrences of the value, so anything that
-transforms the secret first — base64, reversing it, printing it one character per
-line — defeats it entirely.
+:::warning
+The bottom block is the whole argument. Masking is a safety net, not a boundary.
+It replaces exact occurrences of the value, so anything that transforms the
+secret first — base64, reversing it, printing it one character per line — defeats
+it entirely.
+:::
 
 That is why a fork pull request receives **no secrets and a read-only token**,
 and why that is a feature rather than an inconvenience.
@@ -245,9 +274,11 @@ jobs:
       - run: npm ci && npm test                            # which can run anything
 ```
 
-**`npm ci` runs install scripts from the pull request's `package.json`.** A
-contributor controls that file, and the job holds your secrets and a write
-token. That is the whole exploit, and it has been used against real projects.
+:::warning
+`npm ci` runs install scripts from the pull request's `package.json`. A
+contributor controls that file, and the job holds your secrets and a write token.
+That is the whole exploit, and it has been used against real projects.
+:::
 
 The safe shapes:
 
@@ -272,9 +303,11 @@ jobs:
       - run: npm ci && npm test
 ```
 
-**Rule: `pull_request` runs untrusted code without credentials;
-`pull_request_target` has credentials and must not run untrusted code.** Never
+:::warning
+The rule: `pull_request` runs untrusted code without credentials;
+`pull_request_target` has credentials and must not run untrusted code. Never
 both.
+:::
 
 ## OIDC — no stored cloud key at all
 
@@ -298,9 +331,11 @@ jobs:
       - run: aws s3 sync dist/ s3://riverside-shop/
 ```
 
-**There is no `secrets.AWS_ACCESS_KEY_ID` in that workflow.** GitHub mints a
-token proving which repository, branch and workflow is running; the cloud trusts
-GitHub as an identity provider and issues credentials valid for minutes.
+:::note
+There is no `secrets.AWS_ACCESS_KEY_ID` in that workflow. GitHub mints a token
+proving which repository, branch and workflow is running; the cloud trusts GitHub
+as an identity provider and issues credentials valid for minutes.
+:::
 
 | | Stored access key | OIDC |
 | --- | --- | --- |
@@ -309,9 +344,10 @@ GitHub as an identity provider and issues credentials valid for minutes.
 | Scoped to a branch | No | Yes, in the trust policy |
 | Rotation | A recurring chore | None |
 
-**`id-token: write` is required**, and its absence is the usual cause of "OIDC
-does not work" — the action cannot request a token it has no permission to
-request.
+:::warning
+`id-token: write` is required, and its absence is the usual cause of "OIDC does
+not work" — the action cannot request a token it has no permission to request.
+:::
 
 ## Real-world scenarios
 
@@ -360,22 +396,15 @@ variable for anything that needs to be read in a condition.
 
 ## Common mistakes
 
-**`gh secret set --body` on the command line.** It lands in your shell history.
-
-**Putting a secret in a `run:` command rather than `env:`.** The command is
-printed.
-
-**Trusting log masking.** It catches exact matches only.
-
-**Checking out PR code under `pull_request_target`.** The documented way to leak
-everything.
-
-**Leaving `permissions` unset.** The token may have far more access than the job
-needs.
-
-**Using a long-lived cloud key where OIDC works.** A leak stays valid.
-
-**Secrets in artifacts.** Anyone who can read the repository can download them.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `gh secret set --body` | The value lands in your shell history | Use the prompt, or `< file` |
+| A secret in a `run:` command | The command line is printed in the log | Pass it through `env:` |
+| Trusting log masking | It catches exact matches, so base64 walks straight past it | Never print a secret, transformed or not |
+| Checking out PR code under `pull_request_target` | A contributor's install script runs with your secrets and a write token | `pull_request` for untrusted code; `pull_request_target` without a checkout |
+| Leaving `permissions` unset | The token may carry write access the job never needs | Per-job `permissions`, starting at `contents: read` |
+| A long-lived cloud key where OIDC works | A leak stays valid until somebody notices | OIDC, with `id-token: write` |
+| Secrets in artifacts | Anyone who can read the repository can download them | Keep them in `env:` and nowhere else |
 
 ## Practice
 
@@ -400,3 +429,12 @@ maintainer merges or labels the change.
 The general rule worth carrying: **if a job runs code you do not control, it must
 not hold anything worth stealing.** Reaching for `pull_request_target` to get a
 secret into an untrusted run is inverting exactly the protection that exists.
+
+:::keypoints
+- Secrets are write-only: `gh secret list` shows names and update times, never values.
+- A fork's `pull_request` run gets no secrets and a read-only token. That is a feature.
+- Masking replaces exact matches only — base64 or any other transformation defeats it entirely.
+- `pull_request_target` holds your secrets and a write token, so it must never run contributed code.
+- Set `permissions:` explicitly, per job, starting from `contents: read`.
+- OIDC removes the stored cloud key altogether; it needs `id-token: write`.
+:::

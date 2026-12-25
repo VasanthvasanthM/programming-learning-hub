@@ -41,6 +41,23 @@ employees | payroll | average  | lowest | highest
 Ten rows in, one row out. That is what an aggregate does: it collapses a set
 of values into a single value.
 
+| Function | Returns | Nulls |
+| --- | --- | --- |
+| `COUNT(*)` | Rows, including all-null ones | Counts them |
+| `COUNT(col)` | Rows where `col` is not null | **Skips** them |
+| `COUNT(DISTINCT col)` | Different non-null values | Skips them |
+| `SUM`, `AVG`, `MIN`, `MAX` | The obvious thing | **Skip** them |
+
+| On an empty result | Returns |
+| --- | --- |
+| `COUNT(...)` | `0` |
+| `SUM`, `AVG`, `MIN`, `MAX` | `NULL`, not `0` |
+
+:::warning
+`SUM(a) / COUNT(*)` on integer columns does **integer** division. Multiply by
+`1.0` first.
+:::
+
 ## COUNT has three forms
 
 ```sql
@@ -313,18 +330,13 @@ aggregate's result is asking for the answer before the question.
 
 ## Common mistakes
 
-**Dividing two integers.** Multiply by `1.0` first.
-
-**Assuming `AVG` divides by the row count.** It divides by the non-null
-count.
-
-**Using `SUM` without `COALESCE` when the result feeds arithmetic.** Null
-propagates.
-
-**Putting an aggregate in `WHERE`.** Use `HAVING`.
-
-**`SUM(a) * SUM(b)` when you meant `SUM(a * b)`.** Both are valid SQL and
-only one answers your question.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Dividing two integers | The decimal part is discarded | Multiply by `1.0` first |
+| Assuming `AVG` divides by the row count | It divides by the **non-null** count | Decide which you want |
+| `SUM` without `COALESCE` feeding arithmetic | A null total propagates | `COALESCE(SUM(x), 0)` |
+| An aggregate in `WHERE` | Not available there | `HAVING` |
+| `SUM(a) * SUM(b)` where you meant `SUM(a * b)` | Both are valid SQL; only one answers your question | Read it twice |
 
 ## Practice
 
@@ -351,3 +363,11 @@ a join to `orders`, which is the next block — and the fact that the total is
 wrong for most business questions until you do is worth noticing now.
 
 </details>
+
+:::keypoints
+- `COUNT(*)` counts rows; `COUNT(col)` counts non-null values — rarely the same number.
+- Every aggregate except `COUNT(*)` skips nulls.
+- On no rows, `COUNT` gives `0` but `SUM` and `AVG` give `NULL`.
+- Integer columns divide as integers; multiply by `1.0` to get a decimal.
+- An aggregate cannot appear in `WHERE`, because `WHERE` runs before grouping.
+:::

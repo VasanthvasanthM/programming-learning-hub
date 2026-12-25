@@ -42,6 +42,17 @@ usually tells you the whole story at a glance. And the caret points into the
 **text being parsed**, not into your file — that is what `<anonymous_script>`
 means, and it is why the arrow seems to be pointing at nothing you wrote.
 
+**What the token tells you**
+
+| Unexpected token | Almost certainly |
+| --- | --- |
+| `<` | An HTML page — a 404, a login redirect, or an error page |
+| `o` in `"[object Object]"` | Something was stringified by accident |
+| `'` | Single quotes — JSON requires double |
+| `}` or `]` | A trailing comma |
+| `N` | `NaN` in the output |
+| `u` | The literal text `undefined` |
+
 ## What each unexpected token tells you
 
 ```javascript
@@ -223,3 +234,11 @@ entirely; `NaN` and `Infinity` become `null`; a `Date` becomes a string.
    [Unexpected end of JSON input](/javascript/errors/unexpected-end-of-json-input/).
 5. Fix the request, not the parse. Guard with `response.ok` so the next failure
    names itself.
+
+:::keypoints
+- The unexpected token names the first character that could not be JSON.
+- A `<` means you received HTML — check the status and the content type.
+- JSON requires double quotes, no trailing commas, and no comments.
+- Check `response.ok` and the content type **before** parsing.
+- Log the first 200 characters of the body when a parse fails; the cause is usually obvious.
+:::

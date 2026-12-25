@@ -95,6 +95,25 @@ touching the table, so hopeless probes are skipped. You will see it on joins
 like this one, and it is a symptom rather than a fix — the real problem is
 still the missing index.
 
+A plan is a **tree of nested loops**, not a list of steps. Read it inside-out.
+
+| What you see | Means |
+| --- | --- |
+| `SCAN table` | Every row read — fine on a small table, or when most rows match |
+| `SEARCH table USING INDEX` | The index was used |
+| `USING COVERING INDEX` | Answered from the index alone, without touching the table |
+| `USE TEMP B-TREE FOR ORDER BY` | A sort, because no index provided the order |
+
+| Tool | Gives |
+| --- | --- |
+| `EXPLAIN` | The plan, with **estimates** |
+| `EXPLAIN ANALYZE` | The plan plus **actual** rows and timings |
+
+:::warning
+`EXPLAIN ANALYZE` on a write **executes the write**. Wrap it in a transaction
+and roll back.
+:::
+
 ## Join order
 
 The plan's indentation and row order tell you which table drives the join.
@@ -410,21 +429,14 @@ thing that is wrong.
 
 ## Common mistakes
 
-**Reading the plan as a sequence of steps.** It is a tree of nested loops,
-not a list, and SQLite's text output does not always print it in loop order.
-
-**Treating every `SCAN` as a bug.** A scan of a small table, or one where
-most rows match, is correct.
-
-**Trusting the estimate.** Use `EXPLAIN ANALYZE` and compare estimated rows
-to actual rows.
-
-**Tuning without statistics.** Run `ANALYZE` before concluding anything.
-
-**Assuming your `FROM` order is the join order.** The planner reorders freely.
-
-**Running `EXPLAIN ANALYZE` on a write in production.** It executes the
-write. Wrap it in a transaction and roll back.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reading the plan as a sequence of steps | It is a tree of nested loops | Read it inside-out |
+| Treating every `SCAN` as a bug | A scan of a small table is correct | Compare rows scanned with rows returned |
+| Trusting the estimate | Estimates can be far out | `EXPLAIN ANALYZE`, and compare estimated to actual |
+| Tuning without statistics | Conclusions based on nothing | Run `ANALYZE` first |
+| Assuming your `FROM` order is the join order | The planner reorders freely | Read the plan |
+| `EXPLAIN ANALYZE` on a write in production | It performs the write | Wrap in a transaction, roll back |
 
 ## Practice
 
@@ -542,3 +554,11 @@ That distinction is the point of learning to read plans: it tells you which
 costs are yours to remove and which are inherent to the question you asked.
 
 </details>
+
+:::keypoints
+- The plan is a tree of nested loops; the deepest node runs most often.
+- A `SCAN` is not automatically wrong — judge it against the table size and match rate.
+- The gap between estimated and actual rows is the most useful number in a plan.
+- The planner ignores your `FROM` order and decides the join order itself.
+- `EXPLAIN ANALYZE` really runs the statement, writes included.
+:::

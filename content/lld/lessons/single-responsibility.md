@@ -21,6 +21,37 @@ faq:
     answer: Usually not. Checking that a quantity is positive is part of what the value is, so it changes when the value changes. Checking against a tax table is not, because the tax table has its own owner and its own release cycle.
 ---
 
+A class should have **one reason to change**. A reason to change is a source of
+new requirements — the tax rules, the report layout, the storage — not a count of
+methods or a number of lines.
+
+On this page you will learn:
+
+- what counts as a reason to change, and why it is a person rather than a verb
+- how to split a class by reason, and what that split actually buys you
+- three questions that find the responsibilities when you have no change log
+- why cutting a seam before the second reason arrives costs more than it saves
+
+:::syntax
+```python
+class Invoice:      ...   # what an invoice is  — changes with the business rules
+class TextReport:   ...   # how it looks        — changes with the reader
+class FileStore:    ...   # where it lives      — changes with the infrastructure
+```
+
+One class per reason to change. The comment on each line *is* the reason — and a
+class you cannot write that comment for does not have exactly one.
+:::
+
+| Reason to change | Who asks for it | Which class owns it |
+| --- | --- | --- |
+| How tax or totals are computed | Finance | `Invoice` |
+| What the printed invoice looks like | Whoever reads it | `TextReport`, `CsvReport` |
+| Where the file is written | Infrastructure | `FileStore` |
+
+Three owners, three release cycles. Put them in one class and every change
+re-tests all three.
+
 ## The class that does four things
 
 Here is an invoice class of the kind that appears in every real codebase. It
@@ -60,6 +91,12 @@ saved
 
 It works. Nothing here is wrong yet. The problem only appears when the second
 requirement arrives.
+
+:::note
+Splitting is not a size optimisation. The split version below is **longer** than
+the one it replaces. What you buy is that each change touches one file — a
+different property, and the one that still matters in month three.
+:::
 
 ## Why it works — a reason to change is a person, not a verb
 
@@ -289,30 +326,25 @@ it to disk" contains its own answer. Watch for "and", "manager", "handler",
 "processor" and "utils": all five are names for an unnamed second
 responsibility.
 
+Applied to the cases people argue about:
+
+| The class | One responsibility? | Why |
+| --- | --- | --- |
+| Eight methods that all move when the pricing rules move | Yes | One owner, one release cycle |
+| Two methods that change for two unrelated reasons | No | Two owners, and their changes collide |
+| A value object that checks its own quantity is positive | Yes | The check is part of what the value *is* |
+| A value object that checks a quantity against a tax table | No | The tax table has its own owner and its own release cycle |
+| A `run()` that only calls three collaborators in order | Yes | Coordination is a legitimate job of its own |
+
 ## Common mistakes
 
-**Splitting by layer instead of by reason.** Moving every method called `save`
-into one `Persistence` class looks like separation. But if saving an invoice and
-saving a user change for different reasons, you have built one class with two
-reasons to change out of two classes that each had one.
-
-**Treating "one thing" as "one method".** A class with a single `execute` method
-nine hundred lines long satisfies the slogan and nothing else. The principle
-counts reasons to change, not methods.
-
-**Splitting before the second reason exists.** Three classes, one of which has a
-single method and a single caller, is a cost with no benefit yet. The principle
-tells you where the seam is when a change arrives; it does not ask you to
-pre-cut every seam you can imagine.
-
-**Letting the data class grow a dependency on the outside world.** The moment
-`Invoice.total()` needs today's tax rate from a network service, `Invoice` has
-acquired a dependency on the network and stops being testable on its own. Pass
-the rate in, or pass a small object that knows it.
-
-**Calling a class well-factored because it is short.** Size is a symptom, not
-the definition. A twenty-line class that both parses a date format and decides a
-refund policy has two reasons to change.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Splitting by layer instead of by reason | One `Persistence` class now changes for every entity in the system — two classes with one reason each became one with two | Split by who asks for the change, not by the verb in the method name |
+| Reading "one thing" as "one method" | A nine-hundred-line `execute()` satisfies the slogan and nothing else | Count reasons to change, not methods |
+| Cutting the seam before the second reason exists | A class with one method and one caller: cost paid, benefit not yet earned | Split when the second owner actually appears |
+| Letting the data class reach the outside world | `Invoice.total()` calls a network service, so the rules can no longer be tested alone | Pass the rate in, or pass a small object that knows it |
+| Calling a class well-factored because it is short | Twenty lines that parse a date format *and* decide a refund policy | Size is a symptom, not the definition — count the owners |
 
 ## Practice
 
@@ -329,3 +361,12 @@ the mail provider changes — three different owners. `run` only orders the othe
 three, which is a fourth and legitimate job: coordination. Keep `run`, pass the
 three collaborators into it, and you can then test the layout with no database
 and no mail server anywhere near it.
+
+:::keypoints
+- A reason to change is a group of people who ask for changes — not a verb, not a line count.
+- Splitting does not make code shorter. It makes each change touch one file.
+- Ask what you would have to fake to test it: needing a temporary folder means storage is mixed in.
+- Methods that touch disjoint sets of fields are already two classes.
+- "and", `Manager`, `Handler`, `Processor` and `Utils` are all names for an unnamed second responsibility.
+- Cut the seam when the second reason arrives, not when you can imagine it.
+:::

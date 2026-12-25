@@ -42,6 +42,16 @@ true true
 `Object.keys` on an array returns **strings**. That is not a quirk of
 `Object.keys` — it is what an array's keys actually are.
 
+**At a glance**
+
+| | |
+| --- | --- |
+| What an array is | An object with numeric **string** keys, plus a self-updating `length` |
+| `typeof []` | `"object"` |
+| Detecting one | `Array.isArray(x)` |
+| Named properties | Allowed, and ignored by `length` and every array method |
+| A hole | Not the same as `undefined` — most methods skip it |
+
 ## It is an object with numeric keys
 
 ```javascript
@@ -262,3 +272,11 @@ keys: forty methods, and a `length` that keeps itself correct.
 3. **Avoid holes.** Prefer `Array.from({ length: n }, fn)` over
    `new Array(n).map(fn)`.
 4. **Use `Array.from` for array-likes**, spread for iterables.
+
+:::keypoints
+- An array is an object whose keys are numeric strings, with `length` maintained for you.
+- `typeof` says `"object"`, so use `Array.isArray` to detect one.
+- Assigning a named property works and is invisible to `length` and to array methods.
+- Setting `length` shorter truncates; setting it longer creates holes.
+- A hole is absent, not `undefined` — `map` and `forEach` skip it.
+:::

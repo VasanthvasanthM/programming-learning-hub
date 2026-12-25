@@ -29,6 +29,26 @@ copying the same twenty lines into three environments.
 Every configuration is already a module — the **root module** — and calling
 another one looks almost the same as declaring a resource.
 
+On this page you will learn how to:
+
+- write a module and call it twice without the addresses colliding
+- read an address as `module.<call>.<resource>`, and why the call name is what counts
+- pin a module source — a registry version or a Git `?ref=`
+- pass values in and read them back out, because nothing is shared implicitly
+- recognise the modules that are not worth writing
+
+:::syntax
+```hcl
+module "<call name>" {
+  source = "./modules/<folder>"
+  <input> = <value>
+}
+```
+
+A module is a directory of `.tf` files. The call name, not the folder name,
+prefixes every address inside it.
+:::
+
 ## The pieces at a glance
 
 | Piece | What it does |
@@ -73,16 +93,11 @@ output "name" {
 
 Three conventions worth following:
 
-**Name the main resource `this`.** Inside a module there is only one of it, so
-`terraform_data.this` reads better than repeating the module's name — and the
-full address at the call site is already `module.api.terraform_data.this`.
-
-**Give every variable a `description` and a `type`.** A module's variables are
-its public interface, and `terraform-docs` generates documentation from exactly
-those fields.
-
-**Default what can be defaulted.** A module with twelve required inputs is a
-module nobody wants to call.
+| Convention | Why |
+| --- | --- |
+| Name the main resource `this` | Inside a module there is only one of it, and the full address at the call site is already `module.api.terraform_data.this` |
+| Give every variable a `description` and a `type` | A module's variables are its public interface, and `terraform-docs` generates documentation from exactly those fields |
+| Default what can be defaulted | A module with twelve required inputs is a module nobody wants to call |
 
 ## Calling it
 
@@ -226,15 +241,11 @@ so the same ./modules/service is called twice with no collision, and
 
 Three things from that.
 
-**`init` lists the module calls**, resolving both to the same directory. For a
-local module nothing is downloaded; it is linked.
-
-**The addresses are `module.<call>.<resource>`** — prefixed by the **call name**,
-not the module's folder name. That is why calling the same module twice works,
-and it is why `terraform state list` on a real project is a tree.
-
-**`worker` got `replicas = 1`** from the module's default, because the call
-omitted it. Defaults belong to the module, not the caller.
+| What you see | What it tells you |
+| --- | --- |
+| `- api in modules/service` and `- worker in modules/service` | `init` lists the module calls, resolving both to the same directory. For a local module nothing is downloaded; it is linked |
+| `module.api.terraform_data.this` | Addresses are prefixed by the **call name**, not the module's folder name. That is why calling the same module twice works, and why `state list` on a real project is a tree |
+| `module.worker replicas = 1` | The call omitted `replicas`, so the module's own default applied. Defaults belong to the module, not the caller |
 
 ## Where modules come from
 
@@ -263,14 +274,18 @@ module "git_ssh" {
 | Registry | Public, well-maintained modules — VPC, EKS |
 | `git::...//subdir?ref=tag` | Your own shared modules |
 
-**Pin the version, always.** `version = "~> 5.0"` for a registry module and
+:::warning
+Pin the version, always — `version = "~> 5.0"` for a registry module and
 `?ref=v1.4.0` for Git. Without a ref, Git gives you the default branch, so your
 next `terraform init -upgrade` can change infrastructure because somebody merged
 a pull request in another repository.
+:::
 
-**`//subdir` is the double-slash**, and it selects a folder inside the
-repository. It is easy to mistype as a single slash, which fails with a
-confusing message about the module not being found.
+:::note
+`//subdir` is the double slash, and it selects a folder inside the repository.
+It is easy to mistype as a single slash, which fails with a confusing message
+about the module not being found.
+:::
 
 ## Module composition, not module inheritance
 
@@ -326,27 +341,28 @@ module.service["api"].terraform_data.this
 module.service["worker"].terraform_data.this
 ```
 
-**The `count` versus `for_each` lesson applies identically here**, and the
+:::warning
+The `count` versus `for_each` lesson applies identically here, and the
 consequences are larger — a shifted index renumbers every resource inside every
 instance of the module, not just one.
+:::
 
 ## When a module is the wrong answer
 
-**A module that wraps one resource.** If `module "bucket"` sets one argument on
-one `aws_s3_bucket`, it has added a layer of indirection and no decision. Write
-the resource.
+| What you wrote | Why it is not worth it |
+| --- | --- |
+| A module that wraps one resource | If `module "bucket"` sets one argument on one `aws_s3_bucket`, it has added a layer of indirection and no decision. Write the resource |
+| A module with thirty inputs | It has encapsulated nothing — every decision moved to the call site, with a translation step added |
+| A module per environment | Environments differ in *values*, not in structure. Three near-identical modules drift apart within months |
 
-**A module with thirty inputs.** It has not encapsulated anything — it has moved
-every decision to the call site and added a translation step. The test is whether
-reading the call tells you less than reading the resources would.
+The test is whether reading the call tells you less than reading the resources
+would.
 
-**A module per environment.** Environments differ in *values*, not in structure.
-Use one module and different `.tfvars` files; three near-identical modules drift
-apart within months.
-
-**A good module removes a decision.** "Our standard service" that encodes the
-tags, the naming convention, the log retention and the monitoring is worth
-having, because calling it means you cannot forget any of them.
+:::tip
+A good module removes a decision. "Our standard service" — encoding the tags,
+the naming convention, the log retention and the monitoring — is worth having,
+because calling it means you cannot forget any of them.
+:::
 
 ## Real-world scenarios
 
@@ -386,21 +402,16 @@ Pass providers in from the root with `providers = { aws = aws.eu }`.
 
 ## Common mistakes
 
-**An unpinned module source.** Upstream changes reach your plan unannounced.
-
-**A single slash before the subdirectory.** `//` selects a folder inside a Git
-source.
-
-**Expecting a module to see caller variables.** Every input is explicit.
-
-**Reaching into a module's resources.** Only outputs cross the boundary.
-
-**A provider block inside a reusable module.** It blocks `for_each` and multiple
-accounts.
-
-**A module per environment.** They drift. One module, several values files.
-
-**`count` on a module over a changing list.** Every resource inside renumbers.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| An unpinned module source | Git gives you the default branch, so somebody else's merge changes your next plan | `version = "~> 5.0"` for a registry module, `?ref=v1.4.0` for Git |
+| A single slash before the subdirectory | `init` fails with a message that never says which part is wrong | `//subdir` — the double slash selects a folder inside a Git source |
+| Expecting a module to see caller variables | The module's variable is unset or still at its default | Pass every input explicitly; there is no equivalent of Helm's `global` |
+| Reaching into a module's resources | The address is not reachable from outside, by design | Add an `output` to the module — a pull request, if you do not own it |
+| A `provider` block inside a reusable module | It cannot be used with `for_each`, or against two accounts | Pass providers from the root: `providers = { aws = aws.eu }` |
+| A module per environment | Three near-identical modules drift apart within months | One module, one `.tfvars` per environment, migrated with `moved` blocks |
+| `count` on a module over a changing list | Every resource inside every instance renumbers, not just one | `for_each` keyed by a stable name |
+| Upgrading a registry module blind | A major version renames addresses and the plan replaces everything | Read the changelog, then use the `moved` blocks it ships |
 
 ## Practice
 
@@ -425,3 +436,12 @@ environment per pull request, starting with the least important, and keep the
 `moved` blocks for a release or two before removing them. The goal throughout is
 a refactor that Terraform reports as a no-op — if the plan shows any create or
 destroy, the mapping is incomplete.
+
+:::keypoints
+- A module is a directory of `.tf` files; every configuration is already one, the root module.
+- Addresses are namespaced by the **call name** — `module.api.terraform_data.this` — so the same module can be called many times.
+- Nothing is shared implicitly: inputs go in as variables, results come out as outputs, and nothing else crosses the boundary.
+- Pin every source — `version = "~> 5.0"` for a registry module, `?ref=v1.4.0` for Git — or an upstream merge changes your plan.
+- `count` and `for_each` work on modules, and `for_each` is still the right one.
+- A good module removes a decision. One that wraps a single resource, or takes thirty inputs, removes none.
+:::

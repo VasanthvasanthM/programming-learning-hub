@@ -23,6 +23,14 @@ faq:
 
 Three keywords declare a variable. You need two of them.
 
+**Which keyword?**
+
+| Keyword | Use it | Scope | Reading it too early |
+| --- | --- | --- | --- |
+| `const` | **By default** | Block | `ReferenceError` |
+| `let` | When the value must change | Block | `ReferenceError` |
+| `var` | **Never**, in new code | Function | `undefined`, silently |
+
 ## The short version
 
 ```javascript
@@ -153,17 +161,12 @@ JavaScript is case-sensitive: `total` and `Total` are different names.
 
 ## Common mistakes
 
-**Reaching for `var` from an old tutorial.** It has no advantage and two
-failure modes. Use `const`, then `let` when you must.
-
-**Expecting `const` to freeze an object.** It does not. Use `Object.freeze`.
-
-**Assigning without any keyword.** `total = 5` with no declaration creates a
-global in sloppy mode and throws in a module — which is one more reason to use
-modules.
-
-**Declaring everything `let` out of habit.** `const` tells a reader this name
-never moves, which is information worth giving them.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reaching for `var` from an old tutorial | It leaks out of blocks and reads as `undefined` | `const`, then `let` when you must |
+| Expecting `const` to freeze an object | Properties can still be changed | `Object.freeze` for the contents |
+| Assigning with no keyword | A global in sloppy mode, `ReferenceError` in a module | Always declare |
+| `let` everywhere out of habit | A reader cannot tell which names move | `const` says "this never moves" |
 
 ## Practice
 
@@ -185,3 +188,11 @@ The second shows that `b` kept pointing at the original array when `a` was
 repointed — assignment moves the name, never the value.
 
 </details>
+
+:::keypoints
+- `const` by default, `let` when the value must change, `var` never.
+- `const` protects the **binding**, not the value — the object it points at can still change.
+- `let` and `const` are block-scoped; `var` is function-scoped and leaks.
+- Reading a `let` or `const` before its declaration throws, which is the point.
+- `Object.freeze` is what makes contents unchangeable.
+:::

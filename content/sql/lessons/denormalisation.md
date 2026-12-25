@@ -38,6 +38,20 @@ Every correct denormalisation is a case where two things that look like
 copies are actually different facts. Every incorrect one is a case where they
 are not.
 
+Denormalisation stores a fact twice, **on purpose**, to make a read cheaper. The
+price is that the two copies can disagree.
+
+| Kind | Example | Must it stay in step? |
+| --- | --- | --- |
+| **Snapshot** | The price on an invoice | **No** — it is history, and must not change |
+| **Cache** | `comment_count` on a post | **Yes** — it must be maintained |
+
+:::warning
+A cache needs a **mechanism** — a trigger, or the same transaction as the write.
+Maintaining it in application code means some path will eventually forget, and a
+nightly repair job is a monitor, not a fix.
+:::
+
 ## Point-in-time snapshots
 
 ```sql standalone
@@ -403,21 +417,14 @@ time.
 
 ## Common mistakes
 
-**Denormalising before measuring.** Joins on indexed keys are cheap. Read the
-plan first.
-
-**Maintaining a cached value in application code.** Some path will forget.
-
-**Not snapshotting prices and tax rates.** History changes when the price
-list does.
-
-**Snapshotting things that should be live.** A customer's current address
-copied onto their account record goes stale when they move.
-
-**A nightly repair job instead of a mechanism.** It is a monitor, not a fix.
-
-**Forgetting the delete path.** Counter caches drift downward; `AFTER DELETE`
-is half the trigger.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| Denormalising before measuring | Joins on indexed keys are cheap | Read the plan first |
+| Maintaining a cached value in application code | Some path will forget | A trigger, or the same transaction |
+| Not snapshotting prices and tax rates | History changes when the price list does | Copy them onto the order |
+| Snapshotting things that should be live | A copied address goes stale when they move | Reference it instead |
+| A nightly repair job instead of a mechanism | It is a monitor, not a fix | Fix the write path |
+| Forgetting the delete path | Counter caches drift downward | `AFTER DELETE` is half the trigger |
 
 ## Practice
 
@@ -563,3 +570,11 @@ unhandled is how a counter cache drifts — which is the mistake this page is
 about, and it is easy to make even while writing the page that warns you.
 
 </details>
+
+:::keypoints
+- Denormalise deliberately, after measuring — not as a default.
+- Distinguish a **snapshot** (history, must not change) from a **cache** (must stay in step).
+- A cache needs a mechanism in the database or the same transaction, never good intentions.
+- Every counter cache needs the delete path too, or it drifts downward.
+- A repair job tells you the mechanism is broken; it does not replace one.
+:::

@@ -42,6 +42,17 @@ copy:     { name: 'ravi', address: { city: 'Porto' } }
 Changing `name` affected only the copy. Changing `address.city` affected
 **both**, because both objects point at the same `address`.
 
+**The short version**
+
+| | Spread / `Object.assign` | `structuredClone` | JSON round trip |
+| --- | --- | --- | --- |
+| Depth | One level | **All** levels | All levels |
+| `Date` | Shared | A real `Date` | **A string** |
+| `Map`, `Set` | Shared | Copied | **Lost** |
+| Functions | Shared | **Throws** | Lost |
+| Cycles | Shared | Handled | **Throws** |
+| Speed | Fastest | Fast | Slowest |
+
 ## One level, and no more
 
 ```javascript
@@ -255,3 +266,11 @@ and it makes the change explicit — you can see exactly which branches are new.
 
 The JSON round-trip has no row of its own, because there is no case left
 where it is the best answer.
+
+:::keypoints
+- Spread and `Object.assign` copy one level; everything nested stays shared.
+- `structuredClone` is the built-in deep copy and handles dates, maps and cycles.
+- The JSON round trip loses five kinds of value silently — do not use it to clone.
+- One level deep is often all you need, and is much cheaper.
+- `structuredClone` throws on functions, which is a feature: it tells you.
+:::

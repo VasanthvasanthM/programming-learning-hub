@@ -21,6 +21,17 @@ faq:
     answer: Yes for ordinary use — 2 ** 10 and Math.pow(2, 10) both give 1024. The operator is newer and reads better in expressions.
 ---
 
+**The ones that matter**
+
+| Operator | Means | Note |
+| --- | --- | --- |
+| `===` / `!==` | Equal, no conversion | **Always use these** |
+| `==` / `!=` | Equal, with conversion | Never use these |
+| `&&` / `\|\|` | And / or | Return an **operand**, not a boolean |
+| `??` | Fallback for `null`/`undefined` **only** | Use for numeric defaults |
+| `?.` | Read a property that may not be there | `user?.address?.city` |
+| `%` | Remainder | Keeps the sign of the left side |
+
 ## Arithmetic
 
 ```javascript
@@ -198,15 +209,12 @@ on purpose — the language refuses to guess.
 
 ## Common mistakes
 
-**Using `==`.** Use `===`.
-
-**`||` for a numeric default.** A real `0` is replaced. Use `??`.
-
-**`if (items)` for an empty array.** Arrays are always truthy; check
-`items.length`.
-
-**Expecting `%` to be positive.** `-7 % 2` is `-1`. Use
-`((n % m) + m) % m` when you need a non-negative remainder.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Using `==` | Silent conversion, surprising results | `===`, always |
+| `\|\|` for a numeric default | A real `0` is replaced | `??` |
+| `if (items)` for an empty array | Arrays are **always** truthy | `if (items.length)` |
+| Expecting `%` to be positive | `-7 % 2` is `-1` | `((n % m) + m) % m` |
 
 ## Practice
 
@@ -223,3 +231,11 @@ both the zero and the empty string; `??` kept both, because neither is `null`
 or `undefined`. Which you want depends on whether an empty value is legitimate.
 
 </details>
+
+:::keypoints
+- `===` compares without converting; `==` converts first and is never worth it.
+- `&&` and `||` return one of their operands and short-circuit.
+- `||` falls back on any falsy value; `??` falls back only on `null` and `undefined`.
+- Every array and object is truthy, including `[]` and `{}` — check `.length`.
+- `?.` stops a lookup safely instead of throwing on `undefined`.
+:::

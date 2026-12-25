@@ -21,6 +21,41 @@ faq:
     answer: Keeping the contract. A decorator that changes what the interface promises — returning stale data where the method said current — is a Liskov violation that callers cannot see. Add behaviour around the call, do not weaken what it guarantees.
 ---
 
+A decorator implements the same interface as the thing it wraps and adds
+behaviour around it — so any number of them stack, in any order.
+
+On this page you will learn:
+
+- why "same interface in, same interface out" is what makes wrappers compose
+- how the stack order changes what the code means, proved with a cache and a log
+- the one constraint that keeps a decorator honest
+- how to tell decorator from adapter, facade and proxy on sight
+
+:::syntax
+```python
+class Caching:
+    def __init__(self, inner: Fetcher) -> None:    # takes a Fetcher
+        self._inner = inner
+
+    def get(self, key: str) -> str:                # and IS a Fetcher
+        ...
+```
+
+That single requirement — consume the interface, publish the interface — is the
+whole pattern.
+:::
+
+| Participant | Here | Its job |
+| --- | --- | --- |
+| Component interface | `Fetcher` | What every box in the stack is |
+| Concrete component | `Origin` | The real work, at the bottom of the stack |
+| Decorators | `Caching`, `Logging` | Hold a `Fetcher`, are a `Fetcher`, add behaviour around the call |
+| Composition root | The call site | Chooses the stack **and its order** |
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| Behaviour orthogonal to the thing it applies to — caching, logging, retrying, auditing — which as subclasses needs a class per combination | The added behaviour is independent of the implementation, and callers must not be able to tell | The extra behaviour needs new methods on the interface, or the thing wrapped is a concrete class with no interface |
+
 ## Two wrappers, two orders, two meanings
 
 ```python
@@ -130,6 +165,13 @@ cache keeps the promise rather than breaking it.
                                                      including each other
 ```
 
+:::warning
+A decorator may add behaviour **around** a call but must not weaken what the
+interface promised. If `get` is documented as "returns the current value", a
+cache makes that false, and every caller that reads after a write is now wrong.
+Fix the contract — "the value as of some recent point" — rather than the callers.
+:::
+
 ## The same pattern in Java
 
 ```java
@@ -227,27 +269,22 @@ Decorator and proxy are the pair that confuse people, because both keep the
 interface. The difference is intent: a decorator adds something to the result, a
 proxy decides whether and when the call happens at all.
 
+The two stacks from the first example, and what each one is actually for:
+
+| Stack | What the log records | What that answers |
+| --- | --- | --- |
+| `Logging(Caching(origin))` | Every key a caller asked for | What our callers did |
+| `Caching(Logging(origin))` | Only the keys actually fetched | What our upstream bill should say |
+
 ## Common mistakes
 
-**Changing the interface.** A `Caching` that adds `invalidate()` and expects
-callers to use it is no longer substitutable — it is an adapter with extra steps.
-Keep extra operations off the shared interface, or put them on a separate one.
-
-**Exposing the wrapped object.** A public `inner` attribute lets callers bypass
-the decorator, so the cache is sometimes used and sometimes not. That bug is
-nearly impossible to reproduce.
-
-**Stacking in the wrong order and not noticing.** Both orders usually work, which
-is the problem. Decide deliberately in the composition root and write the reason
-down next to it.
-
-**Deep stacks.** Six wrappers mean a stack trace with six frames per call and no
-single place that describes the behaviour. Past three, consider whether some of
-them belong in one object.
-
-**Decorating a class instead of an interface.** If the thing being wrapped is a
-concrete class with no interface, every new method on it silently bypasses the
-wrapper. Decorate an interface, or make one.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Changing the interface | A `Caching` that adds `invalidate()` and expects callers to use it is no longer substitutable — it is an adapter with extra steps | Keep extra operations off the shared interface, or put them on a separate one |
+| Exposing the wrapped object | A public `inner` lets callers bypass the decorator, so the cache is sometimes used and sometimes not | Forward what you support, and hand out nothing |
+| Stacking in the wrong order and not noticing | Both orders usually work, which is exactly the problem | Decide deliberately in the composition root, and write the reason down beside it |
+| Deep stacks | Six wrappers mean six frames per call and no single place that describes the behaviour | Past three, ask whether some of them belong in one object |
+| Decorating a class instead of an interface | Every new method on the concrete class silently bypasses the wrapper | Decorate an interface, or introduce one |
 
 ## Practice
 
@@ -264,3 +301,12 @@ through the limiter, which is what the limiter was for. The useful general rule
 is that the wrapper enforcing a *global* constraint goes outside the wrapper
 generating *extra* calls — and being able to derive that at the whiteboard is
 worth more than remembering it.
+
+:::keypoints
+- A decorator takes the component interface and *is* the component interface, which is what lets any number stack in any order.
+- Any decorator works with any implementation, and decorators compose without knowing about each other.
+- The stack order is a real design decision: a log outside a cache records what was asked for; inside, what was fetched.
+- A decorator may add behaviour around the call but must not weaken what the interface promised.
+- Never expose the wrapped object — a public `inner` produces a bug nobody can reproduce.
+- Decorator and proxy both keep the interface: a decorator adds to the result, a proxy decides whether the call happens at all.
+:::

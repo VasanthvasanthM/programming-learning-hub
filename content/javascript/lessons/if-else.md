@@ -58,6 +58,23 @@ separate: excellent
 
 A chain picks one; separate `if` statements each ask their own question.
 
+:::syntax
+```javascript
+if (condition) {
+  ...
+} else if (other) {
+  ...
+} else {
+  ...
+}
+```
+:::
+
+:::warning
+The one that catches everybody: an **empty array and an empty object are both
+truthy**. `if (items)` is always true, so check `items.length`.
+:::
+
 ## Why it works — truthiness
 
 The condition is converted to a boolean. Exactly eight values are falsy:
@@ -144,10 +161,14 @@ nested.
 
 ## Common mistakes
 
-**`if (items)` for an empty array.** Always true. Use `items.length`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `if (items)` for an empty array | Always true — arrays are objects | `if (items.length)` |
+| `=` instead of `===` | Assigns, then tests the assigned value. **Not** a syntax error here | `===` |
+| Braceless `if` plus a second line | The second line always runs | Always use braces |
+| `if (x == true)` | Converts, and breaks for truthy non-`true` values | `if (x)` |
 
-**`=` instead of `===`.** `if (x = 5)` assigns and is always truthy. Unlike
-Python, this is **not** a syntax error — it runs and is wrong.
+The second row is worth seeing, because Python refuses this and JavaScript does not:
 
 ```javascript
 let x = 1;
@@ -157,10 +178,6 @@ if (x = 5) console.log("assigned, then truthy:", x);
 ```output
 assigned, then truthy: 5
 ```
-
-**Braceless `if` plus a second line.** The second line always runs.
-
-**`if (x == true)`.** Write `if (x)`.
 
 ## Practice
 
@@ -182,3 +199,11 @@ skipped; the empty array is truthy while its length is not. Those two lines
 contain the whole of JavaScript truthiness that matters day to day.
 
 </details>
+
+:::keypoints
+- Only the first matching branch of an `if` / `else if` / `else` chain runs.
+- Falsy values are exactly: `false`, `0`, `-0`, `0n`, `""`, `null`, `undefined`, `NaN`.
+- Everything else is truthy — including `[]`, `{}` and `"0"`.
+- `if (x = 5)` is legal JavaScript and always wrong; linters catch it, the parser will not.
+- Use `=== null`, `=== undefined` or `??` when you need to tell missing from empty.
+:::

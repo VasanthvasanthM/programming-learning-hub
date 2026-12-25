@@ -23,6 +23,24 @@ faq:
 
 `raise` reports a problem and stops the current function.
 
+:::syntax
+```python
+raise SomeError("a message naming the bad value")
+raise SomeError(...) from original_error     # keep the cause
+raise                                        # re-raise the current one
+```
+:::
+
+## Which exception to raise
+
+| Situation | Raise |
+| --- | --- |
+| Right type, wrong content | `ValueError` |
+| Wrong type altogether | `TypeError` |
+| A missing key or index | `KeyError` / `IndexError` |
+| An unfinished code path | `NotImplementedError` |
+| A rule specific to your program | Your own `Exception` subclass |
+
 ## Raising a built-in
 
 ```python age.py
@@ -52,9 +70,11 @@ ValueError: years must not be negative, got -1
 TypeError: years must be an int, got str
 ```
 
-Note what the messages contain: what was expected, and **what was actually
+:::tip
+Note what those messages contain: what was expected, **and what was actually
 received**. A message reading "invalid input" costs the reader a debugging
 session.
+:::
 
 ## Your own exception type
 
@@ -82,14 +102,15 @@ db.local
 ConfigError: missing required key: host
 ```
 
-A custom class is worth it when callers need to catch *your* failures without
+A custom class is worth it when callers need to catch **your** failures without
 also catching every `ValueError` in the standard library.
 
 ## Why it works
 
 Raising creates an exception object and hands control to the nearest matching
-handler up the call stack. The value of that over returning `None` is where the
-problem is reported.
+handler up the call stack.
+
+The value of that over returning `None` is **where the problem gets reported**:
 
 ```python
 def parse_port(raw):
@@ -109,9 +130,10 @@ except TypeError as error:
 TypeError: unsupported operand type(s) for +: 'NoneType' and 'int'
 ```
 
-The error names `+`, `NoneType` and `int` — and says nothing about `"abc"`, the
-actual cause, which is two functions away. Raise instead and the report arrives
-at the scene:
+That error names `+`, `NoneType` and `int` — and says nothing about `"abc"`, the
+actual cause, which is two functions away.
+
+Raise instead, and the report arrives at the scene:
 
 ```python
 def parse_port(raw):
@@ -129,8 +151,10 @@ except ValueError as error:
 ValueError: port must be digits, got 'abc'
 ```
 
+:::note
 `{raw!r}` uses `repr`, which shows the quotes — so `'abc'` and `'abc '` are
-distinguishable in the message.
+distinguishable in the message. Use `!r` for every value you put in an error.
+:::
 
 ## Chaining with raise from
 
@@ -185,16 +209,12 @@ traceback intact.
 
 ## Common mistakes
 
-**Returning `None` for an error.** It travels until it causes a confusing
-failure elsewhere.
-
-**A message with no values in it.** "Invalid input" tells the reader nothing.
-
-**Raising `Exception` directly.** Callers then have to catch everything. Pick a
-specific type.
-
-**`raise Exception(error)` instead of `raise ... from error`.** You lose the
-cause chain and the original traceback.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Returning `None` for an error | It travels until it causes a confusing failure elsewhere | `raise` at the point of the problem |
+| A message with no values in it | "Invalid input" tells the reader nothing | Include the value with `!r` |
+| `raise Exception(...)` | Callers must catch everything | Pick a specific type |
+| `raise Exception(error)` instead of `from error` | You lose the cause chain and the traceback | `raise NewError(...) from error` |
 
 ## Practice
 
@@ -218,3 +238,11 @@ for case in ([1, 2], []):
 `TypeError` about `NoneType`, naming neither `head` nor the empty list.
 
 </details>
+
+:::keypoints
+- `raise` reports the problem where it happened, instead of letting `None` travel.
+- Pick the specific built-in type, or define your own `Exception` subclass.
+- Put the offending value in the message, with `!r`.
+- `raise ... from error` keeps the original cause in the traceback.
+- A bare `raise` inside `except` re-raises with the traceback intact.
+:::

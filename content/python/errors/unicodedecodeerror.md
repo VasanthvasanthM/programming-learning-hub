@@ -37,6 +37,17 @@ UnicodeDecodeError: 'utf-8' codec can't decode byte 0xe9 in position 5: invalid 
 Three facts in that message: the **codec** that was used, the **byte** that
 failed, and **where** in the file it was.
 
+**At a glance**
+
+| | |
+| --- | --- |
+| What it means | The bytes in the file are not valid in the encoding used to read them |
+| The byte in the message | The first byte that could not be decoded, and where it is |
+| Usually | The file is `cp1252`, `latin-1` or UTF-16 — not UTF-8 |
+| Right fix | [Name the correct encoding](#fix-1-name-the-right-encoding) |
+| If it starts with a BOM | [`utf-8-sig`](#fix-2-utf-8-sig-when-there-is-a-bom) |
+| If it is not text at all | [Read it as bytes](#fix-3-read-it-as-bytes-because-it-is-not-text) |
+
 ## Reproducing it
 
 ```python
@@ -163,3 +174,11 @@ Use these to inspect a file, never to process one.
 Always pass `encoding=` — on every `open`, `read_text` and `write_text`.
 Without it the behaviour depends on the operating system, which is how code
 passes on one machine and fails on another with no change to the code.
+
+:::keypoints
+- The error is about **decoding**: the bytes are fine, the encoding you claimed is wrong.
+- The byte position in the message tells you exactly where to look.
+- Spreadsheet exports on Windows are usually `cp1252`, not UTF-8.
+- A leading BOM means `utf-8-sig`, which strips it for you.
+- `errors="replace"` is for inspecting a file, never for a program that keeps the result.
+:::

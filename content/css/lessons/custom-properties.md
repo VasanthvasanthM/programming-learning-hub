@@ -24,6 +24,35 @@ faq:
 A custom property looks like a variable and behaves like a property: it
 inherits, it cascades, and it resolves per element.
 
+On this page you will learn:
+
+- why a custom property is a *property*, not a variable, and what that buys
+- what `var()`'s fallback covers — and the case it does not
+- what a broken `var()` actually leaves behind
+- what `@property` adds, and why animation needs it
+
+:::syntax
+```css
+:root { --space: 16px; }               /* declare, like any property */
+
+.card  { padding: var(--space); }      /* substitute                 */
+.card  { padding: var(--space, 8px); } /* with a fallback            */
+.tight { --space: 4px; }               /* override for a subtree     */
+```
+
+It inherits, it cascades and it resolves per element. That is the whole feature.
+:::
+
+| | Sass variable | CSS custom property |
+| --- | --- | --- |
+| Resolved | before the browser sees the file | in the browser, per element |
+| Inherits | no — there are no elements yet | **yes** |
+| Cascades, responds to specificity | no | yes |
+| Can be changed per subtree | no | yes — this is what theming is |
+| Readable from JavaScript | no | yes, via `getComputedStyle` |
+| Usable in a media query condition | yes | **no** — see below |
+| Can hold arbitrary text (`1px solid red`) | yes | yes |
+
 ```html index.html
 <style>
   :root { --space: 16px; --brand: rgb(10, 90, 160); }
@@ -129,6 +158,28 @@ rule worth memorising is short: **a broken `var()` does not fall back to your
 previous rule, it unsets the property.** Write a fallback in the `var()`
 itself if a sensible default matters.
 
+**What `var()` does when things go wrong.**
+
+| Situation | Result |
+| --- | --- |
+| `var(--x)` where `--x` was never declared | the declaration is invalid at computed-value time → **`unset`** |
+| `var(--x, 12px)` where `--x` was never declared | `12px` — the fallback applies |
+| `var(--x)` where `--x: banana` | `unset`. The property *had* a value; it was just unusable |
+| `var(--x, 12px)` where `--x: banana` | **still `unset`** — a fallback covers a missing value, not a bad one |
+| An earlier valid declaration of the same property | **discarded**. The cascade chose a winner before substitution ran |
+| A registered `@property` with a bad value | rejected at declaration time; the `initial-value` is used instead |
+
+`unset` then means *inherited* for an inherited property such as `color`, and
+*initial* for everything else — so `width` becomes `auto` and
+`background-color` becomes transparent.
+
+:::warning
+This is the single most surprising behaviour of custom properties, and the rule
+is short: **a broken `var()` does not fall back to your previous rule, it unsets
+the property.** `width: 200px; width: var(--broken);` leaves you with `auto`,
+not 200px.
+:::
+
 ## A registered property has a type
 
 ```html index.html
@@ -207,19 +258,14 @@ modern answer for branching on a value.
 
 ## Common mistakes
 
-**Expecting a broken `var()` to leave the previous declaration standing.** It
-does not. The property becomes `unset`, which is frequently worse than either
-value.
-
-**Omitting the fallback in `var()`.** One extra argument turns a silent
-`unset` into a sensible default.
-
-**Using a custom property in a media query condition.** It is not possible.
-Use container style queries, or a class.
-
-**Animating an unregistered custom property.** It jumps rather than
-interpolates, because the browser has no type to interpolate. Register it with
-`@property`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting a broken `var()` to leave the previous declaration standing | The property becomes `unset`, which is frequently worse than either value — `width` lands on `auto`, not your 200px | Treat `var()` as a one-way door; there is no spare declaration behind it |
+| Omitting the fallback in `var()` | A missing property silently unsets the declaration | `var(--space, 8px)` — one extra argument turns a silent `unset` into a sensible default |
+| Expecting the fallback to cover a *bad* value | `var(--tint, #eee)` where `--tint: nonsense` still unsets the declaration; the fallback only covers *no value at all* | Register the property with `@property` so a bad value is rejected and the `initial-value` is used |
+| Using a custom property in a media query condition | `@media (min-width: var(--bp))` cannot work — media queries are evaluated before any element has computed values | A container style query, or a class on the root |
+| Animating an unregistered custom property | It jumps rather than interpolates, because the browser has no type to interpolate between | `@property --x { syntax: "<length>"; inherits: false; initial-value: 0px; }` |
+| Treating it as a Sass variable | You expect substitution at build time and are surprised when a parent's declaration retunes the subtree | That retuning *is* the feature — a property set on an element, not a name reassigned |
 
 ## Practice
 
@@ -252,3 +298,12 @@ declarations, not only for its descendants — the value is computed before the
 properties that reference it. The second element proves the other half: its
 own `--pad: 24px` beats the 8px it would otherwise have inherited, because
 inheritance is the last resort and an explicit declaration always wins.
+
+:::keypoints
+- A custom property is a real inherited property whose value is almost any text, substituted by `var()`.
+- Because it resolves per element, setting one on an ancestor retunes everything beneath it — that is what theming is.
+- `var()`'s fallback covers a property with **no value**, not a property with a bad one.
+- A broken `var()` makes the declaration invalid at computed-value time, so the property becomes `unset` — and any earlier declaration is already gone.
+- `unset` means inherited for an inherited property and initial for everything else.
+- `@property` adds a type, a real initial value, and the ability to animate.
+:::

@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -35,6 +35,33 @@
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>async lets one thread work on something else while a task waits for the network or a disk. It does not make computation faster, and awaiting one call after another gains nothing — the speed comes from running several at once with gather.</p></div>
 <div class="prose"><p><code>async</code> is about <strong>waiting efficiently</strong>, not about computing faster.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Your program spends its time</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Waiting on a network or disk</td>
+<td><code>async</code> with <code>gather</code></td>
+</tr>
+<tr>
+<td>Calculating</td>
+<td><code>multiprocessing</code></td>
+</tr>
+<tr>
+<td>Waiting, in existing blocking libraries</td>
+<td>Threads</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">name</span>():       <span class="hljs-comment"># defines a coroutine function</span>
+    <span class="hljs-keyword">await</span> other()       <span class="hljs-comment"># waits, yielding to the event loop</span>
+
+asyncio.<span class="hljs-title function_ invoke__">run</span>(name())     <span class="hljs-comment"># starts the loop, at the top level</span></code></pre></figure>
+</div>
 <h2 id="defining-and-running">Defining and running</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">wait.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> asyncio
 
@@ -48,8 +75,7 @@
 
 asyncio.<span class="hljs-title function_ invoke__">run</span>(main())</code></pre></figure>
 <div class="code-output"><span class="code-output__label">Output</span><pre>first done</pre></div>
-<p><code>asyncio.run</code> starts the event loop and runs one coroutine to completion. Inside
-async code you <code>await</code>; at the top level you use <code>run</code>.</p>
+<p>Inside async code you <code>await</code>. At the top level you use <code>asyncio.run</code>.</p>
 <h2 id="calling-without-awaiting-does-nothing">Calling without awaiting does nothing</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> asyncio
 
@@ -62,8 +88,11 @@ coro = work()
 coro.<span class="hljs-title function_ invoke__">close</span>()</code></pre></figure>
 <div class="code-output"><span class="code-output__label">Output</span><pre>coroutine
 42</pre></div>
-<p>Calling an async function builds a coroutine object and runs none of the body.
-Forgetting the <code>await</code> is therefore silent: no error, no work.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Calling an async function builds a coroutine object and runs <strong>none</strong> of the body.
+Forgetting the <code>await</code> is silent: no error, no work.</p>
+</div>
 <h2 id="why-it-works-the-part-that-actually-matters">Why it works — the part that actually matters</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> asyncio
 <span class="hljs-keyword">import</span> time
@@ -92,15 +121,31 @@ overlapped = asyncio.<span class="hljs-title function_ invoke__">run</span>(all_
 <div class="code-output"><span class="code-output__label">Output</span><pre>serial took about 0.15s: True
 overlapped took about 0.05s: True
 overlap is faster: True</pre></div>
-<p>Both versions are <code>async</code>. The first is no faster than ordinary blocking code,
-because <code>await</code> <em>waits</em> — it hands control back to the event loop and asks for
-it again when that one task is done. The second starts all three and then waits
-for the set, so the three waits overlap.</p>
-<p>This is the whole lesson. <code>async</code> on its own buys nothing; <code>gather</code> is where
+<p>Both versions are <code>async</code>:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Written</th>
+<th>Three 50 ms waits take</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>for x in items: await task(x)</code></td>
+<td>~150 ms — no faster than blocking code</td>
+</tr>
+<tr>
+<td><code>await asyncio.gather(*tasks)</code></td>
+<td>~50 ms — the waits overlap</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>This is the whole lesson. <code>async</code> on its own buys <strong>nothing</strong>. <code>gather</code> is where
 the time comes from.</p>
-<p>The mechanism is cooperative: the event loop runs one task until it hits an
-<code>await</code>, then switches to another that is ready. Nothing is pre-empted, so a
-piece of code that never awaits blocks everything:</p>
+</div>
+<p>The mechanism is <strong>cooperative</strong>: the event loop runs one task until it hits an
+<code>await</code>, then switches to another that is ready. Nothing is pre-empted — so code
+that never awaits blocks everything:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> asyncio
 <span class="hljs-keyword">import</span> time
 
@@ -125,8 +170,12 @@ piece of code that never awaits blocks everything:</p>
 
 asyncio.<span class="hljs-title function_ invoke__">run</span>(main())</code></pre></figure>
 <div class="code-output"><span class="code-output__label">Output</span><pre>two blocking calls did not overlap: True</pre></div>
-<p><code>time.sleep</code> inside a coroutine stops the entire event loop. Any blocking
-library call — a synchronous HTTP request, a heavy computation — does the same.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>time.sleep</code> inside a coroutine stops the <strong>entire</strong> event loop. So does any
+blocking library call — a synchronous HTTP request, a heavy computation, a
+database driver that is not async.</p>
+</div>
 <h2 id="results-and-failures">Results and failures</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> asyncio
 
@@ -145,10 +194,27 @@ library call — a synchronous HTTP request, a heavy computation — does the sa
 asyncio.<span class="hljs-title function_ invoke__">run</span>(main())</code></pre></figure>
 <div class="code-output"><span class="code-output__label">Output</span><pre>[2, 4, 6]
 [2, &#39;ValueError&#39;]</pre></div>
-<p><code>gather</code> returns results in the order you passed the tasks, not the order they
-finished. By default the first exception cancels the rest;
-<code>return_exceptions=True</code> collects them instead.</p>
-<h2 id="when-not-to-use-it">When not to use it</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th><code>gather</code> behaviour</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Result order</td>
+<td>The order you <strong>passed</strong> them, not the order they finished</td>
+</tr>
+<tr>
+<td>On the first exception</td>
+<td>Cancels the rest and raises</td>
+</tr>
+<tr>
+<td>With <code>return_exceptions=True</code></td>
+<td>Collects exceptions as results</td>
+</tr>
+</tbody>
+</table></div><h2 id="when-not-to-use-it">When not to use it</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> asyncio
 
 <span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">square</span>(<span class="hljs-params">n</span>):
@@ -159,15 +225,39 @@ finished. By default the first exception cancels the rest;
 
 <span class="hljs-built_in">print</span>(asyncio.<span class="hljs-title function_ invoke__">run</span>(main()))</code></pre></figure>
 <div class="code-output"><span class="code-output__label">Output</span><pre>[0, 1, 4, 9, 16]</pre></div>
-<p>Correct, and pointless — there is no waiting to overlap, so this is slower than
-a list comprehension. For calculation, use <code>multiprocessing</code>; for waiting, use
-<code>async</code>.</p>
+<p>Correct, and pointless — there is no waiting to overlap, so this is <strong>slower</strong>
+than a list comprehension.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>Forgetting <code>await</code>.</strong> You get a coroutine object and no work, with no error.</p>
-<p><strong>Awaiting in a loop.</strong> No overlap. Collect and <code>gather</code>.</p>
-<p><strong>A blocking call inside a coroutine.</strong> It stalls every other task.</p>
-<p><strong>Using async for CPU-bound work.</strong> It adds overhead and no parallelism.</p>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forgetting <code>await</code></td>
+<td>A coroutine object and no work, with no error</td>
+<td><code>await</code> it, or <code>asyncio.run</code> it</td>
+</tr>
+<tr>
+<td>Awaiting in a loop</td>
+<td>No overlap at all</td>
+<td>Collect them and <code>asyncio.gather</code></td>
+</tr>
+<tr>
+<td>A blocking call inside a coroutine</td>
+<td>Every other task stalls</td>
+<td>An async library, or <code>asyncio.to_thread</code></td>
+</tr>
+<tr>
+<td><code>async</code> for CPU-bound work</td>
+<td>Overhead and no parallelism</td>
+<td><code>multiprocessing</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> asyncio
 
 <span class="hljs-keyword">async</span> <span class="hljs-keyword">def</span> <span class="hljs-title function_">get</span>(<span class="hljs-params">n</span>):
@@ -180,14 +270,23 @@ a list comprehension. For calculation, use <code>multiprocessing</code>; for wai
     <span class="hljs-keyword">return</span> serial, parallel
 
 <span class="hljs-built_in">print</span>(asyncio.<span class="hljs-title function_ invoke__">run</span>(main()))</code></pre></figure>
-<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<details><summary>Answer</summary>
 <p><code>([0, 1, 2], [0, 1, 2])</code> — identical results, very different timing. The
 comprehension awaits each call before starting the next, so the waits add up;
 <code>gather</code> starts all three and waits once. On three tasks of 10ms that is 30ms
 against 10ms, and on three hundred network calls it is the difference between a
 minute and a second.</p>
-<p>&lt;/details&gt;</p>
-</div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>async</code> speeds up <strong>waiting</strong>, never computation.</li>
+<li>Calling an async function without <code>await</code> runs nothing, silently.</li>
+<li><code>await</code> in a loop is as slow as blocking code — <code>asyncio.gather</code> is what overlaps.</li>
+<li>The loop only switches at an <code>await</code>, so one blocking call stalls everything.</li>
+<li><code>gather</code> returns results in call order; <code>return_exceptions=True</code> collects failures.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does async make my code faster?</summary><p>Only code that waits. If the work is calculation, async adds overhead and no benefit — that needs multiprocessing. If the work is network or disk, async can overlap hundreds of waits in one thread.</p></details><details class="faq__item"><summary>Why is my async code no faster than before?</summary><p>Almost always because you awaited each call in a loop, which just waits in order. Collect the coroutines and pass them to asyncio.gather so they overlap.</p></details><details class="faq__item"><summary>Can I call an async function normally?</summary><p>No. Calling it returns a coroutine object and runs nothing. It must be awaited from inside async code, or started with asyncio.run at the top level.</p></details><details class="faq__item"><summary>Is async the same as threads?</summary><p>No. Threads are switched by the operating system at any point; async switches only at an await, in one thread. That makes async easier to reason about and useless for CPU-bound work.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20async%20and%20await%20%E2%80%94%20the%20basics">Report an error on this page</a></div>
@@ -202,7 +301,7 @@ minute and a second.</p>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/async-basics/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"async and await — the basics"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/async-basics/#webpage","url":"https://programming-learning-hub.pages.dev/python/async-basics/","name":"async and await — the basics","description":"What async actually speeds up, why awaiting in a loop is no faster than blocking, and how gather turns waiting into overlap.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/async-basics/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/async-basics/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/async-basics/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/async-basics/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"async and await — the basics","item":"https://programming-learning-hub.pages.dev/python/async-basics/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/async-basics/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/async-basics/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/async-basics/#faq-1","name":"Does async make my code faster?","acceptedAnswer":{"@type":"Answer","text":"Only code that waits. If the work is calculation, async adds overhead and no benefit — that needs multiprocessing. If the work is network or disk, async can overlap hundreds of waits in one thread."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/async-basics/#faq-2","name":"Why is my async code no faster than before?","acceptedAnswer":{"@type":"Answer","text":"Almost always because you awaited each call in a loop, which just waits in order. Collect the coroutines and pass them to asyncio.gather so they overlap."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/async-basics/#faq-3","name":"Can I call an async function normally?","acceptedAnswer":{"@type":"Answer","text":"No. Calling it returns a coroutine object and runs nothing. It must be awaited from inside async code, or started with asyncio.run at the top level."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/async-basics/#faq-4","name":"Is async the same as threads?","acceptedAnswer":{"@type":"Answer","text":"No. Threads are switched by the operating system at any point; async switches only at an await, in one thread. That makes async easier to reason about and useless for CPU-bound work."}}]}]}</script>
 </body>
 </html>

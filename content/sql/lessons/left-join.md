@@ -56,6 +56,27 @@ Omar Haddad appear with `NULL` where an order would be.
 An inner join would have dropped them silently. That difference is the whole
 reason this join type exists.
 
+:::syntax
+```sql
+FROM a
+LEFT JOIN b ON a.id = b.a_id
+```
+
+Every row of `a` survives. Where `b` has no match, its columns come back `NULL`.
+:::
+
+:::warning
+**The mistake that catches everyone:** a condition on the right table in `WHERE`
+turns a `LEFT JOIN` back into an inner join, because `NULL = 'x'` is never true.
+Put it in the `ON` clause instead.
+:::
+
+| After a left join | Use |
+| --- | --- |
+| Counting matches | `COUNT(b.id)`, **not** `COUNT(*)` |
+| Summing matches | `COALESCE(SUM(b.amount), 0)` |
+| Finding rows with **no** match | `WHERE b.id IS NULL` — the anti-join |
+
 ## The shape
 
 ```text
@@ -352,17 +373,13 @@ changes which side gets repaired, which is a different result. That is why
 
 ## Common mistakes
 
-**A right-table condition in `WHERE`.** Turns the left join into an inner
-join, silently.
-
-**`COUNT(*)` after a left join.** Counts unmatched rows as one.
-
-**`SUM` without `COALESCE`.** Null instead of zero for empty groups.
-
-**An inner join later in the chain.** Undoes the preservation.
-
-**Testing a nullable column for the anti-join.** Use the right table's
-primary key.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A right-table condition in `WHERE` | Silently becomes an inner join | Move it into `ON` |
+| `COUNT(*)` after a left join | Unmatched rows count as 1 | `COUNT(b.id)` |
+| `SUM` without `COALESCE` | `NULL` instead of `0` for empty groups | `COALESCE(SUM(x), 0)` |
+| An inner join later in the chain | Undoes the preservation | Keep the chain all-left |
+| Testing a nullable column for the anti-join | Misses real matches | Test the right table's **primary key** |
 
 ## Practice
 
@@ -403,3 +420,11 @@ oi.quantity ELSE 0 END)` — which is the kind of thing that only becomes
 visible when you check the numbers against the data by hand.
 
 </details>
+
+:::keypoints
+- A `LEFT JOIN` keeps every left row, filling the right side with nulls.
+- A right-table filter in `WHERE` cancels that — it belongs in `ON`.
+- `COUNT(*)` counts unmatched rows as one; count the joined key instead.
+- `WHERE right.pk IS NULL` is the anti-join: rows with no match at all.
+- One inner join later in a chain undoes every left join before it.
+:::

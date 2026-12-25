@@ -62,6 +62,27 @@ Six rows, three distinct emails, so three rows must go. **Which three is the
 interesting question** — note that the row with the phone number is not the
 lowest id in either duplicate group.
 
+:::syntax
+```sql
+DELETE FROM users
+WHERE id NOT IN (
+    SELECT MIN(id) FROM users GROUP BY email
+);
+```
+:::
+
+:::warning
+**Preview before you delete.** Run it as a `SELECT` first, and wrap the delete in
+a transaction — there is no undo outside one.
+:::
+
+| Step | Why |
+| --- | --- |
+| 1. `SELECT` the rows you would delete | There is no undo |
+| 2. Choose the keeper deliberately | `MIN(id)` is the oldest — often not the one you want |
+| 3. Delete inside a transaction | So a surprise can be rolled back |
+| 4. Add a `UNIQUE` constraint | Or the duplicates come straight back |
+
 ## Always preview first
 
 ```sql
@@ -304,21 +325,14 @@ can be re-run; one that describes a change cannot.
 
 ## Common mistakes
 
-**Deleting without a preview.** There is no undo outside a transaction.
-
-**`MIN(id)` when the newest or most complete row was wanted.** Valid SQL,
-wrong row.
-
-**`ROW_NUMBER` with a non-unique `ORDER BY`.** Non-deterministic, so the
-delete is too.
-
-**`NOT IN` over a nullable column.** One `NULL` and nothing matches.
-
-**Deduplicating without adding a `UNIQUE` constraint.** The duplicates come
-back.
-
-**Running it in MySQL with a direct subquery.** Needs the extra wrapping
-level.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Deleting without a preview | No undo outside a transaction | `SELECT` first, then `BEGIN` |
+| `MIN(id)` when the newest or most complete row was wanted | Valid SQL, wrong row | Choose the keeper with `ROW_NUMBER` |
+| `ROW_NUMBER` with a non-unique `ORDER BY` | Non-deterministic, so the delete is too | Add a unique tie-break |
+| `NOT IN` over a nullable column | One null and nothing matches | `NOT EXISTS`, or exclude nulls |
+| Deduplicating without adding a `UNIQUE` constraint | The duplicates come back | Add it in the same migration |
+| A direct subquery on MySQL | It refuses to read the table it is deleting from | The extra wrapping level |
 
 ## Practice
 
@@ -444,3 +458,11 @@ portable form by default is cheaper than discovering the restriction during a
 migration window.
 
 </details>
+
+:::keypoints
+- Preview as a `SELECT`, delete inside a transaction. Always both.
+- `MIN(id)` keeps the oldest row — decide whether that is the row you want.
+- `ROW_NUMBER` lets you choose the keeper by any rule, with a unique tie-break.
+- Finish the job with a `UNIQUE` constraint, or you will do this again.
+- MySQL needs the subquery wrapped a level deeper.
+:::

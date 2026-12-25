@@ -25,6 +25,33 @@ faq:
 how much to shrink, and what size to start from. Each one is arithmetic, and
 the arithmetic is measurable.
 
+On this page you will learn:
+
+- what each of the three numbers in the `flex` shorthand actually does
+- why `flex: 1` and `flex-grow: 1` give completely different layouts
+- why two items with the same shrink factor lose different amounts
+- why a flex item refuses to shrink below its content
+
+:::syntax
+```css
+.item { flex: 1 1 0; }
+/*           │ │ └── flex-basis:  the size it starts at           */
+/*           │ └──── flex-shrink: how eagerly it gives space back */
+/*           └────── flex-grow:   how eagerly it takes leftover   */
+```
+
+Three separate decisions, written together. Each one is arithmetic you can check.
+:::
+
+| Shorthand | Expands to | What you get |
+| --- | --- | --- |
+| `flex: 1` | `1 1 0%` | **equal columns** — every item starts at nothing and shares the whole width |
+| `flex: auto` | `1 1 auto` | items keep their content size and share only the leftover |
+| `flex: none` | `0 0 auto` | content size, never grows, never shrinks |
+| `flex: 0 1 auto` | — | the default: shrink if you must, never grow |
+| `flex: 1 1 200px` | — | starts at 200px, then grows or shrinks from there |
+| `flex-grow: 1` alone | `1 1 auto` | **not** equal columns — the basis is still `auto` |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -131,6 +158,23 @@ The rule is **basis × factor**, which is the opposite of how growing works —
 growing uses the factor alone. The asymmetry is deliberate and explained
 below.
 
+**The arithmetic, in one place.**
+
+| | Growing | Shrinking |
+| --- | --- | --- |
+| Happens when | the items together are **smaller** than the line | the items together are **larger** than the line |
+| Weighted by | the `flex-grow` factor alone | `flex-basis` **x** the `flex-shrink` factor |
+| So two items with equal factors | gain the same **amount** | lose the same **proportion**, not the same amount |
+| Set it to zero to | keep an item at its basis | keep an item at its basis, and overflow instead |
+| Floored or capped by | `max-width` / `max-height` | `min-width` / `min-height`, which default to `auto` on a flex item |
+
+:::note
+The asymmetry is deliberate. Growing hands out space nobody has a claim on, so
+the only sensible input is how much each item *wants* it. Shrinking takes space
+away from items already using it, and taking 100px from a 120px item is a far
+bigger imposition than taking it from an 800px one.
+:::
+
 ## The floor that stops an item shrinking
 
 ```html index.html
@@ -219,17 +263,14 @@ the basis is `auto`.
 
 ## Common mistakes
 
-**Writing `flex-grow: 1` and expecting equal columns.** That leaves the basis
-at `auto`. Use `flex: 1`, which is `1 1 0%`.
-
-**Expecting equal shrink factors to remove equal amounts.** Shrinking is
-weighted by basis × factor.
-
-**Fighting an item that will not shrink.** It is `min-width: auto`. Set
-`min-width: 0` on the item, or clip its overflow.
-
-**Setting `width` on a flex item and wondering why it is ignored.** Check for
-a `flex-basis`, including one hidden inside a `flex` shorthand.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `flex-grow: 1` expecting equal columns | The basis stays at `auto`, so each item keeps its content size and only the *leftover* is split equally | `flex: 1`, which expands to `1 1 0%` |
+| Expecting equal shrink factors to remove equal amounts | A 400px and a 200px item with `flex-shrink: 1` lose 133px and 67px | Shrinking is weighted by basis **x** factor; set an explicit basis if you want equal loss |
+| Fighting an item that will not shrink | `min-width` defaults to `auto` on a flex item, flooring it at its min-content size — usually reported as "my sidebar will not shrink" or "my text will not truncate" | `min-width: 0` on the item, or any `overflow` other than `visible` |
+| Setting `width` on a flex item and wondering why it is ignored | A `flex-basis` wins over `width`, including one hidden inside a `flex` shorthand | Set the basis, or leave it `auto` so `width` acts as the fallback |
+| `flex-shrink: 0` on everything in a row | The items keep their full size and the container overflows | It is right for an icon or a fixed sidebar, and wrong for everything else in the row |
+| Writing `flex: 1 1 0` and expecting `%` to matter | `0` and `0%` behave the same here | Either is fine; `flex: 1` says it more clearly |
 
 ## Practice
 
@@ -264,3 +305,12 @@ is yes. `flex-shrink: 0` means exactly what it says, and the overflow is the
 consequence, not a bug. It is the right choice for something that must keep
 its size, such as an icon or a fixed sidebar, and the wrong one for everything
 else in the row.
+
+:::keypoints
+- `flex-basis` is the size an item starts at, and it beats `width` on the main axis.
+- `flex: 1` is `1 1 0%` — equal columns. `flex-grow: 1` leaves the basis at `auto` and shares only the leftover.
+- Growing is weighted by the grow factor alone; shrinking is weighted by basis **x** shrink factor.
+- `min-width` defaults to `auto` on a flex item, which floors it at its min-content size. This is the most-reported flexbox bug.
+- `min-width: 0`, or any `overflow` other than `visible`, opts out of that floor.
+- `flex-shrink: 0` means the item keeps its size and the container overflows — which is the point, for an icon or a fixed sidebar.
+:::

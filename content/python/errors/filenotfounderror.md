@@ -36,6 +36,15 @@ Traceback (most recent call last):
 FileNotFoundError: [Errno 2] No such file or directory: 'data.txt'
 ```
 
+**At a glance**
+
+| | |
+| --- | --- |
+| What it means | No file exists at the path given — relative to the **working directory**, not the script |
+| Almost always | [You ran it from a different folder](#the-cause-almost-always) |
+| The fix | [Anchor the path to the script](#the-fix-anchor-to-the-script) |
+| When absence is normal | [Handle it](#handling-it-properly) rather than letting it raise |
+
 ## The cause, almost always
 
 A relative path is resolved against the **current working directory** — where
@@ -183,3 +192,11 @@ written
 3. If you are writing, check the parent folder exists.
 4. Check the spelling and the extension — Windows hides known extensions, so
    `data.txt` may really be `data.txt.txt`.
+
+:::keypoints
+- A relative path is resolved from the **working directory**, which is wherever you ran the command.
+- `Path(__file__).parent / "data.txt"` anchors to the script instead, and works from anywhere.
+- Print `Path.cwd()` and `Path(target).resolve()` to see what was actually looked for.
+- A missing file on a first run is often a normal state — return a default rather than raising.
+- `FileNotFoundError`, `PermissionError` and `IsADirectoryError` are three different problems.
+:::

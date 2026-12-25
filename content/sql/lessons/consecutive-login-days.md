@@ -72,6 +72,25 @@ user_id | day        | logins_that_day
 else — it is the detail that breaks every approach on this page if it is not
 handled.
 
+:::syntax
+```sql
+day - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day)   -- the islands key
+```
+
+Consecutive days give a constant; group by it and count the run.
+:::
+
+:::warning
+**Deduplicate first.** Every method here assumes one row per user per day.
+Several logins on one day break that correspondence.
+:::
+
+| Test | Counts |
+| --- | --- |
+| `HAVING COUNT(*) >= 3` | **Logins** — three on one day qualify |
+| `COUNT(DISTINCT day) >= 3` | Distinct days **anywhere**, not consecutive |
+| The islands key | Consecutive days — the right answer |
+
 ## Deduplicate first
 
 ```sql
@@ -318,22 +337,14 @@ continuing to produce confident output.
 
 ## Common mistakes
 
-**Not deduplicating.** Multiple logins per day break the row-to-day
-correspondence every method assumes.
-
-**`HAVING COUNT(*) >= 3`.** Counts logins, not consecutive days — three logins
-on one day qualify.
-
-**`COUNT(DISTINCT day) >= 3`.** Counts distinct days anywhere in the data, not
-consecutive ones.
-
-**Hard-coding N as joins.** Works at 3, unreviewable at 30, never a parameter.
-
-**Comparing dates as text with a non-ISO format.** The ordering is wrong
-before the logic starts.
-
-**Forgetting `PARTITION BY user_id`.** One user's last day and another's first
-become a run.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Not deduplicating | Several logins per day break the row-to-day correspondence | `SELECT DISTINCT user_id, day` first |
+| `HAVING COUNT(*) >= 3` | Counts logins, so three on one day qualify | Deduplicate, then use the islands key |
+| `COUNT(DISTINCT day) >= 3` | Counts distinct days anywhere in the data | The islands key |
+| Hard-coding N as joins | Works at 3, unreviewable at 30, never a parameter | The islands key |
+| Comparing dates as text in a non-ISO format | The ordering is wrong before the logic starts | ISO `YYYY-MM-DD` |
+| Forgetting `PARTITION BY user_id` | One user's last day and another's first become a run | Partition |
 
 ## Practice
 
@@ -405,3 +416,11 @@ reorders itself between runs is the bug you get. Bruno has exactly that shape
 — two 2-day runs — and correctly reports the later one.
 
 </details>
+
+:::keypoints
+- Deduplicate to one row per user per day before anything else.
+- "Consecutive" is a gaps-and-islands question, not a `COUNT` question.
+- `COUNT(*)` counts logins and `COUNT(DISTINCT day)` counts scattered days — neither is a run.
+- The islands key takes N as a parameter; a chain of self-joins hard-codes it.
+- Always `PARTITION BY` the user, or runs merge across people.
+:::

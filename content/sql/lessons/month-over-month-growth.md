@@ -53,6 +53,32 @@ Look carefully at the months present. **2024-06, 2024-08 and 2024-11 are
 missing** — no orders were placed, so `GROUP BY` produced no row. That
 absence is the whole problem.
 
+:::syntax
+```sql
+WITH monthly AS (
+    SELECT month, SUM(amount) AS total FROM sales GROUP BY month
+)
+SELECT month, total,
+       LAG(total) OVER (ORDER BY month) AS prev,
+       100.0 * (total - LAG(total) OVER (ORDER BY month))
+             / NULLIF(LAG(total) OVER (ORDER BY month), 0) AS pct
+FROM monthly;
+```
+:::
+
+:::warning
+`LAG` returns the previous **row**, not the previous **month**. On sparse data —
+a month with no sales — it silently compares against whatever row came before and
+labels it as last month. Join against a generated month series first.
+:::
+
+| Case | Honest answer |
+| --- | --- |
+| The first period | `NULL` — there is no previous value |
+| Previous total is zero | `NULL` — growth from zero is undefined |
+| A month with no orders | `0` revenue |
+| A month with no **data** | `NULL`, not `0` |
+
 ## The naive answer
 
 ```sql
@@ -362,22 +388,14 @@ engine's.
 
 ## Common mistakes
 
-**`LAG` over sparse months.** Compares against the previous row present and
-labels it as the previous month.
-
-**Showing `0%` for the first period.** There is no previous value; the answer
-is unknown.
-
-**Dividing without `NULLIF`.** An error on two engines and a silent `NULL` on
-two others.
-
-**`COALESCE(revenue, 0)` without asking whether zero is right.** A month with
-no orders is genuinely zero revenue; a month with no *data* is not.
-
-**Repeating the `LAG` expression in four places.** One CTE, one `LAG`.
-
-**`LAG(x, 12)` for year-over-year on sparse data.** Twelve rows back is not
-twelve months back.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `LAG` over sparse months | Compares against the previous row present and calls it last month | Join a generated month series |
+| Showing `0%` for the first period | There is no previous value | `NULL` |
+| Dividing without `NULLIF` | An error on two engines, a silent `NULL` on two others | `NULLIF(prev, 0)` |
+| `COALESCE(revenue, 0)` without asking | No orders is genuinely zero; no **data** is not | Decide per column |
+| Repeating the `LAG` in four places | Four chances to differ | One CTE, one `LAG` |
+| `LAG(x, 12)` for year-over-year on sparse data | Twelve rows back is not twelve months back | Generate the series |
 
 ## Practice
 
@@ -461,3 +479,11 @@ column in the query consistent about which set of rows it is describing,
 which is the kind of consistency that stops a report disagreeing with itself.
 
 </details>
+
+:::keypoints
+- Aggregate to one row per month **first**, then `LAG` over that.
+- `LAG` steps by row; without a complete series it silently compares the wrong periods.
+- The first period's growth is `NULL`, not zero.
+- `NULLIF(prev, 0)` keeps division by zero from ending the query.
+- "No orders" and "no data" are different facts — do not flatten both to zero.
+:::

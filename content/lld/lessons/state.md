@@ -21,6 +21,44 @@ faq:
     answer: No. The context holds the data and passes itself to the state, as below. States that hold data cannot be shared, and transferring fields between state objects on every transition is where this pattern gets a bad reputation.
 ---
 
+The state pattern gives each state its own object, so each one defines only the
+transitions it allows — and a shared base refuses the rest.
+
+On this page you will learn:
+
+- why a grid of status checks grows in two dimensions and a set of state classes does not
+- where illegal transitions get rejected, and why that is one place rather than twelve
+- the single line of code that separates state from strategy
+- when a transition table is the better answer
+
+:::syntax
+```python
+class Created(State):
+    name = "created"
+
+    def pay(self, order: "Order") -> str:
+        order.state = Paid()          # the state writes back to the context
+        return "paid"
+    # everything not overridden here is refused by the base class
+```
+
+Each state overrides only the actions it permits.
+:::
+
+| Participant | Here | Its job |
+| --- | --- | --- |
+| State (base) | `State` | Refuses every action, with one message written once |
+| Concrete states | `Created`, `Paid`, `Shipped`, `Cancelled` | Override only the transitions they permit |
+| Context | `Order` | Holds the **data**, delegates the decisions, and passes itself to the state |
+
+| With four states and three actions | Status field and `if` ladders | State objects |
+| --- | --- | --- |
+| Cases you must write | Twelve, spread over three methods | Four — one per legal transition |
+| Is the coverage checkable? | No: a missing branch falls through to the final `else` | Yes: anything not overridden is refused |
+| Adding a fifth state | Find and update every ladder | A new file; no existing class mentions it |
+| "Can a shipped order be cancelled?" | Read four branches in three methods and hope | Open `Shipped` and see it has no `cancel` |
+| The refusal message | Written twelve times, usually inconsistently | Written once |
+
 ## An order that refuses what it cannot do
 
 ```python
@@ -252,6 +290,13 @@ state interface, with the behaviour on each constant. That gives you a fixed,
 exhaustive set of states, free `valueOf` for loading from a database column, and
 a `switch` the compiler can check for completeness.
 
+:::tip
+Stateless states can be shared rather than rebuilt — a module-level instance in
+Python, an `enum` constant in Java. The Java `enum` form also gives you a fixed,
+exhaustive set of states, a free `valueOf` for loading from a database column,
+and a `switch` the compiler can check for completeness.
+:::
+
 ## When a transition table is the better answer
 
 If states carry no behaviour — no refund to issue, no label to print, just a
@@ -273,26 +318,26 @@ state does real work on entry or exit; reach for a table when the machine is
 genuinely just a machine. Offering both, and saying which you would pick, is a
 stronger answer than implementing either.
 
+| Reach for | When |
+| --- | --- |
+| State objects | Each state does real work on entry or exit — a refund to issue, a label to print |
+| A transition table | The states only move to the next one. The table is smaller, trivially testable, and can be rendered as a diagram automatically |
+
+:::warning
+`order.state = Paid()` — the state writes back to the context. That single line
+is the difference from strategy, where the object is handed in from outside and
+never replaces itself.
+:::
+
 ## Common mistakes
 
-**Keeping the status field as well.** A `status` string alongside the state
-object means two sources of truth, and they will disagree. Derive the string from
-the state when you need to store it.
-
-**Putting the data in the state.** States then need to copy fields to each other
-on every transition. The context owns the data and passes itself in.
-
-**Creating a new state object per transition when they are stateless.** Harmless
-but wasteful. Stateless states can be singletons — a module-level instance in
-Python, an enum constant in Java.
-
-**Letting the context decide transitions.** If `Order.pay()` contains
-`if isinstance(self.state, Created)`, the ladder is back and the classes are
-decoration.
-
-**No base refusal.** Without a base class that rejects everything, each state
-must implement every action, which is the states-times-actions count you were
-trying to escape.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Keeping the status field as well | Two sources of truth, and they will disagree | Derive the string from the state when you need to store it |
+| Putting the data in the state | States must copy fields to each other on every transition — where this pattern earns its bad reputation | The context owns the data and passes itself in |
+| Creating a new state object per transition when they are stateless | Harmless, but wasteful | Share one instance per state: a module-level object, or an enum constant |
+| Letting the context decide transitions | `if isinstance(self.state, Created)` in `Order.pay()` puts the ladder back and makes the classes decoration | The context delegates; the state decides |
+| No base refusal | Each state must then implement every action — the states-times-actions count you were escaping | A base class that rejects everything, with the message written once |
 
 ## Practice
 
@@ -311,3 +356,12 @@ that keeps this pattern clean: **states hold behaviour, the context holds data**
 — and a useful follow-up for an interviewer is that the limit itself is a policy,
 so it belongs in configuration the context is given rather than as a literal
 inside `Failed`.
+
+:::keypoints
+- Each state overrides only the transitions it permits, and the base refuses everything else in one place.
+- What you must write is the number of legal transitions, not states multiplied by actions.
+- Adding a state cannot break an existing one, because no existing class mentions it.
+- States hold behaviour and the context holds data — states carrying fields have to shuffle them on every transition.
+- The state assigning the next state is the one line that separates this from strategy.
+- When the states carry no behaviour of their own, a transition table is smaller, testable, and drawable.
+:::

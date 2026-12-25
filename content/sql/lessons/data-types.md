@@ -25,6 +25,20 @@ The type is a promise about what can be stored and how it compares, sorts and
 arithmetics. Getting it wrong is cheap on day one and expensive at every
 point after.
 
+| Storing | Use | Never |
+| --- | --- | --- |
+| Money | `INTEGER` of the smallest unit, or `DECIMAL` | A float |
+| A date | `DATE`, or ISO `YYYY-MM-DD` text | Local-format text |
+| A timestamp | `TIMESTAMP WITH TIME ZONE` | A zone-less timestamp |
+| Text | `TEXT`, or `VARCHAR(n)` with a chosen `n` | `VARCHAR(255)` by habit |
+| A flag | `BOOLEAN`, else `INTEGER` + `CHECK (c IN (0,1))` | A bare integer |
+| Structured, queryable data | Real columns | JSON |
+
+:::warning
+SQLite's type affinity accepts almost anything in any column. Declare new tables
+`STRICT` so it enforces the types you wrote.
+:::
+
 ## Money is the one that bites
 
 ```sql standalone
@@ -497,21 +511,15 @@ hold is a branch somebody has to write, or a bug nobody catches.
 
 ## Common mistakes
 
-**Floats for money.** Sums drift and equality fails.
-
-**Dates as local-format text.** Sorts wrongly and is ambiguous.
-
-**`TIMESTAMP` without a zone.** Meaning depends on the reader.
-
-**`VARCHAR(255)` by habit.** A limit nobody chose, applied to data that may
-exceed it.
-
-**Booleans with no `CHECK` on a database without the type.** `is_active = 7`
-becomes storable.
-
-**JSON for queryable data.** No index, no foreign key, no constraint.
-
-**Relying on SQLite affinity.** Use `STRICT` on new tables.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Floats for money | Sums drift and equality fails | Whole units, or `DECIMAL` |
+| Dates as local-format text | Sorts wrongly, and is ambiguous worldwide | ISO `YYYY-MM-DD` |
+| `TIMESTAMP` without a zone | The meaning depends on who reads it | Store the zone, or store UTC |
+| `VARCHAR(255)` by habit | A limit nobody chose, on data that may exceed it | Choose the limit, or use `TEXT` |
+| A boolean with no `CHECK` where there is no boolean type | `is_active = 7` becomes storable | `CHECK (is_active IN (0, 1))` |
+| JSON for queryable data | No index, no foreign key, no constraint | Real columns |
+| Relying on SQLite affinity | Any type goes anywhere | `STRICT` tables |
 
 ## Practice
 
@@ -625,3 +633,11 @@ of "the report does not match the invoice", and one line of schema makes the
 disagreement impossible.
 
 </details>
+
+:::keypoints
+- The type is the first constraint: it decides what sorting and ranges even mean.
+- Never store money in a float; use whole units of the smallest denomination.
+- ISO 8601 (`YYYY-MM-DD`) is the only text date format that sorts correctly.
+- A timestamp without a time zone is ambiguous the moment it leaves your machine.
+- Data you filter, join or constrain on belongs in columns, not in JSON.
+:::

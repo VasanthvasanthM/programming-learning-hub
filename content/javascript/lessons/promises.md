@@ -21,6 +21,25 @@ faq:
     answer: Rarely for sequencing, but the combinators are still the way to run things in parallel. await Promise.all([...]) is the normal modern shape.
 ---
 
+A **promise** is an object standing for a value that is not ready yet.
+
+| State | Means |
+| --- | --- |
+| Pending | Not finished |
+| Fulfilled | Finished with a value |
+| Rejected | Finished with an error |
+
+It settles **once** and then never changes.
+
+**The four combinators**
+
+| Call | Settles when | Gives |
+| --- | --- | --- |
+| `Promise.all` | All succeed, or one fails | An array, or the first error |
+| `Promise.allSettled` | All finish | Status and value for each |
+| `Promise.race` | The first one settles | That result, success or failure |
+| `Promise.any` | The first one **succeeds** | That value |
+
 ## Making and consuming
 
 ```javascript
@@ -189,16 +208,12 @@ timed out after 5ms
 
 ## Common mistakes
 
-**Forgetting to return inside `then`.** The next step receives `undefined`.
-
-**`catch` in the middle of a chain.** Everything after it runs as if nothing
-failed.
-
-**Creating a promise around something already promise-based.** If it returns a
-promise, just use it.
-
-**Starting work only when you `await`.** The promise starts when it is created
-— which is how you run things in parallel by creating first and awaiting after.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting to `return` inside `then` | The next step receives `undefined` | Return the value or the promise |
+| `catch` in the middle of a chain | Everything after it runs as if nothing failed | Put `catch` at the end |
+| Wrapping something already promise-based | Pointless extra layer | If it returns a promise, just use it |
+| Expecting work to start at `await` | It started when the promise was **created** | Create first, await later, to run in parallel |
 
 ## Practice
 
@@ -220,3 +235,11 @@ resolves to `undefined` and the rest of the chain carries that along — the sam
 missing-return trap as in `map`, one link further down.
 
 </details>
+
+:::keypoints
+- A promise settles once, then holds a fixed result.
+- `then` returns a new promise, which is what flattens nesting into a chain.
+- An error falls through the chain to the first `catch` after it.
+- A promise starts its work when **created**, not when awaited.
+- `all`, `allSettled`, `race` and `any` cover almost every multi-promise case.
+:::

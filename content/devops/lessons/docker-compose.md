@@ -29,6 +29,23 @@ right network, is tedious and easy to get wrong.
 
 Compose puts the whole thing in one file.
 
+On this page you will learn how to:
+
+- describe a whole stack — app, database, cache — in one file
+- make `depends_on` actually wait for a service to be *ready*
+- use service names as hostnames, and quote your ports
+- tell `down` from `down -v`, the flag that deletes your data
+
+:::syntax
+```bash
+docker compose up -d           # create and start everything
+docker compose ps              # what is running, and its health
+docker compose down            # remove it all, keeping volumes
+```
+
+Run these from the directory holding `compose.yaml`.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -94,9 +111,11 @@ $ docker compose up -d
  ✔ Container shop-site-api-1    Started      6.4s
 ```
 
+:::note
 Read that output closely. `db` says **Healthy**, not "Started" — because of the
 healthcheck. And `api` started only after it, at 6.4 seconds. That ordering is
 the single most valuable thing on this page.
+:::
 
 ## The keys you will actually use
 
@@ -113,9 +132,11 @@ the single most valuable thing on this page.
 | `restart:` | What to do when it exits |
 | `command:` | Override the image's `CMD` |
 
-**Quote your ports.** `- 8080:3000` is fine, but `- 5432:5432` is also fine
-while `- 22:22` is read by YAML as the number 1342 (minutes and seconds). Always
-write `- "5432:5432"` and the problem never exists.
+:::warning
+Quote your ports. `- 8080:3000` is fine and `- 5432:5432` is fine, but `- 22:22`
+is read by YAML as the number 1342 — minutes and seconds. Always write
+`- "5432:5432"` and the problem never exists.
+:::
 
 ## Services talk by service name
 
@@ -140,9 +161,11 @@ REDIS_URL: redis://cache:6379
 ports**. Neither service publishes a port, and neither needs to. Only `api` has
 a `ports:` entry, because only `api` is reached from outside.
 
+:::warning
 The container is actually called `shop-site-db-1` — project name, service name,
 number — but you never use that name for networking. The service name is what
 DNS resolves.
+:::
 
 ## depends_on — the trap
 
@@ -163,8 +186,10 @@ api-1  | Error: connect ECONNREFUSED 172.19.0.3:5432
 api-1  | Error: connect ECONNREFUSED 172.19.0.3:5432
 ```
 
+:::warning
 The database container *is* running — its process just is not accepting
 connections yet. `depends_on` did exactly what it promises and nothing more.
+:::
 
 **The fix is a healthcheck plus a condition:**
 
@@ -198,9 +223,11 @@ shop-site-db-1       postgres:16    Up 2 minutes (healthy)    5432/tcp
 
 `(healthy)` in the status is how you confirm the check is working.
 
-**Even so, make your app retry.** A healthcheck covers startup; it does nothing
+:::tip
+Even so, make your app retry. A healthcheck covers startup; it does nothing
 about the database restarting at three in the morning. `depends_on` solves
 ordering, not resilience.
+:::
 
 ## Why it works — Compose resolves a dependency graph
 
@@ -278,8 +305,10 @@ of its parts, because Compose parallelises what it can. And `api` is held up by
 a *chain* — `db`, then `migrate`, then itself — which is why adding a migration
 step to a stack makes startup noticeably slower.
 
-**A circular `depends_on` has no valid order at all**, and the loop above would
-hit that case. Compose detects it and refuses the file rather than deadlocking.
+:::note
+A circular `depends_on` has no valid order at all, and the loop above would hit
+that case. Compose detects it and refuses the file rather than deadlocking.
+:::
 
 ## up, down, and the destructive flag
 
@@ -311,9 +340,13 @@ $ docker compose down -v
  ✔ Network shop-site_default    Removed    0.1s
 ```
 
-The volume is gone and so is the database. `-v` is genuinely useful for
-resetting a development environment and is exactly how people destroy one by
-accident. **Never type it without reading the line twice.**
+The volume is gone and so is the database. `-v` is genuinely useful for resetting a development environment, and it is
+exactly how people destroy one by accident.
+
+:::warning
+Never type `down -v` without reading the line twice. The volume is deleted and
+there is no recovery.
+:::
 
 ## Overriding for development
 
@@ -345,10 +378,12 @@ $ docker compose config | grep -A2 "command:"
       - run
 ```
 
-**`docker compose config` is the command to reach for when something is not
-behaving as the file seems to say.** It prints the merged, fully resolved
+:::tip
+`docker compose config` is the command to reach for when something is not
+behaving as the file seems to say. It prints the merged, fully resolved
 configuration — every override applied, every variable substituted — which is
 what Compose is actually acting on.
+:::
 
 ## Real-world scenarios
 
@@ -407,21 +442,15 @@ running. Use `run --rm` for tasks and `exec` for poking at a live service.
 
 ## Common mistakes
 
-**Relying on `depends_on` for readiness.** It waits for the container, not the
-program. Use a healthcheck.
-
-**Using the container name as a hostname.** Use the service name.
-
-**Unquoted ports.** `"22:22"` must be quoted or YAML reads it as a number.
-
-**`down -v` out of habit.** It deletes your volumes.
-
-**Forgetting `--build`.** `up` happily reuses a stale image.
-
-**Keeping the `version:` key.** It is obsolete and ignored.
-
-**Committing an override file.** `compose.override.yaml` is for local settings;
-it should be in `.gitignore`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Relying on `depends_on` for readiness | The app connects seconds too early and logs `ECONNREFUSED` | A `healthcheck` plus `condition: service_healthy` — and retries in the app |
+| Using the container name as a hostname | `shop-site-db-1` looks plausible and does not resolve | Use the service name: `db` |
+| Unquoted ports | YAML reads `22:22` as the number 1342 | Always `- "22:22"` |
+| `down -v` out of habit | Your volumes, and the data in them, are deleted | `docker compose stop` when you only want things to stop |
+| Forgetting `--build` | `up` reuses a stale image and your change does not appear | `docker compose up -d --build` |
+| Keeping the `version:` key | Compose warns and ignores it | Delete the line |
+| Committing `compose.override.yaml` | Local-only settings reach everyone else | Add it to `.gitignore` |
 
 ## Practice
 
@@ -453,3 +482,12 @@ change `api` to `depends_on: {db: {condition: service_healthy}}`. The second fix
 is in the application: retry the connection with a short backoff. You want both,
 because the healthcheck only helps at startup — if the database restarts later,
 nothing re-runs `depends_on`, and only the retry logic saves you.
+
+:::keypoints
+- Compose creates one network and puts every service on it, so the **service name** is the hostname.
+- Only the service reached from outside needs `ports:`. A database needs none.
+- `depends_on` waits for the container, not the program. Add a `healthcheck` and `condition: service_healthy`.
+- A healthcheck covers startup only — make the application retry as well.
+- Quote every port: unquoted `22:22` is read by YAML as a number.
+- `down` keeps volumes; `down -v` deletes them, and there is no recovery.
+:::

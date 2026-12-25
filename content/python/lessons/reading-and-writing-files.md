@@ -21,8 +21,17 @@ faq:
     answer: By default Python translates "\\n" to the platform line ending. For csv files pass newline="" so the csv module controls it, otherwise you get blank lines between rows on Windows.
 ---
 
-Opening a file in a `with` block is the only form worth learning — it closes the
+Opening a file in a `with` block is the only form worth learning. It closes the
 file for you, including when an error happens.
+
+:::syntax
+```python
+with open(path, mode, encoding="utf-8") as handle:
+    ...
+```
+
+Always pass `encoding`. Always use `with`.
+:::
 
 ## Writing, then reading
 
@@ -47,6 +56,14 @@ The file is closed as soon as the block ends. There is no `close()` to forget.
 
 ## The modes
 
+| Mode | Means | If the file exists | If it does not |
+| --- | --- | --- | --- |
+| `"r"` | Read (the default) | Reads it | `FileNotFoundError` |
+| `"w"` | Write | **Empties it** | Creates it |
+| `"a"` | Append | Adds to the end | Creates it |
+| `"x"` | Create | `FileExistsError` | Creates it |
+| `"rb"` / `"wb"` | The same, in bytes | — | For images and other binary |
+
 ```python
 with open("log.txt", "w", encoding="utf-8") as handle:
     handle.write("one\n")
@@ -66,17 +83,12 @@ three
 
 ```
 
-`"one"` and `"two"` are gone. `"w"` empties the file the moment it opens it,
-before a single byte is written. That is worth internalising before you point it
-at something you care about.
+:::warning
+`"one"` and `"two"` are gone. `"w"` empties the file **the moment it opens it**,
+before a single byte is written.
 
-| Mode | Means |
-|---|---|
-| `"r"` | read, the default; error if missing |
-| `"w"` | write, truncating; creates if missing |
-| `"a"` | append; creates if missing |
-| `"x"` | create, and fail if it already exists |
-| `"rb"` / `"wb"` | the same in bytes, for images and other binary |
+Internalise that before you point it at something you care about.
+:::
 
 ## Reading line by line
 
@@ -95,14 +107,24 @@ beta
 gamma
 ```
 
-`rstrip()` removes the newline each line carries. Looping over the handle reads
-one line at a time, so a ten-gigabyte file costs the same memory as a small one.
+| You want | Use |
+| --- | --- |
+| One line at a time, any file size | `for line in handle:` |
+| A list of lines | `handle.readlines()` |
+| The whole thing as one string | `handle.read()` |
+
+:::tip
+Looping over the handle reads one line at a time, so a ten-gigabyte file costs the
+same memory as a small one. `read()` loads everything.
+:::
+
+`rstrip()` removes the newline each line carries.
 
 ## Why it works
 
-`with` uses the **context manager** protocol: the object is asked to set itself
-up on entry and to clean up on exit, and the clean-up runs whatever happens —
-normal end, `return`, or exception.
+`with` uses the **context manager** protocol: the object is asked to set itself up
+on entry and to clean up on exit — and the clean-up runs whatever happens: normal
+end, `return`, or exception.
 
 ```python
 class Noisy:
@@ -129,7 +151,7 @@ caught: something failed
 ```
 
 `closed` printed even though the body raised. That is exactly what a file needs,
-and why the alternative is worse:
+and why the manual alternative is worse:
 
 ```python
 handle = open("leak.txt", "w", encoding="utf-8")
@@ -144,12 +166,15 @@ print("the with block does this for you")
 the with block does this for you
 ```
 
+:::note
 An unclosed file may hold buffered data that never reaches the disk, and on
 Windows it keeps the file locked against other programs.
+:::
 
-The encoding argument matters for a different reason. Without it, Python uses a
-platform default, so the same program reads a file correctly on one machine and
-produces mojibake on another. Name it and the behaviour is the same everywhere.
+The `encoding` argument matters for a different reason: without it Python uses a
+**platform default**, so the same program reads a file correctly on one machine
+and produces mojibake on another. Name it and the behaviour is identical
+everywhere.
 
 ## Handling a missing file
 
@@ -183,19 +208,19 @@ written via pathlib
 True .txt data.txt
 ```
 
-`pathlib` joins paths with `/` correctly on every operating system, which is
-better than gluing strings together with backslashes.
+:::tip
+`pathlib` joins paths with `/` correctly on every operating system — far better
+than gluing strings together with backslashes.
+:::
 
 ## Common mistakes
 
-**Opening with `"w"` when you meant `"a"`.** The old contents are gone
-immediately.
-
-**Omitting `encoding`.** Works on your machine, fails on someone else's.
-
-**`read()` on a large file.** Loop over the handle instead.
-
-**Forgetting that a line keeps its `\n`.** Use `.rstrip()` before comparing.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `"w"` where you meant `"a"` | The old contents are gone instantly | `"a"` to append |
+| Omitting `encoding` | Works on your machine, mangles text on another | `encoding="utf-8"`, every time |
+| `read()` on a large file | Memory exhausted | Loop over the handle |
+| Forgetting a line keeps its `\n` | `line == "a"` is `False` | `.rstrip()` before comparing |
 
 ## Practice
 
@@ -216,3 +241,11 @@ print([line.rstrip() for line in lines])
 line, which is why a comparison like `line == "a"` fails until it is stripped.
 
 </details>
+
+:::keypoints
+- Always open files with `with`, so they close on every exit path.
+- Always pass `encoding="utf-8"` — the default is platform-dependent.
+- `"w"` empties the file on open; `"a"` appends.
+- Loop over the handle to read a file of any size one line at a time.
+- Use `pathlib.Path` to build paths, not string concatenation.
+:::

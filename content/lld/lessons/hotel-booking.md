@@ -21,22 +21,54 @@ faq:
     answer: Overbooking on purpose. Hotels deliberately sell more rooms than they have, which turns the hard availability limit into a policy and needs a rule for who gets moved.
 ---
 
+Rooms of one type are interchangeable, so do not track *which* room a guest gets —
+track **how many** of that type are taken on each night.
+
+On this page you will learn:
+
+- why availability for a stay is the minimum free count across its nights
+- why one night with one room free caps the whole booking, however empty the rest
+- why this is a count per night where car rental was an interval per vehicle
+- why a non-idempotent cancel is worse than a double booking
+
+:::syntax
+```python
+def availability(room_type, check_in, check_out) -> int:
+    return min(free_on(room_type, night) for night in nights(check_in, check_out))
+```
+
+The guest occupies the room on every night, so the bottleneck night caps the
+stay.
+:::
+
+| The question | Car rental | Hotel booking |
+| --- | --- | --- |
+| Is the unit unique? | Yes — this plate, this car | No — rooms of a type are interchangeable |
+| So availability is | Interval overlap, per vehicle | A count of rooms taken, per night |
+| And a conflict is | Two ranges overlapping on one plate | A night whose free count has reached zero |
+
+| What is actually graded | The answer |
+| --- | --- |
+| Whether rooms are assigned at booking | No. Count per night, and let the front desk assign room 412 on arrival |
+| How a stay's availability is computed | The minimum free count across its nights, not the first night or an average |
+| Whether check-out is a night | It is not. Check-in to the night before check-out — the same half-open range as a car rental |
+| What `availability` returns | A count, so "we have one, you asked for two" is expressible — worth far more to a guest than "not available" |
+
+:::note
+`RateRule` takes a single **night**, not a range. Hotel rates vary by night, so
+the total is a sum over nights — a `rate(days)` signature cannot express a
+weekend surcharge.
+:::
+
 ## Clarify first
 
-**Are rooms of a type interchangeable?** The question that decides the data
-structure. If guests book "a double" rather than "room 412", this is counting.
-
-**Can a guest book several rooms at once?** Yes, usually, and it must be all or
-nothing across every night.
-
-**Is check-out day a night?** No — the stay covers check-in to the night before
-check-out, the same half-open range as a car rental.
-
-**Does the hotel overbook?** Ask. It is the extension question and hotels really
-do it.
-
-**Are rates per night and variable?** Then pricing is a strategy, and the total is
-a sum over nights rather than one multiplication.
+| Ask | Why it matters |
+| --- | --- |
+| Are rooms of a type interchangeable? | The question that decides the data structure. If guests book "a double" rather than "room 412", this is counting |
+| Can a guest book several rooms at once? | Yes, usually — and it must be all or nothing across every night |
+| Is check-out day a night? | No. The stay covers check-in to the night before check-out, the same half-open range as a car rental |
+| Does the hotel overbook? | Ask. It is the extension question, and hotels really do it |
+| Are rates per night and variable? | Then pricing is a strategy, and the total is a sum over nights rather than one multiplication |
 
 ## Entities and relationships
 
@@ -220,6 +252,16 @@ twice and the hotel starts selling rooms it does not have — which is a far wor
 failure than the double-booking it looks like. Remove the booking and decrement in
 the same transaction, keyed on the booking still existing.
 
+Collected:
+
+| The concern | The answer |
+| --- | --- |
+| The count is a read-then-write | Make the increment conditional *per night* — `... WHERE booked + :rooms <= :total` — and require that it affects exactly one row for **every** night of the stay, inside one transaction |
+| Deadlock between overlapping stays | Lock the nights in date order. Sorting costs nothing and removes the possibility — the same rule as claiming cinema seats in sorted order |
+| All or nothing | Not optional. A booking that succeeds for two nights of three has sold a stay the hotel cannot honour, and the guest finds out at the front desk |
+| Stale reads | Fine. A search page may show availability from a cache that is a few seconds old; the booking itself must go to the authoritative counter |
+| Cancellation | Must be idempotent. A cancel processed twice decrements the count twice and the hotel oversells silently — a worse failure than the double booking it resembles |
+
 ## The same design in Java
 
 ```java
@@ -350,21 +392,14 @@ small fixed enum, the counts by an unbounded set of dates.
 
 ## Common mistakes
 
-**Modelling individual rooms and assigning one at booking.** Creates contention
-the business does not have, and prevents the front desk reorganising on the day.
-
-**Checking only the first or last night.** Accepts stays the hotel cannot honour.
-
-**Treating check-out as a night.** Charges and blocks one night too many, every
-booking.
-
-**A single availability number per room type.** Cannot express "full on Tuesday,
-empty on Wednesday", which is the normal state of a hotel.
-
-**A non-idempotent cancel.** Decrements twice and the hotel oversells silently.
-
-**Recomputing availability from the booking list on every search.** Correct and
-needlessly slow; the per-night counter exists precisely so that search is cheap.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Modelling individual rooms and assigning one at booking | Contention the business does not have, and the front desk can no longer reorganise on the day | Count per night; assign the room on arrival |
+| Checking only the first or last night | Stays are accepted that the hotel cannot honour | The minimum free count across every night |
+| Treating check-out as a night | Charges and blocks one night too many, on every booking | Half-open: check-in to the night before check-out |
+| A single availability number per room type | It cannot express "full on Tuesday, empty on Wednesday" — the normal state of a hotel | One count per room type per night |
+| A non-idempotent cancel | It decrements twice and the hotel oversells silently | Remove the booking and decrement in one transaction, keyed on the booking still existing |
+| Recomputing availability from the booking list on every search | Correct and needlessly slow | The per-night counter exists precisely so search is cheap |
 
 ## The extension question
 
@@ -389,3 +424,12 @@ Worth adding that overbooking is only rational because cancellations are
 predictable in aggregate. That makes the overbooking percentage a measured
 quantity rather than a guess, and it is the kind of number that should be
 configurable per property rather than compiled in.
+
+:::keypoints
+- Rooms of a type are interchangeable, so count how many are taken per night rather than tracking which room is whose.
+- Availability for a stay is the minimum free count across its nights — the bottleneck night caps the booking.
+- Check-out is not a night: the stay is half-open, exactly like a car rental's range.
+- A multi-night booking is all or nothing, in one transaction, with the nights locked in date order.
+- Return a count rather than a boolean, so "we have one, you asked for two" can be said.
+- Make cancellation idempotent: decrementing twice oversells the hotel, which is worse than a double booking.
+:::

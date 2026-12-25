@@ -21,6 +21,22 @@ faq:
     answer: "name" in obj, or Object.hasOwn(obj, "name") to ignore inherited ones. Comparing to undefined cannot tell a missing key from one deliberately set to undefined.
 ---
 
+:::syntax
+```javascript
+const obj = { key: "value", other: 1 };
+obj.key           // read — undefined if absent, never an error
+obj["key"]        // the same, with a computed name
+obj.a?.b          // safe read through a possibly-missing a
+"key" in obj      // does it exist at all?
+delete obj.key    // remove it
+```
+:::
+
+:::warning
+Reading a missing key gives `undefined` rather than throwing. Convenient — and
+it hides typos until something downstream fails.
+:::
+
 ## Making and reading
 
 ```javascript
@@ -174,14 +190,12 @@ ana { age: 31, city: 'Lisbon' }
 
 ## Common mistakes
 
-**Assuming a typo will throw.** It gives `undefined` and fails later.
-
-**`obj.a.b` without `?.`** when `a` may be missing.
-
-**`value === undefined` to test presence.** Use `in` or `Object.hasOwn`.
-
-**Using an object where a `Map` belongs** — non-string keys, frequent additions
-and deletions, or when order matters.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Assuming a typo will throw | You get `undefined`, and it fails later somewhere else | Optional chaining, and types |
+| `obj.a.b` where `a` may be missing | `Cannot read properties of undefined` | `obj.a?.b` |
+| `value === undefined` to test presence | A key set **to** `undefined` looks absent | `"key" in obj`, or `Object.hasOwn` |
+| An object where a `Map` belongs | Non-string keys, order and size all go wrong | Use a `Map` |
 
 ## Practice
 
@@ -198,3 +212,11 @@ The second line shows `?.` returning `undefined` instead of throwing, and `in`
 confirming the key is genuinely absent.
 
 </details>
+
+:::keypoints
+- An object maps **string** keys to values; any other key is converted to a string.
+- A missing key reads as `undefined` — no error, which is why typos survive.
+- `?.` stops a nested read safely; `in` and `Object.hasOwn` test presence properly.
+- Shorthand `{ name }` and computed `{ [key]: value }` are everyday syntax.
+- Reach for a `Map` when keys are not strings, or when order and size matter.
+:::

@@ -28,6 +28,23 @@ Ansible sets up your servers for you.
 You write down what you want — nginx installed, a config file in place, the service
 running. Ansible connects to each server and makes it true.
 
+On this page you will learn how to:
+
+- see what "agentless" means in practice — connect, run, clean up
+- write an inventory of groups, and groups made of groups
+- pick machines with a host pattern: add, narrow with `:&`, remove with `:!`
+- prove a pattern selects what you think with `--list-hosts`
+- tell `UNREACHABLE` from `FAILED`, which have different causes
+
+:::syntax
+```bash
+ansible <host-pattern> -m <module> -a '<arguments>'
+ansible-playbook <playbook.yml> --limit '<host-pattern>'
+```
+
+The pattern chooses the machines, the module does the work. Quote the pattern.
+:::
+
 ## Ansible is agentless
 
 Most tools need software installed on every server you manage. Ansible does not.
@@ -51,11 +68,17 @@ For each task, Ansible:
 
 Nothing is left behind.
 
-**What you need on each server:** SSH access and Python. Linux servers already
-have both.
+:::note
+Each server needs only two things: SSH access and a Python interpreter. Every
+mainstream Linux distribution ships both, so a new machine is usually ready to
+be managed the moment you add it to the inventory.
+:::
 
-**The trade-off:** Ansible crosses the network for every task. That is fine for
-ten servers. For hundreds, you will need to tune it.
+:::warning
+Ansible crosses the network for every task on every host. That is comfortable
+for ten servers and slow for several hundred, where you start tuning `forks`,
+enabling pipelining, and caching facts.
+:::
 
 ## The commands
 
@@ -89,10 +112,13 @@ db-1 | UNREACHABLE! => {
 
 `db-1` did not answer at all.
 
-**Note:** `-m ping` is not a network ping. Ansible logs in over SSH and runs a tiny
-Python program. So `pong` proves everything works — DNS, SSH, your key, and Python.
+:::note
+`-m ping` is not a network ping. Ansible resolves the name, logs in over SSH and
+runs a tiny Python program on the far side. So `pong` is a much stronger claim
+than a network ping: DNS, SSH, your key and Python all worked.
+:::
 
-**UNREACHABLE is not FAILED:**
+The two bad outcomes are not the same thing, and they have different causes:
 
 | Result | Means |
 | --- | --- |
@@ -156,11 +182,16 @@ A host pattern picks which servers to run on.
 | `web:!canary` | Not this group — **removes** | web servers except the canary |
 | `web-*` | Wildcard | every name starting `web-` |
 
-Think of it as three steps, always in this order:
+A pattern is resolved in a fixed order, whatever order you write the terms in:
 
-1. **Add** the plain names together.
-2. **Narrow** to the `&` groups.
-3. **Remove** the `!` groups.
+| Order | Terms | Set operation |
+| --- | --- | --- |
+| 1 | plain names, groups and wildcards | **Add** — union them together |
+| 2 | `:&group` | **Narrow** — keep only hosts also in that group |
+| 3 | `:!group` | **Remove** — drop every host in that group |
+
+That order is why `web:&staging:!canary` means "web servers that are also in
+staging, minus the canary" and never anything else.
 
 ## Why it works
 
@@ -295,8 +326,10 @@ playbook: deploy.yml
 
 `--list-hosts` runs nothing. It just tells you which servers match.
 
-**Always quote the pattern.** Your shell treats `!`, `*` and `&` as special
-characters:
+:::warning
+Always quote the pattern. Your shell treats `!`, `*` and `&` as special
+characters and will consume them before Ansible sees the argument.
+:::
 
 ```bash
 $ ansible-playbook deploy.yml --limit web:!canary      # breaks
@@ -334,12 +367,15 @@ No. Add it to the inventory. It needs SSH and Python, which it already has.
 
 ## Common mistakes
 
-- Treating "no hosts matched" as success. It exits `0` and does nothing.
-- Using `:` when you meant `:&`. One picks far more servers.
-- Forgetting quotes. The shell eats `!`, `*` and `&`.
-- Mixing up `UNREACHABLE` and `FAILED`. One is SSH, one is the task.
-- Thinking `-m ping` is a network ping. It is a full SSH login.
-- Skipping `--list-hosts` on a limit you typed by hand.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Treating "no hosts matched" as success | The run exits `0` having touched nothing, and the deploy script moves on happily | Read the host count, and run `--list-hosts` before the real run |
+| Writing `:` where you meant `:&` | A union instead of an intersection, so far more machines are selected than you intended | `web:&staging` narrows to the overlap; `web:staging` adds the two together |
+| Leaving the pattern unquoted | The shell consumes `!`, `*` and `&` before Ansible ever sees them | Single-quote every pattern: `--limit 'web:!canary'` |
+| Confusing `UNREACHABLE` with `FAILED` | You debug the playbook when the problem is SSH, or the reverse | `UNREACHABLE` is login; `FAILED` is the task. Try `ssh` by hand for the first |
+| Thinking `-m ping` is a network ping | A passing check is read as a much weaker claim than it is | It is a full SSH login plus Python on the target; `pong` proves the whole chain |
+| Skipping `--list-hosts` on a hand-typed limit | A typo such as `webb` selects nothing, changes nothing, and reports success | Run the limit with `--list-hosts` first; it takes a second |
+| `ansible all -m ping` works but the playbook cannot connect | The two commands are reading a different inventory or logging in as a different user | Check `-i` and `remote_user` in the playbook against the ad-hoc command |
 
 ## Practice
 
@@ -370,5 +406,17 @@ $ ansible web --list-hosts
 
 Compare the two lists. The missing overlap is your answer.
 
-**The lesson:** exit code `0` does not mean work happened. If a script checks only
-the exit code, it will report a clean deploy to zero servers forever.
+:::warning
+Exit code `0` does not mean work happened. A script that checks only the exit
+code will report a clean deploy to zero servers, every time, for as long as the
+typo survives.
+:::
+
+:::keypoints
+- Ansible is agentless: it logs in over SSH, copies a small Python program, runs it, reads the result and deletes it.
+- The inventory is your list of machines in groups, and one machine can belong to many groups.
+- A host pattern resolves in a fixed order — add the plain terms, narrow to the `:&` terms, remove the `:!` terms.
+- A pattern that matches nothing is not an error: Ansible exits `0` having done nothing at all.
+- `--list-hosts` answers "which machines?" without running anything. Use it on every limit you type by hand.
+- `UNREACHABLE` means Ansible never logged in; `FAILED` means it logged in and the task did not work.
+:::

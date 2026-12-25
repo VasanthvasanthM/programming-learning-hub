@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -37,7 +37,22 @@
 <div class="prose"><p><code>sleep(n)</code> pauses <strong>one virtual user</strong> for <code>n</code> seconds.</p>
 <p>That is the whole feature. Use it to stand in for the time a real person
 spends reading a page or filling in a form.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>what think time stands in for, and what it costs to leave out</li>
+<li>which metric <code>sleep()</code> inflates and which it leaves alone</li>
+<li>why sleeping does not slow an arrival-rate test down</li>
+<li>why identical think time is worse than randomised think time</li>
+</ul>
 <h2 id="example">Example</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> { sleep } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
+
+<span class="hljs-title function_">sleep</span>(<span class="hljs-number">0.3</span>);                    <span class="hljs-comment">// a fixed pause, in SECONDS</span>
+<span class="hljs-title function_">sleep</span>(<span class="hljs-number">1</span> + <span class="hljs-title class_">Math</span>.<span class="hljs-title function_">random</span>() * <span class="hljs-number">3</span>);  <span class="hljs-comment">// between 1 and 4 seconds</span></code></pre></figure>
+<p>Seconds, not milliseconds, and it pauses only the virtual user that calls it.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check, sleep } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -90,8 +105,7 @@ Nobody browses like that.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">no sleep     request -&gt; response -&gt; request -&gt; response -&gt; ...
 with sleep   request -&gt; response -&gt; wait 30s -&gt; request -&gt; ...</code></pre></figure>
 <p>Leaving sleep out changes the numbers a lot:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Setup</th>
 <th>Requests per second</th>
@@ -107,10 +121,15 @@ with sleep   request -&gt; response -&gt; wait 30s -&gt; request -&gt; ...</code
 <td>about 1.6</td>
 </tr>
 </tbody>
-</table>
-<p>Same 50 VUs. <strong>300 times the load.</strong></p>
+</table></div><p>Same 50 VUs. <strong>300 times the load.</strong></p>
 <p>So &quot;we tested 50 users and it was fine&quot; means nothing on its own. You have to
 say whether those users were thinking.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>This is the single biggest source of load tests that are secretly far harsher
+than production. A VU count without a think time attached is not a traffic
+description, and the two readings differ by orders of magnitude.</p>
+</div>
 <h2 id="the-metric-it-inflates">The metric it inflates</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">http_req_duration    the request only.        sleep is NOT counted here.
 iteration_duration   the whole function.      sleep IS counted here.</code></pre></figure>
@@ -118,6 +137,46 @@ iteration_duration   the whole function.      sleep IS counted here.</code></pre
 like a broken service. It is just your own pause.</p>
 <p><strong>Read <code>http_req_duration</code> for latency.</strong> Use <code>iteration_duration</code> to work out
 how long a VU is busy, not how fast the site feels.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Metric</th>
+<th>Covers</th>
+<th>Includes <code>sleep()</code>?</th>
+<th>Read it to answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>http_req_duration</code></td>
+<td>one request, first byte sent to last byte received</td>
+<td>no</td>
+<td>how fast is the service?</td>
+</tr>
+<tr>
+<td><code>http_req_waiting</code></td>
+<td>time to first byte — the server's own thinking</td>
+<td>no</td>
+<td>is it the server or the transfer?</td>
+</tr>
+<tr>
+<td><code>iteration_duration</code></td>
+<td>one whole run of the default function</td>
+<td><strong>yes</strong></td>
+<td>how long does one VU hold a slot?</td>
+</tr>
+<tr>
+<td><code>group_duration</code></td>
+<td>one <code>group()</code> block</td>
+<td>yes, if the sleep is inside it</td>
+<td>how long does this step of the journey take?</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A latency threshold on <code>iteration_duration</code> is asserting your own <code>sleep()</code>
+calls. It will fail every run on a realistic script, and the fix people reach
+for is removing the think time — which breaks the model instead of the gate.</p>
+</div>
 <h2 id="sleep-with-an-arrival-rate-executor">Sleep with an arrival-rate executor</h2>
 <p>This part surprises people.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
@@ -171,8 +230,7 @@ how long a VU is busy, not how fast the site feels.</p>
 <p>The half second did not reduce the load at all. An arrival-rate executor
 starts iterations on a clock, so a sleeping VU is just a busy VU. The sleep
 costs you <strong>VUs, not requests</strong>.</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Executor</th>
 <th>Effect of adding sleep</th>
@@ -188,9 +246,14 @@ costs you <strong>VUs, not requests</strong>.</p>
 <td>same rate, more VUs used</td>
 </tr>
 </tbody>
-</table>
-<p>So if someone says &quot;we added think time and the load dropped&quot;, they are using
+</table></div><p>So if someone says &quot;we added think time and the load dropped&quot;, they are using
 a VU-based executor.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing is wrong in either case. They are answering different questions: one
+asks what a fixed set of clients produces, the other what it costs to serve a
+fixed arrival rate.</p>
+</div>
 <h2 id="randomised-think-time">Randomised think time</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check, sleep } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -216,6 +279,43 @@ a VU-based executor.</p>
 arrives in bursts instead of a steady stream.</p>
 <p>A service that handles a smooth 15 requests per second may fall over when 45
 arrive at once.</p>
+<p>Think time is a property of the journey, not a constant to copy:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Journey</th>
+<th>Realistic think time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading an article</td>
+<td>tens of seconds</td>
+</tr>
+<tr>
+<td>Browsing a catalogue</td>
+<td>a few seconds per page</td>
+</tr>
+<tr>
+<td>Filling in a checkout form</td>
+<td>a few seconds per field group</td>
+</tr>
+<tr>
+<td>A mobile app polling in the background</td>
+<td>fixed interval, no variance</td>
+</tr>
+<tr>
+<td>A server-to-server API client</td>
+<td>none at all</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Randomise around the figure rather than replacing it. `sleep(1 + Math.random()</p>
+<ul>
+<li>3)` keeps an average near 2.5 seconds while scattering the arrivals, which
+is what real users do.</li>
+</ul>
+</div>
 <blockquote>
 <p><strong>No output block here.</strong> This test is time-based and random, so the
 iteration count changes every run. There is no fixed number to show you.</p>
@@ -233,17 +333,56 @@ a longer iteration means more VUs.</p>
 <p>Add the request time, then add some headroom. That is why the example above
 allocates 20 and allows up to 40.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong>No sleep at all</strong>, then calling the VU count a user count.</li>
-<li><strong>Reading <code>iteration_duration</code> as latency.</strong> It includes your sleep.</li>
-<li><strong>The same sleep for every VU.</strong> Creates bursts.</li>
-<li><strong>Sleeping between assets a browser fetches in parallel.</strong> It does not pause
-between images.</li>
-<li><strong>Expecting sleep to lower an arrival rate.</strong> It uses VUs instead.</li>
-<li><strong>Copying think time from another team.</strong> 30 seconds suits an article. A
-checkout is a few seconds. An API client is zero.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No sleep at all, then calling the VU count a user count</td>
+<td>50 VUs apply the traffic of thousands of real users</td>
+<td>add think time, and quote throughput rather than VU count</td>
+</tr>
+<tr>
+<td>Reading <code>iteration_duration</code> as latency</td>
+<td>the figure looks alarming because it contains your own pauses</td>
+<td>read <code>http_req_duration</code>; <code>iteration_duration</code> tells you how long a VU is held</td>
+</tr>
+<tr>
+<td>Gating a threshold on <code>iteration_duration</code></td>
+<td>it fails every run on a realistic script</td>
+<td>put latency gates on <code>http_req_duration</code></td>
+</tr>
+<tr>
+<td>The same sleep for every VU</td>
+<td>VUs wake in step and the load arrives in pulses</td>
+<td>randomise around the figure, e.g. <code>sleep(1 + Math.random() * 3)</code></td>
+</tr>
+<tr>
+<td>Sleeping between assets a browser fetches in parallel</td>
+<td>the model is slower than any real client</td>
+<td>pause between <em>pages</em>, not between the requests within one</td>
+</tr>
+<tr>
+<td>Expecting sleep to lower an arrival rate</td>
+<td>the rate holds and the VU pool drains instead</td>
+<td>sleep reduces load only under a VU-based executor</td>
+</tr>
+<tr>
+<td>Copying think time from another team</td>
+<td>an article's 30 seconds gets applied to an API client</td>
+<td>derive it from the journey being modelled</td>
+</tr>
+<tr>
+<td>A trailing sleep after the last request</td>
+<td><code>iteration_duration</code> grows while nothing extra is modelled</td>
+<td>end the iteration at the last request</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>Model a user who lands, reads, opens a result, reads again, and leaves.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check, sleep } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -344,7 +483,19 @@ allocated and 30 allowed gives room to spare.</li>
 <li><strong>No sleep after the last request.</strong> The session is over. A pause there
 only inflates a metric.</li>
 </ul>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>sleep(n)</code> pauses one virtual user for <code>n</code> <strong>seconds</strong> and affects nobody else.</li>
+<li>Without think time, 50 VUs can apply hundreds of times the load of 50 people.</li>
+<li><code>sleep()</code> is excluded from <code>http_req_duration</code> and included in <code>iteration_duration</code> — gate on the former.</li>
+<li>Under a VU executor, sleeping lowers throughput. Under an arrival-rate executor, it spends VUs and the rate holds.</li>
+<li>Identical think time makes VUs wake in step and arrive in bursts. Randomise around the figure.</li>
+<li><code>VUs needed = arrival rate × iteration duration</code> sizes <code>preAllocatedVUs</code> for you.</li>
+<li>Think time belongs to the journey: tens of seconds for an article, zero for a server-to-server client.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is sleep() required?</summary><p>No, and that is the problem. A script without it still runs, but each VU sends requests back to back. The throughput you measure is then much higher than real traffic would ever produce.</p></details><details class="faq__item"><summary>Does sleep() count towards http_req_duration?</summary><p>No. http_req_duration covers the request only. sleep() goes into iteration_duration, so that metric looks alarming on a realistic script even when nothing is wrong.</p></details><details class="faq__item"><summary>Should I randomise think time?</summary><p>Usually yes. If every VU sleeps the same amount, they all wake at the same moment and the load arrives in pulses. Real users are not in step with each other.</p></details><details class="faq__item"><summary>Does sleep() reduce the load an arrival-rate executor applies?</summary><p>No. It uses up more VUs instead, and the request rate stays the same. Under a VU-based executor it does reduce the load.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Think%20time%20and%20sleep">Report an error on this page</a></div>

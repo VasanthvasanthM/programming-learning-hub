@@ -76,6 +76,13 @@ Four different origins, one accepted shape:
 - the plain object has no declared type at all
 - property order does not matter
 
+| | |
+| --- | --- |
+| Compared | The shape: property names and their types |
+| Ignored | The type's name, its declaration site, `implements` |
+| The one exception | A `private` field makes a class effectively name-based |
+| The partial exception | Extra properties are rejected — but **only** on an object literal |
+
 ## What is actually compared
 
 The rule is simple: **does the value have everything the target needs?**
@@ -231,25 +238,21 @@ JavaScript objects are bags of properties. They come from literals, spreads,
 `Object.assign`, `JSON.parse`, and functions that return shapes nobody named.
 Most values never came from a class at all.
 
-So a type system over JavaScript cannot demand that every value was declared in
-advance and wired up with `implements`. It asks the only question that can be
+So such a type system cannot demand that every value was declared in advance
+and wired up with `implements`. It asks the only question that can be
 answered: does this value have what this slot needs.
 
-That is why a `JSON.parse` result can become a `Point`, why a class satisfies an
-interface it has never heard of, and why two libraries that each declare their
-own `Point` can pass values to each other.
+That is why two libraries can each declare their own `Point` and still pass
+values to each other.
 
 ## Common mistakes
 
-- **Expecting `implements` to be required.** It changes nothing about what a
-  class fits.
-- **Trusting the extra-property check.** It only fires on a literal. A
-  variable, a spread or a function result goes straight past.
-- **Using a type alias to make two primitives distinct.** `type UserId = string`
-  creates a nickname, not a type. Brand it.
-- **Thinking a `private` field is invisible.** The opposite. It makes a class
-  effectively name-based, because nothing else can produce a matching private
-  field.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `implements` to be required | It changes nothing about what a class fits | It is a check for you, not a requirement |
+| Trusting the extra-property check | It fires only on a **literal** — a variable or spread goes straight past | Annotate the variable too |
+| A type alias to make two primitives distinct | `type UserId = string` is a nickname, not a type | Brand it |
+| Thinking a `private` field is invisible | The opposite — it makes the class name-based | Use it deliberately for that effect |
 
 ## Practice
 
@@ -284,15 +287,22 @@ relationship.
 Call 3 fails **only because it is a literal**. The identical data in `person`
 was accepted on line 1.
 
-Call 4 is genuinely wrong, because there is no `name` at all. And here is the
-part worth noticing: **tsc reports it with the same error code as call 3.**
-Both come back as `TS2353`, complaining about the unexpected key.
+Call 4 is genuinely wrong: there is no `name` at all. But notice **tsc reports
+it with the same error code as call 3.** Both come back as `TS2353`,
+complaining about the unexpected key.
 
-So two different problems look identical. Call 3 is correct data with one
-surplus key. Call 4 has nothing the target asked for. The fix for one is to
-delete a key; the fix for the other is to add a property.
+So two different problems look identical. One has a surplus key, the other is
+missing the only key that mattered.
 
 Remove `nickname` from call 4 and the message changes to `TS2741: Property
 'name' is missing`. The surplus key was hiding the real problem.
 
 </details>
+
+:::keypoints
+- Compatibility is decided by shape, not by name or declaration.
+- So an object literal fits an interface it has never heard of.
+- `implements` documents intent; it does not change what fits.
+- Excess-property checking only applies to object literals assigned directly.
+- A `private` field is the one thing that makes a class behave name-based.
+:::

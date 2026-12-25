@@ -23,6 +23,18 @@ faq:
 
 A task list, in four modules. Every block below runs.
 
+What this uses from the track:
+
+| Piece | Lesson it comes from |
+| --- | --- |
+| Pure functions over state | Array methods |
+| Validation that throws | Throwing errors |
+| Storage behind an interface | Modules |
+| Event delegation | The DOM and events |
+| Tests with no framework | — |
+
+The shape that makes it testable: **logic in modules, a thin DOM layer**.
+
 ## The layout
 
 ```text
@@ -301,17 +313,12 @@ months and one you rewrite.
 
 ## Common mistakes
 
-**All the logic inside the event handler.** Nothing can be imported or tested,
-and the handler grows until nobody wants to touch it.
-
-**`innerHTML` with text a person typed.** Escape it, as `render.js` does, or
-build nodes with `textContent`.
-
-**Mutating the state array in place.** Then nothing can tell what changed, and
-undo becomes impossible.
-
-**Crashing on a missing or corrupt stored value.** First run and damaged data
-are both normal; return an empty list.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| All the logic inside the event handler | Nothing can be imported or tested, and the handler grows until nobody will touch it | Functions in modules, a thin handler |
+| `innerHTML` with text a person typed | Script injection | Escape it, or build nodes with `textContent` |
+| Mutating the state array in place | Nothing can tell what changed, and undo becomes impossible | Return a new array |
+| Crashing on missing or corrupt stored data | First run always fails | Both are normal — return an empty list |
 
 ## Practice
 
@@ -320,3 +327,11 @@ filter in the URL hash so a reload keeps it; add an undo by keeping the
 previous state; add a due date and sort by it; then replace `localStorage` with
 a small API using `fetch`, which changes `store.js` and nothing else — which is
 the point of having written it that way.
+
+:::keypoints
+- Keep the logic in modules and the DOM layer thin — that is what makes it testable.
+- Pure functions that return new state make rendering and undo straightforward.
+- Put storage behind an interface so it can be swapped or faked in a test.
+- One delegated listener beats one listener per row.
+- Missing or corrupt stored data is a normal state, not an error.
+:::

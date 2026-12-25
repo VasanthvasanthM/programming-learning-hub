@@ -21,10 +21,26 @@ faq:
     answer: No. You may add annotations such as count: int = 0 and tools will check them, but Python itself does not enforce them at runtime — the value's own type is what decides what works.
 ---
 
-Every value has a type, and the type decides what you can do with it. Adding two
-numbers and adding two pieces of text both use `+`, but they do different things.
+Every value has a type, and the type decides what you can do with it.
+
+Adding two numbers and joining two pieces of text both use `+`, but they are
+different operations. The types pick which one happens.
 
 ## The types you will actually use
+
+| Type | Example | Holds |
+| --- | --- | --- |
+| `int` | `7` | A whole number, any size |
+| `float` | `19.99` | A decimal number, limited precision |
+| `str` | `"ana"` | Text |
+| `bool` | `True` | `True` or `False` |
+| `NoneType` | `None` | "Nothing here" |
+| `list` | `[1, 2, 3]` | Ordered, changeable |
+| `tuple` | `(4, 5)` | Ordered, unchangeable |
+| `dict` | `{"ana": 31}` | Keys pointing at values |
+| `set` | `{"a", "b"}` | Unique, unordered |
+
+Ask any value what it is with `type()`:
 
 ```python types.py
 count = 7                     # int
@@ -42,8 +58,7 @@ print(type(ready), type(nothing))
 <class 'bool'> <class 'NoneType'>
 ```
 
-Four more carry collections of values, each covered in its own lesson later:
-`list`, `tuple`, `dict` and `set`.
+The four collection types each get their own lesson later:
 
 ```python
 numbers = [1, 2, 3]           # list   — ordered, changeable
@@ -60,12 +75,13 @@ print(type(numbers), type(point), type(ages), type(seen))
 
 ## Why it works
 
-The type lives on the **value**, not on the name. `count = 7` does not make
-`count` an integer variable; it points the name `count` at an object that happens
-to be an integer. Point it somewhere else and the type of what you find there
-changes with it.
+The type lives on the **value**, not on the name.
 
-That is why the same operator behaves differently depending on what it is handed:
+`count = 7` does not make `count` an integer variable. It points the name `count`
+at an object that happens to be an integer. Point it somewhere else and the type
+you find there changes with it.
+
+That is why one operator does several jobs:
 
 ```python
 print(3 + 4)
@@ -79,10 +95,15 @@ print([3] + [4])
 [3, 4]
 ```
 
-Three different operations — addition, joining text, joining lists — chosen by the
-types of the values, not by anything you declared.
+| Expression | Operation chosen | Result |
+| --- | --- | --- |
+| `3 + 4` | Addition | `7` |
+| `"3" + "4"` | Joining text | `"34"` |
+| `[3] + [4]` | Joining lists | `[3, 4]` |
 
-It is also why mixing types usually stops the program rather than guessing:
+Nothing you declared chose those. The types of the values did.
+
+It is also why mixing types stops the program rather than guessing:
 
 ```python
 print("Total: " + 7)
@@ -96,8 +117,11 @@ Traceback (most recent call last):
 TypeError: can only concatenate str (not "int") to str
 ```
 
-Python refuses to guess whether you meant `"Total: 7"` or an error. Some languages
-quietly convert here; the bugs that produces are worse than the error.
+:::note
+Python refuses to guess whether you meant `"Total: 7"` or a mistake. Some
+languages quietly convert here, and the bugs that produces are worse than this
+error message.
+:::
 
 ## int and float are not interchangeable
 
@@ -115,21 +139,29 @@ print(0.1 + 0.2)     # the famous one
 0.30000000000000004
 ```
 
-That last line is not a Python bug. A float is stored in binary, and 0.1 has no
-exact binary form, just as one third has no exact decimal form. For money, use
-whole numbers of the smallest unit, or the `decimal` module.
+:::warning
+That last line is not a Python bug. A float is stored in binary, and `0.1` has no
+exact binary form — just as one third has no exact decimal form.
+
+For money, use whole numbers of the smallest unit (store cents, not dollars), or
+the `decimal` module.
+:::
+
+Which one to reach for:
+
+| Use | Type |
+| --- | --- |
+| Counts, ids, quantities of things | `int` |
+| Measurements, averages, ratios | `float` |
+| Money, anything that must total exactly | `int` of the smallest unit, or `decimal` |
 
 ## Common mistakes
 
-**`TypeError: can only concatenate str (not "int") to str`** — joining text and a
-number with `+`. Convert explicitly with `str(7)`, or use an f-string:
-`f"Total: {7}"`.
-
-**Comparing floats with `==`.** `0.1 + 0.2 == 0.3` is `False`. Compare with a
-tolerance, or avoid floats for exact work.
-
-**Assuming `type(x) == int` is the right check.** For most code `isinstance(x, int)`
-is better, because it also accepts subclasses.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Joining text and a number with `+` | `TypeError: can only concatenate str (not "int") to str` | `str(7)`, or an f-string: `f"Total: {7}"` |
+| Comparing floats with `==` | `0.1 + 0.2 == 0.3` is `False` | Compare with a tolerance, or avoid floats for exact work |
+| `type(x) == int` | Rejects a subclass of `int` | `isinstance(x, int)` |
 
 ## Practice
 
@@ -145,3 +177,11 @@ adding two of them gives an integer. This is occasionally used on purpose:
 `sum(x > 10 for x in numbers)` counts how many are over ten.
 
 </details>
+
+:::keypoints
+- The type belongs to the value, not to the name holding it.
+- `type(x)` tells you what any value is; `isinstance(x, int)` is the better check in code.
+- One operator can mean several things — the types of the operands decide which.
+- Python will not silently convert between text and numbers. Convert on purpose.
+- Floats are binary approximations. Never use them for money.
+:::

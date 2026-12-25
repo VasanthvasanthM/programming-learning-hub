@@ -33,7 +33,25 @@ A k6 script has four stages. Each one runs a different number of times.
 Putting a line in the wrong stage is the most common structural bug in a k6
 script. It usually fails silently.
 
+On this page you will learn:
+
+- how many times each stage really runs
+- how to get data from `setup()` into every virtual user
+- why a file read only works in init
+- where a login belongs, and what it costs when it goes in the wrong place
+
 ## Seeing it happen
+
+:::syntax
+```k6
+export function setup() { return { token: 'abc' }; }
+export default function (data) { /* data is setup's return value */ }
+export function teardown(data) { /* and again here */ }
+```
+
+All three are named exports. k6 calls them by name, so a typo such as
+`setUp` is not an error — the function is simply never called.
+:::
 
 ```k6
 import http from 'k6/http';
@@ -112,6 +130,12 @@ The rule to remember:
 The file body is not "program start". It is "build a context", and k6 builds
 as many as it needs.
 
+:::warning
+Anything with a side effect at the top of the file — a counter, a log line, a
+POST that registers a test user — happens once per context, not once per test.
+That is how a smoke test creates eleven accounts.
+:::
+
 ## Why init runs per VU
 
 Every virtual user gets its own JavaScript context. Running the module body is
@@ -170,6 +194,15 @@ export default function () {
 
 `__VU` tells a virtual user which one it is. **It starts at 1, not 0.** Forget
 the `- 1` when indexing an array and you silently skip the first element.
+
+What may go in each stage, and what may not:
+
+| Stage | Allowed | Not allowed |
+| --- | --- | --- |
+| `init` | `import`, `open()`, `SharedArray`, cheap constants | HTTP requests |
+| `setup()` | HTTP requests, returning JSON-serialisable data | `open()` |
+| `default()` | HTTP requests, `check`, `group`, `sleep` | `open()`, `import` |
+| `teardown()` | HTTP requests, reading setup's return value | `open()` |
 
 For data too big to copy per VU, use `SharedArray`. It loads once and is
 shared read-only:
@@ -247,6 +280,13 @@ objects, arrays, strings and numbers.
 function changes nothing for anyone else — not even the next iteration of the
 same VU. k6 has no shared mutable state between VUs, by design.
 
+:::tip
+If a VU needs its own value rather than a shared one — a distinct account per
+user, say — derive it from `__VU` inside the default function instead of
+trying to hand out different data from `setup`. There is one return value and
+every VU receives the same copy of it.
+:::
+
 ## Where the login does not belong
 
 ```k6
@@ -303,6 +343,11 @@ endpoints.
 Compare the `setup` version above: four iterations, five requests. One login
 plus four real ones. That difference is the whole reason `setup` exists.
 
+| Where the login goes | Requests for 4 iterations | What the latency figures describe |
+| --- | --- | --- |
+| `setup()` | 5 | the endpoint under test |
+| `default()` | 8 | that endpoint and `/login`, averaged together |
+
 ## Why it works
 
 A load test has four genuinely different kinds of work. Mixing them up gives
@@ -333,16 +378,15 @@ is worse than no load test.
 
 ## Common mistakes
 
-- **Expecting the file body to run once.** It runs once per VU, at least.
-- **Logging in inside the default function.** Doubles the requests and blends
-  the latencies.
-- **Returning a function or class from setup.** It will not survive
-  serialisation.
-- **Changing the setup data expecting it to stick.** Every VU has its own copy.
-- **Forgetting `__VU` starts at 1.** Indexing an array with it skips element
-  zero.
-- **Loading a big file at the top level.** Multiplied by every VU. Use
-  `SharedArray`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting the file body to run once | a log line or a side effect repeats once per VU, at least | treat init as "build a context"; put one-off work in `setup()` |
+| Logging in inside the default function | requests double and the latency figures blend two endpoints | log in once in `setup()` and return the token |
+| Returning a function or class from setup | it does not survive serialisation and arrives as `undefined` or `{}` | return plain objects, arrays, strings and numbers only |
+| Changing the setup data expecting it to stick | every VU holds its own copy, so the change reaches nobody | derive per-VU values from `__VU`; there is no shared mutable state |
+| Forgetting `__VU` starts at 1 | indexing an array with it silently skips element zero | use `__VU - 1`, and remember `__ITER` starts at 0 |
+| Loading a big file at the top level | the file is copied once per VU, so 50 MB becomes gigabytes | load it once into a `SharedArray` from `k6/data` |
+| Calling `open()` in the default function | k6 refuses it — file access is init-only | read the file in init and index into it per iteration |
 
 ## Practice
 
@@ -445,3 +489,13 @@ One more inconsistency to remember: `__ITER` counts iterations within a VU and
 **starts at 0**, while `__VU` starts at 1.
 
 </details>
+
+:::keypoints
+- Four stages: init per VU, `setup()` once, `default()` once per iteration, `teardown()` once at the end.
+- The file body is not program start. It builds a VU context, and k6 builds more than you asked for.
+- `setup()`'s return value is the only supported channel into the VU function, and it must be JSON-serialisable.
+- Each VU gets a copy of that value, so changing it reaches nobody — not even the next iteration.
+- `open()` works in init only, because a file read inside an iteration would show up as service latency.
+- `__VU` starts at 1 and `__ITER` starts at 0. Both bite exactly once.
+- `teardown()` runs whatever the verdict, which is what makes it safe for cleanup.
+:::

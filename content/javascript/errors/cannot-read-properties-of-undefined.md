@@ -41,6 +41,16 @@ Read the message precisely: **"reading 'city'"** means the thing *before*
 `.city` was `undefined`. `user.address` is the problem; `city` is just where it
 was noticed.
 
+**Which cause is yours?**
+
+| Where the value came from | Likely cause | Jump to |
+| --- | --- | --- |
+| An object you expected a field on | The property does not exist | [Cause 1](#cause-1-the-property-does-not-exist) |
+| `items[i]` | The index is past the end | [Cause 2](#cause-2-an-array-index-that-is-not-there) |
+| Your own function | It returned nothing | [Cause 3](#cause-3-a-function-that-returned-nothing) |
+| `const { a } = thing` | `thing` is `undefined` | [Cause 4](#cause-4-destructuring-something-undefined) |
+| `querySelector`, or JSON from a request | [Two extra browser sources](#in-the-browser-two-extra-sources) | — |
+
 ## Cause 1 · the property does not exist
 
 ```javascript
@@ -212,3 +222,11 @@ unknown unknown unknown
 
 Use `?.` where a value is genuinely optional. If you find yourself writing four
 in a row, validate the shape once when the data arrives instead.
+
+:::keypoints
+- The property named in the message is what you *wanted*; the bug is the `undefined` it was read from.
+- Reading a missing property is fine; reading a property **of** `undefined` throws.
+- Work backwards one line and log the container, not the property.
+- `?.` stops the chain safely, but use it where data is genuinely optional.
+- Guard with `=== undefined` or `??`, not with a bare truthiness test.
+:::

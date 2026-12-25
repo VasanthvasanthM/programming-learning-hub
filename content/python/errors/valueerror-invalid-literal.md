@@ -37,6 +37,15 @@ ValueError: invalid literal for int() with base 10: 'thirty'
 The quoted part is **exactly** what `int()` received. Read it carefully — the
 quotes are doing real work.
 
+**Which cause is yours?**
+
+| What the text contains | Likely cause | Jump to |
+| --- | --- | --- |
+| A decimal point — `"3.7"` | `int()` accepts whole numbers only | [Cause 1](#cause-1-it-is-a-decimal) |
+| Nothing, or only spaces | An empty or blank string | [Cause 2](#cause-2-the-string-is-empty-or-blank) |
+| What looks like digits | An invisible character | [Cause 3](#cause-3-invisible-characters) |
+| Anything a person typed | [Convert it safely](#converting-input-safely) | — |
+
 ## What int() will and will not accept
 
 ```python
@@ -175,3 +184,11 @@ reading a log needs.
 2. If it has a dot, use `int(float(x))`.
 3. If it is empty, fix whatever produced it.
 4. If it looks fine, `print(repr(raw))` — there is an invisible character in it.
+
+:::keypoints
+- `int()` on text accepts digits, an optional sign and surrounding spaces — nothing else.
+- `int("3.7")` fails; `int(float("3.7"))` truncates to `3`.
+- `print(repr(raw))` shows the newline, tab or zero-width character you cannot see.
+- The quoted value in the message is exactly what was handed over — read it carefully.
+- For anything typed by a person, catch `ValueError` rather than testing with `isdigit()`.
+:::

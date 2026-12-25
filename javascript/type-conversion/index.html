@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -34,7 +34,42 @@
 <main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/javascript/">Learn JavaScript, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Type conversion and coercion</span></nav><h1>Type conversion and coercion</h1>
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Node 24 / ES2024</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Convert with Number(), String() and Boolean(). JavaScript also converts on its own when you mix types — that is coercion, and it is behind most of the language&#39;s strange reputation. Knowing the four rules removes the strangeness.</p></div>
-<div class="prose"><h2 id="converting-deliberately">Converting deliberately</h2>
+<div class="prose"><p><strong>Converting deliberately</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Call</th>
+<th>Gives</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Number(&quot;42&quot;)</code></td>
+<td><code>42</code></td>
+<td>Whole string must be numeric; <code>&quot;&quot;</code> is <code>0</code></td>
+</tr>
+<tr>
+<td><code>parseInt(&quot;12abc&quot;, 10)</code></td>
+<td><code>12</code></td>
+<td>Stops at the first non-digit — <strong>not</strong> validation</td>
+</tr>
+<tr>
+<td><code>parseFloat(&quot;1.5rem&quot;)</code></td>
+<td><code>1.5</code></td>
+<td>Same leniency</td>
+</tr>
+<tr>
+<td><code>String(42)</code></td>
+<td><code>&quot;42&quot;</code></td>
+<td>Works on anything</td>
+</tr>
+<tr>
+<td><code>Boolean(x)</code></td>
+<td><code>true</code>/<code>false</code></td>
+<td>Falsy: <code>0</code>, <code>&quot;&quot;</code>, <code>null</code>, <code>undefined</code>, <code>NaN</code>, <code>false</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="converting-deliberately">Converting deliberately</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">Number</span>(<span class="hljs-string">&quot;42&quot;</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-string">&quot;3.5&quot;</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-string">&quot;&quot;</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-string">&quot;  7  &quot;</span>));
 <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">Number</span>(<span class="hljs-string">&quot;abc&quot;</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-literal">null</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-literal">undefined</span>), <span class="hljs-title class_">Number</span>(<span class="hljs-literal">true</span>));
 <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-title class_">String</span>(<span class="hljs-number">42</span>), <span class="hljs-title class_">String</span>(<span class="hljs-literal">null</span>), <span class="hljs-title class_">String</span>([<span class="hljs-number">1</span>, <span class="hljs-number">2</span>]), <span class="hljs-title class_">String</span>({}));
@@ -104,22 +139,54 @@ one behind the useful cases.</p>
 <p>Explicit, rejects partial numbers, and separates &quot;blank&quot; from &quot;not a number&quot; if
 you want to treat them differently.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong><code>isNaN</code> instead of <code>Number.isNaN</code>.</strong> The global one converts first, so
-<code>isNaN(&quot;&quot;)</code> is <code>false</code>.</p>
-<p><strong><code>parseInt</code> for validation.</strong> It accepts <code>&quot;12abc&quot;</code>.</p>
-<p><strong>Forgetting <code>parseInt</code>'s radix in old code.</strong> Modern engines default to 10,
-but <code>parseInt(value, 10)</code> is still what you will see in older style guides.</p>
-<p><strong>Relying on <code>+</code> with mixed types.</strong> Convert, or use a template literal.</p>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>isNaN</code> instead of <code>Number.isNaN</code></td>
+<td>The global converts first, so <code>isNaN(&quot;&quot;)</code> is <code>false</code></td>
+<td><code>Number.isNaN(value)</code></td>
+</tr>
+<tr>
+<td><code>parseInt</code> for validation</td>
+<td>It accepts <code>&quot;12abc&quot;</code></td>
+<td><code>Number(value)</code>, then check <code>Number.isNaN</code></td>
+</tr>
+<tr>
+<td>Omitting <code>parseInt</code>'s radix in older code</td>
+<td>Modern engines default to 10, old ones did not</td>
+<td><code>parseInt(value, 10)</code></td>
+</tr>
+<tr>
+<td>Relying on <code>+</code> with mixed types</td>
+<td><code>&quot;5&quot; + 1</code> is <code>&quot;51&quot;</code></td>
+<td>Convert, or use a template literal</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-string">&quot;5&quot;</span> - - <span class="hljs-string">&quot;2&quot;</span>);
 <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(<span class="hljs-literal">true</span> + <span class="hljs-literal">true</span>, <span class="hljs-string">&quot;b&quot;</span> + <span class="hljs-string">&quot;a&quot;</span> + +<span class="hljs-string">&quot;a&quot;</span> + <span class="hljs-string">&quot;a&quot;</span>);</code></pre></figure>
-<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<details><summary>Answer</summary>
 <p><code>7</code>, then <code>2 baNaNa</code>. The first is a double negative: <code>-&quot;2&quot;</code> is <code>-2</code>, and
 subtracting a negative adds. The second is the famous one — <code>+&quot;a&quot;</code> is <code>NaN</code>,
 which becomes the string <code>&quot;NaN&quot;</code> when joined. Both follow directly from the
 four rules; neither is code you should write.</p>
-<p>&lt;/details&gt;</p>
-</div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Convert on purpose with <code>Number()</code>, <code>String()</code> and <code>Boolean()</code>.</li>
+<li><code>Number(&quot;&quot;)</code> is <code>0</code>, which is why empty input often looks valid.</li>
+<li><code>parseInt</code> stops at the first non-digit, so it validates nothing.</li>
+<li><code>+</code> joins when either side is a string; every other arithmetic operator converts to number.</li>
+<li>Knowing the coercion rules is what makes the language stop seeming strange.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between conversion and coercion?</summary><p>Conversion is you asking — Number(&quot;5&quot;). Coercion is the engine doing it because you mixed types, as in &quot;5&quot; * 2. The rules are the same; only who started it differs.</p></details><details class="faq__item"><summary>Number or parseInt?</summary><p>Number() rejects anything that is not entirely a number, which is usually what you want for a form field. parseInt reads from the start and stops, so parseInt(&quot;12px&quot;) is 12 — useful for CSS values, dangerous for validation.</p></details><details class="faq__item"><summary>Why is Number(&quot;&quot;) zero?</summary><p>Because the specification says an empty string converts to 0. It means a blank field passes a naive isNaN check, so test for emptiness before converting.</p></details><details class="faq__item"><summary>Why does [] + {} give a string?</summary><p>Because + with an object converts both sides to primitives, and an empty array becomes an empty string. It is a curiosity rather than something you will write, but it explains the puzzle screenshots.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Type%20conversion%20and%20coercion">Report an error on this page</a></div>
@@ -134,7 +201,7 @@ four rules; neither is code you should write.</p>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Type conversion and coercion"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/type-conversion/","name":"Type conversion and coercion","description":"How to convert deliberately, what JavaScript converts behind your back, and the four coercion results worth memorising.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"Type conversion and coercion","item":"https://programming-learning-hub.pages.dev/javascript/type-conversion/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#faq-1","name":"What is the difference between conversion and coercion?","acceptedAnswer":{"@type":"Answer","text":"Conversion is you asking — Number(\"5\"). Coercion is the engine doing it because you mixed types, as in \"5\" * 2. The rules are the same; only who started it differs."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#faq-2","name":"Number or parseInt?","acceptedAnswer":{"@type":"Answer","text":"Number() rejects anything that is not entirely a number, which is usually what you want for a form field. parseInt reads from the start and stops, so parseInt(\"12px\") is 12 — useful for CSS values, dangerous for validation."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#faq-3","name":"Why is Number(\"\") zero?","acceptedAnswer":{"@type":"Answer","text":"Because the specification says an empty string converts to 0. It means a blank field passes a naive isNaN check, so test for emptiness before converting."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/type-conversion/#faq-4","name":"Why does [] + {} give a string?","acceptedAnswer":{"@type":"Answer","text":"Because + with an object converts both sides to primitives, and an empty array becomes an empty string. It is a curiosity rather than something you will write, but it explains the puzzle screenshots."}}]}]}</script>
 </body>
 </html>

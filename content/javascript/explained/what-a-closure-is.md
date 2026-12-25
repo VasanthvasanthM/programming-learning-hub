@@ -49,6 +49,19 @@ call is over. It is not, because the returned function still refers to it.
 
 That is a closure: **the function plus the variables it kept alive**.
 
+A **closure** is a function together with the variables from where it was
+written. Those variables stay alive as long as the function does.
+
+| It captures | Not |
+| --- | --- |
+| The **variable itself** | A snapshot of the value |
+
+| What you get from it | |
+| --- | --- |
+| Private state | Nothing outside can reach the variable |
+| Function factories | Configure once, call many times |
+| Memory cost | Everything captured stays alive |
+
 ## Each call makes a new one
 
 ```javascript
@@ -276,3 +289,11 @@ they are the whole topic:
 1. The captured variables stay alive after the outer call returns.
 2. They are shared references, not copies — changes are visible.
 3. Each call to the outer function creates a fresh set.
+
+:::keypoints
+- A closure keeps the variable, so it sees later changes to it.
+- The outer function returning does not destroy what the closure captured.
+- This is how JavaScript gets private state without any privacy syntax.
+- `var` in a loop shares one binding across every closure; `let` gives one each.
+- A long-lived closure keeps its captured objects alive — a real memory consideration.
+:::

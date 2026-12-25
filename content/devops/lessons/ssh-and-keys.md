@@ -25,6 +25,23 @@ SSH gives you a shell on another machine over an encrypted connection. You can
 log in with a password, but almost nobody does: keys are both safer and less
 work once set up.
 
+On this page you will learn how to:
+
+- make a key pair and install the public half on a server
+- log in, run one remote command, and copy files
+- shorten a long connection to a nickname with `~/.ssh/config`
+- fix the permission error that makes a working key look broken
+
+:::syntax
+```bash
+ssh-keygen -t ed25519 -C "<label>"     # make the pair
+ssh-copy-id <user>@<host>              # install the public half
+ssh <user>@<host> '<command>'          # run one command and return
+```
+
+`ssh-keygen` runs once per machine, `ssh-copy-id` once per server.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -84,9 +101,11 @@ $ cat ~/.ssh/id_ed25519.pub
 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKs2rJ8qWvNpY4dQ1mXoB7tZc9FgHe3LuRxTaVnEi5Kd ada@laptop
 ```
 
+:::warning
 Note the permissions `ssh-keygen` chose: `600` for the private key, `644` for
 the public one. That is not decoration — SSH enforces it, as you will see
 below.
+:::
 
 | Option | What it does |
 | --- | --- |
@@ -94,8 +113,10 @@ below.
 | `-C "comment"` | A label, usually which machine it belongs to |
 | `-f <path>` | Write to a specific filename |
 
-**Which type?** `ed25519`. Use `-t rsa -b 4096` only if you must talk to
-something old that does not support it.
+:::tip
+Which type? `ed25519`. Use `-t rsa -b 4096` only if you must talk to something
+old that does not support it.
+:::
 
 ## ssh-copy-id — install the public key
 
@@ -155,9 +176,11 @@ Are you sure you want to continue connecting (yes/no/[fingerprint])? yes
 Warning: Permanently added 'shop-server' (ED25519) to the list of known hosts.
 ```
 
+:::note
 That fingerprint is the *server's* key, not yours. Saying yes records it in
 `~/.ssh/known_hosts`, so if it ever changes you get warned — which is how you
 find out you are talking to a different machine than you think.
+:::
 
 ## Save typing with a config file
 
@@ -198,7 +221,15 @@ ada@shop-server's password:
 
 SSH checked the mode, saw that other accounts on the machine could read the
 key, and refused to use it — then quietly fell back to asking for a password.
-That fallback is why the real cause is easy to miss.
+
+| Symptom | What it usually is | Where to look |
+| --- | --- | --- |
+| Password prompt, no warning | The server has no matching public key | `~/.ssh/authorized_keys` **on the server** |
+| "UNPROTECTED PRIVATE KEY FILE" | Local mode too open | `chmod 600` the private key |
+| "Host key verification failed" | The server's key changed | `~/.ssh/known_hosts`, and find out why |
+| "Permission denied (publickey)" | The server accepts keys only, and yours is not installed | `ssh-copy-id`, or the server's `/var/log/auth.log` |
+
+That silent fallback to a password is why the real cause is easy to miss.
 
 The rule is not the same for every file, which is the part worth knowing:
 
@@ -266,25 +297,13 @@ $ chmod 600 ~/.ssh/id_ed25519
 
 ## Common mistakes
 
-**Copying the private key instead of the public one.** The server wants the
-`.pub` file. If you have pasted a private key anywhere — a server, a chat, a
-CI variable — generate a new pair and remove the old public key from every
-`authorized_keys` it reached.
-
-**Permissions too open.** SSH silently ignores the key and asks for a password,
-so it looks like the key "did not work". Read the warning above the prompt.
-
-**One key shared across a team.** When somebody leaves you have to rotate it
-everywhere. One key per person, or per machine, and remove the leaver's public
-key.
-
-**Accepting a changed host key without thinking.** If SSH warns that the host
-key changed and nobody rebuilt that server, stop and find out why before
-deleting the `known_hosts` line.
-
-**Using `-o StrictHostKeyChecking=no` in scripts.** It silences the one check
-that would tell you the server is not the one you think. Pin the host key
-instead.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Copying the private key instead of the `.pub` | The secret is now on a server, in a chat or in a CI variable | Generate a fresh pair and remove the old public key from every `authorized_keys` it reached |
+| Permissions too open on the key | SSH ignores the key and asks for a password, so the key looks broken | `chmod 700 ~/.ssh && chmod 600 ~/.ssh/id_ed25519` |
+| One key shared across a team | Somebody leaves and the key must be rotated everywhere | One key per person or per machine |
+| Accepting a changed host key without thinking | You may be talking to a different machine entirely | Confirm the server really was rebuilt before touching `known_hosts` |
+| `-o StrictHostKeyChecking=no` in a script | Silences the one check that detects an impostor | Pin the expected host key instead |
 
 ## Practice
 
@@ -309,3 +328,12 @@ never appended, or the file or directory has permissions the server rejects.
 SSH on the server is as strict as it is locally, and the fix is the same pair
 of commands run there: `chmod 700 ~/.ssh && chmod 600 ~/.ssh/authorized_keys`.
 The server's own log, `/var/log/auth.log`, states the reason outright.
+
+:::keypoints
+- A key pair is two halves: the private one never leaves your machine, not even encrypted.
+- `ed25519` is the type to use; `-t rsa -b 4096` only for something old.
+- `ssh-copy-id` installs the **`.pub`** half with the right permissions — do not paste it by hand.
+- SSH silently ignores a private key others can read, then falls back to a password prompt.
+- A private key must not be readable by others (`600`); `config` and `authorized_keys` must not be **writable** by them.
+- `~/.ssh/config` turns a long command into a nickname and fixes dropped idle sessions.
+:::

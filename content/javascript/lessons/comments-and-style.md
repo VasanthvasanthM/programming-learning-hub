@@ -21,6 +21,16 @@ faq:
     answer: Two spaces is the overwhelming convention in JavaScript, unlike Python's four. Whichever you pick, let the formatter enforce it rather than doing it by hand.
 ---
 
+**At a glance**
+
+| | |
+| --- | --- |
+| Line comment | `// like this` |
+| Block comment | `/* like this */` |
+| Documented function | A `/** JSDoc */` block, which editors read |
+| Semicolons | Technically optional — the parser inserts them, [sometimes wrongly](#semicolons-and-where-they-bite) |
+| The habit worth having | Let a formatter (Prettier) decide every style question |
+
 ## Comments
 
 ```javascript
@@ -166,15 +176,12 @@ mistakes. Both run on save and end every style argument.
 
 ## Common mistakes
 
-**Commenting what the code says.** `// add one to total` above `total += 1`
-helps nobody and rots.
-
-**Relying on automatic semicolons without a formatter.** The two cases above
-are silent.
-
-**A line break after `return`.** Returns `undefined`.
-
-**Leaving commented-out code.** Version control remembers it.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| Commenting what the code says | `// add one to total` helps nobody, and rots | Comment **why**, not what |
+| Relying on automatic semicolons with no formatter | Two silent failure cases | Write them, or run Prettier |
+| A line break after `return` | Returns `undefined` | Keep the value on the `return` line |
+| Leaving commented-out code | The file gets harder to read | Delete it; version control remembers |
 
 ## Practice
 
@@ -193,3 +200,11 @@ never reached. Move `[` to the same line as `return`, and note that no error is
 raised — this is a wrong answer, not a crash.
 
 </details>
+
+:::keypoints
+- `//` for a line, `/* */` for a block, `/** */` for JSDoc your editor can read.
+- Comment the reason, the unit, or the bug being worked around — never the syntax.
+- Semicolons are inserted automatically, and twice that is not what you wanted.
+- A newline after `return` silently returns `undefined`.
+- Let a formatter settle style, so reviews are about behaviour.
+:::

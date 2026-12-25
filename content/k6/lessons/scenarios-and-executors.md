@@ -34,7 +34,39 @@ choice in a load test and the one most often made by accident.
 | Arrival-rate | **throughput** | `constant-arrival-rate`, `ramping-arrival-rate` |
 | External | VU count set at runtime | `externally-controlled` |
 
+On this page you will learn:
+
+- which executor to pick, and what each one holds constant
+- why a VU-based test applies *less* load as the service degrades
+- what `preAllocatedVUs` and `maxVUs` actually reserve
+- how to run several traffic patterns in one test
+
+### Use this executor when
+
+| Executor | Use it when | What you set |
+| --- | --- | --- |
+| `shared-iterations` | a fixed batch of work must be done once, by whoever is free | `vus`, `iterations` |
+| `per-vu-iterations` | every VU stands for an account and must do the same work | `vus`, `iterations` |
+| `constant-vus` | you are modelling a fixed number of concurrent clients | `vus`, `duration` |
+| `ramping-vus` | you want to find where behaviour changes as concurrency grows | `stages`, `startVUs` |
+| `constant-arrival-rate` | you are modelling public traffic at a steady rate | `rate`, `timeUnit`, `duration`, `preAllocatedVUs` |
+| `ramping-arrival-rate` | you want to grow or spike the **request rate**, not the user count | `stages`, `timeUnit`, `preAllocatedVUs` |
+| `externally-controlled` | a human or a script will turn the dial mid-run | `vus`, `maxVUs`, `duration` |
+
 ## Naming a scenario
+
+:::syntax
+```k6
+export const options = {
+  scenarios: {
+    my_name: { executor: 'constant-vus', vus: 10, duration: '30s' },
+  },
+};
+```
+
+The key is the scenario's name, and it is tagged onto every metric the
+scenario emits.
+:::
 
 ```k6
 import http from 'k6/http';
@@ -104,6 +136,13 @@ already struggling, because the struggle throttles the test. That makes it a
 poor model of the real world, where users keep arriving whether or not you are
 answering.
 
+:::warning
+This is the failure mode that produces a reassuring report about a service
+that is already failing. Throughput falls, latency looks acceptable because
+fewer requests are in flight, and nothing in the summary says the test eased
+off. Check `http_reqs` against what you intended to apply.
+:::
+
 ## Arrival rate holds throughput instead
 
 ```k6
@@ -169,6 +208,25 @@ and uses as many of the pre-allocated VUs as that needs.
 six VUs to sustain 20/s" — and throughput becomes the input. If the service
 slows, k6 does not slow with it. It uses more VUs, and tells you when it runs
 out.
+
+The options an arrival-rate executor accepts:
+
+| Option | Meaning | Notes |
+| --- | --- | --- |
+| `rate` | iterations to start per `timeUnit` | with `timeUnit: '1s'`, `rate: 20` is 20 per second |
+| `timeUnit` | the period `rate` is counted over | defaults to `1s` |
+| `duration` | how long to keep starting iterations | `constant-arrival-rate` only |
+| `stages` | `{ duration, target }` steps on the **rate** | `ramping-arrival-rate` only |
+| `preAllocatedVUs` | VUs initialised before the scenario starts | required; initialising costs time, so k6 does it up front |
+| `maxVUs` | the ceiling k6 may grow the pool to | defaults to `preAllocatedVUs`, meaning no growth |
+| `exec` | which exported function to run | defaults to `default` |
+| `startTime` | delay before this scenario begins | lets scenarios overlap deliberately |
+
+:::note
+`preAllocatedVUs` is a reservation, not a target. k6 initialises that many VU
+contexts before the clock starts, because spinning one up mid-run would add
+its own latency to the measurement.
+:::
 
 ## The boundary iteration
 
@@ -248,7 +306,8 @@ So k6 does tell you. **Watch `dropped_iterations` on every arrival-rate test**,
 because a test that quietly under-delivers reports comfortable latency for a
 load it never applied.
 
-Two causes, and `maxVUs` is how you tell them apart:
+Two causes, and `maxVUs` is how you tell them apart — which makes setting it
+generously a diagnostic choice rather than a tuning one:
 
 | `dropped_iterations > 0` | Cause |
 | --- | --- |
@@ -358,26 +417,28 @@ Nobody outside your system stops arriving because you got slow. Modelling an
 open system with a closed-system executor understates the load, and understates
 it most when the service is in trouble.
 
+:::tip
+The quick test for which model you need: if the thing being modelled can
+*queue*, it is open. Users with a browser queue. A fixed pool of worker
+processes does not.
+:::
+
 Hence the default: an arrival-rate executor for anything public-facing, and a
 VU executor only when the thing you are modelling really does have a fixed
 number of clients.
 
 ## Common mistakes
 
-- **`constant-vus` for a public API.** Self-limiting; it cannot overload a
-  degrading service.
-- **Ignoring `dropped_iterations`.** The latency figures describe a load that
-  never happened.
-- **`preAllocatedVUs` too low.** The rate is missed and the cause looks like
-  the service.
-- **Confusing `rate` with VU count.** `rate: 20` is twenty iterations per
-  second, not twenty users.
-- **One scenario for a multi-endpoint service.** Misses the interactions, which
-  are usually the problem.
-- **Forgetting `exec`.** Every scenario then runs the default function, so the
-  mix is not a mix.
-- **Asserting an exact iteration count on an arrival-rate test.** The boundary
-  arrival makes it flake. Use `count>=`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `constant-vus` for a public API | the test eases off exactly when the service degrades, and reports comfortable latency | use `constant-arrival-rate` or `ramping-arrival-rate` for open traffic |
+| Ignoring `dropped_iterations` | the latency figures describe a load that was never applied | add `dropped_iterations: ['count==0']` to every arrival-rate test |
+| `preAllocatedVUs` too low | the rate is missed, and the shortfall looks like a service fault | size it from rate × iteration duration, then add headroom |
+| Leaving `maxVUs` at the default | the pool cannot grow, so you cannot tell a config limit from a service limit | set it generously, so a shortfall is genuinely the finding |
+| Confusing `rate` with VU count | `rate: 20` is read as twenty users and the load is wrong by a wide margin | `rate` is iterations started per `timeUnit` |
+| One scenario for a multi-endpoint service | the interactions between traffic types are never exercised | run several scenarios with `exec` and `startTime` |
+| Forgetting `exec` | every scenario runs the default function, so the mix is not a mix | name the function each scenario should run |
+| Asserting an exact iteration count on an arrival-rate test | the boundary arrival makes the gate flake about half the time | use `count>=`, or pick a duration off the arrival boundary |
 
 ## Practice
 
@@ -500,3 +561,13 @@ reproduces it.
 rather than beside it.
 
 </details>
+
+:::keypoints
+- A scenario is a named load pattern; the executor decides what stays constant.
+- VU-based executors hold concurrency and let throughput fall as latency rises. Arrival-rate executors hold throughput and spend VUs to keep it.
+- Public traffic is an open system, so an arrival-rate executor is the default for anything user-facing.
+- `preAllocatedVUs` is reserved before the clock starts; `maxVUs` is the ceiling it may grow to.
+- Watch `dropped_iterations` on every arrival-rate run — a test that under-delivers still reports good latency.
+- With `maxVUs` set generously, a shortfall is a finding about the service rather than about your config.
+- Several scenarios with `exec` and `startTime` are how you model a realistic traffic mix.
+:::

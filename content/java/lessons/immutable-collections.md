@@ -9,18 +9,18 @@ runtime: java
 version: OpenJDK 21
 tested: yes
 reviewed: 2026-12-24
-answer: List.of, Set.of and Map.of build collections that cannot be changed at all — every method that would modify one throws UnsupportedOperationException. They are the right default for anything you only read, and for anything you hand to code you do not control.
+answer: List.of, Set.of and Map.of build collections that cannot be changed. Every method that would modify one throws UnsupportedOperationException. Use them for anything you only read, and for anything you hand to code you do not control.
 faq:
   - question: Why does add throw instead of failing to compile?
-    answer: Because an immutable list is still a List, and List declares add. The type system cannot express "a list without add" without splitting the interface in two, so the library chose one interface and a run-time refusal. It is a known trade-off, not an oversight.
+    answer: Because an immutable list is still a List, and List declares add. Splitting the interface in two would change every method that accepts a list.
   - question: Does Set.of really change order between runs?
-    answer: Yes, deliberately. The immutable collections mix a per-JVM random value into their layout so that nobody can depend on an order they were never promised. Two runs of the same program can print the same set differently.
+    answer: Yes, on purpose. These collections mix in a random value chosen when the JVM starts, so nobody can depend on an order they were never promised.
   - question: What is the difference between unmodifiable and immutable?
-    answer: An unmodifiable view wraps a collection you can still change through the original reference, so the view changes too. An immutable copy took the contents once and cannot be affected by anything afterwards. Only the second is safe to hand out.
+    answer: An unmodifiable view wraps a collection you can still change through the original, so the view changes too. A copy cannot be affected by anything afterwards.
   - question: Can List.of hold null?
-    answer: No. It rejects null elements with a NullPointerException when you build it, which is deliberate — a null in a collection is almost always a bug, and failing at construction is easier to diagnose than failing at use.
+    answer: No. It throws when you build it, which is easier to diagnose than a null discovered later.
   - question: How do I make a mutable list from an immutable one?
-    answer: Pass it to a constructor — new ArrayList<>(List.of("a", "b")). That copies the contents into a new growable list, which is what you want whenever you need to build something up before sharing it.
+    answer: Pass it to a constructor — new ArrayList<>(List.of("a", "b")). That copies the contents into a growable list.
 ---
 
 `List.of`, `Set.of` and `Map.of` build collections that cannot be changed. Not
@@ -48,7 +48,7 @@ bo
 true
 ```
 
-Reading works exactly as it does on an `ArrayList`. Writing does not:
+Reading works exactly as on an `ArrayList`. Writing does not:
 
 ```java Fixed.java
 import java.util.List;
@@ -70,21 +70,27 @@ Exception in thread "main" java.lang.UnsupportedOperationException
 [exit status 1]
 ```
 
-The exception carries no message at all — `uoe()` in the trace is the library's
-one-line helper for throwing it — so the trace is the whole diagnosis. The useful
-frame is the bottom one, and the class name in the middle, `ImmutableCollections`,
-tells you which kind of list you are holding.
+The exception carries no message, so the trace is the diagnosis. The class name
+in the middle, `ImmutableCollections`, tells you which kind of list you hold.
 
-This fails at **run time**, not compile time, and that is a deliberate trade-off
-rather than an oversight. An immutable list is still a `List`, and `List` declares
-`add`; expressing "a list without `add`" in the type system would mean splitting
-the interface in two and rewriting every method signature that accepts a list.
-The library chose one interface and a run-time refusal.
+This fails at **run time**, not compile time. An immutable list is still a
+`List`, and `List` declares `add`.
+
+| Created by | Can be changed | Order |
+| --- | --- | --- |
+| `List.of(...)`, `Map.of(...)`, `Set.of(...)` | **No** — throws | Unspecified for `Set`/`Map` |
+| `Collections.unmodifiableList(x)` | Not by the holder — **yes by you** | As the original |
+| `Arrays.asList(arr)` | A **view** over the array | As the array |
+| `new ArrayList<>(...)` | Yes | Insertion |
+
+:::warning
+Immutable means the **collection** is fixed. The objects inside it are not.
+:::
 
 ## The order is not yours to rely on
 
-A `List` keeps the order you gave it. A `Set` and a `Map` do not promise any
-order at all — and the immutable ones go further than that:
+A `List` keeps the order you gave it. A `Set` and a `Map` promise no order at
+all — and the immutable ones go further:
 
 ```java Unordered.java
 import java.util.Map;
@@ -98,20 +104,13 @@ public class Unordered {
 }
 ```
 
-There is no output block under that example, and the reason is the lesson.
+There is no output block for that example, because the output changes every time
+you run it. Four runs here gave `[d, e, a, b, c]`, then `[e, d, c, b, a]`, then
+`[b, c, d, e, a]`, then `[c, d, e, a, b]`.
 
-Run it four times and you get four different orders — `[d, e, a, b, c]`, then
-`[e, d, c, b, a]`, then `[b, c, d, e, a]`, and so on. The immutable collections
-mix a random value, chosen once when the JVM starts, into the layout they use.
-Nobody can therefore write code that depends on an order they were never
-promised, because the order is not even stable between two runs of the same
-program on the same machine.
-
-Every example on this site is executed on every build and compared with the
-output printed on the page, so an example whose output changes on every run cannot be
-published with one. Rather than quietly leave the example out, the page shows it
-and says why there is nothing to compare: this is the single most useful thing to
-know about `Set.of` and `Map.of`.
+These classes mix in a random value chosen when the JVM starts. The order is not
+stable even between two runs of the same program, so no code can come to depend
+on it.
 
 When you need a stable order, ask for one:
 
@@ -139,22 +138,22 @@ public class Unordered {
 5 letters, 2
 ```
 
-Sorting is a decision you made, so it is stable and checkable. `size()` and
-`get()` never depended on order in the first place.
+Sorting is a decision you made, so it is stable. `size()` and `get()` never
+depended on order anyway.
 
 ## Why it works
 
 An immutable collection is a different class, not a flag on the usual one.
-`List.of` returns an instance of a small private class inside
-`java.util.ImmutableCollections` whose mutating methods all call the same
-`uoe()` helper you saw in the trace above.
+`List.of` returns a small private class inside `java.util.ImmutableCollections`,
+whose modifying methods all call the same `uoe()` helper you saw in the trace.
 
-Because the contents can never change, these classes can do things `ArrayList`
-cannot: store exactly as many slots as needed with no spare capacity, skip the
-modification counter that `ArrayList` keeps for fail-fast iteration, and be
-shared between any number of threads with no synchronisation at all.
+Because the contents can never change, these classes can:
 
-It also refuses `null` outright:
+- store exactly as many slots as needed, with no spare capacity
+- skip the modification counter that `ArrayList` keeps for its loops
+- be shared between any number of threads with no locking
+
+They also refuse `null` outright:
 
 ```java Nulls.java
 import java.util.List;
@@ -180,15 +179,13 @@ Exception in thread "main" java.lang.NullPointerException
 [exit status 1]
 ```
 
-It fails when the list is **built**, not when the null is later used. A null
-sitting in a collection is almost always a bug, and a stack trace pointing at the
-line that put it there is far easier to act on than a `NullPointerException`
-thrown an hour later in unrelated code.
+It fails when the list is **built**, not when the null is later used. A trace
+pointing at the line that put it there is easier to act on than one thrown an
+hour later.
 
 ## Unmodifiable is not immutable
 
-This distinction matters more than the words suggest, and it is the one that
-causes real bugs:
+This distinction causes real bugs.
 
 ```java Views.java
 import java.util.ArrayList;
@@ -217,16 +214,17 @@ view     [ana, bo, cy]
 copy     [ana, bo]
 ```
 
-The view changed. `Collections.unmodifiableList` does not copy anything — it
-wraps the original and refuses writes *through the wrapper*, while anyone holding
-the original can still change what the wrapper shows. It protects you from the
-caller; it does not protect the caller from you.
+The view changed.
 
-`List.copyOf` took the contents once and is unaffected by anything that happens
-to `original` afterwards. That is the one to hand out.
+`Collections.unmodifiableList` copies nothing. It wraps the original and refuses
+writes *through the wrapper*, while anyone holding the original can still change
+what the wrapper shows.
 
-The same trap appears with `Arrays.asList`, which is a fixed-size view over the
-array rather than a copy of it:
+It protects you from the caller. It does not protect the caller from you.
+
+`List.copyOf` took the contents once. That is the one to hand out.
+
+`Arrays.asList` has the same shape of surprise:
 
 ```java Views.java
 import java.util.Arrays;
@@ -258,11 +256,15 @@ Exception in thread "main" java.lang.UnsupportedOperationException
 [exit status 1]
 ```
 
-Three behaviours in one object: `set` writes through to the array, a change to the
-array shows up in the list, and `add` throws because the array's length cannot
-change. `Arrays.asList` is a bridge between the two worlds rather than a
-collection in its own right, and it is why `new ArrayList<>(Arrays.asList(...))`
-is such a common sight — that is the version that copies.
+Three behaviours in one object:
+
+- `set` writes through to the array
+- a change to the array shows up in the list
+- `add` throws, because the array's length cannot change
+
+`Arrays.asList` is a bridge, not a collection of its own. That is why
+`new ArrayList<>(Arrays.asList(...))` is such a common sight — that version
+copies.
 
 ## Getting a mutable list back
 
@@ -288,30 +290,19 @@ public class Growing {
 [ana, bo, cy]
 ```
 
-The constructor copies the contents, and the two lists then have nothing to do
-with each other.
+The constructor copies the contents. The two lists then have nothing to do with
+each other.
 
 ## Common mistakes
 
-**Calling `add` on `List.of(...)`.** It compiles and throws. If you need to build
-something up, start with an `ArrayList`.
-
-**Printing a `Set.of` or `Map.of` and depending on the order.** It changes between
-runs on purpose. Sort it, or use `LinkedHashMap` when insertion order is part of
-the result.
-
-**Handing out `Collections.unmodifiableList(internal)` and calling it immutable.**
-The caller cannot change it; you still can, and they will see it.
-
-**Expecting `Arrays.asList` to be a copy.** It is a view over the array, and
-writes go both ways.
-
-**Putting `null` in a `List.of`.** It throws when built. `Arrays.asList` and
-`ArrayList` both accept nulls, which is sometimes why code is written that way.
-
-**Assuming immutable means deeply immutable.** `List.of(order)` cannot be
-re-pointed at a different order, and the `Order` object inside it can still be
-changed by anyone holding it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `add` on `List.of(...)` | Compiles, then throws | Start with an `ArrayList` |
+| Depending on the order of `Set.of` or `Map.of` | It changes between runs | `LinkedHashSet`, `TreeMap` |
+| Calling `unmodifiableList(internal)` immutable | The caller cannot change it; **you** still can | `List.copyOf(internal)` |
+| Expecting `Arrays.asList` to be a copy | It is a view over the array | `new ArrayList<>(Arrays.asList(arr))` |
+| `null` in a `List.of` | Throws when built | Filter first |
+| Assuming immutable is deep | The elements can still change | Store immutable elements |
 
 ## Practice
 
@@ -336,16 +327,14 @@ public class Practice {
 [ana and bo]
 ```
 
-Yes. The list is immutable; the objects inside it are not.
+Yes. The list is immutable; the object inside it is not.
 
-`List.of` guarantees that the list always holds that one `StringBuilder` and
-will never hold a different one. It says nothing whatsoever about what that
-builder contains, because it is a separate object with its own mutable state.
+`List.of` guarantees the list always holds that one `StringBuilder`. It says
+nothing about what the builder contains.
 
 This is called shallow immutability, and it is the default everywhere in Java. A
-collection of records or strings is effectively deeply immutable because those
-elements cannot change either; a collection of mutable objects is a fixed set of
-doors into things that can.
+list of strings or records is safe all the way down, because those cannot change
+either. A list of mutable objects is a fixed set of doors into things that can.
 
 </details>
 
@@ -378,12 +367,20 @@ caller cannot add
 published is now [ana, bo]
 ```
 
-Only you. The caller holding `published` cannot add to it, and the moment you add
-to `internal` their list changed under them — with no event, no copy and no way
-for them to have noticed.
+Only you. The caller cannot add to `published`, and the moment you add to
+`internal` their list changed under them.
 
-If the point is to hand out something safe, `List.copyOf(internal)` is the call
-you wanted. Use the unmodifiable wrapper when you want a cheap read-only window
-onto data that is *expected* to change, and say so in the method's name.
+To hand out something safe, use `List.copyOf(internal)`.
+
+Use the unmodifiable wrapper only when you want a cheap read-only window onto
+data that is *expected* to change, and say so in the method's name.
 
 </details>
+
+:::keypoints
+- `List.of`, `Map.of` and `Set.of` are genuinely immutable and throw on change.
+- Unmodifiable is a read-only **view**: whoever holds the original can still change it.
+- `List.copyOf` snapshots, which is what you want when handing state out.
+- The order of `Set.of` and `Map.of` is deliberately unspecified and varies per run.
+- Immutability stops at the collection — the objects inside are still mutable.
+:::

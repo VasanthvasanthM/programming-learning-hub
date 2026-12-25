@@ -24,14 +24,14 @@ faq:
 ---
 
 A generated `tsconfig.json` has over a hundred options. Four of them decide
-almost everything:
+almost everything.
 
-```text
-strict              which checks exist at all
-target              which JavaScript to emit, and which built-ins are typed
-module              how import and export are compiled
-moduleResolution    how a bare import is found on disk
-```
+| Option | Decides |
+| --- | --- |
+| `strict` | Whether this is a type system or decorative annotations |
+| `target` | The output syntax **and** which built-in types exist |
+| `module` | How `import` is emitted |
+| `moduleResolution` | How a specifier is looked up |
 
 The rest are adjustments. `strict` is the one that decides whether your code
 compiles.
@@ -192,7 +192,7 @@ indexed.ts(9,30): error TS4111: Property 'missing' comes from an index signature
 Three errors, from **two** different flags. Worth separating.
 
 The first two are `noUncheckedIndexedAccess`. It makes every index access
-return `T | undefined`, which is simply the truth: TypeScript cannot know that
+return `T | undefined`, which is simply the truth. TypeScript cannot know that
 index 99 exists, or that `lookup` has a `missing` key. Under plain `strict`,
 both lines compile and both misbehave at runtime.
 
@@ -206,9 +206,9 @@ declared. That stops a typo quietly resolving through an index signature.
 The flags are not severity levels. Each one changes **what types mean**.
 
 Take `strictNullChecks`. With it off, the type `string` really means "string,
-or null, or undefined", because those two values live in every type. There is
-no error to report when you call `.toUpperCase()` on a `string` — as far as the
-checker is concerned, nothing is wrong.
+or null, or undefined", because those two values live in every type. So
+calling `.toUpperCase()` on a `string` raises nothing. As far as the checker
+is concerned, nothing is wrong.
 
 Turning the flag on does not make the checker fussier about the same types. It
 makes `string` mean `string`.
@@ -218,19 +218,16 @@ Same with `noUncheckedIndexedAccess`. It does not add a warning to
 `Product | undefined`. The error follows from the type.
 
 That is also why you enable flags one at a time. Each one re-types a whole
-category of expression, and the errors land wherever your code does that most.
+category of expression. The errors land wherever your code does that most.
 
 ## Common mistakes
 
-- **Shipping without `strict`.** It is the difference between a type system and
-  decorative annotations.
-- **Assuming `strict` is everything.** Three of the most useful checks are
-  outside it.
-- **Setting `target` low out of caution.** It also picks the built-in type
-  definitions, so `Array.prototype.at` exists in Node 24 and does not typecheck
-  under `target: es2015`.
-- **Copying a tsconfig between projects.** `module` and `moduleResolution` have
-  to match how the code is actually loaded.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| Shipping without `strict` | Annotations that check almost nothing | Turn it on |
+| Assuming `strict` is everything | Three of the most useful checks sit outside it | Add them explicitly |
+| Setting `target` low out of caution | It also picks the built-in types, so `Array.prototype.at` stops typechecking | Match your actual runtime |
+| Copying a tsconfig between projects | `module` and `moduleResolution` must match how code is loaded | Set those two deliberately |
 
 ## Practice
 
@@ -270,3 +267,11 @@ deal more. So the three candidates are:
 Do not argue about it. Run `tsc --showConfig` in both places and compare.
 
 </details>
+
+:::keypoints
+- `strict` is the difference between a type system and decoration — always on.
+- It is eight flags, and useful checks such as unchecked index access are not among them.
+- `target` controls the emitted syntax **and** the built-in type definitions.
+- `module` and `moduleResolution` must match how the code is really loaded.
+- Do not copy a tsconfig between projects without reading those two.
+:::

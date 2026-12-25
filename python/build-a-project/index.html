@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/python/" aria-current="page">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -35,7 +35,36 @@
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Python 3.13</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>This lesson builds a working expense tracker in four files, using the things the track covered — a dataclass, validation that raises, JSON storage with a context manager, functions with clear returns, and tests that run with no framework installed.</p></div>
 <div class="prose"><p>This is the whole track in one small program: an expense tracker you can run.</p>
-<h2 id="the-layout">The layout</h2>
+<p>What it uses from each block:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Piece</th>
+<th>Lesson it comes from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@dataclass(frozen=True)</code></td>
+<td>Equality and printing objects</td>
+</tr>
+<tr>
+<td>Validation that raises</td>
+<td>Raising your own errors</td>
+</tr>
+<tr>
+<td>JSON storage with <code>pathlib</code></td>
+<td>Reading and writing files</td>
+</tr>
+<tr>
+<td>Functions with clear returns</td>
+<td>Return values</td>
+</tr>
+<tr>
+<td><code>if __name__ == &quot;__main__&quot;:</code></td>
+<td>Modules and imports</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-layout">The layout</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">expenses/
 ├── expenses/
 │   ├── __init__.py
@@ -85,9 +114,12 @@ e = Expense(<span class="hljs-string">&quot;coffee&quot;</span>, <span class="hl
 {&#39;description&#39;: &#39;coffee&#39;, &#39;amount&#39;: 2.5, &#39;category&#39;: &#39;food&#39;, &#39;on&#39;: &#39;2026-12-19&#39;}
 ValueError: description must not be empty
 ValueError: amount must be positive, got -1.0</pre></div>
-<p><code>frozen=True</code> gives immutability, equality and a hash for free. <code>__post_init__</code>
-runs after the generated <code>__init__</code>, so validation happens once and no later
-code has to wonder whether an <code>Expense</code> is sane.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>frozen=True</code> gives immutability, equality and a hash for free.
+<code>__post_init__</code> runs after the generated <code>__init__</code>, so validation happens once —
+and no later code has to wonder whether an <code>Expense</code> is sane.</p>
+</div>
 <h2 id="storage">Storage</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">storage.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> json
 <span class="hljs-keyword">from</span> dataclasses <span class="hljs-keyword">import</span> dataclass, asdict
@@ -121,10 +153,14 @@ save(items, <span class="hljs-string">&quot;expenses.json&quot;</span>)
 <div class="code-output"><span class="code-output__label">Output</span><pre>True
 []
 2</pre></div>
-<p>Two decisions worth copying: a missing file returns an empty list rather than
-raising, because &quot;no expenses yet&quot; is a normal state; and <code>encoding=&quot;utf-8&quot;</code> is
-named so the file reads the same on every machine. Round-tripping works because
-the dataclass is frozen — equality compares the fields, not identity.</p>
+<p>Two decisions worth copying:</p>
+<ul>
+<li>A <strong>missing file returns an empty list</strong> rather than raising — &quot;no expenses
+yet&quot; is a normal state, not a failure.</li>
+<li><code>encoding=&quot;utf-8&quot;</code> is named, so the file reads the same on every machine.</li>
+</ul>
+<p>Round-tripping works because the dataclass is frozen: equality compares the
+fields, not identity.</p>
 <h2 id="reporting">Reporting</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">Python</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">from</span> collections <span class="hljs-keyword">import</span> defaultdict
 
@@ -150,8 +186,8 @@ rows = [
 <div class="code-output"><span class="code-output__label">Output</span><pre>food        11.50
 transport    1.80
 total       13.30</pre></div>
-<p><code>defaultdict(float)</code> removes the &quot;first time this key appears&quot; special case,
-and the f-string format specs do the column alignment.</p>
+<p><code>defaultdict(float)</code> removes the &quot;first time this key appears&quot; special case, and
+the f-string format specs do the column alignment.</p>
 <h2 id="the-entry-point">The entry point</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">cli.py</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-python"><span class="hljs-keyword">import</span> argparse
 
@@ -172,8 +208,8 @@ parser = build_parser()
 <span class="hljs-built_in">print</span>(<span class="hljs-built_in">vars</span>(parser.<span class="hljs-title function_ invoke__">parse_args</span>([<span class="hljs-string">&quot;report&quot;</span>])))</code></pre></figure>
 <div class="code-output"><span class="code-output__label">Output</span><pre>{&#39;command&#39;: &#39;add&#39;, &#39;description&#39;: &#39;coffee&#39;, &#39;amount&#39;: 2.5, &#39;category&#39;: &#39;food&#39;}
 {&#39;command&#39;: &#39;report&#39;}</pre></div>
-<p><code>argparse</code> is in the standard library and gives you <code>--help</code>, type conversion
-and error messages for free. The real file ends with:</p>
+<p><code>argparse</code> is in the standard library and gives you <code>--help</code>, type conversion and
+error messages for free. The real file ends with:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">if __name__ == &quot;__main__&quot;:
     main()</code></pre></figure>
 <p>so importing the module for tests does not run the program.</p>
@@ -194,38 +230,91 @@ check(<span class="hljs-string">&quot;two rows in one category&quot;</span>,
 <div class="code-output"><span class="code-output__label">Output</span><pre>PASS empty input gives empty totals
 PASS one row
 PASS two rows in one category</pre></div>
-<p>That is a real test suite. <code>unittest</code> from the standard library or <code>pytest</code>
-gives you better failure messages, but the value is in the three cases — empty,
-one, many — not in the framework.</p>
-<h2 id="why-it-works">Why it works</h2>
-<p>Every piece of this program is something the track covered, and the structure
-is what makes it possible to test:</p>
-<ul>
-<li><strong><code>model.py</code> knows nothing about files.</strong> You can validate an <code>Expense</code>
-without touching the disk.</li>
-<li><strong><code>storage.py</code> knows nothing about the command line.</strong> You can save and load
-in a test.</li>
-<li><strong><code>cli.py</code> knows nothing about the rules.</strong> It parses arguments and calls the
-other two.</li>
-</ul>
-<p>Push the logic down into importable functions and keep the entry point thin.
-That one habit is what separates a script you can maintain from one you rewrite.</p>
-<h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>All the logic inside <code>if __name__ == &quot;__main__&quot;:</code>.</strong> Nothing can be imported
-or tested.</p>
-<p><strong>Validating in three places.</strong> Validate once, at construction, and trust the
-object afterwards.</p>
-<p><strong>Crashing on a missing data file.</strong> First run is a normal case; return empty.</p>
-<p><strong>Writing the file without <code>encoding=&quot;utf-8&quot;</code>.</strong> Works on your machine; mangles
-accented text on someone else's.</p>
-<h2 id="practice">Practice</h2>
-<p>Extend it. In rough order of difficulty: add a <code>--since DATE</code> filter to the
-report; write the report as CSV with the <code>csv</code> module; add a <code>delete</code> command
-that needs an id, which means giving each expense one; then replace the JSON
-file with <code>sqlite3</code>, which is also in the standard library and needs no server.</p>
-<p>Each of those forces a decision the lesson did not make for you — which is the
-point.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>That is a real test suite. <code>unittest</code> or <code>pytest</code> gives better failure messages,
+but the value is in the three cases — <strong>empty, one, many</strong> — not in the framework.</p>
 </div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Every piece of this program is something the track covered, and the structure is
+what makes it testable:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Module</th>
+<th>Knows nothing about</th>
+<th>So you can</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model.py</code></td>
+<td>Files</td>
+<td>Validate an <code>Expense</code> without touching the disk</td>
+</tr>
+<tr>
+<td><code>storage.py</code></td>
+<td>The command line</td>
+<td>Save and load inside a test</td>
+</tr>
+<tr>
+<td><code>cli.py</code></td>
+<td>The rules</td>
+<td>Change the interface without touching the logic</td>
+</tr>
+</tbody>
+</table></div><p>Push the logic down into importable functions and keep the entry point thin. That
+one habit is what separates a script you can maintain from one you rewrite.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What it costs</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All the logic inside <code>if __name__ == &quot;__main__&quot;:</code></td>
+<td>Nothing can be imported or tested</td>
+<td>Functions in modules, a thin entry point</td>
+</tr>
+<tr>
+<td>Validating in three places</td>
+<td>Three chances to disagree</td>
+<td>Validate once, at construction</td>
+</tr>
+<tr>
+<td>Crashing on a missing data file</td>
+<td>The first run always fails</td>
+<td>Return empty — it is a normal state</td>
+</tr>
+<tr>
+<td>No <code>encoding=&quot;utf-8&quot;</code></td>
+<td>Works for you, mangles accented text for others</td>
+<td>Always name the encoding</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<p>Extend it, in roughly this order of difficulty:</p>
+<ol>
+<li>Add a <code>--since DATE</code> filter to the report.</li>
+<li>Write the report as CSV with the <code>csv</code> module.</li>
+<li>Add a <code>delete</code> command that needs an id — which means giving each expense one.</li>
+<li>Replace the JSON file with <code>sqlite3</code>, also in the standard library, no server
+needed.</li>
+</ol>
+<p>Each of those forces a decision this lesson did not make for you, which is the
+point.</p>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Keep logic in importable modules and the entry point thin — that is what makes it testable.</li>
+<li>Validate once at construction, with <code>__post_init__</code> on a frozen dataclass.</li>
+<li>A missing data file on first run is a normal state, not an error.</li>
+<li><code>argparse</code>, <code>json</code>, <code>pathlib</code>, <code>sqlite3</code> and <code>csv</code> ship with Python — no install needed.</li>
+<li>Three test cases — empty, one, many — are worth more than any framework.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why a command-line tool and not a web app?</summary><p>Because a web app would spend most of its lines on a framework rather than on Python. Everything here — the data model, validation, storage, tests — is the same in a web app; only the entry point changes.</p></details><details class="faq__item"><summary>How should I lay out a Python project?</summary><p>Source in one package folder, tests beside it, pyproject.toml at the root. Keep the entry point thin so the logic can be imported and tested without running the program.</p></details><details class="faq__item"><summary>Do I need pytest to write tests?</summary><p>No. The standard library has unittest, and simple assert functions work for a small project. pytest is worth adding when you want fixtures and better failure output.</p></details><details class="faq__item"><summary>What should I build after this?</summary><p>Something you will actually use, with a real input you did not choose — a folder of files, an export from an app you use, a public API. Real data is what teaches error handling.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Python 3.13</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Build%20one%20small%20project">Report an error on this page</a></div>
@@ -240,7 +329,7 @@ point.</p>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Build one small project"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#webpage","url":"https://programming-learning-hub.pages.dev/python/build-a-project/","name":"Build one small project","description":"Put the whole track together — a command-line expense tracker with a data layer, validation, file storage, tests and a real entry point.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Python, in order","item":"https://programming-learning-hub.pages.dev/python/"},{"@type":"ListItem","position":3,"name":"Build one small project","item":"https://programming-learning-hub.pages.dev/python/build-a-project/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#faq-1","name":"Why a command-line tool and not a web app?","acceptedAnswer":{"@type":"Answer","text":"Because a web app would spend most of its lines on a framework rather than on Python. Everything here — the data model, validation, storage, tests — is the same in a web app; only the entry point changes."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#faq-2","name":"How should I lay out a Python project?","acceptedAnswer":{"@type":"Answer","text":"Source in one package folder, tests beside it, pyproject.toml at the root. Keep the entry point thin so the logic can be imported and tested without running the program."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#faq-3","name":"Do I need pytest to write tests?","acceptedAnswer":{"@type":"Answer","text":"No. The standard library has unittest, and simple assert functions work for a small project. pytest is worth adding when you want fixtures and better failure output."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/python/build-a-project/#faq-4","name":"What should I build after this?","acceptedAnswer":{"@type":"Answer","text":"Something you will actually use, with a real input you did not choose — a folder of files, an export from an app you use, a public API. Real data is what teaches error handling."}}]}]}</script>
 </body>
 </html>

@@ -87,6 +87,25 @@ Author 99 does not exist, so the book cannot. Without the constraint that row
 goes in, every `JOIN` silently drops it, and the bug surfaces as "the report
 total does not match the row count".
 
+:::syntax
+```sql
+parent_id INTEGER REFERENCES parent(id)
+    ON DELETE CASCADE      -- or RESTRICT, SET NULL, NO ACTION
+```
+:::
+
+| `ON DELETE` | Means | Right when |
+| --- | --- | --- |
+| `RESTRICT` / `NO ACTION` | Refuse the delete | The child matters — the safe default |
+| `CASCADE` | Delete the children too | The child **cannot exist alone** (an order line) |
+| `SET NULL` | Clear the reference | The link is optional — and the column must be nullable |
+
+:::warning
+SQLite does **not** enforce foreign keys unless you run
+`PRAGMA foreign_keys = ON` — on every new connection. Declared and unenforced is
+the worst of both worlds.
+:::
+
 ## Turn them on
 
 ```sql standalone
@@ -433,22 +452,14 @@ an index for free.
 
 ## Common mistakes
 
-**Forgetting `PRAGMA foreign_keys = ON`.** Declared and not enforced, on
-every new SQLite connection.
-
-**No index on the child column.** Deletes and cascades scan the child table.
-
-**`CASCADE` where the child is independent.** Deleting a category should not
-delete the articles in it.
-
-**`SET NULL` on a `NOT NULL` column.** Accepted at declaration, fails at
-delete time.
-
-**Enforcing references only in the application.** Racy, and bypassed by every
-import and console session.
-
-**`ON UPDATE CASCADE` on a widely referenced natural key.** One parent update
-rewrites a large part of the database.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting `PRAGMA foreign_keys = ON` | Declared and not enforced, on every new SQLite connection | Set it per connection |
+| No index on the child column | Deletes and cascades scan the child table | Index the foreign key |
+| `CASCADE` where the child is independent | Deleting a category deletes its articles | `RESTRICT` |
+| `SET NULL` on a `NOT NULL` column | Accepted at declaration, fails at delete time | Make the column nullable, or pick another action |
+| Enforcing references only in the application | Racy, and bypassed by every import and console session | Declare it in the schema |
+| `ON UPDATE CASCADE` on a widely referenced natural key | One parent update rewrites much of the database | A surrogate key |
 
 ## Practice
 
@@ -549,3 +560,11 @@ Note the two indexes in the first version. Without them both deletes would
 scan, and on a real blog `comments` is the biggest table in the database.
 
 </details>
+
+:::keypoints
+- A foreign key makes a dangling reference impossible — the application cannot guarantee that.
+- Choose `ON DELETE` deliberately: `CASCADE` only when the child cannot exist alone.
+- Always index the child column, or every parent delete scans the child table.
+- SQLite needs `PRAGMA foreign_keys = ON` per connection, or nothing is enforced.
+- `SET NULL` requires a nullable column, and fails at delete time if it is not.
+:::

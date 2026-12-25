@@ -32,6 +32,23 @@ The rule has only two parts, and the second is the one people miss:
 1. A layer is reused when its **inputs are unchanged**.
 2. Once one layer is rebuilt, **every layer below it is rebuilt too**.
 
+On this page you will learn how to:
+
+- read `CACHED` in a build log and find exactly where the cache stopped
+- know what busts each kind of layer — and what does not
+- see why `RUN apt-get update` is reused forever
+- keep the cache on a CI runner that starts from nothing
+
+:::syntax
+```bash
+docker build -t <name> .                       # uses the cache
+docker build --no-cache -t <name> .            # reuses nothing
+docker build --cache-from <image> -t <name> .  # look in a pulled image
+```
+
+The cache is a chain: once one layer rebuilds, everything below it rebuilds too.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -74,8 +91,10 @@ $ docker build -t shop-api:1.1 .
  => exporting to image                                            1.2s
 ```
 
-**12.4 seconds became 1.6.** The expensive `npm ci` was reused because its
-inputs — the two package files — did not change. Only the final `COPY` ran.
+:::note
+12.4 seconds became 1.6. The expensive `npm ci` was reused because its inputs —
+the two package files — did not change. Only the final `COPY` ran.
+:::
 
 Now change `package.json` instead:
 
@@ -89,9 +108,11 @@ $ docker build -t shop-api:1.2 .
  => [5/5] COPY . .                                                 0.1s
 ```
 
+:::warning
 The `CACHED` labels stop at step 3. Everything from there down rebuilt —
-**including step 4, whose own instruction text never changed.** That is rule
-two: the cache is a chain, not a set of independent entries.
+including step 4, whose own instruction text never changed. That is rule two:
+the cache is a chain, not a set of independent entries.
+:::
 
 ## What busts a layer
 
@@ -105,12 +126,14 @@ two: the cache is a chain, not a set of independent entries.
 
 Two of those are worth dwelling on.
 
-**`COPY` hashes contents, not timestamps.** Touching a file without editing it
-does not bust the cache, which is why a fresh `git clone` on a CI runner still
-hits the cache — even though every file has a brand-new modified time.
+:::note
+`COPY` hashes contents, not timestamps. Touching a file without editing it does
+not bust the cache, which is why a fresh `git clone` on a CI runner still hits
+the cache — even though every file has a brand-new modified time.
+:::
 
-**`RUN` compares the text only.** Docker does not know what your command does.
-So this line is reused forever, however old the package index becomes:
+`RUN` compares the text only. Docker does not know what your command does. So
+this line is reused forever, however old the package index becomes:
 
 ```bash
 RUN apt-get update
@@ -122,11 +145,14 @@ and so is this, long after the branch has moved on:
 RUN git clone https://github.com/example/tool.git
 ```
 
-Docker sees an unchanged string and reuses the layer. **The cache is not wrong —
-it is doing exactly what you asked**, and the instruction is the thing that was
-wrong. For anything that fetches from the network, either pin a version in the
-command text so the text changes when the version does, or accept that you will
-need `--no-cache` occasionally.
+Docker sees an unchanged string and reuses the layer.
+
+:::warning
+The cache is not wrong — it is doing exactly what you asked. The instruction is
+the thing that was wrong. For anything that fetches from the network, either pin
+a version in the command text so the text changes when the version does, or
+accept that you will need `--no-cache` occasionally.
+:::
 
 ## Why it works — the cache is a chain
 
@@ -206,9 +232,11 @@ at 30 builds a day that is 5 minutes wasted daily, 20 hours a year
 Two lines swapped, and a ten-second wait becomes a tenth of a second. The
 annual figure is the one worth showing a sceptical colleague.
 
+:::note
 Note what the model does **not** do: it never checks whether `npm ci` itself
 changed. It did not. It rebuilt because the layer above it did, and that is the
 entire lesson.
+:::
 
 ## docker history — see the layers
 
@@ -232,14 +260,11 @@ d4e5f6a7b8c9   2 minutes ago   CMD ["node" "server.js"]                        0
 
 Three things to read from it:
 
-- **Metadata instructions cost nothing.** `ENV`, `EXPOSE`, `USER`, `CMD` and
-  `WORKDIR` are all `0B` — they record settings rather than files, so there is
-  no reason to combine them to save space.
-- **`<missing>` is normal.** Only the final image gets an ID; the intermediate
-  layers are referenced by content, not by name.
-- **The base image dominates.** 198 MB of the 212 MB total came from `FROM`.
-  That is where size reduction has to start, and it is the subject of two later
-  lessons.
+| In the output | What it means |
+| --- | --- |
+| `ENV`, `EXPOSE`, `USER`, `CMD`, `WORKDIR` at `0B` | Metadata costs nothing, so there is no space to save by combining them |
+| `<missing>` in the IMAGE column | Normal — only the final image gets an ID; intermediate layers are referenced by content |
+| `ADD file:... in /` at 198 MB | The base image dominates the 212 MB total, so shrinking has to start there |
 
 `docker history` is also how a secret is found: every instruction's text is
 recorded, so an `ENV` or `ARG` that held a token is readable by anyone with the
@@ -268,8 +293,10 @@ $ docker build \
 [+] Building 14.8s (11/11) FINISHED
 ```
 
+:::tip
 The `|| true` matters: on the very first run there is no cache image, and the
 pull must be allowed to fail without failing the build.
+:::
 
 ## Real-world scenarios
 
@@ -334,22 +361,14 @@ rebuild while the layers above stay cached.
 
 ## Common mistakes
 
-**`COPY . .` above the install step.** The single most expensive Dockerfile
-mistake, and the easiest to fix.
-
-**Expecting `RUN` to notice the world changed.** Docker compares the command
-text. `apt-get update` and `git clone` are reused forever.
-
-**Separate `apt-get update` and `install` layers.** You can install from an
-index cached months ago.
-
-**Building with `--no-cache` routinely.** It makes every build a first build.
-Use it when you suspect staleness, not by habit.
-
-**Combining `ENV`, `EXPOSE` and `USER` to save layers.** They are `0B`. There is
-nothing to save, and separate lines read better.
-
-**Assuming CI has your cache.** A fresh runner has nothing. Use `--cache-from`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `COPY . .` above the install step | Every source edit reinstalls every dependency — the most expensive Dockerfile mistake | Copy the lock file, install, then `COPY . .` |
+| Expecting `RUN` to notice the world changed | Docker compares the command text, so `apt-get update` and `git clone` are reused forever | Pin a version in the text, or use `--no-cache` deliberately |
+| Separate `apt-get update` and `install` | You install from an index cached months ago | Chain them in one `RUN` |
+| `--no-cache` by habit | Every build becomes a first build | Use it when you suspect staleness, and before a release build |
+| Combining `ENV`, `EXPOSE` and `USER` to save layers | They are `0B`, so nothing is saved and it reads worse | Leave them on separate lines |
+| Assuming CI has your cache | A fresh runner has nothing and every build is cold | `docker pull ...:cache \|\| true` then `--cache-from` |
 
 ## Practice
 
@@ -377,3 +396,12 @@ That is the correct order and there is nothing to fix. The thing to notice is
 below something that changed. Which is also the reason you cannot cache your way
 out of a slow build step that depends on your source — only out of ones that do
 not.
+
+:::keypoints
+- A layer is reused when its inputs are unchanged, and **everything below a rebuilt layer rebuilds too**.
+- `COPY` hashes file contents, not timestamps — which is why a fresh `git clone` on CI still hits the cache.
+- `RUN` compares only the instruction text, so `apt-get update` and `git clone` are reused forever.
+- `ENV`, `EXPOSE`, `USER`, `WORKDIR` and `CMD` are all `0B`; there is nothing to save by combining them.
+- The base image usually dominates the size, so that is where shrinking has to start.
+- A fresh CI runner has no cache. Pull a cache image and pass `--cache-from`, with `|| true` on the first run.
+:::

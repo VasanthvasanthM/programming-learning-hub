@@ -33,7 +33,34 @@ Both were measured, and the second is the trap.
 **A failing check does not fail your build.** It prints a cross, the summary
 shows `checks_succeeded: 50.00%`, and the pipeline goes green.
 
+On this page you will learn:
+
+- why only a threshold can fail a build
+- which test belongs on a pull request, and which does not
+- why latency gates flake on shared runners
+- how a test can assert that it ran all of itself
+
+The full set of codes a pipeline may see:
+
+| Exit code | Meaning | What CI should conclude |
+| --- | --- | --- |
+| `0` | ran, and every threshold passed | green — including when checks failed |
+| `99` | a threshold was crossed | the verdict you configured; read the summary |
+| `98` | the script threw an exception | your test is broken, not the service |
+| `104` | `setup()` or `teardown()` errored | the environment or credentials are wrong |
+
 ## The gate is the threshold
+
+:::syntax
+```k6
+export const options = {
+  thresholds: { checks: ['rate==1.0'] },
+};
+```
+
+The one line that turns every `check()` in the script into something CI can
+fail on.
+:::
 
 ```k6
 import http from 'k6/http';
@@ -108,6 +135,12 @@ the 50%, the counts — while the exit code becomes 0.
 | Every PR | a **smoke test** — 1 VU, a few iterations, correctness gates only | seconds to run, catches most breakage |
 | Nightly or on merge | the real load test, on dedicated hardware | latency thresholds mean something there |
 | Before a launch | the capacity run, by hand, watched by a person | |
+
+:::note
+The third row has no "why" because it is not automation. A capacity run is a
+deliberate experiment with someone watching it, and the value is in the
+reading rather than in the verdict.
+:::
 
 The smoke test is the one people skip and the one that earns its place.
 
@@ -216,6 +249,12 @@ Two honest options:
 | Dedicated, nothing else on it | latency thresholds mean something |
 | Shared | correctness only — record latency, do not gate on it |
 
+:::warning
+Once a threshold has been raised twice to stop it flaking, nobody remembers
+what it was originally promising. It now passes everything it was written to
+catch, and looks exactly like a working gate.
+:::
+
 Recording without gating is underrated. Write the summary to a file, keep it, and
 let a person read the trend. A 20% regression is obvious over thirty runs and
 invisible in any single pass or fail.
@@ -292,6 +331,13 @@ disagreed.
 That is why `checks: ['rate==1.0']` belongs in almost every options block. Its
 absence is a bug, not a preference.
 
+:::tip
+Count the work as well as judging it. A `Counter` incremented once per
+endpoint, gated with `count==n`, is what catches a smoke test that has quietly
+stopped exercising half of itself — the one failure where every other gate
+stays green.
+:::
+
 The flakiness argument has the same shape. A threshold has to be reproducible to
 be useful, and reproducibility belongs to the environment rather than to the
 assertion.
@@ -302,16 +348,16 @@ trains everyone to ignore it.
 
 ## Common mistakes
 
-- **Relying on checks to fail the build.** They exit 0.
-- **`|| true` or `continue-on-error`** on the k6 step. The gate is now
-  decorative.
-- **Latency thresholds on a shared runner.** Flaky, then raised, then
-  meaningless.
-- **The full load test on every pull request.** Slow, noisy, and it teaches
-  people to merge through red.
-- **A hard-coded base URL.** Sooner or later that is production.
-- **No artifact.** The run that failed is the one whose numbers you wanted.
-- **Thresholds raised to stop them flaking.** Nobody remembers they were raised.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Relying on checks to fail the build | k6 exits 0, the cross is printed, and the pipeline goes green | add `checks: ['rate==1.0']` to the options block |
+| `\|\| true` or `continue-on-error` on the k6 step | the exit code is discarded, so the gate is decorative | let the step fail; the exit code *is* the result |
+| Latency thresholds on a shared runner | the gate fires on unrelated CPU and network noise | gate correctness on shared runners; gate latency only on dedicated hardware |
+| The full load test on every pull request | slow and noisy, and people learn to merge through red | smoke on every PR, load nightly or on merge |
+| A hard-coded base URL | sooner or later a CI job load-tests production | read it from `__ENV`, supplied by the pipeline |
+| No artifact kept | the run whose numbers you wanted is the one that failed | upload the summary with `if: always()` |
+| Thresholds raised to stop them flaking | the gate passes everything it was written to catch | fix the environment, or stop gating that metric |
+| A test that silently stops exercising a path | every remaining gate stays green over an untested auth flow | count the work with a `Counter` and gate `count==n` |
 
 ## Practice
 
@@ -450,3 +496,13 @@ instinct as the `count` thresholds in
 only that they looked good.
 
 </details>
+
+:::keypoints
+- Only thresholds set k6's exit code. A failing check exits 0 and a green pipeline means nothing without one.
+- `checks: ['rate==1.0']` is what makes every assertion in the script enforceable.
+- Exit 99 is a verdict about the service; 98 is a broken script; 104 is a broken setup.
+- A one-VU smoke test on every pull request catches what actually breaks week to week — the script.
+- Latency gates need reproducible hardware. On a shared runner, record the numbers and gate correctness only.
+- A threshold raised twice to stop it flaking is no longer measuring anything.
+- Count the work as well as checking it, so a test that stops testing cannot pass.
+:::

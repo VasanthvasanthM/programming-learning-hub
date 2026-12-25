@@ -41,6 +41,15 @@ TypeError: Dog.speak() takes 0 positional arguments but 1 was given
 
 You passed nothing and it says one was given. The one is the instance.
 
+**Which shape is yours?**
+
+| What the message says | Likely shape | Jump to |
+| --- | --- | --- |
+| `takes 0 positional arguments but 1 was given` | `self` missing entirely | [Shape 1](#shape-1-self-missing-entirely) |
+| `takes 1 positional argument but 2 were given` | `self` missing, with other parameters | [Shape 2](#shape-2-self-missing-with-other-parameters) |
+| `takes 2 positional arguments but 3 were given` | An extra argument at the call | [Shape 3](#shape-3-too-many-arguments) |
+| A helper that uses nothing from the object | It should be static | [Shape 4](#shape-4-a-helper-that-should-be-static) |
+
 ## What is really happening
 
 ```python
@@ -163,3 +172,11 @@ needs no instance". It works whether you call it on the class or on an object.
 3. If the method genuinely needs no instance, add `@staticmethod`.
 4. If the counts are both higher than you expected, remember that `self` is
    included in the count.
+
+:::keypoints
+- `obj.method()` is really `Class.method(obj)` — Python always passes the instance.
+- So "1 was given" when you passed nothing **is** that instance.
+- Every instance method needs `self` as its first parameter.
+- A method needing nothing from the object wants `@staticmethod`.
+- A method needing the class but not the instance wants `@classmethod` and `cls`.
+:::

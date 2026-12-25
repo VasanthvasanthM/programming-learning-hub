@@ -21,6 +21,20 @@ faq:
     answer: filter to a new array, or indexOf then splice to change in place. filter is clearer and avoids the case where the item is absent and indexOf returns -1.
 ---
 
+**In place, or a new array?**
+
+| Changes the original | Returns a new array |
+| --- | --- |
+| `push`, `pop`, `shift`, `unshift` | `concat`, `slice` |
+| `splice` | `map`, `filter` |
+| `sort`, `reverse` | `toSorted`, `toReversed` |
+| `fill`, `copyWithin` | `with`, `flat` |
+
+:::warning
+`sort()` with no comparator converts to **strings**, so `[10, 9]` sorts to
+`[10, 9]`. Always pass `(a, b) => a - b` for numbers.
+:::
+
 ## Making and changing
 
 ```javascript
@@ -156,13 +170,12 @@ while `includes` uses a comparison that treats `NaN` as equal to itself.
 
 ## Common mistakes
 
-**`sort()` on numbers with no comparator.** Lexicographic order.
-
-**Expecting `sort` to return a copy.** It sorts in place. Use `toSorted`.
-
-**`slice` and `splice` confusion.** One copies, one mutates.
-
-**`new Array(5)` expecting five values.** You get five holes.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `sort()` on numbers with no comparator | Lexicographic order — `[1, 10, 2]` | `.sort((a, b) => a - b)` |
+| Expecting `sort` to return a copy | It sorts in place **and** returns the same array | `.toSorted()` |
+| Confusing `slice` and `splice` | One copies, one mutates | `slice` copies; `splice` removes in place |
+| `new Array(5)` expecting five values | Five **holes**, which most methods skip | `Array.from({length: 5}, () => 0)` |
 
 ## Practice
 
@@ -181,3 +194,11 @@ returned a copy and left the array alone, while `splice` removed those two
 items — so the final array has one element left.
 
 </details>
+
+:::keypoints
+- Learn which methods mutate — `push`, `splice`, `sort`, `reverse` — and which return new ones.
+- `sort` compares as text by default; pass a comparator for numbers.
+- `toSorted`, `toReversed` and `with` are the non-mutating versions.
+- `slice` copies a section; `splice` changes the array in place.
+- `length` is writable, and holes are not the same as `undefined` values.
+:::

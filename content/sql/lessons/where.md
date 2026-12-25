@@ -37,6 +37,27 @@ Monitor arm | 75.25
 `WHERE` is a test applied to each row independently. Rows that pass come back,
 rows that fail do not, and nothing about one row affects the test on another.
 
+:::syntax
+```sql
+SELECT columns FROM table
+WHERE condition;
+```
+:::
+
+| Operator | Means |
+| --- | --- |
+| `=` `<>` | Equal, not equal |
+| `<` `<=` `>` `>=` | Ordering |
+| `BETWEEN a AND b` | Inclusive range |
+| `IN (...)` | One of a list |
+| `LIKE 'a%'` | Pattern |
+| `IS NULL` / `IS NOT NULL` | The **only** way to test for null |
+
+:::warning
+`AND` binds tighter than `OR`. Mixing them without parentheses quietly answers a
+different question.
+:::
+
 ## Comparing
 
 ```sql
@@ -253,19 +274,13 @@ guess whether an unknown country equals Japan.
 
 ## Common mistakes
 
-**Mixing `AND` and `OR` without parentheses.** `AND` wins, and the query
-quietly answers a different question.
-
-**Using `=` to look for null.** `country = NULL` is never true. Use
-`IS NULL`.
-
-**Expecting `<>` to include nulls.** It does not. Write
-`country <> 'Japan' OR country IS NULL` if you want them.
-
-**Using a `SELECT` alias in `WHERE`.** It does not exist yet.
-
-**Wrapping the column in a function.** `WHERE UPPER(name) = 'MOUSE'` prevents
-the database using an index on `name`. Compare the bare column where you can.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Mixing `AND` and `OR` without parentheses | `AND` wins, and the query answers something else | Parenthesise |
+| `=` to look for null | `country = NULL` is never true | `IS NULL` |
+| Expecting `<>` to include nulls | It does not | `country <> 'Japan' OR country IS NULL` |
+| A `SELECT` alias in `WHERE` | It does not exist yet | Repeat the expression |
+| Wrapping the column in a function | `WHERE UPPER(name) = ...` prevents an index being used | Compare the bare column |
 
 ## Practice
 
@@ -295,3 +310,11 @@ that is exactly why that format is worth using. Note the half-open range:
 would miss a timestamp later in that final day.
 
 </details>
+
+:::keypoints
+- `WHERE` filters rows before grouping, ordering or `SELECT` are applied.
+- `AND` binds tighter than `OR` — parenthesise whenever you mix them.
+- Null is never equal or unequal to anything; only `IS NULL` finds it.
+- So `<>` silently excludes rows where the column is null.
+- A function around the column stops the database using an index on it.
+:::

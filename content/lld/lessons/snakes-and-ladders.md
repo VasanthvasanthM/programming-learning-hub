@@ -21,19 +21,48 @@ faq:
     answer: Rolling a six grants another turn. It breaks the assumption that one turn is one roll, and the honest answer has to bound the recursion so three sixes do not loop for ever.
 ---
 
+A snake and a ladder are both a jump from one square to another, so they are one
+map rather than two classes. The points worth scoring are injecting the dice and
+following chained jumps.
+
+On this page you will learn:
+
+- why two classes with identical behaviour and opposite names is duplication
+- why a game that reads its own random numbers cannot be tested or replayed
+- what happens when a ladder lands on a snake's head
+- why the jump loop needs cycle detection
+
+:::syntax
+```python
+JUMPS: dict[int, int] = {4: 14, 9: 31, 17: 7, 54: 34}
+#        ^ square      ^ destination    (up is a ladder, down is a snake)
+```
+
+The direction of the jump already says which it is. Nothing in the rules treats
+the two differently.
+:::
+
+| What is actually graded | The answer |
+| --- | --- |
+| Snakes and ladders as one concept | One map from square to destination — the sign of the difference is the only distinction |
+| Whether the dice is injected | It must be. The same sequence of rolls has to produce the same game, every time |
+| Chained jumps | Follow them. Polite boards avoid the case; the code must not assume so |
+| Cycle detection | Required, or a malformed board hangs the game instead of being rejected |
+| The exact-finish rule | Overshooting the last square means staying put, or the token walks past it and the game never ends |
+
+:::note
+`destination` lives on the board, not in the game. Chained jumps and cycle
+detection are properties of a *board*, and need no players to exercise.
+:::
+
 ## Clarify first
 
-**Does a player need an exact roll to finish?** Usually yes — overshooting the
-last square means staying put. It is one branch and interviewers ask about it.
-
-**Does rolling a six give another turn?** Ask, because it changes what a turn is.
-It is also the extension question.
-
-**Can two tokens share a square?** In the classic game, yes. If not, you have a
-collision rule and a much more interesting problem.
-
-**How many players, and is the board fixed?** The board is data, so a custom
-board costs nothing — worth saying.
+| Ask | Why it matters |
+| --- | --- |
+| Does a player need an exact roll to finish? | Usually yes — overshooting the last square means staying put. One branch, and interviewers ask about it |
+| Does rolling a six give another turn? | Ask, because it changes what a turn *is*. It is also the extension question |
+| Can two tokens share a square? | In the classic game, yes. If not, you have a collision rule and a much more interesting problem |
+| How many players, and is the board fixed? | The board is data, so a custom board costs nothing — worth saying |
 
 ## Entities and relationships
 
@@ -199,19 +228,12 @@ of a board, and need no players to exercise.
 Turn-based games with a single shared state have one real issue, and it is the
 same one as tic-tac-toe and chess.
 
-**Only one player may move at a time, enforced by the turn number.** `UPDATE games
-SET positions = :positions, turn = :turn + 1 WHERE id = :id AND turn = :turn`. A
-zero row count means somebody moved first.
-
-**The dice roll must be recorded, not recomputed.** If the server rolls and the
-client re-rolls to animate, the two can disagree. The roll is part of the move
-and is stored with it.
-
-**Do not trust a roll sent by a client.** Obvious once said, and the reason the
-dice lives on the server side of the interface even though it is injectable.
-
-**The move list is the history.** Store rolls, derive positions — which gives
-replay, and makes a dispute answerable.
+| The concern | The answer |
+| --- | --- |
+| Only one player may move at a time | Enforce it on the turn number: `UPDATE games SET positions = :positions, turn = :turn + 1 WHERE id = :id AND turn = :turn`. A zero row count means somebody moved first |
+| The dice roll | Record it, never recompute it. If the server rolls and the client re-rolls to animate, the two can disagree — the roll is part of the move |
+| A roll sent by a client | Do not trust it. This is why the dice lives on the server side of the interface, even though it is injectable |
+| History | Store rolls and derive positions. That gives replay, and makes a dispute answerable |
 
 ## The same design in Java
 
@@ -338,20 +360,14 @@ check-then-act collapse as `stops.remove(floor)` on the elevator page.
 
 ## Common mistakes
 
-**Separate `Snake` and `Ladder` classes.** Identical behaviour, opposite names,
-and now the jump lookup has to consult two collections.
-
-**Reading the dice inside the game.** Untestable, unreplayable, and a reported bug
-can never be reproduced.
-
-**Not following chained jumps.** Works on a polite board, fails on a custom one.
-
-**No cycle detection.** A malformed board hangs the game rather than rejecting it.
-
-**Forgetting the exact-finish rule.** The token walks past the last square and the
-game never ends.
-
-**Modelling the token, the cup and the physical board.** No decisions.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Separate `Snake` and `Ladder` classes | Identical behaviour, opposite names, and the jump lookup must now consult two collections | One map from square to destination |
+| Reading the dice inside the game | Untestable, unreplayable, and a reported bug can never be reproduced | Inject it |
+| Not following chained jumps | Works on a polite board and fails on a custom one | Follow the destination until it stops moving |
+| No cycle detection | A malformed board hangs the game | Detect the cycle and reject the board |
+| Forgetting the exact-finish rule | The token walks past the last square and the game never ends | Overshooting means staying put |
+| Modelling the token, the cup and the physical board | No decisions in any of them | Name them and move on |
 
 ## The extension question
 
@@ -378,3 +394,12 @@ Worth adding that the extra turn interacts with the exact-finish rule in a way
 people find surprising: a player on square 11 of 12 who rolls a six stays put and
 *still* gets another turn, because the six was rolled whether or not it was
 usable.
+
+:::keypoints
+- One map from square to destination: the direction of the jump is the only difference between a snake and a ladder.
+- Inject the dice, or the game cannot be tested, replayed, or have a bug reproduced.
+- Follow chained jumps, and detect cycles — otherwise a custom board hangs instead of being rejected.
+- Overshooting the last square means staying put, or the game never ends.
+- `destination` belongs on the board, so chained jumps can be tested with no players at all.
+- Store the rolls and derive the positions: replay, and an answer to any dispute.
+:::

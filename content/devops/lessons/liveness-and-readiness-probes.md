@@ -29,9 +29,31 @@ Two probes, two completely different jobs:
   Service. The container keeps running.
 - **Liveness** — "is this container broken?" Failing **kills and restarts** it.
 
+:::warning
 Confusing them is the single most common way to turn a small problem into an
 outage, because a liveness probe that checks a dependency will restart every pod
 when that dependency has a bad minute.
+:::
+
+On this page you will learn how to:
+
+- keep readiness and liveness apart, and why confusing them causes outages
+- pick between `httpGet`, `tcpSocket` and `exec`
+- compute how long a broken pod keeps receiving traffic
+- fix a mystery `CrashLoopBackOff` with a `startupProbe`
+
+:::syntax
+```yaml
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 3000
+            periodSeconds: 5
+            failureThreshold: 2
+```
+
+Every setting is a number, and together they decide how fast Kubernetes reacts.
+:::
 
 ## The fields at a glance
 
@@ -43,8 +65,10 @@ when that dependency has a bad minute.
 | `failureThreshold` | 3 | Consecutive failures before acting |
 | `successThreshold` | 1 | Consecutive successes to be considered healthy again |
 
-The `timeoutSeconds` default of **1 second** is the one that catches people. An
+:::warning
+The `timeoutSeconds` default of 1 second is the one that catches people. An
 endpoint that occasionally takes 1.2 seconds is a failing probe.
+:::
 
 ## The manifest
 
@@ -108,8 +132,10 @@ NAME                        READY   STATUS    RESTARTS   AGE
 shop-api-7d4b8c9f5d-2xk9p   1/1     Running   0          2m
 ```
 
+:::note
 `READY 1/1` means readiness passes. `RESTARTS 0` means liveness has not failed.
 Those are two independent facts in one line.
+:::
 
 ## The three probe types
 
@@ -139,8 +165,10 @@ livenessProbe:
 | `tcpSocket` | Databases and non-HTTP services |
 | `exec` | When only a command can tell, such as `pg_isready` |
 
-**`exec` is the expensive one.** It starts a process inside the container on every
+:::warning
+`exec` is the expensive one. It starts a process inside the container on every
 check, so a one-second period means a process a second forever.
+:::
 
 ## What each failure looks like
 
@@ -158,10 +186,12 @@ $ kubectl describe pod shop-api-7d4b8c9f5d-2xk9p | tail -2
            HTTP probe failed with statuscode: 503
 ```
 
-**`0/1` and `Running`, with zero restarts.** The pod is alive and has been
-removed from the Service's endpoints — note only two addresses are listed for
-three pods. This is the system behaving correctly: a pod that cannot serve is not
-sent traffic, and is not killed either.
+:::note
+`0/1` and `Running`, with zero restarts. The pod is alive and has been removed
+from the Service's endpoints — note only two addresses are listed for three pods.
+This is the system behaving correctly: a pod that cannot serve is not sent
+traffic, and is not killed either.
+:::
 
 **Liveness failing:**
 
@@ -176,8 +206,10 @@ $ kubectl describe pod shop-api-7d4b8c9f5d-2xk9p | tail -3
            probe, will be restarted
 ```
 
-**The restart count is climbing**, and the events say `Killing`. That is the
+:::tip
+The restart count is climbing, and the events say `Killing`. That is the
 difference you look for: readiness failures never restart anything.
+:::
 
 ## Why it works — the timing is arithmetic
 
@@ -271,24 +303,30 @@ WITHOUT making liveness permanently slower to react.
 
 Two conclusions from that output.
 
-**The default readiness settings leave a broken pod in rotation for about 30
-seconds.** For a service behind a load balancer that is often fine; for one
+The default readiness settings leave a broken pod in rotation for about 30
+seconds. For a service behind a load balancer that is often fine; for one
 handling payments it is thousands of failed requests. Tightening `periodSeconds`
 and `failureThreshold` is the lever, and the cost is more probe traffic and more
 sensitivity to a slow response.
 
-**The startup case is the one that produces mystery crash loops.** An
-application that takes longer to boot than `period × failureThreshold` is killed
-before it can ever pass, restarts, and does the same thing again — a
-`CrashLoopBackOff` with nothing wrong with the application at all.
+:::warning
+The startup case is the one that produces mystery crash loops. An application
+that takes longer to boot than `period × failureThreshold` is killed before it
+can ever pass, restarts, and does the same thing again — a `CrashLoopBackOff`
+with nothing wrong with the application at all.
+:::
 
+:::tip
 `initialDelaySeconds` solves it badly, by making liveness permanently slow to
 notice a real problem. `startupProbe` solves it properly: generous time to start,
 then normal liveness sensitivity.
+:::
 
 ## The mistake that causes outages
 
-**Never check a dependency in a liveness probe.**
+:::warning
+Never check a dependency in a liveness probe.
+:::
 
 ```yaml
 # WRONG -- liveness depends on the database
@@ -298,10 +336,10 @@ livenessProbe:
     port: 3000
 ```
 
-When the database has a bad thirty seconds, **every pod fails liveness and is
-restarted simultaneously.** They all come back, all fail again, and you have
-turned a brief dependency blip into a cluster-wide crash loop — while also losing
-every in-flight request and any chance of serving cached responses.
+When the database has a bad thirty seconds, every pod fails liveness and is
+restarted simultaneously. They all come back, all fail again, and you have turned
+a brief dependency blip into a cluster-wide crash loop — while also losing every
+in-flight request and any chance of serving cached responses.
 
 The correct split:
 
@@ -362,22 +400,14 @@ nothing notices.
 
 ## Common mistakes
 
-**Checking a dependency in liveness.** One dependency blip restarts everything.
-
-**Leaving `timeoutSeconds` at 1.** Any endpoint that is occasionally slow will
-fail.
-
-**Using `initialDelaySeconds` for a slow start.** It makes liveness permanently
-slow to react. Use `startupProbe`.
-
-**A readiness endpoint that always returns 200.** It reports ready before it can
-serve, which defeats a zero-downtime rollout.
-
-**No probes at all.** The pod is considered ready the instant the process
-starts, and a wedged process is never restarted.
-
-**An `exec` probe with a short period.** A new process every second inside the
-container.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Checking a dependency in liveness | One dependency blip restarts every pod at once, turning 40 seconds into a multi-minute outage | Liveness on `/healthz`, readiness on `/readyz` |
+| Leaving `timeoutSeconds` at 1 | Any endpoint that is occasionally slow fails intermittently — events say `context deadline exceeded` | Raise it to about 3 seconds |
+| `initialDelaySeconds` for a slow start | Liveness becomes permanently slow to notice a real wedge | A `startupProbe`, which buys time only at boot |
+| A readiness endpoint that always returns 200 | The pod reports ready before it can serve, defeating a zero-downtime rollout | Check the pool, the caches, the migrations |
+| No probes at all | The pod is ready the instant the process starts, and a wedged process is never restarted | Add at least readiness; `exec` works for a worker |
+| An `exec` probe with a short period | A new process inside the container every second, forever | Lengthen `periodSeconds`, or use `httpGet` |
 
 ## Practice
 
@@ -399,5 +429,16 @@ containers keep running, and within one probe period of the database returning
 they are serving again. Zero restarts, and the outage lasts exactly as long as
 the dependency problem did.
 
-The general rule worth carrying: **readiness may depend on the world; liveness
-may only depend on the process.**
+:::tip
+The general rule worth carrying: readiness may depend on the world; liveness may
+only depend on the process.
+:::
+
+:::keypoints
+- Readiness asks "should this pod get traffic?" and removes it from the Service. Liveness asks "is this container broken?" and restarts it.
+- Readiness may depend on the world; liveness may only depend on the process.
+- A liveness probe that checks a dependency restarts **every** pod when that dependency has a bad minute.
+- `timeoutSeconds` defaults to **1 second** — an endpoint that occasionally takes 1.2 seconds is a failing probe.
+- The defaults leave a broken pod in rotation for about 30 seconds; tighten `periodSeconds` and `failureThreshold` when that matters.
+- Use `startupProbe` for a slow boot, not `initialDelaySeconds` — the latter makes liveness permanently slow to react.
+:::

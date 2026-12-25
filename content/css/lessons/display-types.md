@@ -26,6 +26,35 @@ faq:
 inside: flex". That is why the two behave identically from the outside and
 completely differently within.
 
+On this page you will learn:
+
+- why `display` is really two settings, and what each half controls
+- why `width` and vertical padding do nothing on an inline box
+- what `display: none` removes that `visibility: hidden` keeps
+- what happens to a flex item that asks for `display: inline`
+
+:::syntax
+```css
+.thing { display: block; }        /* really: block flow        */
+.thing { display: inline-block; } /* really: inline flow-root  */
+.thing { display: flex; }         /* really: block flex        */
+.thing { display: inline-flex; }  /* really: inline flex       */
+```
+
+The first word is how the box behaves among its siblings. The second is how its children are laid out.
+:::
+
+| Value | Outside — among siblings | Inside — its children | Width and height apply? |
+| --- | --- | --- | --- |
+| `block` | starts a new line, fills the width | normal flow | yes |
+| `inline` | sits in a line of text | normal flow | **no** — size comes from content |
+| `inline-block` | sits in a line of text | normal flow, independent | yes |
+| `flex` | behaves as a block | flex items in a row | yes |
+| `inline-flex` | sits in a line of text | flex items in a row | yes |
+| `grid` | behaves as a block | grid items in tracks | yes |
+| `contents` | **no box at all** — children rise to the parent | — | no |
+| `none` | removed from layout entirely | — | no box to size |
+
 ```html index.html
 <style>
   body { margin: 0; font-size: 16px; line-height: 1.5; }
@@ -151,6 +180,22 @@ not there. `visibility: hidden` is also hidden from screen readers but keeps
 its space, which makes it right for something that must not move when it
 appears — a loading indicator, or an error message with a reserved slot.
 
+**The ways to hide something, compared.**
+
+| Technique | Box in layout? | Painted? | In the accessibility tree? | Focusable? | Reach for it when |
+| --- | --- | --- | --- | --- | --- |
+| `display: none` | no | no | no | no | the content is genuinely not there |
+| `visibility: hidden` | **yes, keeps its space** | no | no | no | it must not move the layout when it appears |
+| `opacity: 0` | yes | no (but still hit-testable) | **yes** | **yes** | you are animating it in or out |
+| `hidden` attribute | no | no | no | no | the same as `display: none`, stated in the markup |
+| A visually-hidden class | yes, 1px clipped | effectively no | **yes** | yes | text only a screen reader should get |
+
+:::warning
+`opacity: 0` is the trap. The element is invisible but still clickable, still
+focusable and still announced — so a hidden menu built that way traps keyboard
+users in links they cannot see.
+:::
+
 ## Why it works
 
 Splitting `display` into an outer and an inner type is not a later rationalisation; it is how the
@@ -180,17 +225,14 @@ apply, and the box takes the size of its content.
 
 ## Common mistakes
 
-**Setting `width` on a `<span>` or an `<a>`.** It is ignored. Use
-`inline-block`, or make it a flex or grid item.
-
-**Vertical padding on an inline element.** It is drawn but adds no height, so
-it overlaps the lines above and below.
-
-**Using `display: none` to hide something that should keep its space.** The
-layout shifts when it appears. `visibility: hidden` holds the place.
-
-**Expecting `display: flex` to make an element inline.** The outer type is
-still block. `display: inline-flex` is the one that changes it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Setting `width` on a `<span>` or an `<a>` | The declaration is kept and reported by `getComputedStyle`, and completely ignored — the box is the size of its content | `display: inline-block`, or make it a flex or grid item |
+| Vertical padding on an inline element | It is drawn but adds nothing to the line box, so the background bleeds over the lines above and below | `inline-block` changes the outer type and leaves the inside as flow |
+| `display: none` for something that should keep its space | The layout jumps when it appears | `visibility: hidden` holds the place |
+| `opacity: 0` to hide something | Still focusable, still clickable, still announced | `display: none`, or `visibility: hidden` if the space must stay |
+| Expecting `display: flex` to make an element inline | Only the inside changed; the element is still a block among its siblings | `display: inline-flex` |
+| Setting `display: inline` on a flex child | The container *blockifies* its items and overrides it outright | Nothing to fix — but stop expecting inline behaviour inside a flex container |
 
 ## Practice
 
@@ -226,3 +268,12 @@ blocks, the `width: 100px` and `height: 40px` that an inline span would have
 ignored are both honoured. The children of a flex container stop being inline
 whatever they ask for, which is why a row of spans behaves nothing like a line
 of text.
+
+:::keypoints
+- `display` sets two things: the **outer** type (how the box sits among siblings) and the **inner** type (how its children are laid out).
+- `block` is `block flow`, `inline-block` is `inline flow-root`, `flex` is `block flex`. The old keywords are shorthands.
+- `width`, `height` and vertical padding do not apply to a non-replaced inline box, because one inline box can be split across several lines.
+- A flex or grid container is still a block among its siblings. Only the inside changed.
+- A flex or grid container blockifies its items, so a child's own `display: inline` is overridden.
+- `display: none` removes the box; `visibility: hidden` keeps the box and its space and only stops the painting.
+:::

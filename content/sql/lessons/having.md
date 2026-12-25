@@ -40,6 +40,20 @@ Sales       | 3
 Four departments went into the grouping and two came out. `HAVING` tested
 each group's `COUNT(*)` and discarded the ones that failed.
 
+`HAVING` filters **groups**; `WHERE` filters **rows**. That is the whole
+distinction.
+
+| Clause | Runs | Can see |
+| --- | --- | --- |
+| `WHERE` | Before grouping | Columns, **not** aggregates |
+| `GROUP BY` | — | — |
+| `HAVING` | After grouping | Aggregates **and** columns |
+
+:::warning
+`HAVING COUNT(*) = 0` can never return anything. A group with no rows does not
+exist, so there is nothing to filter. Use a `LEFT JOIN` and test for null.
+:::
+
 ## Why WHERE cannot do this
 
 ```sql
@@ -289,18 +303,13 @@ wasted producing groups you then discarded.
 
 ## Common mistakes
 
-**Putting an aggregate in `WHERE`.** It is not available there.
-
-**Putting a plain column condition in `HAVING`.** Correct and wasteful.
-
-**Expecting `HAVING COUNT(*) = 0`.** A group with no rows does not exist, so
-it can never be returned. Use a `LEFT JOIN` and test for null instead.
-
-**Relying on a `SELECT` alias in `HAVING`.** Works in SQLite, MySQL and
-PostgreSQL; not in SQL Server.
-
-**Forgetting `HAVING` runs on the filtered rows.** `WHERE` has already
-removed rows, so the counts describe what survived.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| An aggregate in `WHERE` | It is not available there | `HAVING` |
+| A plain column condition in `HAVING` | Correct, and wasteful — the rows were grouped first | `WHERE` |
+| Expecting `HAVING COUNT(*) = 0` | A group with no rows does not exist | `LEFT JOIN` and test for null |
+| Relying on a `SELECT` alias in `HAVING` | Works in SQLite, MySQL and PostgreSQL; not SQL Server | Repeat the expression |
+| Forgetting `HAVING` sees only surviving rows | `WHERE` has already removed some | The counts describe what survived |
 
 ## Practice
 
@@ -332,3 +341,11 @@ cancelled orders would be counted before being filtered, giving a different
 and wrong answer.
 
 </details>
+
+:::keypoints
+- `WHERE` filters rows before grouping; `HAVING` filters groups after.
+- An aggregate can only be tested in `HAVING`.
+- A plain column test belongs in `WHERE` — putting it in `HAVING` costs work.
+- `HAVING COUNT(*) = 0` is unanswerable; absent groups need a `LEFT JOIN`.
+- `HAVING` without `GROUP BY` treats the whole result as one group.
+:::

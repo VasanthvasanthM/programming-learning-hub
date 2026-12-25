@@ -42,6 +42,16 @@ extend: ['a', 'b', 'c', 'd']
 `append` added **one** item, which happened to be a list. `extend` added each
 element of that list separately.
 
+**The short version**
+
+| | `append(x)` | `extend(xs)` |
+| --- | --- | --- |
+| Adds | Exactly **one** item, whatever it is | **Each element** of an iterable |
+| `a = [1]; a.?([2, 3])` | `[1, [2, 3]]` | `[1, 2, 3]` |
+| Given a string | Adds the whole string | Adds each **character** |
+| Returns | `None` | `None` |
+| Length grows by | 1 | `len(xs)` |
+
 ## One item, or each item
 
 ```python
@@ -252,3 +262,11 @@ come from a generator.
 | A string you want kept whole | `append` |
 | To add at a position | `insert`, or slice assignment |
 | A new list rather than a changed one | `a + b` |
+
+:::keypoints
+- `append` adds one item; `extend` adds each item of what you give it.
+- Appending a list nests it — that is the commonest mix-up.
+- `extend("abc")` adds three characters, because a string is iterable.
+- Both change the list in place and return `None`.
+- `a += b` is `extend`; `a = a + b` builds a new list instead.
+:::

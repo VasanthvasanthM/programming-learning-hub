@@ -42,6 +42,17 @@ same first values: [0, 1, 4] [0, 1, 4]
 
 One character of difference in the source. Four thousand times the memory.
 
+**The short version**
+
+| | `[x for x in xs]` | `(x for x in xs)` |
+| --- | --- | --- |
+| Builds | The whole list, now | One value at a time, on demand |
+| Memory | Grows with the data | Constant |
+| Reusable | Yes, any number of times | **No** — used up after one pass |
+| `len()` and indexing | Yes | No |
+| Stopping early | Work already done | Costs nothing |
+| Endless sequences | Impossible | Fine |
+
 ## Built now, or built as you ask
 
 ```python
@@ -279,3 +290,11 @@ than once. Converting a generator for each of those defeats the point.
 
 The default worth forming: a generator inside a function call, a list when you
 are storing the result in a variable you will use again.
+
+:::keypoints
+- Brackets build everything now; parentheses build it as you ask.
+- A generator is consumed: the second pass over it finds nothing, with no error.
+- Use a generator for one pass over something large, or endless.
+- Use a list when you need it twice, need its length, or need to index it.
+- `sum(x for x in xs)` needs no extra brackets — the call's own are enough.
+:::

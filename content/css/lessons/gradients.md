@@ -25,6 +25,40 @@ A gradient is a *generated image*. That one fact decides everything about how
 it is used: it goes in `background-image`, it is sized by `background-size`,
 and it can be layered with other backgrounds.
 
+On this page you will learn:
+
+- why a gradient belongs in `background-image` and never in `background-color`
+- where unpositioned colour stops land, and how to make a hard edge
+- what each gradient function is shaped for
+- why a long subtle gradient bands, and the three things that help
+
+:::syntax
+```css
+background-image: linear-gradient(to right, blue, teal);
+background-image: linear-gradient(90deg, blue 50%, teal 50%);   /* a hard edge */
+background-image: radial-gradient(circle at top left, white, blue);
+background-image: conic-gradient(blue 0 25%, #e6e6e6 25% 100%); /* a pie slice */
+background-image: repeating-linear-gradient(45deg, #f0f0f0 0 10px, #dcdcdc 10px 20px);
+```
+
+A gradient is a **generated image**, so it is sized, repeated and layered like any other background.
+:::
+
+| Function | Runs | Shaped for |
+| --- | --- | --- |
+| `linear-gradient()` | along a line | fades, two-tone fills, stripes |
+| `radial-gradient()` | outwards from a point | spotlights, vignettes, bubbles |
+| `conic-gradient()` | **around** a point | pie charts and colour wheels, in pure CSS |
+| `repeating-*-gradient()` | tiling the whole stop list | stripes, hatching, rulers |
+
+| Direction, written | Means |
+| --- | --- |
+| nothing | `to bottom` — the default |
+| `0deg` | upwards; angles run **clockwise** |
+| `90deg` | left to right, the same as `to right` |
+| `180deg` | top to bottom |
+| `to bottom right` | points at the **corner** — only 45 degrees on a square |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -105,6 +139,29 @@ The third shows the modern double-position syntax: `colour 0 10px` is
 shorthand for a stop at 0 and another at 10px, which halves the length of a
 stripe pattern. `repeating-linear-gradient` then tiles the whole stop list.
 
+**Where the colour stops go.**
+
+| Written | Resolves to |
+| --- | --- |
+| `red, yellow, green` | evenly spread: 0%, 50%, 100% |
+| `blue 40%, teal 60%` | the fade occupies the 20% between them |
+| `blue 50%, teal 50%` | **a hard edge** — the transition is zero pixels wide |
+| `#f0f0f0 0 10px` | double-position shorthand: a stop at 0 *and* one at 10px |
+| a stop before an earlier one | clamped up to the earlier position, producing a hard edge |
+
+:::tip
+There is no separate syntax for a hard edge. Two stops at the same position is
+the whole technique, and it is how every two-tone background, stripe, progress
+bar and pie slice in CSS is made.
+:::
+
+:::note
+The stops are positions along a **gradient line**, whose length depends on the
+direction and the box. For `to right` it is the width; for an angle it is longer,
+computed so the gradient covers the box diagonally. That is why the same
+percentage stops look different at different angles.
+:::
+
 ## Radial and conic answer different shapes
 
 ```html index.html
@@ -170,17 +227,14 @@ rather than just newer.
 
 ## Common mistakes
 
-**Putting a gradient in `background-color`.** It is an image. The declaration
-is invalid and the property keeps its old value.
-
-**Expecting a smooth fade where you wanted an edge.** Two stops at the same
-position is the whole technique.
-
-**Assuming `to bottom right` is 45 degrees.** It points at the corner, which is
-only 45 degrees on a square.
-
-**Accepting banding on a large subtle gradient.** Interpolate in `oklab`, add
-a midpoint, or add faint noise.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Putting a gradient in `background-color` | It is an image, so the declaration is invalid and the property keeps its old value — silently | `background-image`; the colour underneath is then free as a fallback |
+| Expecting a smooth fade where you wanted an edge | The browser interpolates across whatever distance you left between the stops | Two stops at the same position |
+| Assuming `to bottom right` is 45 degrees | It points at the corner, which is only 45 degrees on a square | Write the angle if you mean the angle |
+| Accepting banding on a large subtle gradient | 8-bit sRGB has fewer distinct colours than a long ramp needs, so the browser draws visible steps | `linear-gradient(in oklab, …)`, an added midpoint, or a very faint noise overlay |
+| Debugging the colours when a gradient does not appear | Nearly always the element has no size — an empty `<div>`, a container whose children are all floated, or a `<span>` still inline | Measure the box first; the computed value will be intact |
+| Forgetting a gradient can go anywhere an image can | You reach for an extra element | `border-image`, `mask-image` and `list-style-image` all take one |
 
 ## Practice
 
@@ -215,3 +269,13 @@ This is the most common gradient support question there is, and the answer is
 nearly always that the element has no size — an empty `<div>`, a container
 whose children are all floated or absolutely positioned, or a `<span>` that is
 still inline. Measure the box before debugging the colours.
+
+:::keypoints
+- A gradient is an image generated by a function, which is why it goes in `background-image` and can be sized, repeated and layered.
+- `background-color` and `background-image` are independent layers, so a colour fallback under a gradient costs nothing.
+- Unpositioned stops are spread evenly, and the spreading happens at paint time — nothing in the computed value shows it.
+- Two stops at the same position make a hard edge. There is no other syntax for one.
+- The stops sit on a gradient line whose length depends on the direction and the box, so the same percentages look different at different angles.
+- Banding comes from 8-bit sRGB: interpolate `in oklab`, add a midpoint, or overlay faint noise.
+- A gradient that does not appear is almost always an element with no size.
+:::

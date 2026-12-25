@@ -21,10 +21,27 @@ faq:
     answer: Zero of any numeric type, the empty string, empty list, tuple, dict and set, and None. Everything else is true, including the string "False" and the list [0].
 ---
 
-Python converts between types only when you ask it to. You ask by calling the
-target type as if it were a function.
+Python converts between types only when you ask. You ask by calling the target
+type as if it were a function.
+
+:::syntax
+```python
+int(value)      float(value)    str(value)
+bool(value)     list(value)     tuple(value)    set(value)
+```
+:::
 
 ## The conversions you need
+
+| Call | Gives | Note |
+| --- | --- | --- |
+| `int("30")` | `30` | Whole-number text only |
+| `float("1.5")` | `1.5` | Accepts `"1.5"`, `"1e3"`, `" 2 "` |
+| `str(30)` | `"30"` | Works on anything |
+| `bool(x)` | `True` / `False` | Empty is false |
+| `list("abc")` | `['a','b','c']` | Splits into characters |
+| `tuple([1, 2])` | `(1, 2)` | |
+| `set([1, 1, 2])` | `{1, 2}` | Drops duplicates |
 
 ```python convert.py
 print(int("30") + 1)
@@ -56,6 +73,11 @@ print(list({"a": 1, "b": 2}))        # keys, not values
 ['a', 'b']
 ```
 
+:::note
+`list(some_dict)` gives you the **keys**. For values use `list(d.values())`, and
+for pairs `list(d.items())`.
+:::
+
 ## Conversions that lose information
 
 ```python
@@ -72,18 +94,29 @@ print(int(True))
 1
 ```
 
-`round(0.5)` being `0` is not a bug. Python rounds a tie to the nearest **even**
-number, which stops a long column of halves from drifting upward. If you need
-school rounding, say so explicitly with the `decimal` module.
+| Want | Use | `3.9` → | `-3.9` → |
+| --- | --- | --- | --- |
+| Chop the decimal part | `int()` | `3` | `-3` |
+| Nearest whole number | `round()` | `4` | `-4` |
+| Always down | `math.floor()` | `3` | `-4` |
+| Always up | `math.ceil()` | `4` | `-3` |
+
+:::warning
+`round(0.5)` is `0`, not `1`. Python rounds a tie to the nearest **even** number,
+which stops a long column of halves from drifting upward. If you need school
+rounding, say so explicitly with the `decimal` module.
+:::
 
 ## Why it works
 
 Each of `int`, `float`, `str`, `list` is a **type**, and calling a type builds a
-new value of that type from what you handed it. Nothing is converted in place:
-`int("30")` leaves the string alone and produces a separate integer.
+new value of that type from what you handed it.
 
-Parsing text is the interesting case, because it can fail. Python's rule is that
-it will not guess:
+Nothing is converted in place: `int("30")` leaves the string alone and produces a
+separate integer.
+
+Parsing text is the interesting case, because it can fail — and Python will not
+guess:
 
 ```python
 print(int("3.7"))
@@ -97,13 +130,24 @@ Traceback (most recent call last):
 ValueError: invalid literal for int() with base 10: '3.7'
 ```
 
-`int()` given text accepts digits with an optional sign and surrounding spaces —
-nothing else. Not `"3.7"`, not `"three"`, not `"3 apples"`. The strictness is the
-feature: a language that quietly read `"3 apples"` as `3` would hide a mistake in
-your data instead of showing it to you.
+`int()` given **text** accepts digits with an optional sign and surrounding
+spaces. Nothing else:
 
-Note that `int()` given a *float* behaves differently — it truncates rather than
-refusing, because there is no ambiguity about what the number is.
+| Input | Result |
+| --- | --- |
+| `int(" 42 ")` | `42` |
+| `int("-5")` | `-5` |
+| `int("3.7")` | `ValueError` |
+| `int("three")` | `ValueError` |
+| `int("3 apples")` | `ValueError` |
+
+The strictness is the feature. A language that quietly read `"3 apples"` as `3`
+would hide a mistake in your data instead of showing it to you.
+
+:::note
+`int()` given a **float** behaves differently — it truncates instead of refusing,
+because there is no ambiguity about what the number is.
+:::
 
 ## Checking before you convert
 
@@ -120,23 +164,18 @@ True
 False
 ```
 
-`isdigit()` is weaker than it looks. The usual approach is to attempt the
-conversion and handle failure, which the try/except lesson covers.
+`isdigit()` is weaker than it looks — it rejects minus signs and decimal points.
+The usual approach is to attempt the conversion and handle failure, which the
+[try/except lesson](/python/try-except/) covers.
 
 ## Common mistakes
 
-**`ValueError: invalid literal for int() with base 10`** — the text is not a whole
-number. Print `repr(raw)` to see it exactly: the problem is often a newline or a
-stray character you cannot see.
-
-**`int("3.7")` in one step.** Use `int(float("3.7"))`, and decide deliberately
-whether truncation or rounding is what you want.
-
-**Expecting `bool("False")` to be `False`.** It is `True`: the string is not
-empty. Compare explicitly, or parse the value properly.
-
-**Converting a dict to a list and expecting the values.** You get the keys. Use
-`list(d.values())` for values and `list(d.items())` for pairs.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Converting text that is not a whole number | `ValueError: invalid literal for int()` | Print `repr(raw)` — the culprit is often an invisible newline |
+| `int("3.7")` in one step | `ValueError` | `int(float("3.7"))`, and decide whether you wanted truncation or rounding |
+| Expecting `bool("False")` to be false | It is `True` — the string is not empty | Compare explicitly, or parse the value properly |
+| `list(my_dict)` for the values | You get the keys | `list(d.values())` |
 
 ## Practice
 
@@ -152,3 +191,11 @@ print(bool([0]), bool([]))
 truthy — emptiness is what matters, not the contents.
 
 </details>
+
+:::keypoints
+- Convert by calling the type: `int()`, `float()`, `str()`, `list()`.
+- Conversion builds a new value; the original is untouched.
+- `int()` on text is strict and raises `ValueError`; `int()` on a float truncates towards zero.
+- `round()` breaks ties towards even, so `round(0.5)` is `0`.
+- Truthiness is about emptiness, not contents: `[0]` and `"False"` are both true.
+:::

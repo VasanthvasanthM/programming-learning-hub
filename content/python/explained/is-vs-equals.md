@@ -39,6 +39,15 @@ False
 Two lists with the same contents are **equal** and are not the **same list**.
 That distinction is the whole topic.
 
+**The short version**
+
+| | `==` | `is` |
+| --- | --- | --- |
+| Asks | Are these values equal? | Are these the **same object**? |
+| Goes through | `__eq__`, which a class can define | Nothing — identity, uncheatable |
+| Use for | Almost every comparison | `None`, `True`, `False`, sentinels |
+| `[1,2] ? [1,2]` | `True` | `False` |
+
 ## Equality, identity, and the id
 
 ```python
@@ -239,3 +248,11 @@ second.
 
 If you cannot say why identity matters for a particular comparison, you want
 `==`.
+
+:::keypoints
+- `==` compares values; `is` compares object identity.
+- Use `is` only for `None`, `True`, `False` and your own sentinel objects.
+- `is` with small integers or short strings seems to work — that is a CPython optimisation, not a rule.
+- `== None` asks the object's opinion and can be overridden; `is None` asks the truth.
+- If you cannot say why identity matters for a comparison, you want `==`.
+:::

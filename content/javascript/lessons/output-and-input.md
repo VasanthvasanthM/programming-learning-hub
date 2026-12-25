@@ -21,6 +21,16 @@ faq:
     answer: A template literal is written in backticks and can hold expressions in ${...} and real line breaks. It replaces string concatenation, which is longer and easier to get wrong.
 ---
 
+**What to reach for**
+
+| You want | Use |
+| --- | --- |
+| Print something | `console.log(value)` |
+| Build text with values in it | A template literal: `` `hi ${name}` `` |
+| A fixed number of decimals | `value.toFixed(2)` — returns a **string** |
+| A number formatted for a locale | `Intl.NumberFormat` |
+| What a person typed | `element.value` — always a **string** |
+
 ## Printing
 
 ```javascript
@@ -174,16 +184,12 @@ they are increasingly restricted. Use them for a sketch, never for a real page.
 
 ## Common mistakes
 
-**Arithmetic on `.value` without converting.** `"5" + 1` is `"51"`.
-
-**`Number.isNaN` versus `isNaN`.** The global `isNaN("abc")` is `true` but
-`isNaN("")` is `false` — it converts first. `Number.isNaN` does not convert and
-is the one to use.
-
-**Using `toFixed` then doing maths.** It returns a string.
-
-**Forgetting the backticks.** `"${name}"` in quotes prints the braces
-literally.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Arithmetic on `.value` without converting | `"5" + 1` is `"51"` | `Number(input.value)` |
+| `isNaN` instead of `Number.isNaN` | The global one converts first, so `isNaN("")` is `false` | `Number.isNaN(value)` |
+| `toFixed` and then more maths | It returns a string | Format last, calculate first |
+| Forgetting the backticks | `"${name}"` prints the braces literally | Backticks, not quotes |
 
 ## Practice
 
@@ -200,3 +206,11 @@ is why a missing `Number()` sometimes breaks loudly and sometimes does not
 break at all.
 
 </details>
+
+:::keypoints
+- `console.log` prints and returns `undefined` — it is not a way to pass a value on.
+- Template literals use **backticks** and `${...}`; quotes print the braces literally.
+- `.value` from a form element is always a string, even for `type="number"`.
+- `toFixed` returns a string, so format at the end rather than in the middle.
+- `Number.isNaN` does not convert; the global `isNaN` does, and misleads.
+:::

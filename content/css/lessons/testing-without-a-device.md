@@ -21,9 +21,35 @@ faq:
     answer: About layout, largely yes. About touch targets, fonts, scrollbars and performance, no — those depend on the real device, and the simulator is a layout tool rather than a substitute.
 ---
 
-Most responsive bugs are not subtle, and nearly all of them are found by
-putting the layout in a condition the developer never sits in. Four conditions
-cover the majority, and the first one is mechanical enough to automate.
+Most responsive bugs are not subtle. Nearly all of them are found by putting
+the layout in a condition the developer never sits in.
+
+Four conditions cover the majority, and the first is mechanical enough to
+automate.
+
+On this page you will learn:
+
+- the four conditions that find most responsive breakage, none needing a device
+- the one check worth wiring into a build, and the exact comparison it makes
+- why page zoom is the wrong way to test text scaling
+- what `overflow-x: hidden` conceals rather than fixes
+
+:::syntax
+```js
+// The one check a machine can run, on the document and on each container
+const overflowing = el.scrollWidth > el.clientWidth;
+```
+
+The scroll size never reports less than the box, so the test is always "greater
+than".
+:::
+
+| Check | What it finds | Can a machine run it? |
+| --- | --- | --- |
+| Squeeze to about **320px** | fixed minimums that no longer fit — a 360px grid track, a six-column table, an icon beside a long label | **yes** — compare `scrollWidth` with `clientWidth` |
+| Paste a **long unbroken word** | a 40-character email address or a compound noun setting the minimum content width of its box | partly — the element case, yes; the text case needs a real font |
+| Raise the **default font size** to 200% | fixed-height buttons whose text no longer fits, and `vw`-only headings that refuse to grow | no |
+| Turn on **reduced motion** | anything that still slides across the screen | no |
 
 ## The narrow test, which a machine can run
 
@@ -60,14 +86,12 @@ two 200px columns in 320px | overflowing  | yes
 ```
 
 The second layout asks for 400px of columns inside a 320px box, and the
-measurement says so: a `client.width` of 320px against a `scroll.width` of
-408px — the 400px of tracks plus the 8px of padding they start after — and
-`overflowing: yes`.
+measurement says so. A `client.width` of 320px against a `scroll.width` of
+408px — the 400px of tracks plus their 8px of padding — and `overflowing: yes`.
 
-That comparison is the whole check, and it is worth wiring into a build. Any
-element whose `scrollWidth` exceeds its `clientWidth` is producing a sideways
-scrollbar, and a page that scrolls sideways on a phone is the most common
-responsive defect there is.
+That comparison is the whole check. Any element whose `scrollWidth` exceeds its
+`clientWidth` is producing a sideways scrollbar — the most common responsive
+defect there is.
 
 ## The long word test
 
@@ -100,18 +124,14 @@ the same, with overflow-wrap    | scroll.width | 408px
 the same, with overflow-wrap    | overflowing  | yes
 ```
 
-Both still overflow, which is the point worth making precisely:
-`overflow-wrap: break-word` breaks **text**, and nothing else. A fixed-width
-child is not text and will not break, so the declaration that fixes a long URL
-does nothing for a wide element.
+Both still overflow, and that is the point. `overflow-wrap: break-word` breaks
+**text**, and nothing else. A fixed-width child is not text and will not break.
 
-The real long-word case — a 40-character support email address, a German
-compound noun, a minified token pasted into a comment — is text, and
-`overflow-wrap: break-word` does fix it. This page measures the element case
-rather than the text case on purpose: how far a word overflows depends on the
-width of its glyphs, so the number would describe the installed font rather
-than the CSS. The honest test for the text case is to paste a long word into
-the real page and look.
+The real long-word case is text: a 40-character support email, a German compound
+noun. `overflow-wrap` does fix those.
+
+The element case is measured here instead, because how far a *word* overflows
+depends on the installed font.
 
 ## What a fixed minimum does at 320px
 
@@ -146,81 +166,62 @@ minmax(min(360px, 100%), 1fr) | scroll.width          | 320px
 minmax(min(360px, 100%), 1fr) | overflowing           | no
 ```
 
-This is the single most common cause of a sideways scrollbar on a phone, and it
-is invisible on a desktop: a grid whose track minimum is larger than a narrow
-screen. At 320px the first grid still wants its 360px track and overflows; the
+A track minimum larger than the screen is the single most common cause of a
+sideways scrollbar on a phone. It is also invisible on a desktop.
+
+At 320px the first grid still wants its 360px track and overflows. The
 `min(360px, 100%)` version drops to 320px and does not.
 
-The number in the minimum is the whole story, and it has to be compared against
-the narrowest screen rather than guessed at. A 300px minimum would have been
-fine here — it fits inside 320px — and 360px is not, which is exactly the kind
-of boundary nobody finds by reasoning about it on a desktop.
+The number in the minimum is the whole story. A 300px minimum would have fitted
+inside 320px; 360px does not.
 
 ## The two checks a machine cannot do for you
 
-**Text zoom.** Raise the browser's *default font size* — not page zoom — to
-around 200% and read the page. Page zoom scales everything proportionally and
-hides the bug; a larger default font size changes `rem` and `em` while leaving
-`px` alone, which is what exposes a fixed-height button with text that no
-longer fits inside it, or a `vw`-only heading that refuses to grow at all.
-This is a stated accessibility requirement rather than a nicety.
+**Text zoom.** Raise the browser's *default font size* to around 200% and read
+the page. Not page zoom — that hides the bug, for the reason below.
+
+What this exposes is a fixed-height button whose text no longer fits. Or a
+`vw`-only heading that refuses to grow at all.
 
 **Reduced motion.** Turn on the operating system's reduce-motion setting and
-reload. Every transition and animation should either stop or become
-instantaneous, and anything that still slides across the screen is a bug for
-readers who get motion sickness from it. The gate is
-`@media (prefers-reduced-motion: reduce)`, and it is measured in
-[keyframe animations](/css/animations/).
-
-Neither can be measured by this runner, and saying so is more useful than
-pretending otherwise: a build check that silently does not test the thing is
-worse than no check at all.
+reload. Every transition and animation should stop or become instantaneous.
+Anything still sliding is a bug for readers who get motion sickness from it. The
+gate is `@media (prefers-reduced-motion: reduce)`, measured in [keyframe
+animations](/css/animations/).
 
 ## Why it works
 
 Each of these conditions is a *boundary*, and bugs live at boundaries.
 
-320px is the narrow boundary. It is roughly the usable width of the smallest
-phones still in use, and nearly every width-related defect appears there first,
-because that is where a fixed minimum — a 300px grid track, a 44px icon beside
-a 280px label, a table with six columns — stops fitting. Testing at 375px or
-414px finds fewer of them, and testing at 1440px finds none.
+| Condition | The boundary it probes |
+| --- | --- |
+| ~**320px** | the narrowest screen still in use. A fixed minimum — a 300px track, a 44px icon beside a 280px label, a six-column table — stops fitting here first. Testing at 1440px finds none of it |
+| A **long unbroken word** | real content. Readers paste URLs, names run to 30 characters, and a translated string is reliably longer than the English it replaced |
+| **200% text** | the reader. A design is built at the developer's font size, and a meaningful share of readers have raised theirs |
+| **Reduced motion** | the vestibular boundary — the only one of the four where getting it wrong can make somebody physically unwell |
 
-The long word is the content boundary. Layout is usually built with
-cooperative content, and real content is not cooperative: readers paste URLs,
-names have 30 characters, and a translated string is reliably longer than the
-English it replaced. An unbreakable string sets the minimum content width of
-its box, which propagates outwards through every `auto` and `min-content` size
-until something overflows.
+An unbreakable string sets the minimum content width of its box. That minimum
+propagates outwards through every `auto` and `min-content` size until something
+overflows.
 
-Text zoom is the reader boundary. A design is built at the developer's font
-size, and a meaningful share of readers have raised theirs. The reason page
-zoom is the wrong test is mechanical: page zoom multiplies the `px` and the
-`rem` together so their ratio never changes, while a larger default font size
-changes only the `rem`. Any layout mixing fixed and relative units breaks on
-the second and survives the first.
+Page zoom is the wrong test for a mechanical reason. It multiplies the `px` and
+the `rem` together, so their ratio never changes. A larger default font size
+changes only the `rem`. Any layout mixing fixed and relative units breaks on the
+second and survives the first.
 
-Reduced motion is the vestibular boundary, and the only one of the four where
-getting it wrong can make somebody physically unwell.
-
-The pattern worth taking away is that none of these requires a device, a lab
-or a service. They require deliberately leaving the comfortable case — which
-is also the argument for measuring layouts rather than looking at them, since
-the comfortable case is the one you are looking at.
+None of the four needs a device, a lab or a service. Each needs you to leave the
+comfortable case on purpose.
 
 ## Common mistakes
 
-**Testing at 375px and stopping.** The defects appear at about 320px, where
-fixed minimums stop fitting.
-
-**Using page zoom to test text scaling.** It scales everything together and
-hides exactly the bug you were looking for.
-
-**Assuming `overflow-wrap` fixes every overflow.** It breaks text. A wide
-element is not text.
-
-**Treating a device simulator as the device.** It is a layout tool. Touch
-targets, real fonts, scrollbars and performance are not in it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Testing at 375px and stopping | The defects appear at about 320px, which is where fixed minimums first stop fitting | Squeeze to ~320px of usable width — a small phone with the browser chrome taken off |
+| Using page zoom to test text scaling | It scales `px` and `rem` together, so their ratio never changes and the bug is hidden | Raise the browser's default font size instead — that is what a reader with low vision actually sets |
+| Assuming `overflow-wrap: break-word` fixes every overflow | It breaks **text**, and nothing else. A fixed-width child is not text and will not break | Find the element that is too wide; `overflow-wrap` is for the long-URL case only |
+| `overflow-x: hidden` to stop a sideways scrollbar | It conceals, it does not fix: the content is still laid out beyond the edge, still focusable, still read aloud — and the element is now a scroll container, so sticky descendants stop sticking | Find the element whose `scrollWidth` exceeds its `clientWidth` |
+| Treating a device simulator as the device | It is a layout tool. Touch targets, real fonts, scrollbars and performance are not in it | Trust it about layout; verify the rest on hardware |
+| A `minmax()` minimum larger than the narrowest screen | Invisible on a desktop, and the single most common cause of a sideways scrollbar on a phone | `minmax(min(360px, 100%), 1fr)` |
 
 ## Practice
 
@@ -255,21 +256,24 @@ its second cell                 | rect.left    | 200px
 its second cell                 | rect.right   | 400px
 ```
 
-Concealed, not fixed, and the measurements say so in two ways.
+Concealed, not fixed, and the measurements say so twice.
 
 The wrapper still reports a `scroll.width` of 400px against a `client.width` of
-320px, and `overflowing: yes`. Hiding the scrollbar did not make the content
-narrower — the check from the top of this page still finds it, which is exactly
-why that check is worth running even on a page that looks fine.
+320px. Hiding the scrollbar did not make the content any narrower.
 
-And the content has not moved. Read the two cells: the second runs from 200px
-to **400px**, eighty pixels beyond the wrapper. It is still laid out, still
-focusable by keyboard and still read by a screen reader, so a reader can land
-on something they cannot see and cannot scroll to.
+And the content has not moved. The second cell runs from 200px to **400px**,
+eighty pixels past the wrapper, still laid out and still focusable. A reader can
+land on something they cannot see and cannot scroll to.
 
 There is a third cost. `overflow-x: hidden` makes the element a scroll
-container, which stops any `position: sticky` descendant from sticking to the
-page — the behaviour measured in
-[overflow and scrolling](/css/overflow-and-scrolling/). It is a way of not
-seeing the bug rather than a way of not having it, and the right fix is always
-to find the element that is too wide.
+container, so any `position: sticky` descendant stops sticking. That is
+measured in [overflow and scrolling](/css/overflow-and-scrolling/).
+
+:::keypoints
+- Four conditions find most responsive breakage, and none of them needs a device: 320px, a long word, 200% text, reduced motion.
+- `scrollWidth > clientWidth` is the one check worth automating — run it on the document and on every container.
+- Bugs live at boundaries. 320px is the narrow boundary, a long unbroken word is the content boundary, text zoom is the reader boundary, reduced motion is the vestibular one.
+- Page zoom is the wrong test: it preserves the ratio between `px` and `rem`, which is the ratio that breaks.
+- `overflow-wrap: break-word` breaks text only. A wide element is not text.
+- `overflow-x: hidden` hides the scrollbar, not the overflow — the content is still there, still focusable, still announced.
+:::

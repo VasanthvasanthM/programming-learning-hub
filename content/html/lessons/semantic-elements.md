@@ -24,6 +24,29 @@ faq:
 The most common objection to semantic HTML is that it changes nothing. That
 objection is half right, and it is worth seeing exactly how right.
 
+On this page you will learn:
+
+- what a semantic element changes, and what it provably does not
+- which element to choose for which kind of content
+- why `<b>` and `<strong>` are not the same thing despite looking identical
+- the one semantic element with a visible default that will move your layout
+
+:::syntax
+```html
+<main>
+  <h1>The page</h1>
+  <section>
+    <h2>A named region</h2>
+    <p>Its content.</p>
+  </section>
+</main>
+```
+
+Chosen by what the content **is**, never by how it should look. Nothing in a
+semantic element describes appearance.
+:::
+
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -60,6 +83,28 @@ Seven different elements, one result. There is no visual difference to find,
 because the browser's default stylesheet gives all of them `display: block`
 and nothing else. Anybody who tells you a `<section>` looks different from a
 `<div>` has not measured it.
+Since none of them look different, the only way to choose is by meaning. This
+is the table to keep:
+
+| Element | Use it when the content is | Accessibility role | What people write instead |
+| --- | --- | --- | --- |
+| `<main>` | The content unique to this page | `main` | `<div id="content">` |
+| `<nav>` | A set of navigation links | `navigation` | `<div class="menu">` |
+| `<header>` | Introductory content for the page or a section | `banner`, or nothing when nested | `<div class="header">` |
+| `<footer>` | Closing content for the page or a section | `contentinfo`, or nothing when nested | `<div class="footer">` |
+| `<aside>` | Content related to, but separable from, the main content | `complementary` | `<div class="sidebar">` |
+| `<article>` | A self-contained piece that would make sense on its own | `article` | `<div class="post">` |
+| `<section>` | A named region of content, with a heading | `region` when it has a name | `<div class="section">` |
+| `<figure>`, `<figcaption>` | An illustration and its caption | `figure` | `<div class="image">` + `<p>` |
+| `<div>` | A box you needed for layout, with no meaning | `generic` | — it is already the honest answer |
+
+:::warning
+`<section>` is the one that gets overused. It is a *named* region, so it is
+expected to have a heading. If you cannot name it, use a `<div>`. An unnamed
+region adds a nameless entry to the landmark list, which is worse than adding
+nothing at all.
+:::
+
 
 ## The same is true of the inline pairs
 
@@ -87,6 +132,13 @@ em      | font-style  | italic
 
 `<b>` and `<strong>` are both 700. `<i>` and `<em>` are both italic. Choosing
 between them never changes a pixel.
+
+| Element | Means | Announced as emphasis? | Reach for it when |
+| --- | --- | --- | --- |
+| `<strong>` | This content is important | Often, yes | A warning, a total, a word that changes the sentence |
+| `<b>` | Drawn differently, no added importance | No | A keyword or product name in running text |
+| `<em>` | Stress emphasis that changes the meaning | Often, yes | The word a speaker would lean on |
+| `<i>` | Set apart, no added emphasis | No | A term in another language, a ship's name, a thought |
 
 ## What does change
 
@@ -135,39 +187,35 @@ usually the answer.
 
 ## Why it works
 
-Every element in HTML has a defined meaning, and almost all of that meaning
-lives in one place: the **accessibility tree**, built alongside the DOM.
-Each element maps to a role (`<nav>` to `navigation`, `<main>` to `main`,
-`<button>` to `button`), and that role is what a screen reader, a voice
-control tool or an automated audit reads.
+Every element in HTML has a defined meaning, and nearly all of it lives in one
+place: the **accessibility tree**, built alongside the DOM. Each element maps
+to a role. `<nav>` maps to `navigation`, `<main>` to `main`, `<button>` to
+`button`. That role is what a screen reader, a voice control tool or an
+automated audit reads.
 
 A `<div>` maps to `generic`, which carries no information at all. That is the
-entire distinction. It is not a matter of taste, and it is not enforced by
-anything — the page renders identically, which is exactly why this is so easy
-to get wrong and so hard to notice.
+entire distinction. It is not a matter of taste, and nothing enforces it. The
+page renders identically either way, which is exactly why this is so easy to
+get wrong and so hard to notice.
 
-This is also why the right question to ask is never "which tag looks right".
-It is "what is this content". If the answer is "a region of the page I can
-name", that is a `<section>` with a heading. If the answer is "a box I needed
-for layout", that is a `<div>`, and reaching for `<section>` instead is worse
-than using the div, because it adds a region with no name to the landmark list.
+So the question to ask is never "which tag looks right". It is "what is this
+content".
+
+If the answer is "a region of the page I can name", use a `<section>` with a
+heading. If the answer is "a box I needed for layout", use a `<div>`.
+Reaching for `<section>` there is worse than the div, because it adds a
+nameless region to the landmark list.
 
 ## Common mistakes
 
-**Replacing every `<div>` with `<section>`.** A section is a named region and
-is expected to have a heading. Unnamed sections clutter the structure a screen
-reader presents, so a layout wrapper should stay a `<div>`.
-
-**Using `<b>` and `<i>` to mean importance and emphasis.** They mean
-"different, but not more important". Nothing breaks, but the distinction you
-intended is not in the document.
-
-**More than one `<nav>` with no labels.** They appear in the landmark list as
-identical entries. Add `aria-label` so each can be told apart.
-
-**Expecting a visible change.** The measurements above are the proof that
-there is not one. If a page looks different after a change like this, the
-cause is a default such as the `<figure>` indent, not the semantics.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Replacing every `<div>` with `<section>` | Unnamed regions clutter the landmark list a screen reader presents | Keep layout wrappers as `<div>`; use `<section>` only where you can write a heading |
+| Using `<b>` and `<i>` to mean importance and emphasis | Nothing breaks visually, and the distinction you intended is not in the document | `<strong>` for importance, `<em>` for emphasis |
+| More than one `<nav>` with no labels | They appear in the landmark list as identical, indistinguishable entries | Give each one an `aria-label` |
+| Expecting a visible change | The measurements above are the proof that there is not one | Judge the change in the accessibility tree, not in the layout |
+| Being surprised by a `<figure>` moving the layout | It carries a 40px indent on both sides from the default stylesheet | Reset its margin; it is the one semantic element with a visible default |
+| Several `<main>` elements on one page | Only one is allowed, and "skip to main content" becomes ambiguous | Exactly one `<main>`, holding only what is unique to this page |
 
 ## Practice
 
@@ -195,7 +243,18 @@ article header | parent   | article
 ```
 
 Identical display, identical treatment by CSS. The difference is invisible
-here and real in the accessibility tree: a `<header>` whose nearest ancestor
-is `<body>` becomes the `banner` landmark for the whole page, while one inside
-an `<article>` is just that article's header and no landmark at all. Same
-element, different meaning, decided entirely by where it sits.
+here and real in the accessibility tree.
+
+A `<header>` whose nearest ancestor is `<body>` becomes the `banner` landmark
+for the whole page. One inside an `<article>` is just that article's header,
+and no landmark at all. Same element, different meaning, decided entirely by
+where it sits.
+
+:::keypoints
+- Semantic elements and `<div>` are visually identical — the measurements on this page prove it.
+- What changes is the accessibility tree: each element maps to a role, and `<div>` maps to `generic`.
+- Choose by asking what the content is, never by asking which tag looks right.
+- `<section>` is a named region and expects a heading; a layout wrapper should stay a `<div>`.
+- `<b>`/`<strong>` and `<i>`/`<em>` render the same and mean different things.
+- `<figure>` is the one with a real visible default: a 40px indent on both sides.
+:::

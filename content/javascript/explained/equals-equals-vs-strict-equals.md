@@ -38,6 +38,19 @@ true false
 Every `==` on the left is a conversion you did not write. Every `===` on the
 right is the answer to the question as asked.
 
+**The short version**
+
+| | `===` | `==` |
+| --- | --- | --- |
+| Converts first | No | Yes |
+| Predictable | Always | Only if you memorise the rules |
+| Use it | **Everywhere** | One exception, below |
+
+:::tip
+The single defensible `==` is `value == null`, which is `true` for both `null`
+and `undefined` and nothing else.
+:::
+
 ## The whole comparison
 
 ```javascript
@@ -220,3 +233,11 @@ string and hope.
 If you find yourself needing `==` to make a comparison work, the real problem
 is that a value arrived with the wrong type — fix it where it entered, not at
 the comparison.
+
+:::keypoints
+- `===` compares type and value with no conversion — the result never depends on a rule.
+- `==` converts first, which is why `"" == 0` and `"0" == false` are both `true`.
+- `value == null` is the one idiom worth keeping: it catches `null` and `undefined`.
+- Modern code prefers `??` and `?.`, which make even that case explicit.
+- Linters flag `==` by default, and that default is right.
+:::

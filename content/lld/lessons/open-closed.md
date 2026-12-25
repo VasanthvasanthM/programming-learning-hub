@@ -21,6 +21,37 @@ faq:
     answer: A Protocol checks shape rather than ancestry, so a rule class does not have to import your base class to be usable. Use an abstract base class instead when you want shared code or a loud error the moment someone forgets a method.
 ---
 
+Open/closed means you add behaviour by **adding** code, not by editing code that
+already works. The mechanism is always the same: move the decision out of control
+flow and into data.
+
+On this page you will learn:
+
+- what "closed for modification" actually protects
+- why adding a dictionary key is safe when inserting a branch is not
+- how to find the axis worth making pluggable, and why the first variation cannot tell you
+- what a registry costs, and where it has to be populated
+
+:::syntax
+```python
+RULES: dict[str, ShippingRule] = {"DE": FlatPlusPerKg(400, 50)}
+
+def shipping_cost(country: str, weight_kg: int) -> int:
+    return RULES[country].cost(weight_kg)
+```
+
+An interface, a registry keyed by the thing that varies, and a lookup where the
+branch used to be.
+:::
+
+| What "add Brazil" costs | `if`/`elif` chain | Interface + registry |
+| --- | --- | --- |
+| What you edit | A function the other countries share | A new class, plus one registry line |
+| Can it change an existing country? | Yes — branch order and prefix matches both bite | No: a new key cannot alter the value at another key |
+| What must be re-tested | Every country in the chain | The new rule |
+| Two teams, two countries, one week | A conflict in one function | Two independent additions |
+| An unknown country | Raises at the point of use | `None` or `KeyError` from deeper, unless you check the boundary |
+
 ## The chain that every new country edits
 
 ```python
@@ -260,31 +291,30 @@ product, not the country, and you would want a rule per product class.
 This is why the principle is applied at the second or third variation, not at
 the first. Guessing earlier is the mistake the next page but one is about.
 
+Which second variation arrives decides the whole design:
+
+| The second variation | The axis it reveals | What becomes pluggable |
+| --- | --- | --- |
+| "The US charges differently from Germany" | Country | One rule per country |
+| "Fragile goods cost more, everywhere" | Product class | One rule per product class |
+| "Members ship free" | Customer tier | A tier rule composed over the country rule |
+| Nothing yet — one case only | None | Keep the `if` |
+
+:::warning
+A plugin system for something with exactly one implementation is pure cost: more
+files, more indirection, more to read, and no change is cheaper yet. Guessing the
+axis early is the mistake, not applying the principle late.
+:::
+
 ## Common mistakes
 
-**Putting the chain back inside the abstraction.** A `cost` method that starts
-with `if self.country == "US"` has moved the branch, not removed it. The same is
-true of `isinstance` checks in the calling code: if the caller has to ask which
-kind of rule it has, the interface is not doing its job.
-
-**A string-keyed registry with no check at the edge.** The chain raised on an
-unknown country at the point of use. A dictionary gives you `None` or a
-`KeyError` from somewhere deeper, so validate at the boundary — as
-`shipping_cost` does above — or you trade a clear failure for a confusing one.
-
-**Extending by inheritance when the subclass needs the parent's internals.** If
-`BrazilShipping(GermanShipping)` has to know how the parent stores its base rate,
-nothing is closed: a change in the parent breaks the child. Composition, as in
-`FreeOverThreshold`, keeps the contract to the published method only.
-
-**Making everything pluggable on day one.** A plugin system for a thing that has
-exactly one implementation is pure cost: more files, more indirection, more to
-read, and no change is cheaper yet.
-
-**Forgetting that the registry itself has to be populated somewhere.** Something
-still imports every rule module, and that something is coupled to all of them.
-That is fine and normal — it is the composition root — but pretending it does not
-exist is how a plugin system becomes a mystery.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Putting the chain back inside the abstraction | `cost()` begins `if self.country == "US"` — the branch moved, it did not leave | One implementation per case, and no `isinstance` in the caller either |
+| A string-keyed registry with no check at the edge | A clear `ValueError` becomes a `None` that fails three frames deeper | Validate at the boundary, as `shipping_cost` does |
+| Extending by inheritance when the subclass needs the parent's internals | A change to how the parent stores its base rate breaks the child, so nothing is closed | Compose, as `FreeOverThreshold` does, and depend only on the published method |
+| Making everything pluggable on day one | Four classes and no change is yet cheaper | Apply it at the second or third variation |
+| Forgetting the registry has to be populated | Something still imports every rule module and looks like a mystery | Name that place — it is the composition root, and being coupled to all of them is its job |
 
 ## Practice
 
@@ -300,3 +330,12 @@ registry, then add one more implementation that holds a list of channels and
 forwards to each. A composite is itself a channel, so "push and email together"
 becomes a registry entry rather than a fourth branch — and the branching code
 never learns that a combined channel exists.
+
+:::keypoints
+- New behaviour should arrive as new code, not as an edit to code that already passes its tests.
+- The mechanism is moving the decision from control flow into data: an interface plus a registry.
+- Adding a key cannot change the value at another key. That is a property of the structure, not of the author's care.
+- The first variation teaches you nothing. The second one tells you the axis.
+- Rules that hold other rules compose, which is how "free over 10 kg in Brazil only" stays one line.
+- A registry still needs a check at the boundary, or a clear failure becomes a confusing one.
+:::

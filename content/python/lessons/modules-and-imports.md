@@ -21,10 +21,18 @@ faq:
     answer: No. It hides where names came from and can silently overwrite ones you already had. Import the module, or import the specific names you use.
 ---
 
-Every `.py` file is a module. Importing one runs it, once, and gives you a name
+Every `.py` file is a module. Importing one runs it — once — and gives you a name
 to reach its contents through.
 
 ## The forms of import
+
+| Written | Use it as | Verdict |
+| --- | --- | --- |
+| `import math` | `math.sqrt(x)` | Clearest |
+| `from math import sqrt` | `sqrt(x)` | Fine for a few names |
+| `from math import sqrt as root` | `root(x)` | For a name clash |
+| `import math as m` | `m.sqrt(x)` | For long package names |
+| `from math import *` | `sqrt(x)` | **Avoid** |
 
 ```python main.py
 import math
@@ -45,9 +53,10 @@ print(m.floor(3.7))
 3
 ```
 
-Prefer `import module` or `from module import name`. Avoid `import *`, which
-dumps every public name into your file and makes it impossible to tell where
-something came from.
+:::warning
+`import *` dumps every public name into your file. It hides where a name came
+from and can silently overwrite one you already had.
+:::
 
 ## Running vs importing
 
@@ -68,7 +77,7 @@ this runs only when executed directly
 5
 ```
 
-Run that file and both lines print. Import it and only the first does, because
+Run that file and both lines print. **Import** it and only the first does, because
 `__name__` is then the module's name rather than `"__main__"`.
 
 ```python
@@ -80,11 +89,18 @@ print(__name__, math.__name__)
 __main__ math
 ```
 
+:::tip
+Put your script's entry point under `if __name__ == "__main__":`. Then the file
+can be imported for its functions without running the script.
+:::
+
 ## Why it works
 
-An import does three things: it finds the file, runs it top to bottom **once**,
-and stores the result in `sys.modules` so the next import of the same name is a
-dictionary lookup.
+An import does three things:
+
+1. **Finds** the file, by searching `sys.path` in order.
+2. **Runs** it top to bottom — once.
+3. **Caches** it in `sys.modules`, so the next import is a dictionary lookup.
 
 ```python
 import sys
@@ -98,10 +114,10 @@ False
 True module
 ```
 
-Caching is why a module with a slow setup costs that time only once, and why
+Caching is why a module with slow setup costs that time only once, and why
 editing a file has no effect on an already-running program.
 
-**Where it looks** is the other half, and the source of one classic failure:
+### Where it looks — and the classic failure
 
 ```python
 import sys
@@ -114,9 +130,9 @@ True
 True
 ```
 
-`sys.path` is searched in order, and the **script's own directory comes first**.
+`sys.path` is searched in order, and **the script's own directory comes first**.
 So a file called `random.py` in your folder is found before the standard
-library's, and every later `import random` gets yours:
+library's:
 
 ```python
 from pathlib import Path
@@ -137,14 +153,17 @@ except AttributeError as error:
 AttributeError: module 'random' has no attribute 'randint' (consider renaming '/path/to/random.py' since it has the same name as the standard library module named 'random' and prevents importing that standard library module)
 ```
 
-The error arrives in whichever file calls `randint`, which may be a library you
-did not write — so the message points nowhere near the actual cause. Never name
-a file after a module you import: `random.py`, `json.py`, `string.py`,
-`email.py`, `test.py`.
+:::warning
+The error arrives in whichever file calls `randint` — possibly a library you did
+not write — so the message points nowhere near the actual cause.
+
+Never name a file after a module you import: `random.py`, `json.py`,
+`string.py`, `email.py`, `test.py`, `types.py`.
+:::
 
 ## Circular imports
 
-Two modules importing each other fails because one is still half-executed when
+Two modules importing each other fails, because one is still half-executed when
 the other reads from it:
 
 ```python
@@ -163,12 +182,15 @@ except AttributeError as error:
 AttributeError: module 'mod_a' has no attribute 'VALUE_A' (consider renaming '/path/to/mod_a.py' if it has the same name as a library you intended to import)
 ```
 
-Python guesses at a shadowing problem here, which is not quite it — but the
-shape is the giveaway: an attribute is missing from a module that *does* define
-it, because the module had not finished running yet. Fixes, in order of
-preference: move the
-shared thing into a third module; import inside the function that needs it; or
-restructure so the dependency only goes one way.
+Python guesses at a shadowing problem here, which is not quite it — but the shape
+is the giveaway: **an attribute is missing from a module that does define it**,
+because the module had not finished running yet.
+
+Fixes, best first:
+
+1. Move the shared thing into a third module.
+2. Import inside the function that needs it.
+3. Restructure so the dependency only goes one way.
 
 ## Your own modules and packages
 
@@ -187,21 +209,18 @@ print(shout("hello"))
 HELLO
 ```
 
-A folder with an `__init__.py` is a package, and dotted names walk the folders.
-The `__init__.py` can be empty; it marks the folder as importable and can
-re-export the names you want at the top level.
+A folder with an `__init__.py` is a **package**, and dotted names walk the
+folders. The `__init__.py` can be empty; it marks the folder as importable, and
+can re-export the names you want available at the top level.
 
 ## Common mistakes
 
-**Naming a file after a standard module.** Shadows it everywhere.
-
-**`from module import *`.** Hides the origin of names and can overwrite yours.
-
-**Code at module level that does real work.** It runs on import. Put it under
-`if __name__ == "__main__":`.
-
-**Expecting a second import to re-run the file.** It will not; use
-`importlib.reload` deliberately if you really need that.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Naming a file after a standard module | It shadows the real one everywhere | Rename your file |
+| `from module import *` | Origins hidden, names overwritten | Import the module, or the specific names |
+| Real work at module level | It runs on every import | Put it under `if __name__ == "__main__":` |
+| Expecting a second import to re-run the file | It will not — `sys.modules` has it | `importlib.reload`, deliberately |
 
 ## Practice
 
@@ -224,3 +243,11 @@ already in `sys.modules` and simply bound the name again — the file was not
 re-executed.
 
 </details>
+
+:::keypoints
+- Every `.py` file is a module; importing runs it once and caches it in `sys.modules`.
+- `sys.path` is searched in order, and your own folder comes first — never shadow a standard module name.
+- `if __name__ == "__main__":` separates "run as a script" from "imported for its functions".
+- A circular import shows as a missing attribute on a module that does define it.
+- A folder with `__init__.py` is a package.
+:::

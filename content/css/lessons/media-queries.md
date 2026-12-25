@@ -24,6 +24,37 @@ faq:
 A media query guards a block of CSS with a question about the output device.
 The common case is width, and the modern way to write it is a comparison.
 
+On this page you will learn:
+
+- the range syntax, and the off-by-one the old form invites
+- which media features are worth reaching for beyond width
+- the one line of HTML that has to come before any of it works
+- why a media query takes no part in deciding which rule wins
+
+:::syntax
+```css
+@media (width >= 600px) { }            /* same as (min-width: 600px) */
+@media (600px <= width < 1400px) { }   /* a band, in the order the numbers run */
+@media (pointer: coarse) { }           /* the input, not the size */
+@media (prefers-reduced-motion: reduce) { }
+@media print { }
+```
+
+A yes-or-no question about the window or the device, guarding a block of rules.
+:::
+
+| Feature | Asks | Reach for it when |
+| --- | --- | --- |
+| `width`, `min-width`, `max-width` | the viewport's width | page-level layout, and only that |
+| `height` | the viewport's height | rarely — mobile browser bars make it unstable |
+| `pointer: fine` / `coarse` | the primary input's precision | you need larger hit targets for touch |
+| `any-hover: hover` | whether **any** input can hover | deciding whether a hover-only affordance is reachable |
+| `prefers-reduced-motion: reduce` | a stated accessibility preference | gating any animation — this is the only correct gate |
+| `prefers-color-scheme: dark` | the system theme | a dark theme that follows the system |
+| `prefers-contrast: more` | a stated contrast preference | strengthening borders and text |
+| `orientation` | portrait or landscape | almost never; width is usually the real question |
+| `print` | a different medium entirely | a stylesheet that has never been printed prints badly |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -77,6 +108,15 @@ reads in the direction the numbers run, and removes the off-by-one that the
 old form invites: `max-width: 1399px` is written that way because
 `max-width: 1400px` would overlap a `min-width: 1400px` query at exactly
 1400px. `< 1400px` has no such problem, because it says what it means.
+
+:::warning
+The viewport meta tag has to come first, and it is HTML rather than CSS. Without
+it a mobile browser lays the page out in a *virtual* viewport around 980px wide
+and scales the result down — so every `min-width: 768px` query matches on a
+390px screen, the desktop layout is rendered and shrunk, and the text is
+unreadably small. No amount of CSS compensates for a missing
+`<meta name="viewport" content="width=device-width, initial-scale=1">`.
+:::
 
 ## Features other than width
 
@@ -146,18 +186,14 @@ be placed.
 
 ## Common mistakes
 
-**No viewport meta tag.** The most common responsive bug there is, and it is
-not in the CSS at all.
-
-**`max-width` queries on top of a desktop base.** Each one undoes earlier
-rules rather than adding to them, and the undoing accumulates. See
-[mobile-first](/css/mobile-first/).
-
-**Using width to detect touch.** Use `pointer: coarse`. A wide touchscreen
-and a narrow mouse-driven window both exist.
-
-**Breakpoints chosen from device names.** Device sizes change every year; the
-width at which *your* layout stops working does not.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No viewport meta tag | A phone reports a ~980px virtual viewport, so the desktop layout matches and is then scaled down to illegibility | Add `<meta name="viewport" content="width=device-width, initial-scale=1">` — the most common responsive bug is not in the CSS at all |
+| `max-width` queries on top of a desktop base | Each one undoes earlier rules instead of adding to them, and the undoing accumulates | A mobile-first base with `min-width` queries that only ever add |
+| Using width to detect touch | A touchscreen laptop is wide *and* coarse; a narrow mouse-driven window is the reverse | `pointer: coarse` and `any-hover` ask the real question |
+| Breakpoints chosen from device names | Device sizes change every year; the width at which *your* layout breaks does not | Resize until the layout looks wrong, and put the breakpoint there |
+| `max-width: 1400px` next to `min-width: 1400px` | Both match at exactly 1400px | The range form has no such overlap: `< 1400px` says what it means |
+| Expecting a media query to carry weight | It adds no specificity at all, so an id inside an earlier query still beats a class inside a later one | Queries decide *whether* rules are in the cascade, never which one wins |
 
 ## Practice
 
@@ -186,3 +222,12 @@ there: 1-0-0 against 0-1-0, and the id takes it.
 
 This is the useful mental model. Media queries decide *whether* rules are in
 the cascade; they take no part in deciding which one wins.
+
+:::keypoints
+- A media query asks about the viewport or the device, and the answer decides whether a block of rules joins the cascade at all.
+- It contributes no specificity, so two matching blocks are separated by ordinary specificity and order.
+- The range syntax — `width >= 600px`, `600px <= width < 1400px` — reads in the direction the numbers run and removes the off-by-one.
+- `pointer` and `any-hover` describe the input; width only approximates it, and wrongly.
+- `prefers-reduced-motion` is a stated preference and the only correct gate for an animation.
+- A media query can never ask about an element. A component that must adapt to the space it was given needs a container query.
+:::

@@ -36,7 +36,23 @@ tool.
 
 So the hard part is not k6. It is deciding what traffic to send.
 
+On this page you will learn:
+
+- what each of the four test kinds is for
+- how to write the smallest test worth running
+- which summary numbers are about speed and which are not
+- what a load test cannot tell you, however green it is
+
 ## The smallest real test
+
+:::syntax
+```k6
+export const options = { vus: 1, iterations: 1 };
+```
+
+`vus` is how many run at once. `iterations` is the **total** across all of
+them, not a count for each.
+:::
 
 ```k6
 import http from 'k6/http';
@@ -148,6 +164,19 @@ EXECUTION    how many iterations, and how long each took
 NETWORK      how much data moved
 ```
 
+Each group holds metrics k6 records for you, with no configuration:
+
+| Metric | Group | What it measures |
+| --- | --- | --- |
+| `checks_total`, `checks_succeeded`, `checks_failed` | checks | how many `check()` assertions ran and how many held |
+| `http_reqs` | HTTP | requests sent, and the rate they went out at |
+| `http_req_duration` | HTTP | the full request, from first byte sent to last byte received |
+| `http_req_failed` | HTTP | the share of requests k6 judged failures — 4xx and 5xx included |
+| `iterations` | EXECUTION | completed runs of the default function |
+| `iteration_duration` | EXECUTION | how long one run took, including any `sleep()` |
+| `vus`, `vus_max` | EXECUTION | virtual users active now, and allocated |
+| `data_received`, `data_sent` | NETWORK | bytes over the wire in each direction |
+
 People quote `http_req_duration`. Inside it, the average is the least useful
 number.
 
@@ -160,16 +189,11 @@ a number no request actually had. Quote percentiles instead. See
 A load test measures the traffic **you described**. That has three
 consequences.
 
-**It does not discover your real traffic.** 100 requests per second spread
-evenly, and 100 arriving in two bursts of 50, are the same number and a
-different test.
-
-**It does not find wrong answers.** A service returning the wrong user at
-10,000 requests per second has excellent latency. That is what `check()` is
-for.
-
-**A pass is not proof of speed.** It means one guess about the future was
-survivable.
+| It cannot | Because | So |
+| --- | --- | --- |
+| discover your real traffic | you supplied the pattern | 100/second spread evenly and 100 in two bursts of 50 are the same number and a different test |
+| find wrong answers | latency says nothing about correctness | a service returning the wrong user at 10,000/second has excellent numbers — use `check()` |
+| prove the service is fast | one pattern was tried, not all of them | a pass means one guess about the future was survivable |
 
 ## The number includes you
 
@@ -223,6 +247,12 @@ DNS, TLS handshake, and the load generator's own CPU.
 **A load test measures the whole path.** Blaming the service for the result is
 a choice you are making.
 
+:::warning
+Blending a 120 ms endpoint and a 2 ms one into one `http_req_duration` is the
+default, not an error k6 will report. Separate them with
+[groups and tags](/k6/groups-and-tags/) before you quote a percentile.
+:::
+
 ## Why it works
 
 A load test is a sampling experiment. You build a set of requests, send them
@@ -238,6 +268,11 @@ mistakes are all in the description:
 - Testing an empty database when production has ten million rows.
 - Testing a warm cache and assuming the cold path is fine.
 
+:::note
+None of those three are k6 problems, and no flag fixes them. They are
+decisions about the sample, made before you open the editor.
+:::
+
 The concurrency model matters for the same reason. A virtual user is a loop,
 not a person. It sends a request, waits, and immediately sends the next. Real
 people pause. That gap is what `sleep()` fills, and a test without it pushes
@@ -245,15 +280,14 @@ much harder than its user count suggests.
 
 ## Common mistakes
 
-- **Reading `iterations` as per-VU.** It is a total across all VUs.
-- **Quoting the average duration.** On skewed data it describes nobody. Quote
-  percentiles.
-- **Checking only the status code.** A 200 with wrong data passes.
-- **Testing one endpoint.** Production is a mix, and the mix is what exhausts
-  a connection pool.
-- **Quoting absolute numbers from a laptop test.** Fine for comparing
-  versions, not for capacity planning.
-- **Treating a pass as proof.** It is one guess, survived.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reading `iterations` as per-VU | you expect 100 requests and the summary reports 20 | it is a total across all VUs — divide it, or use the `per-vu-iterations` executor |
+| Quoting the average duration | on skewed data the headline number describes no real request | quote `p(95)` and `p(99)` instead |
+| Checking only the status code | a 200 carrying the wrong body passes | add `check()`s on the shape and contents of the response |
+| Testing one endpoint | the connection pool is never exhausted, so the real limit stays hidden | model the production mix of endpoints |
+| Quoting absolute numbers from a laptop test | your network, CPU and k6 itself are inside the measurement | compare versions on a laptop; size capacity from a dedicated generator |
+| Treating a pass as proof of speed | one survived guess gets reported as a guarantee | state the traffic the test assumed next to the verdict |
 
 ## Practice
 
@@ -332,3 +366,12 @@ later check can still run against a body it cannot handle. See
 [checks and thresholds](/k6/checks-and-thresholds/) for what to do about that.
 
 </details>
+
+:::keypoints
+- Smoke, load, stress and soak are the same tool asking different questions — the config changes, not k6.
+- `iterations` is a total shared by every VU, never a count each one runs.
+- A load test measures the traffic you described, so the description *is* the experiment.
+- A 200 can still carry the wrong answer. That is what `check()` is for.
+- The measurement includes your network, DNS, TLS handshake and the load generator's own CPU.
+- A pass means one guess about the future was survivable, not that the service is fast.
+:::

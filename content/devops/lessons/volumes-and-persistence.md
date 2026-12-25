@@ -30,6 +30,23 @@ container.
 Docker gives you two ways to do that, and choosing the right one is most of the
 lesson.
 
+On this page you will learn how to:
+
+- see data vanish with a container, and the one flag that stops it
+- choose between a named volume and a bind mount
+- keep a container's own `node_modules` when you mount your source over it
+- know exactly what each clean-up command destroys
+
+:::syntax
+```bash
+docker run -v <name>:<path> <image>        # a named volume
+docker run -v $(pwd):<path> <image>        # a bind mount
+docker run -v <name>:<path>:ro <image>     # read-only
+```
+
+Source on the left of the colon, path inside the container on the right.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -64,8 +81,10 @@ $ docker exec db psql -U postgres -c "\dt"
 Did not find any relations.
 ```
 
+:::warning
 The table is gone. Nothing failed — the writable layer was deleted along with
 the container, exactly as the first lesson in this block described.
+:::
 
 ## docker volume — storage Docker manages
 
@@ -114,9 +133,11 @@ $ docker volume inspect shop-data
 ]
 ```
 
+:::note
 `Mountpoint` is where it really lives on the host. You *can* look in there, but
 treat it as Docker's business — the point of a named volume is that you refer to
 it by name and let Docker handle the location.
+:::
 
 ## Bind mounts — map a folder from your machine
 
@@ -134,11 +155,13 @@ $ docker run --name dev -d \
 This is the development pattern: edit a file in your editor and the process
 inside the container sees it at once, with no rebuild.
 
-**The second `-v` is the trick worth knowing.** `-v $(pwd):/app` would hide the
-`node_modules` that was installed *inside* the image, replacing it with whatever
-is on your machine — built for your operating system, possibly missing
-entirely. Adding `-v /app/node_modules` creates an anonymous volume at that path
-which masks the bind mount, so the container keeps its own dependencies.
+:::tip
+The second `-v` is the trick worth knowing. `-v $(pwd):/app` would hide the
+`node_modules` installed *inside* the image, replacing it with whatever is on
+your machine — built for your operating system, possibly missing entirely.
+Adding `-v /app/node_modules` creates an anonymous volume at that path which
+masks the bind mount, so the container keeps its own dependencies.
+:::
 
 | | Volume | Bind mount |
 | --- | --- | --- |
@@ -149,9 +172,10 @@ which masks the bind mount, so the container keeps its own dependencies.
 | Portable between machines | Yes | No, the path must exist |
 | Speed on macOS and Windows | Fast | Slower, it crosses a VM boundary |
 
-**Rule of thumb:** data the application owns goes in a volume; code you are
-editing goes in a bind mount; nothing in production uses a bind mount for
-source.
+:::tip
+Rule of thumb: data the application owns goes in a volume; code you are editing
+goes in a bind mount; nothing in production uses a bind mount for source.
+:::
 
 ## The --mount form
 
@@ -170,9 +194,11 @@ $ docker run --name docs -d \
     -p 8080:80 nginx:1.27-alpine
 ```
 
+:::warning
 `-v` is shorter and far more common; `--mount` fails loudly if the source path
-does not exist, whereas **`-v` silently creates an empty directory** — which is
-the cause of "my mounted config is empty".
+does not exist, whereas `-v` silently creates an empty directory — which is the
+cause of "my mounted config is empty".
+:::
 
 ## Read-only mounts
 
@@ -186,8 +212,10 @@ $ docker exec web sh -c "echo broken >> /etc/nginx/nginx.conf"
 sh: can't create /etc/nginx/nginx.conf: Read-only file system
 ```
 
+:::tip
 Use `:ro` for every configuration file you mount. A compromised process cannot
 rewrite its own configuration, and you cannot corrupt it by accident either.
+:::
 
 ## Why it works — three places data can live
 
@@ -311,10 +339,11 @@ Deleted Volumes:
 Total reclaimed space: 11.2GB
 ```
 
-Those hex names are anonymous volumes, created by images that declare a
-`VOLUME` instruction when you did not supply a name. **Always name your
-volumes** — an anonymous one is impossible to identify later and is exactly
-what fills a disk.
+:::warning
+Those hex names are anonymous volumes, created by images that declare a `VOLUME`
+instruction when you did not supply a name. Always name your volumes — an
+anonymous one is impossible to identify later and is exactly what fills a disk.
+:::
 
 Note what `docker volume prune` spared: `shop-data`, because a container is
 using it. To remove a named volume you have to ask:
@@ -387,22 +416,14 @@ to the same file behave exactly as they would on any shared disk.
 
 ## Common mistakes
 
-**Assuming data in a container is safe.** It lives in the writable layer and
-goes with the container.
-
-**Anonymous volumes.** They accumulate with unreadable names and fill disks.
-Always pass a name.
-
-**Using a bind mount in production.** It ties the container to one machine's
-directory layout and bypasses everything the image guarantees.
-
-**Mounting a config file writable.** Use `:ro`.
-
-**Expecting `docker rm` to free volume space.** It does not. Use
-`docker volume prune` or `docker volume rm`.
-
-**Using `-v` with a typo in the path.** Docker creates an empty directory and
-the container sees nothing. `--mount` would have failed loudly.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Assuming data in a container is safe | It is in the writable layer and goes with the container | Mount a named volume at the path the program writes to |
+| Anonymous volumes | They accumulate under unreadable hex names and fill the disk | Always pass a name |
+| A bind mount in production | The container is tied to one machine's directory layout | Named volumes, and ship code in the image |
+| Mounting a config file writable | A compromised process can rewrite its own configuration | Append `:ro` |
+| Expecting `docker rm` to free volume space | It removes the writable layer only | `docker volume prune`, or `docker volume rm <name>` |
+| A typo in a `-v` path | Docker creates an empty directory and the container sees nothing | Use `--mount`, which errors rather than inventing something |
 
 ## Practice
 
@@ -427,3 +448,12 @@ The subtlety worth noticing is `docker rm -f api` rather than `docker rm -v -f
 api`. With `-v`, Docker would also remove **anonymous** volumes the container
 owned — but still not `shop-data`, because a named volume is never removed
 implicitly. Naming your volumes is what makes that guarantee available to you.
+
+:::keypoints
+- A container's writable layer dies with the container. Anything you want to keep lives outside it.
+- Named volumes are for data the application owns; bind mounts are for source code you are editing.
+- A named volume survives `docker rm` and even `docker system prune -a` — Docker treats it as your data.
+- `-v` silently creates an empty directory for a path that does not exist; `--mount` fails loudly instead.
+- Mount every configuration file `:ro`, so nothing can rewrite its own settings.
+- Always name your volumes. Anonymous ones have unreadable names and are what fills a disk.
+:::

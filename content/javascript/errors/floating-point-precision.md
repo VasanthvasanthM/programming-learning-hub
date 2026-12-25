@@ -36,6 +36,17 @@ false
 Nothing is broken. `0.1` cannot be written exactly in binary, so the sum of two
 approximations is slightly off the third approximation.
 
+**At a glance**
+
+| | |
+| --- | --- |
+| Why | Every JavaScript number is a binary float; `0.1` has no exact binary form |
+| Is it a bug | No — every IEEE-754 language does this |
+| Comparing | [A tolerance, not `===`](#comparing-properly) |
+| Money | [Whole cents, as integers](#money-use-whole-cents) |
+| Displaying | [`Intl.NumberFormat`](#formatting-for-a-reader) |
+| Very large integers | [`BigInt`](#when-a-number-is-too-large-not-too-precise) |
+
 ## Why, in one output
 
 ```javascript
@@ -268,3 +279,11 @@ appears: `JSON.parse` silently rounds it. Ask for ids as strings.
 4. Working with ids or counts above 9,007,199,254,740,991? Use `BigInt`, or
    keep them as strings.
 5. Never use `toFixed` for anything but display.
+
+:::keypoints
+- One tenth cannot be written exactly in binary, just as a third cannot in decimal.
+- Never compare floats with `===`; compare the difference against a small tolerance.
+- `toFixed` rounds the stored value, so it can surprise you at the halfway point.
+- For money, store whole cents as integers and divide only when displaying.
+- Above `Number.MAX_SAFE_INTEGER` the problem is size, not precision — use `BigInt`.
+:::

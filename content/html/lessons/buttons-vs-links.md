@@ -26,6 +26,24 @@ activating it changes the URL, it is a link; if it acts on this page, it is a
 button. Everything else on this page is the evidence for why the choice
 matters more than the appearance.
 
+On this page you will learn:
+
+- what a `<button>` arrives with that a styled `<div>` never will
+- why a button inside a form submits it unless you say otherwise
+- why form controls ignore the font you set on the page
+- what `disabled` does that `aria-disabled` does not
+
+:::syntax
+```html
+<a href="/orders/">Go to orders</a>
+<button type="button">Clear the form</button>
+```
+
+The element follows from what activating it does, never from how it looks.
+Styling a link as a button is fine; using the wrong element is not.
+:::
+
+
 ```html index.html
 <a href="/html/links/" data-label="link" data-measure="focusable,display">A link</a>
 <button data-label="button" data-measure="focusable,display,prop.type">A button</button>
@@ -47,9 +65,26 @@ div with tabindex        | focusable | yes
 ```
 
 The div is not focusable. It can be styled to look exactly like the button
-beside it, and for anyone using a keyboard, a switch, or a screen reader it
-does not exist as a control. Adding `tabindex="0"` fixes the focus and none of
-the rest: no role, no Enter or Space handling, no disabled state.
+beside it. For anyone using a keyboard, a switch or a screen reader, it does
+not exist as a control at all. Adding `tabindex="0"` fixes the focus and
+nothing else: no role, no Enter or Space handling, no disabled state.
+
+| | `<a href>` | `<button>` | `<div>` with a click handler |
+| --- | --- | --- | --- |
+| Role announced | `link` | `button` | `generic` — none |
+| In the tab order | Yes | Yes | No, until you add `tabindex="0"` |
+| Activated by Enter | Yes | Yes | Only if you write the handler |
+| Activated by Space | No | Yes | Only if you write the handler |
+| Can be disabled | No | Yes, with `disabled` | No |
+| Submits a form | No | Yes, by default | No |
+| Offers "open in a new tab" | Yes | No | No |
+| Changes the URL | Yes | No | No |
+
+:::note
+Read the last column downwards. `tabindex="0"` fixes exactly one row of it.
+The role, the keyboard activation, the disabled state and the form
+participation are all still missing, and no attribute brings them back.
+:::
 
 ## A button in a form submits unless you say otherwise
 
@@ -70,11 +105,16 @@ explicit type=button | prop.type | button
 explicit type=button | attr.type | button
 ```
 
-Read the first pair. The attribute is absent and the property is `submit` —
-the default. A "clear" or "show more" button inside a form with no `type`
-submits the form and appears to reload the page for no reason. This is one of
-the most common bugs in hand-written forms, and `type="button"` is the whole
-fix.
+Read the first pair. The attribute is absent and the property is `submit`,
+because that is the default. So a "clear" or "show more" button inside a form
+submits it. The page appears to reload for no reason. This is one of the
+commonest bugs in hand-written forms, and `type="button"` is the whole fix.
+
+| `type` | What it does | Use it for |
+| --- | --- | --- |
+| `submit` | Submits the owning form — **the default** | The one control that submits |
+| `button` | Nothing at all until you add a handler | Every other button inside a form |
+| `reset` | Clears the form back to its initial values | Almost never; readers hit it by accident |
 
 ## Form controls do not inherit your font
 
@@ -96,51 +136,41 @@ button, untouched         | font-size | 13.3333px
 button with font: inherit | font-size | 16px
 ```
 
-The page asked for 16px and the button is 13.3333px, because the browser's
-default stylesheet sets a font on form controls and that beats inheritance —
-an inherited value is only used when no rule sets the property at all. This
-is exactly why `font: inherit` appears in every CSS reset.
+The page asked for 16px. The button is 13.3333px, because the browser's own
+stylesheet sets a font on form controls. A rule always beats inheritance: an
+inherited value is used only when no rule sets the property at all. That is
+why `font: inherit` appears in every CSS reset.
 
 ## Why it works
 
 The three elements differ in what the browser knows about them, not in what
 they look like.
 
-A `<button>` arrives with a role of `button`, a place in the tab order,
-activation on both Enter and Space, a `disabled` state that removes it from
-the tab order, and participation in form submission. A `<a href>` arrives with
-a role of `link`, a place in the tab order, activation on Enter only, and a
-context menu offering "open in new tab" — because the browser knows a link is
-a navigation.
+A `<button>` and an `<a href>` each say what they are. The browser can then
+supply everything that follows. The role. The tab stop. The keyboard keys.
+The disabled state, the form submission, the "open in a new tab" menu. The
+table above is simply that list.
 
-A `<div>` arrives with none of that, and crucially there is no way for the
-browser to infer it. A click handler is JavaScript the browser cannot
-introspect; from the outside, the div is a box with text in it. This is why
-the fix is never "add the missing piece" but "use the element that has all of
-them".
+A `<div>` says nothing, and the browser cannot work it out. A click handler is
+JavaScript, which the browser cannot read. From the outside the div is a box
+with text in it. That is why the fix is never "add the missing piece" but "use
+the element that already has them all".
 
-The Enter-and-Space difference is the one people trip over when they rebuild a
-button. A screen-reader user pressing Space on a custom control expects it to
-activate; if the handler only listens for `click`, it will, because browsers
-synthesise a click from Space on real buttons — but not on a div. So the
-rebuilt version works under testing with a mouse and fails under exactly the
-condition it was supposedly built for.
+Enter and Space are where a rebuilt button fails. On a real `<button>` the
+browser turns a Space press into a click, so one `click` handler covers both
+keys. On a div it does not. The rebuilt control passes a mouse test and fails
+the exact case it was built for.
 
 ## Common mistakes
 
-**A `<div>` or `<span>` with a click handler.** Invisible to every input
-method except a pointer. If it acts, it is a button.
-
-**A `<button>` with no `type` inside a form.** It submits. Write
-`type="button"` for anything that is not the submit control.
-
-**A link that performs an action.** `<a href="#" onclick="deleteItem()">`
-pollutes browser history, offers "open in new tab" on something that cannot be
-opened, and activates on Enter but not Space.
-
-**Removing a button's styling and forgetting the focus ring.** It is the only
-indication a keyboard user has of where they are. Replace it, never just
-remove it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A `<div>` or `<span>` with a click handler | Invisible to every input method except a pointer | If it acts, make it a `<button>` |
+| A `<button>` with no `type` inside a form | It submits, so "show more" appears to reload the page for no reason | Write `type="button"` on anything that is not the submit control |
+| A link that performs an action | Pollutes history, offers "open in new tab" on something that cannot be opened, and ignores Space | Use a `<button>` when it acts on this page |
+| Removing a button's styling and forgetting the focus ring | A keyboard user loses the only indication of where they are | Replace the focus indicator; never simply remove it |
+| Expecting `aria-disabled` to disable something | It changes only what is announced — the control is still focusable and still works | Use the real `disabled` attribute, on an element that supports it |
+| Leaving a control's font alone | The default stylesheet sets 13.3333px, and inheritance cannot override a rule | Add `font: inherit`, which is why every reset contains it |
 
 ## Practice
 
@@ -164,9 +194,19 @@ disabled                | attr.disabled | (empty string)
 link with aria-disabled | focusable     | yes
 ```
 
-A disabled button is removed from the tab order entirely, which is the
-behaviour you want for a control that cannot be used. Note the third row: a
-link with `aria-disabled="true"` is **still focusable and still works** —
-`aria-disabled` only changes what is announced, it does not disable anything.
-If a link must not be followed, remove its `href`, or use a button that can
-genuinely be disabled.
+A disabled button leaves the tab order entirely. That is what you want for a
+control nobody can use.
+
+Now read the third row. A link with `aria-disabled="true"` is **still
+focusable and still works**. The attribute changes what is announced and
+disables nothing. If a link must not be followed, remove its `href` or use a
+button, which can genuinely be disabled.
+
+:::keypoints
+- A link goes somewhere; a button does something. The appearance is a separate decision.
+- A `<div>` with a click handler has no role, no tab stop and no keyboard activation, and `tabindex` restores only one of the three.
+- A `<button>` inside a form defaults to `type="submit"` — the commonest bug in hand-written forms.
+- A real button activates on both Enter and Space; a link activates on Enter only.
+- `disabled` removes a control from the tab order; `aria-disabled` only changes what is announced.
+- Form controls do not inherit your font, because the default stylesheet sets one — hence `font: inherit`.
+:::

@@ -21,8 +21,20 @@ faq:
     answer: A line ending in a colon must be followed by an indented line. If you genuinely want an empty branch, write pass, which is a statement that does nothing.
 ---
 
-An `if` chooses whether to run a block of code. The condition goes before the
-colon; the block is everything indented under it.
+An `if` chooses whether to run a block of code.
+
+The condition goes before the colon. The block is everything indented under it.
+
+:::syntax
+```python
+if condition:
+    ...
+elif other_condition:
+    ...
+else:
+    ...
+```
+:::
 
 ## The shape of it
 
@@ -41,8 +53,16 @@ else:
 pass
 ```
 
-Three rules do all the work: the condition ends with a colon, the block is
-indented four spaces, and the chain stops at the first branch that matches.
+Three rules do all the work:
+
+1. The condition ends with a **colon**.
+2. The block is **indented** four spaces.
+3. The chain stops at the **first** branch that matches.
+
+:::note
+`elif` is Python's spelling of "else if". There is no limit on how many you chain,
+and `else` is optional.
+:::
 
 ## Order matters
 
@@ -60,9 +80,14 @@ pass
 ```
 
 The `elif` never runs. 95 is also ≥ 60, and the chain stopped at the first true
-condition. Put the **narrowest** condition first.
+condition.
 
-Contrast that with separate `if` statements, which are tested independently:
+:::warning
+Put the **narrowest** condition first. A chain tested widest-first silently never
+reaches its later branches — and it produces no error, just a wrong answer.
+:::
+
+Separate `if` statements are tested independently:
 
 ```python
 score = 95
@@ -78,8 +103,10 @@ pass
 excellent
 ```
 
-Both ran, because these are two unrelated questions rather than one chain. Which
-you want depends on whether the cases exclude each other.
+| You want | Write |
+| --- | --- |
+| Exactly one branch to run | One `if` / `elif` / `else` chain |
+| Each question answered on its own | Separate `if` statements |
 
 ## Truthiness
 
@@ -102,19 +129,24 @@ name is empty
 done
 ```
 
-`if items:` is the normal, idiomatic way to ask whether a list has anything in it
-— shorter than `len(items) > 0` and what every Python reader expects.
+`if items:` is the normal, idiomatic way to ask whether a list has anything in it —
+shorter than `len(items) > 0`, and what every Python reader expects.
 
 ## Why it works
 
-Python evaluates the expression after `if` and then asks the resulting object
-whether it is truthy. Every object can answer: numbers are falsy when zero,
-containers are falsy when empty, `None` is always falsy, and anything with no
-opinion is truthy.
+Python evaluates the expression after `if`, then asks the resulting object whether
+it is truthy. Every object can answer:
 
-This is why `if items:` works on a list, a string, a dict and a set without
-change, and it is also the trap in the next section — because "empty" and
-"missing" become indistinguishable:
+| Object | Falsy when |
+| --- | --- |
+| Number | It is zero |
+| `str`, `list`, `tuple`, `dict`, `set` | It is empty |
+| `None` | Always |
+| Anything else | Never — it is truthy |
+
+That is why `if items:` works unchanged on a list, a string, a dict and a set.
+
+It is also the trap, because "empty" and "missing" become indistinguishable:
 
 ```python
 def describe(value):
@@ -129,10 +161,19 @@ print(describe([1]), describe([]), describe(0), describe(None))
 has a value empty or missing empty or missing empty or missing
 ```
 
-A legitimate `0` is reported as missing. When the difference matters, test for it
-exactly: `if value is not None:`.
+A legitimate `0` is reported as missing.
+
+:::tip
+When the difference matters, test for it exactly: `if value is not None:`.
+:::
 
 ## The one-line form
+
+:::syntax
+```python
+value_if_true if condition else value_if_false
+```
+:::
 
 ```python
 enabled = True
@@ -149,16 +190,13 @@ for one short line, poor for anything longer.
 
 ## Common mistakes
 
-**Writing `if x = 5:`.** That is assignment. The comparison is `==`, and Python
-raises a `SyntaxError` here rather than letting the bug through.
-
-**Treating `0` or `""` as missing.** Use `is None` when you need to distinguish a
-real empty value from an absent one.
-
-**`if x == True:`.** Just write `if x:`. The comparison adds nothing and breaks
-for truthy values that are not literally `True`.
-
-**Testing a range as `if 0 < x and x < 10:`.** Python chains: `if 0 < x < 10:`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `if x = 5:` | `SyntaxError` | `==` compares; `=` assigns |
+| Treating `0` or `""` as missing | A real zero is handled as absent | `if value is not None:` |
+| `if x == True:` | Breaks for truthy values that are not literally `True` | `if x:` |
+| `if 0 < x and x < 10:` | Works, but says it twice | `if 0 < x < 10:` |
+| No indented line after the colon | `IndentationError: expected an indented block` | Indent the body, or write `pass` |
 
 ## Practice
 
@@ -180,3 +218,11 @@ first condition that is true. Note how easily the first branch could have been
 intended to catch "has a value" and quietly failed for a real zero.
 
 </details>
+
+:::keypoints
+- A chain of `if` / `elif` / `else` runs **one** branch — the first that matches.
+- Separate `if` statements each run independently.
+- Narrowest condition first, or later branches become unreachable.
+- Truthiness means empty and zero are false; use `is not None` to tell empty from missing.
+- `a if cond else b` is the one-line form, for short lines only.
+:::

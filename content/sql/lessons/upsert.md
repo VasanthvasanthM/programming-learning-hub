@@ -40,6 +40,26 @@ INSERT INTO page_views (path, views, last_seen, first_seen) VALUES
     ('/sql/indexes',  80, '2026-12-20', '2026-05-14');
 ```
 
+:::syntax
+```sql
+INSERT INTO t (id, views) VALUES (1, 1)
+ON CONFLICT (id) DO UPDATE
+SET views = t.views + excluded.views;   -- excluded = the row you tried to insert
+```
+:::
+
+:::warning
+`SELECT` then `INSERT`/`UPDATE` is a **race condition** that only shows under
+load. An upsert is one atomic statement, which is the whole point.
+:::
+
+| | |
+| --- | --- |
+| `excluded.col` | The value you tried to insert |
+| `t.col` | The value already stored |
+| The conflict target | **Must** have a unique constraint, or the clause never fires |
+| `INSERT OR REPLACE` | **Not** an upsert — it deletes and reinserts |
+
 ## The problem
 
 ```sql
@@ -438,22 +458,14 @@ two.
 
 ## Common mistakes
 
-**`SELECT` then `INSERT`/`UPDATE`.** A race condition, and one that only
-appears under load.
-
-**`INSERT OR REPLACE` as an upsert.** Deletes and reinserts, so unlisted
-columns revert and `ON DELETE CASCADE` fires.
-
-**No unique constraint on the conflict target.** The clause never fires and
-duplicates accumulate silently.
-
-**Writing `views = views + 1` and meaning `excluded.views`.** Qualify both
-sides; the unqualified name is the stored row.
-
-**Assuming MySQL can target one specific constraint.** It cannot.
-
-**Expecting column defaults on the update branch.** Defaults apply to the
-insert branch only.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `SELECT` then `INSERT`/`UPDATE` | A race condition that appears under load | One `ON CONFLICT` statement |
+| `INSERT OR REPLACE` as an upsert | Deletes and reinserts, so unlisted columns revert and `ON DELETE CASCADE` fires | `ON CONFLICT DO UPDATE` |
+| No unique constraint on the conflict target | The clause never fires and duplicates accumulate silently | Add the constraint |
+| `views = views + 1` meaning `excluded.views` | The unqualified name is the **stored** row | Qualify both sides |
+| Assuming MySQL can target one constraint | It cannot | Know your engine |
+| Expecting column defaults on the update branch | Defaults apply to the insert branch only | Set them explicitly |
 
 ## Practice
 
@@ -564,3 +576,11 @@ between an accumulator and a snapshot, and it is the one line of an upsert
 that a retry, a replayed queue message or a cron overlap will find.
 
 </details>
+
+:::keypoints
+- An upsert is one atomic statement — that is what makes it safe under concurrency.
+- `excluded` is the row you tried to insert; the table name is the stored row.
+- The conflict target needs a unique constraint, or nothing ever conflicts.
+- `INSERT OR REPLACE` deletes and reinserts: unlisted columns revert and cascades fire.
+- Defaults apply only on the insert branch.
+:::

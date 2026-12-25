@@ -50,6 +50,26 @@ id | name          | orders
 Two customers have never ordered. That is the answer every version below
 should produce.
 
+:::syntax
+```sql
+SELECT * FROM customers c
+WHERE NOT EXISTS (
+    SELECT 1 FROM orders o WHERE o.customer_id = c.id
+);
+```
+:::
+
+| Approach | Safe with nulls | Note |
+| --- | --- | --- |
+| `NOT EXISTS` | **Yes** | The default choice |
+| `LEFT JOIN ... WHERE o.id IS NULL` | Yes, if you test the **primary key** | Needs `DISTINCT` if the right side can match many times |
+| `NOT IN (SELECT ...)` | **No** | One null and it returns nothing, always |
+
+:::warning
+With a `LEFT JOIN`, the filter goes in `WHERE`. Put it in `ON` and the outer
+join keeps everything, so the filter does nothing.
+:::
+
 ## Solution 1: NOT EXISTS
 
 ```sql
@@ -344,22 +364,14 @@ none.
 
 ## Common mistakes
 
-**`NOT IN` over a nullable column.** Returns zero rows, always, with no error.
-
-**Testing a nullable column for `IS NULL` after a `LEFT JOIN`.** Cannot tell
-"no match" from "matched a NULL".
-
-**Putting the filter in `ON` instead of `WHERE`.** The outer join keeps
-everything and the filter does nothing.
-
-**Forgetting `DISTINCT` on the `LEFT JOIN` form** when the right table can
-match several times.
-
-**Putting a status test outside the `NOT EXISTS`.** Changes "no shipped order"
-into "some unshipped order".
-
-**Using `COUNT(*) = 0` in `HAVING` after an inner join.** The inner join
-already removed the customers you are looking for.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `NOT IN` over a nullable column | Zero rows, always, with no error | `NOT EXISTS` |
+| Testing a nullable column for `IS NULL` after a `LEFT JOIN` | Cannot tell "no match" from "matched a NULL" | Test the **primary key** |
+| The filter in `ON` instead of `WHERE` | The outer join keeps everything and the filter does nothing | `WHERE` |
+| Forgetting `DISTINCT` on the `LEFT JOIN` form | Duplicates when the right table matches several times | `DISTINCT`, or `NOT EXISTS` |
+| A status test outside the `NOT EXISTS` | Turns "no shipped order" into "some unshipped order" | Put it **inside** the subquery |
+| `COUNT(*) = 0` in `HAVING` after an inner join | The inner join already removed those customers | A `LEFT JOIN`, or `NOT EXISTS` |
 
 ## Practice
 
@@ -437,3 +449,11 @@ It is wrong because `NOT IN` met one `NULL`, and that is the entire failure
 mode worth carrying away from this page.
 
 </details>
+
+:::keypoints
+- `NOT EXISTS` is the anti-join that is always null-safe.
+- The `LEFT JOIN ... IS NULL` form works, but only when you test the right table's key.
+- `NOT IN` over anything nullable returns nothing at all — never use it here.
+- A condition about the related rows belongs **inside** the `NOT EXISTS`.
+- A group with no rows cannot be returned by `HAVING`; that is why this needs an outer join.
+:::

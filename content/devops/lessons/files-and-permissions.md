@@ -25,6 +25,23 @@ Every file on Linux records who may read it, change it and run it. Four
 commands cover almost everything you will ever need, and the only tricky part
 is reading the permission string — which takes about two minutes to learn.
 
+On this page you will learn how to:
+
+- read the permission string from `ls -l`
+- convert between `rwxr-xr-x` and `755`
+- change a mode with `chmod` and an owner with `chown`
+- pick the right mode for a script, a directory and a secret
+
+:::syntax
+```bash
+chmod 644 index.html            # set the mode by number
+chmod +x deploy.sh              # add execute
+chown ada:staff app.log         # set owner and group
+```
+
+Mode first, then the file. `chown` takes `user:group`.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -64,11 +81,12 @@ e**x**ecute — and a dash means that permission is absent.
 
 So from the listing above:
 
-- `index.html` is `rw-r--r--`: the owner can read and change it, everyone else
-  can only read it. That is the normal setting for a web page.
-- `deploy.sh` is `rwxr-xr-x`: the same, plus everyone can run it.
-- `secrets.env` is `rw-------`: only the owner can even read it. That is what a
-  file holding a password should look like.
+| File | String | What it allows | Typical for |
+| --- | --- | --- | --- |
+| `index.html` | `rw-r--r--` | Owner edits, everyone reads | A served web page |
+| `deploy.sh` | `rwxr-xr-x` | The same, plus everyone may run it | A script |
+| `images/` | `rwxr-xr-x` | Everyone may list it and enter it | A directory |
+| `secrets.env` | `rw-------` | Only the owner can even read it | A password or token |
 
 | Letter | On a file | On a directory |
 | --- | --- | --- |
@@ -76,9 +94,10 @@ So from the listing above:
 | `w` | Change the contents | Create or delete files inside |
 | `x` | Run it as a program | Enter it, and reach files inside |
 
-**The one that surprises people.** On a directory, `x` means "go into it". A
-directory with `r` but no `x` lets you list the names inside but not open any
-of them.
+:::note
+On a directory, `x` means "go into it". A directory with `r` but no `x` lets
+you list the names inside but not open any of them.
+:::
 
 ## The numbers: what 644 means
 
@@ -186,9 +205,11 @@ $ chmod -R 755 scripts/        # apply to a folder and everything in it
 | `+` `-` `=` | add, remove, set exactly |
 | `-R` | Apply to everything inside a directory too |
 
-**Careful with `-R`.** `chmod -R 755` on a project makes every file executable,
-including images and configuration. For a directory tree you usually want
-directories at `755` and files at `644`, which is two commands rather than one.
+:::warning
+`chmod -R 755` on a project makes every file executable, including images and
+configuration. For a directory tree you usually want directories at `755` and
+files at `644`, which is two commands rather than one.
+:::
 
 ## chown — change the owner
 
@@ -212,8 +233,10 @@ $ sudo chown -R app:app /var/www/shop-site    # a whole tree
 $ sudo chown :staff report.csv                # just the group
 ```
 
-**You usually need `sudo`.** Giving a file away is a privileged action, because
-otherwise anyone could dump files into someone else's name.
+:::note
+`chown` usually needs `sudo`. Giving a file away is a privileged action,
+because otherwise anyone could dump files into someone else's name.
+:::
 
 ## stat — see both forms at once
 
@@ -262,22 +285,13 @@ is the mode?".
 
 ## Common mistakes
 
-**Reaching for `chmod 777`.** It makes the file writable by every account on
-the machine, including whatever is running your web server. It turns a small
-access problem into a security problem, and it is almost never the real fix.
-
-**Using `chmod -R 755` on a whole project.** Every image, stylesheet and
-configuration file becomes executable. Set directories and files separately.
-
-**Forgetting `x` on directories.** Without it, nobody can enter the directory,
-so files inside are unreachable no matter how open their own permissions are.
-
-**Checking the mode but not the owner.** Linux applies one group only. If the
-wrong user owns the file, the mode may be irrelevant.
-
-**Leaving a secret at `644`.** Anything holding a password, token or private
-key should be `600`. SSH refuses to use a key that is readable by others, and
-it is right to.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `chmod 777` to "fix" access | Every account on the machine, including the web server's, can rewrite the file | Work out which group needs access and grant only that |
+| `chmod -R 755` on a project | Images, stylesheets and config all become executable | `755` for directories, `644` for files — two commands |
+| No `x` on a directory | Nothing inside is reachable, however open its own mode | `chmod +x` the directory too |
+| Checking the mode, not the owner | One group is applied; the wrong owner makes the mode irrelevant | `ls -l` the owner column first |
+| A secret left at `644` | Any user can read the token or key; SSH refuses such a key outright | `chmod 600` |
 
 ## Practice
 
@@ -300,3 +314,12 @@ The fix is `chmod 644 contact.html`, which gives others read access. Resist
 served file is exactly what an attacker wants. If several files are affected,
 putting `www-data` in the right group and leaving the mode at `640` is tidier
 still, because then the file stays unreadable to everyone else on the machine.
+
+:::keypoints
+- The first column of `ls -l` is type, then owner, group and others — each `rwx`.
+- `r` is 4, `w` is 2, `x` is 1, so `rw-r--r--` is `644`.
+- On a directory, `x` means "enter it". Without it, nothing inside is reachable.
+- Linux applies **one** group only — owner, else group, else others — and stops there.
+- `chmod` changes what may be done; `chown` changes who it is done by.
+- `644` for files, `755` for scripts and directories, `600` for secrets. Never `777`.
+:::

@@ -63,6 +63,27 @@ id | room | guest  | starts_on  | ends_on
 Four shapes on purpose: a partial overlap, a touching pair, one range wholly
 inside another, and a second room that must not interfere.
 
+:::syntax
+```sql
+a.start < b.end AND b.start < a.end
+```
+
+One condition covers **every** overlap case, containment included.
+:::
+
+:::tip
+Do not enumerate four cases. The two-inequality form is easier to write and
+impossible to get half-right.
+:::
+
+| Convention | Boundary | Operator |
+| --- | --- | --- |
+| Half-open `[start, end)` | Touching ranges do **not** overlap | `<` |
+| Closed `[start, end]` | Touching ranges **do** overlap | `<=` |
+
+Pick one convention and keep it everywhere. `BETWEEN` is the closed one, whether
+you wanted that or not.
+
 ## The answer
 
 ```sql
@@ -299,21 +320,14 @@ a daylight-saving boundary or a leap second.
 
 ## Common mistakes
 
-**Enumerating four overlap cases.** Easy to write, easy to miss containment.
-
-**Mixing closed and half-open conventions.** The boundary behaves
-inconsistently between queries.
-
-**`BETWEEN` for ranges.** It is inclusive on both ends, so it is the closed
-convention whether you wanted it or not.
-
-**Omitting the pairing condition.** Every clash reported twice, plus every
-booking against itself.
-
-**Forgetting to partition by room.** Bookings in different rooms "clash".
-
-**Reporting clashes instead of preventing them.** A report finds yesterday's
-double-booking; a constraint stops tomorrow's.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Enumerating four overlap cases | Easy to write, easy to miss containment | The two-inequality form |
+| Mixing closed and half-open conventions | The boundary behaves inconsistently between queries | Choose one and document it |
+| `BETWEEN` for ranges | Inclusive on both ends — the closed convention by default | Explicit comparisons |
+| Omitting the pairing condition | Every clash reported twice, plus every booking against itself | `a.id < b.id` |
+| Forgetting to partition by room | Bookings in different rooms "clash" | Add the equality to the join |
+| Reporting clashes instead of preventing them | A report finds yesterday's double-booking | An exclusion constraint |
 
 ## Practice
 
@@ -381,3 +395,11 @@ need to know *whether* a clash exists. Elm's 19-day booking is the case that
 makes expansion expensive — it alone generates 19 rows.
 
 </details>
+
+:::keypoints
+- `a.start < b.end AND b.start < a.end` is the whole test.
+- Half-open intervals with `<` make touching ranges not overlap — usually what you want.
+- `BETWEEN` imposes the closed convention silently.
+- Add `a.id < b.id` or every clash appears twice.
+- A constraint prevents overlaps; a query only finds them after the fact.
+:::

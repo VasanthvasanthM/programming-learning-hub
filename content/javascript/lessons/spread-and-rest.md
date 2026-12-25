@@ -21,6 +21,18 @@ faq:
     answer: Into an array, anything iterable — arrays, strings, Map, Set. Into an object, any object. Spreading a plain object into an array throws, because an object is not iterable.
 ---
 
+**Same three dots, opposite jobs**
+
+| Where | Does | Example |
+| --- | --- | --- |
+| In a call or a literal | **Spreads** one collection into many | `f(...args)`, `[...a, ...b]` |
+| In a parameter list or destructure | **Collects** many into one | `function f(...args)`, `[a, ...rest]` |
+
+:::warning
+Spreading copies **one level**. Nested objects and arrays are still shared
+between the original and the copy.
+:::
+
 ## Spreading
 
 ```javascript
@@ -168,15 +180,12 @@ Array spread needs something **iterable**; object spread takes any object.
 
 ## Common mistakes
 
-**Believing spread is a deep copy.** Nested values are shared.
-
-**`JSON.parse(JSON.stringify(x))` for cloning.** Loses dates, `undefined`,
-functions and `Map`. Use `structuredClone`.
-
-**Overrides in the wrong order.** `{ ...options, ...defaults }` makes the
-defaults win, which is backwards.
-
-**A rest parameter that is not last.** A syntax error.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Believing spread is a deep copy | Nested values stay shared | `structuredClone(x)` |
+| Stringify-and-parse for cloning | Loses dates, `undefined`, functions and `Map` | `structuredClone(x)` |
+| Overrides in the wrong order | Putting defaults last lets them win | Defaults first, overrides second |
+| A rest parameter that is not last | Syntax error | It must be the final parameter |
 
 ## Practice
 
@@ -194,3 +203,11 @@ console.log(base, copy.a);
 the original. One level deep, every time.
 
 </details>
+
+:::keypoints
+- Position decides the meaning: spread in calls and literals, collect in parameters.
+- Spread is a **shallow** copy — one level only.
+- Later properties win in an object literal, so defaults go first.
+- Only iterables can be spread into an array; any object can be spread into an object.
+- `structuredClone` is the built-in deep copy, and handles cycles.
+:::

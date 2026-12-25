@@ -21,30 +21,55 @@ faq:
     answer: Castling, en passant, or promotion — all three are moves that do not fit "piece goes from square to square". The answer is to make a Move an object with its own apply and undo rather than a pair of squares.
 ---
 
+Every piece reduces to a set of direction vectors plus one flag for whether it
+slides, so there is no switch on piece type. Legality then has **two layers**,
+and the second one is what candidates miss.
+
+On this page you will learn:
+
+- how direction vectors plus a sliding flag replace a class per piece
+- the difference between a pseudo-legal and a legal move
+- why legality is tested by make-move and undo-move rather than by copying the board
+- why a `Move` has to become an object before castling can exist
+
+:::syntax
+```python
+ROOK   = (((1, 0), (-1, 0), (0, 1), (0, -1)), True)    # directions, slides
+KNIGHT = (((2, 1), (1, 2), (-1, 2), ...),      False)   # directions, steps
+```
+
+One loop walks both. Sliding repeats a direction until blocked; stepping takes
+it once.
+:::
+
+| Layer | Question it answers | What it misses on its own |
+| --- | --- | --- |
+| Pseudo-legal | Does the move obey the piece's geometry and the board's occupancy? | Pins and discovered checks — a pinned rook has many pseudo-legal moves and very few legal ones |
+| Legal | Does it also leave your own king out of check? | Nothing. This is the real answer |
+
+| What is actually graded | The answer |
+| --- | --- |
+| Whether you need a class per piece | No: data per piece, behaviour shared. Pawns are the exception, and say so out loud |
+| That legality is two-layered | Geometry first, then king safety — stopping at geometry is the defining mistake |
+| How king safety is tested | Apply the move, test whether the king is attacked, undo it. Never copy the board per candidate |
+| How checkmate is defined | "In check and no legal moves" — one line, once legality exists |
+
 ## Clarify first
 
 Chess is too large to design completely in an interview, so the first move is to
 scope it out loud.
 
-**Are we writing a rules engine or a playable game?** The rules engine — move
-generation and legality — is where all the design is. Clocks, draw offers and
-notation are peripheral.
-
-**Do I need every piece and every special move?** Say that you will model the
-general mechanism and name the exceptions, rather than pretending pawns are
-simple. Interviewers accept this readily and it saves ten minutes.
-
-**Is check and checkmate in scope?** Check must be, because it is what makes
-legality two-layered. Checkmate is then "in check and no legal moves", which is
-one line once legality exists.
-
-**Will this drive an engine?** If yes, move generation is hot and make-and-undo
-beats copying the board. Worth asking, because it justifies the design below.
+| Ask | Why it matters |
+| --- | --- |
+| A rules engine, or a playable game? | The rules engine — move generation and legality — is where all the design is. Clocks, draw offers and notation are peripheral |
+| Every piece and every special move? | Say you will model the general mechanism and name the exceptions, rather than pretending pawns are simple. Interviewers accept this readily, and it saves ten minutes |
+| Is check and checkmate in scope? | Check must be: it is what makes legality two-layered. Checkmate is then one line |
+| Will this drive an engine? | If yes, move generation is hot, and make-and-undo beats copying the board — which is what justifies the design |
 
 The code on this page models **king, rook and knight on a real 8x8 board** — one
 sliding piece, two stepping pieces, and full check detection. That is enough to
-show every decision that matters, and bishop and queen are two more direction
-tuples with nothing new in them.
+show every decision that matters; bishop and queen are two more direction tuples
+with nothing new in them.
 
 ## Entities and relationships
 
@@ -268,22 +293,12 @@ interviewer asks.
 
 ## Concurrency concerns
 
-**The rules engine should be single-threaded and that is a design decision.**
-Make-and-undo mutates shared state, so `legal` is not reentrant. If an engine
-wants to search in parallel, each thread gets its own board, which is cheap
-because there is one per thread rather than one per move.
-
-**An online game has the same turn race as tic-tac-toe.** Both players submitting
-at once is resolved by making the move conditional on the ply number:
-`WHERE game_id = :id AND ply = :ply`. The loser is told the position moved on.
-
-**Never hold a lock across a player's thinking time.** Chess clocks run for
-minutes. The ply number is the concurrency control.
-
-**The position must be reconstructible from the move list.** Store moves, derive
-the board. That gives replay, takeback, and the threefold-repetition rule — which
-needs position history anyway, so a design that stores only the current board
-cannot implement a draw.
+| The concern | The answer |
+| --- | --- |
+| Is the rules engine thread-safe? | No, deliberately. Make-and-undo mutates shared state, so `legal` is not reentrant. A parallel search gives each thread its own board — one per thread, not one per move |
+| Two players submitting at once | The same turn race as tic-tac-toe, resolved on the ply number: `WHERE game_id = :id AND ply = :ply`. The loser is told the position moved on |
+| Locking during thinking time | Never — chess clocks run for minutes. **The ply number is the concurrency control** |
+| Reconstructing a position | Store moves and derive the board. Threefold repetition needs position history anyway, so a design holding only the current board cannot implement a draw |
 
 ## The same design in Java
 
@@ -472,25 +487,14 @@ build error, where a renamed letter constant is a silent rules bug.
 
 ## Common mistakes
 
-**A switch on piece type for move generation.** Six branches, each with its own
-bounds checking, and bishop and queen duplicate the rook's sliding loop.
-
-**Stopping at pseudo-legal moves.** The defining mistake. Pins and discovered
-checks are not geometry.
-
-**Copying the board to test legality.** Correct but costly, and an interviewer
-asking about an engine will push on it.
-
-**Modelling a pawn as just another direction vector.** It moves one way, captures
-another, has a double first move, takes en passant and promotes. Say it is special
-rather than pretending the abstraction covers it.
-
-**Storing only the current position.** Threefold repetition and takeback both need
-history, so store moves.
-
-**Finding the king by scanning on every check test.** Fine at this scale and worth
-noting as the first thing to cache in an engine, because `in_check` is called once
-per candidate move.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A switch on piece type for move generation | Six branches, each with its own bounds checking, and bishop and queen duplicate the rook's sliding loop | Direction vectors plus a sliding flag, walked by one loop |
+| Stopping at pseudo-legal moves | The defining mistake: pins and discovered checks are not geometry | Apply, test the king, undo |
+| Copying the board to test legality | Correct but costly — millions of boards a second in any engine | Make-and-undo on one board, and say that it costs reentrancy |
+| Modelling a pawn as just another direction vector | It moves one way, captures another, has a double first move, takes en passant and promotes | Say it is special rather than pretending the abstraction covers it |
+| Storing only the current position | Neither takeback nor threefold repetition is possible | Store the moves |
+| Finding the king by scanning on every check test | `in_check` runs once per candidate move | Fine at this scale; name it as the first thing to cache in an engine |
 
 ## The extension question
 
@@ -516,3 +520,12 @@ for repetition. And the "through check" rule is the one people forget: castling 
 illegal if the king *passes over* an attacked square, so `Castle.legal` tests
 three squares rather than one, which is only awkward if legality is hard-coded to
 test the destination.
+
+:::keypoints
+- A piece is direction vectors plus a sliding flag — one loop generates moves for all of them, with no switch on type.
+- Pawns genuinely are special. Saying so is better than stretching the abstraction over them.
+- Legality is two layers: geometry first, then your own king's safety. Stopping at geometry is the defining mistake.
+- Test king safety by applying the move, checking, and undoing — copying the board per candidate allocates millions of boards.
+- Make-and-undo costs reentrancy, so a parallel search gives each thread its own board.
+- Castling, en passant and promotion do not fit "a piece goes from square to square": promote `Move` to an object with `apply` and `undo`.
+:::

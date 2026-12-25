@@ -25,6 +25,23 @@ A load test is cheap to run and expensive to believe.
 
 These are the ones whose numbers mean something other than they appear to.
 
+On this page you will learn:
+
+- why a third-party API is never a legitimate target
+- how a laptop's own ceiling gets reported as your service's
+- what a mocked dependency makes impossible to find
+- how to report a staging result without lying
+
+At a glance:
+
+| Target | Verdict | What the number would actually describe |
+| --- | --- | --- |
+| Your service, production-shaped data | **test it** | your service |
+| A third-party or vendor API | refuse | their rate limiter and their other tenants |
+| Your service from one laptop, at scale | not for capacity | the laptop's CPU, ports and uplink |
+| Your service with dependencies mocked | script check only | a system with no contention in it |
+| Staging that differs from production | shape only, never a number | staging's bottleneck, which is usually a different one |
+
 ## Somebody else's service
 
 Do not point a load test at:
@@ -43,6 +60,15 @@ Three reasons, each sufficient on its own:
 | Cost | many APIs bill per request. A load test is a large bill in somebody else's name |
 
 Fake the dependency instead, and test your own handling of it:
+
+:::syntax
+```k6
+const res = http.get(`${__ENV.BASE}/flaky`);
+```
+
+`__ENV.BASE` points at a stand-in you operate. The vendor's hostname never
+appears in the script at all.
+:::
 
 ```k6
 import http from 'k6/http';
@@ -133,6 +159,12 @@ Two defences:
   flat, suspect your side of the wire. Connection starvation at the client looks
   identical to slowness at the server.
 
+:::warning
+The generator never announces that it has become the bottleneck. Throughput
+simply stops rising, which is the same curve a saturated service produces. The
+only way to tell them apart is to watch both ends.
+:::
+
 ## A system whose dependencies are mocked
 
 ```text
@@ -146,6 +178,13 @@ by construction, so a load test against mocks cannot find any of them.
 
 It is still worth running once, to confirm the script works and the pipeline is
 wired up. Just do not report its numbers as capacity.
+
+:::note
+A fake is still the right answer for a dependency you do not own. The
+distinction is what you claim afterwards: "our code handles their failures"
+is supported by a mocked run, and "we sustain 400 requests per second" is
+not.
+:::
 
 ## An environment that differs in a way that matters
 
@@ -177,6 +216,12 @@ Because **the bottleneck moves.**
 Say staging is limited by its single app instance, and production by database
 connections. The two fail in different places. No multiplier converts between
 them.
+
+:::tip
+Write the environment into the result, not into a footnote: instance count,
+dataset size, cache state, and what you believe the binding constraint was.
+A figure without those travels on its own and gets quoted for years.
+:::
 
 ## Things that are not load problems
 
@@ -220,18 +265,15 @@ database.
 
 ## Common mistakes
 
-- **Load testing a third-party API.** Measures their rate limiter, consumes
-  their capacity, and may be indistinguishable from an attack.
-- **Generating load from one laptop.** The generator saturates first and the
-  flat line reads as the service's ceiling.
-- **Reporting staging numbers as production capacity.** The bottleneck is
-  usually somewhere else.
-- **Load testing against mocks** and reporting the throughput. There is no
-  contention to find.
-- **Empty or tiny datasets.** Different query plans, so a different system.
-- **Using load to find a bug a profiler would show in one request.**
-- **No statement of what is being measured.** The number arrives anyway, and
-  gets quoted for years.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Load testing a third-party API | you consume their capacity, measure their rate limiter, and may be indistinguishable from an attack | fake the dependency locally and ask them for their published limits |
+| Generating load from one laptop | the generator saturates first and its flat line reads as the service's ceiling | watch the generator's CPU and `http_req_blocked`; use a dedicated generator for capacity work |
+| Reporting staging numbers as production capacity | the binding constraint is usually somewhere else entirely | quote the environment with the figure, and never extrapolate |
+| Load testing against mocks and reporting the throughput | there is no pool, lock or disk to contend for, so the real finding cannot appear | use mocked runs to validate the script, not to produce numbers |
+| Empty or tiny datasets | the database picks different query plans, so it is a different system | seed production-shaped data before measuring anything |
+| Using load to find a bug a profiler would show in one request | an expensive, noisy rig answers a question one trace would settle | profile first; load test what only load reveals |
+| No statement of what is being measured | the number arrives regardless and gets quoted for years | write down what the test is a measurement *of* before running it |
 
 ## Practice
 
@@ -351,3 +393,13 @@ enough for the bad case to be handled — the test has to prove the bad case
 happened.
 
 </details>
+
+:::keypoints
+- Every case here is one error in disguise: the system under test is not the system you meant to test.
+- Never point load at a service you do not operate — it is their capacity, their rate limiter, and possibly their bill.
+- A laptop generator stops scaling without saying so, and the flat line looks exactly like a saturated service.
+- Mocks have no contention, and contention is where nearly every real finding lives.
+- Empty tables produce different query plans, so staging can be *faster* than production and still hide the only bug that matters.
+- The bottleneck moves between environments, so no multiplier converts a staging figure into a production one.
+- A small, honest test of a real system beats an elaborate test of an approximate one.
+:::

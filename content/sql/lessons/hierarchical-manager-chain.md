@@ -50,6 +50,32 @@ id | name           | department  | manager_id
 Dana Reed has no manager — she is the root. Everybody else hangs below her,
 directly or through somebody.
 
+:::syntax
+```sql
+WITH RECURSIVE chain AS (
+    SELECT id, name, 1 AS depth, '/' || id || '/' AS path
+    FROM employees WHERE manager_id IS NULL          -- the anchor: the roots
+
+    UNION ALL
+
+    SELECT e.id, e.name, c.depth + 1, c.path || e.id || '/'
+    FROM employees e
+    JOIN chain c ON e.manager_id = c.id              -- the step
+    WHERE c.depth < 20                               -- the cycle guard
+      AND c.path NOT LIKE '%/' || e.id || '/%'
+)
+SELECT * FROM chain;
+```
+:::
+
+| Part | Gets wrong when |
+| --- | --- |
+| Anchor | No `WHERE manager_id IS NULL` — every row becomes a root |
+| `UNION ALL` | `UNION` deduplicates each round and can hide a cycle |
+| Join direction | Reversed gives an empty result, or an endless walk upward |
+| Path matching | `'%1%'` matches 11, 21, 100 — **delimit** it |
+| Depth | Unbounded on user-supplied data runs forever |
+
 ## The shape of a recursive CTE
 
 ```text
@@ -363,21 +389,14 @@ through it is where the useful information comes from.
 
 ## Common mistakes
 
-**No cycle guard on user-supplied hierarchies.** The query runs forever.
-
-**Anchor without `WHERE manager_id IS NULL`.** Every row becomes a root and
-the output is full of partial chains.
-
-**Join direction reversed.** Empty result, or an infinite walk upward.
-
-**Forgetting `UNION ALL` and writing `UNION`.** `UNION` deduplicates every
-iteration, which is usually harmless and occasionally hides a cycle while
-costing a sort.
-
-**Matching the path without delimiters.** `'%1%'` matches 11, 21, 100.
-
-**Expecting the recursive step to see all accumulated rows.** It sees only the
-previous iteration.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No cycle guard on user-supplied hierarchies | The query runs forever | A depth limit and a path check |
+| Anchor without `WHERE manager_id IS NULL` | Every row is a root, and the output is full of partial chains | Select only the roots |
+| Join direction reversed | An empty result, or an endless walk upward | Join `e.manager_id = c.id` to go down |
+| `UNION` instead of `UNION ALL` | Deduplicates each round, hiding a cycle and costing a sort | `UNION ALL` |
+| Matching the path without delimiters | `'%1%'` matches 11, 21, 100 | Wrap each id in `/` |
+| Expecting the step to see all accumulated rows | It sees only the previous iteration | Carry what you need in the row |
 
 ## Practice
 
@@ -460,3 +479,11 @@ That subtree aggregation is the pay-off of carrying a path: without it,
 With it, one `LIKE` join answers it for everybody at once.
 
 </details>
+
+:::keypoints
+- An anchor selecting the roots, plus a step joining back to the CTE.
+- `UNION ALL`, always — `UNION` sorts every round and can mask a cycle.
+- Carry a depth and a delimited path down: both are the cycle guard and the output.
+- A path match needs delimiters, or `1` matches `11` and `100`.
+- The recursive step sees only the previous round, never the whole accumulation.
+:::

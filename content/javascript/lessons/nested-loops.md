@@ -40,6 +40,19 @@ for (let row = 0; row < 2; row += 1) {
 
 Two outer passes, three inner each — six lines, not five.
 
+**The cost**
+
+| Items | Passes (two nested loops) | Feels like |
+| --- | --- | --- |
+| 100 | 10,000 | Instant |
+| 1,000 | 1,000,000 | Fine |
+| 100,000 | 10,000,000,000 | A frozen tab |
+
+:::tip
+`includes` or `indexOf` inside a loop **is** a nested loop. Build a `Set` once,
+before the loop, and the inner scan becomes a single lookup.
+:::
+
 ## Walking a grid
 
 ```javascript
@@ -167,16 +180,12 @@ of two lists.
 
 ## Common mistakes
 
-**Resetting a counter in the wrong place.** A per-row total must be assigned
-inside the outer loop, not before it.
-
-**`break` leaving only the inner loop.** It does. Use a function and `return`.
-
-**Reusing the same variable name in both loops.** With `var` the inner loop
-overwrites the outer one. With `let` each is scoped to its own loop.
-
-**`includes` or `indexOf` inside a loop.** That is a nested loop in disguise.
-Build a `Set` first.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Resetting a counter in the wrong place | A per-row total accumulates across rows | Assign it inside the outer loop |
+| Expecting `break` to leave both loops | Only the inner one ends | A function plus `return` |
+| The same variable name in both loops | With `var` the inner overwrites the outer | `let`, scoped per loop |
+| `includes` or `indexOf` inside a loop | A nested loop in disguise | Build a `Set` first |
 
 ## Practice
 
@@ -197,3 +206,11 @@ console.log(count);
 skips before the increment.
 
 </details>
+
+:::keypoints
+- The inner loop runs in full for every single pass of the outer one.
+- Passes multiply: n × m, and n² when both walk the same array.
+- A scan inside a loop should become a `Set` or `Map` lookup.
+- `break` leaves one loop; use a function and `return` for both.
+- Three levels deep usually means the data wants a different shape.
+:::

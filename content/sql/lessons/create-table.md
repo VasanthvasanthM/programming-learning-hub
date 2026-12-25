@@ -67,6 +67,26 @@ hired_on   TEXT NOT NULL           required
 Note `manager_id` references the same table it is in. A self-reference is
 ordinary and is how hierarchies are stored.
 
+:::syntax
+```sql
+CREATE TABLE name (
+    id        INTEGER PRIMARY KEY,
+    col       TEXT    NOT NULL,
+    amount    INTEGER NOT NULL DEFAULT 0 CHECK (amount >= 0),
+    parent_id INTEGER REFERENCES parent(id)
+);
+```
+:::
+
+| Constraint | Says |
+| --- | --- |
+| `PRIMARY KEY` | This identifies the row |
+| `NOT NULL` | A value is always required |
+| `DEFAULT` | Fills an **omitted** column — not an explicit `NULL` |
+| `CHECK` | A rule the data must satisfy |
+| `REFERENCES` | This points at another table's key |
+| `UNIQUE` | No two rows share this |
+
 ## Column constraints and table constraints
 
 The same rule can be written in two places. These are identical:
@@ -346,23 +366,14 @@ size, that discovery is the expensive part.
 
 ## Common mistakes
 
-**Everything nullable.** `NULL` then means "not supplied", "not applicable"
-and "unknown" at once, and every query has to handle it.
-
-**Expecting `DEFAULT` to replace an explicit `NULL`.** It only fills an
-omitted column.
-
-**`IF NOT EXISTS` as a migration.** Silently does nothing when the shape has
-drifted.
-
-**No `CHECK` on values with an obvious range.** Negative prices and reversed
-date ranges are schema bugs, not data-entry bugs.
-
-**Assuming `ALTER TABLE` can do what it does in your other database.** It
-very often cannot.
-
-**`TEXT` for everything.** See the data-types page: it defeats range queries
-and sorting.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| Everything nullable | `NULL` means "not supplied", "not applicable" and "unknown" at once | `NOT NULL` wherever a value is always required |
+| Expecting `DEFAULT` to replace an explicit `NULL` | It only fills an omitted column | Omit the column, or use `COALESCE` |
+| `IF NOT EXISTS` as a migration | Silently does nothing when the shape has drifted | A real migration tool |
+| No `CHECK` on an obvious range | Negative prices become a data problem instead of a schema one | Add the `CHECK` |
+| Assuming `ALTER TABLE` works as in your other database | It very often cannot | Check your engine's limits first |
+| `TEXT` for everything | Defeats range queries and sorting | Pick the real type |
 
 ## Practice
 
@@ -462,3 +473,11 @@ is the rule that a product appears at most once per order. That is worth
 noticing, because it is the usual shape for a join table.
 
 </details>
+
+:::keypoints
+- Constraints are the cheapest documentation and the only enforcement that cannot be bypassed.
+- `NOT NULL` wherever a value is always required — nullable-by-default pushes work into every query.
+- `DEFAULT` fills an omitted column, not an explicit `NULL`.
+- A `CHECK` turns a class of data bug into an impossible state.
+- `ALTER TABLE` support varies enormously, so get the shape right early.
+:::

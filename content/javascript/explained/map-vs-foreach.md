@@ -43,6 +43,19 @@ original unchanged: [ 1, 2, 3 ]
 Same callback, same iteration. One collects the results; the other throws
 them away.
 
+**The short version**
+
+| | `map` | `forEach` |
+| --- | --- | --- |
+| Returns | A **new array** | `undefined` |
+| Callback's return value | Becomes the new element | Ignored |
+| Chainable | Yes | No |
+| Use for | Transforming | Side effects |
+
+:::tip
+If you are not using the result, you did not want `map`.
+:::
+
 ## Side by side
 
 | | `map` | `forEach` |
@@ -261,3 +274,11 @@ rare, but a `new Array(3)` creates one and this is where it shows up.
 A reasonable default: `map`, `filter` and `reduce` when producing a value,
 `for…of` for everything else. `forEach` is rarely the best of the three —
 `for…of` does the same job, supports `break` and `await`, and reads no worse.
+
+:::keypoints
+- `map` builds a new array from what the callback returns; `forEach` returns `undefined`.
+- A `map` whose result you discard is a wasted allocation and a misleading signal.
+- Neither can be stopped early — `for...of`, `some` or `find` can.
+- A callback with a block body must `return`, or `map` gives you `undefined`s.
+- `forEach` ignores returned promises, so it cannot await anything.
+:::

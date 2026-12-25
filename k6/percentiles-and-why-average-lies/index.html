@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -36,6 +36,21 @@
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An average squashes a lopsided distribution into a number no user experienced. A percentile names a rank — p(95) is the value 95% of requests came in under — which is why thresholds belong on percentiles, and why two percentiles can never be averaged together.</p></div>
 <div class="prose"><p>Here is one line of a k6 summary with three statistics on it. They tell three
 different stories.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why <code>avg</code> and <code>med</code> can both report values nothing measured</li>
+<li>what <code>p(95)</code> claims, and what it refuses to say</li>
+<li>why averaging two percentiles is arithmetic that cannot work</li>
+<li>why a 1% tail becomes a third of your page loads</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">summaryTrendStats</span>: [<span class="hljs-string">&#x27;avg&#x27;</span>, <span class="hljs-string">&#x27;min&#x27;</span>, <span class="hljs-string">&#x27;med&#x27;</span>, <span class="hljs-string">&#x27;p(90)&#x27;</span>, <span class="hljs-string">&#x27;p(95)&#x27;</span>, <span class="hljs-string">&#x27;p(99)&#x27;</span>, <span class="hljs-string">&#x27;max&#x27;</span>],
+};</code></pre></figure>
+<p>The statistics printed for every Trend metric. The default list stops at
+<code>p(95)</code>, so <code>p(99)</code> and <code>max</code> have to be asked for.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Trend</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/metrics&#x27;</span>;
 
 <span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
@@ -70,8 +85,7 @@ different stories.</p>
     data_sent............: 0 B &lt;rate&gt;</pre></div>
 <p>Read that line slowly, because <strong>two of those numbers are impossible.</strong></p>
 <p>Every sample was 10, 50, or 800. Nothing else.</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Statistic</th>
 <th>Value</th>
@@ -95,8 +109,7 @@ different stories.</p>
 <td>one request in five took 800 ms</td>
 </tr>
 </tbody>
-</table>
-<p>The average sits between the clusters because that is what averages do to
+</table></div><p>The average sits between the clusters because that is what averages do to
 lopsided data. The median is interpolated between the 10s and the 50s.</p>
 <p>The only statistic here matching something real is <code>p(90)</code>, and it is alarming:
 a fifth of this traffic took eighty times the fastest response. Neither the
@@ -109,6 +122,47 @@ average nor the median hints at it.</p>
   does NOT say how much longer — that is what max is for</code></pre></figure>
 <p>A percentile is a <strong>rank</strong>, not a quantity. Everything else in this lesson
 follows from that.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Statistic</th>
+<th>Answers</th>
+<th>Blind to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>avg</code></td>
+<td>what is the total divided by the count?</td>
+<td>shape — it lands between clusters</td>
+</tr>
+<tr>
+<td><code>min</code></td>
+<td>how fast can this possibly be?</td>
+<td>everything typical</td>
+</tr>
+<tr>
+<td><code>med</code> / <code>p(50)</code></td>
+<td>what does the middle request see?</td>
+<td>both tails</td>
+</tr>
+<tr>
+<td><code>p(90)</code>, <code>p(95)</code></td>
+<td>what do all but the unluckiest few see?</td>
+<td>how bad the rest get</td>
+</tr>
+<tr>
+<td><code>p(99)</code></td>
+<td>what does the unlucky hundredth see?</td>
+<td>a lone outlier, which it interpolates away</td>
+</tr>
+<tr>
+<td><code>max</code></td>
+<td>what is the worst thing that happened?</td>
+<td>how often it happens</td>
+</tr>
+</tbody>
+</table></div><p>No single row is the answer. <code>p(95)</code> with <code>max</code> beside it is the smallest pair
+that does not mislead.</p>
 <p>k6 interpolates between the two ranks either side of the position, which is why
 <code>med=30</code> appeared above:</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">100 samples, sorted. Median position = 0.5 x (100 - 1) = 49.5
@@ -182,10 +236,45 @@ samples, and the 95% position lands somewhere neither original rank anticipated.
 <li>averaging p95 across one-minute buckets</li>
 <li>averaging p95 across a week of daily reports</li>
 </ul>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>All three look like ordinary reporting, and all three are the same error. If a
+dashboard shows you &quot;average p95&quot;, the number it displays corresponds to no
+measurable property of the system.</p>
+</div>
 <p>If you need a percentile over combined traffic, you need the <strong>samples</strong>, not
 the percentiles. That is exactly why metrics backends store histograms rather
 than computed percentiles: a histogram can be merged, a percentile cannot.</p>
-<h2 id="why-p-99-matters-more-than-it-looks">Why p(99) matters more than it looks</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Statistic</th>
+<th>Combines across sources?</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>count</code>, <code>sum</code></td>
+<td>yes</td>
+<td>nothing but addition</td>
+</tr>
+<tr>
+<td><code>avg</code></td>
+<td>yes</td>
+<td>the sum and the count of each source</td>
+</tr>
+<tr>
+<td><code>min</code>, <code>max</code></td>
+<td>yes</td>
+<td>the extremes alone</td>
+</tr>
+<tr>
+<td><code>p(n)</code></td>
+<td><strong>no</strong></td>
+<td>the samples themselves, or a mergeable histogram</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-p-99-matters-more-than-it-looks">Why p(99) matters more than it looks</h2>
 <p>A single request has a 1% chance of landing in the p(99) tail. A <em>page</em> is
 rarely a single request.</p>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> { <span class="hljs-title class_">Trend</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/metrics&#x27;</span>;
@@ -219,8 +308,7 @@ rarely a single request.</p>
     data_sent...............................: 0 B &lt;rate&gt;</pre></div>
 <p>The <code>max</code> there is the figure for a 100-request page. The whole series is the
 point:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Requests per page</th>
 <th>Chance the page contains a p(99) request</th>
@@ -244,11 +332,15 @@ point:</p>
 <td>63.4%</td>
 </tr>
 </tbody>
-</table>
-<p>A modern page making forty requests — API calls, fonts, images, a few
+</table></div><p>A modern page making forty requests — API calls, fonts, images, a few
 third-party scripts — contains a p(99) response <strong>a third of the time</strong>.</p>
 <p>The tail you dismissed as &quot;one percent of requests&quot; is a third of your page
 loads. If any of those requests blocks rendering, it is a third of your users.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is why <code>p(99)</code> belongs on any endpoint that sits on a fan-out path. The
+per-request probability has not changed; the number of chances has.</p>
+</div>
 <h2 id="why-it-works">Why it works</h2>
 <p>The mean and a percentile answer different questions, and the difference is not
 a matter of taste.</p>
@@ -268,25 +360,71 @@ answer depends on how many samples each set contributed and where they
 interleave — information the two percentiles have already thrown away.</p>
 <p>Means <em>do</em> combine, given the counts. That is the one thing a mean is better at,
 and why monitoring systems store sums and counts alongside histograms.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>When a percentile has to span sources or time, aggregate the samples and
+compute once. Quoting a percentile of percentiles is the one reporting mistake
+on this page that survives review, because the output looks entirely normal.</p>
+</div>
 <p>The compounding arithmetic comes from the same place. A page escapes the tail
 only if every one of its <code>n</code> requests does, with probability <code>(1 - q)^n</code>. That
 decays geometrically, and geometric decay is fast.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong>Reporting the average.</strong> It describes a user who does not exist.</li>
-<li><strong>Averaging percentiles</strong> across servers, shards, or time buckets. Shown above
-to be out by a factor of seven.</li>
-<li><strong>Thresholding <code>avg</code>.</strong> A handful of ten-second requests cannot move an
-average built from thousands of fast ones, so the gate never fires.</li>
-<li><strong>Reading p(95) without <code>max</code>.</strong> A 5% tail of 600 ms and a 5% tail of 40 s
-look identical at p(95).</li>
-<li><strong>Assuming p(99) is a rare edge case.</strong> On a 40-request page it is a third of
-page loads.</li>
-<li><strong>Forgetting <code>summaryTrendStats</code>.</strong> k6 does not print p(99) by default.</li>
-<li><strong>Comparing percentiles between runs of different lengths.</strong> A longer run has
-more chances to catch an outlier.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reporting the average</td>
+<td>the headline describes a user who does not exist</td>
+<td>quote <code>p(95)</code> with <code>max</code> beside it</td>
+</tr>
+<tr>
+<td>Averaging percentiles across servers, shards or time buckets</td>
+<td>the figure is out by a factor of seven in the example above</td>
+<td>aggregate the samples, or merge histograms, then compute once</td>
+</tr>
+<tr>
+<td>Thresholding <code>avg</code></td>
+<td>a handful of ten-second requests cannot move a mean built from thousands of fast ones, so the gate never fires</td>
+<td>gate on <code>p(95)</code> and <code>p(99)</code></td>
+</tr>
+<tr>
+<td>Reading <code>p(95)</code> without <code>max</code></td>
+<td>a 5% tail of 600 ms and one of 40 seconds look identical</td>
+<td>always print <code>max</code></td>
+</tr>
+<tr>
+<td>Assuming <code>p(99)</code> is a rare edge case</td>
+<td>on a 40-request page it appears in a third of page loads</td>
+<td>gate <code>p(99)</code> on anything in a fan-out path</td>
+</tr>
+<tr>
+<td>Forgetting <code>summaryTrendStats</code></td>
+<td><code>p(99)</code> is never printed, so the tail is invisible</td>
+<td>list the statistics you intend to read</td>
+</tr>
+<tr>
+<td>Trusting <code>p(99)</code> on a small sample</td>
+<td>it interpolates between the cluster and the outlier and resembles neither</td>
+<td>read <code>max</code>, and give the run enough volume for the slowest percent to be a population</td>
+</tr>
+<tr>
+<td>Comparing percentiles between runs of different lengths</td>
+<td>a longer run has more chances to catch an outlier</td>
+<td>compare runs with the same fixed <code>iterations</code></td>
+</tr>
+<tr>
+<td>Writing the same threshold key twice</td>
+<td>JavaScript keeps the last one and discards the first, silently</td>
+<td>put several conditions in one array</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>Build a summary that makes a tail problem impossible to miss, and gate on the percentile that catches it.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -362,8 +500,7 @@ more chances to catch an outlier.</li>
     data_sent......................: 456 B &lt;rate&gt;</pre></div>
 <p>Look at <code>worked_example</code>, not the HTTP numbers. For every 99 samples at 20 ms
 there is one at 5000 ms:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Statistic</th>
 <th>Value</th>
@@ -402,8 +539,7 @@ there is one at 5000 ms:</p>
 <td><strong>what actually happened</strong></td>
 </tr>
 </tbody>
-</table>
-<p>Two rows matter more than the rest of this page.</p>
+</table></div><p>Two rows matter more than the rest of this page.</p>
 <p><strong><code>p(95)</code> reports 20 ms</strong> for a service that regularly takes five seconds. The
 99% of fast samples push the 95% rank well inside the fast cluster, so the gate
 everyone writes — <code>p(95)&lt;500</code> — passes comfortably.</p>
@@ -423,7 +559,19 @@ one slow request is       on a 40-request page, a third of page loads
 written twice is <strong>silently discarded</strong>, because a JavaScript object cannot hold
 two identical keys. The second wins, the first vanishes, and neither k6 nor
 JavaScript says a word. Put several conditions in the array instead.</p>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A percentile is a rank, not a quantity. <code>p(95)=800</code> means 95% came in at or under 800, and says nothing about the rest.</li>
+<li><code>avg</code> lands between clusters and <code>med</code> is interpolated, so both can report values no request ever had.</li>
+<li>Percentiles cannot be averaged. Counts, sums, means, mins and maxes combine; ranks do not.</li>
+<li>Histograms are stored instead of computed percentiles precisely because a histogram can be merged.</li>
+<li>Always read <code>max</code> next to <code>p(95)</code> — it is the only statistic that sees a lone outlier.</li>
+<li>A 1% tail reaches a third of page loads once a page makes forty requests.</li>
+<li><code>summaryTrendStats</code> is how you get <code>p(99)</code> and <code>max</code> printed at all.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What exactly does p(95)=800 mean?</summary><p>95% of the measured requests took 800 ms or less, and 5% took longer. It says nothing about how much longer, which is why p(99) and max are worth reading beside it.</p></details><details class="faq__item"><summary>Why can I not average the p95 of two servers?</summary><p>Because a percentile is a rank within one dataset, not a quantity that adds up. The example on this page has two servers whose p95s average to 510 while the p95 of their combined traffic is 69.</p></details><details class="faq__item"><summary>Is k6&#39;s percentile exact or estimated?</summary><p>Exact for the samples it holds, and interpolated between the two ranks either side of the position. That is why a median of 30 can appear in data containing only 10s and 50s.</p></details><details class="faq__item"><summary>Which percentile should I threshold?</summary><p>p(95) for a general promise, and p(99) if the endpoint sits on a path that fans out into many requests. Always read max as well.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-24">24 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Percentiles%2C%20and%20why%20the%20average%20lies">Report an error on this page</a></div>

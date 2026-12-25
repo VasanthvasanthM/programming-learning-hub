@@ -42,6 +42,17 @@ value: c
 The indexes are **strings**, not numbers. That alone rules `for…in` out of
 most array code.
 
+**The short version**
+
+| | `for...in` | `for...of` |
+| --- | --- | --- |
+| Walks | Enumerable **string keys** | **Values** of an iterable |
+| On an array | `"0"`, `"1"`, `"2"` — strings | The elements |
+| Inherited properties | **Included** | — |
+| Works on a plain object | Yes | No |
+| Works on `Map`, `Set`, a string | No | Yes |
+| Use for | Almost nothing | Everything |
+
 ## The two loops on an array
 
 ```javascript
@@ -244,3 +255,11 @@ one of them; everything else pretends they are not there.
 A simple policy that is right almost always: **never write `for…in`**. Every
 case it handles has a clearer alternative, and the ones it handles badly fail
 silently.
+
+:::keypoints
+- `for...in` gives **string** keys, including inherited ones — wrong for arrays.
+- `for...of` gives values, and works on arrays, strings, `Map` and `Set`.
+- A plain object is not iterable; use `Object.keys`, `values` or `entries`.
+- `items.entries()` is how you get index and value together.
+- If you reach for `for...in`, you almost always wanted `Object.keys`.
+:::

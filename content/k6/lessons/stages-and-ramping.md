@@ -24,6 +24,27 @@ faq:
 Stages turn a flat test into a shape. Each entry says **how long** and **how
 many VUs to reach by the end**. k6 moves steadily between them.
 
+On this page you will learn:
+
+- how a stage list describes a load profile
+- why a spike and a gradual climb to the same peak are different tests
+- which stage your numbers should come from
+- what `gracefulRampDown` protects you from
+
+:::syntax
+```k6
+export const options = {
+  stages: [
+    { duration: '30s', target: 20 },
+    { duration: '1m', target: 20 },
+  ],
+};
+```
+
+`target` is a **destination**, not a rate: be at 20 VUs by the end of this
+stage. Two stages with the same target make a hold.
+:::
+
 ```k6
 import http from 'k6/http';
 import { check } from 'k6';
@@ -123,6 +144,12 @@ Autoscaling that takes 90 seconds to add capacity handles the gradual climb
 comfortably and drops requests in the first 30 seconds of the spike. A test
 that only ever ramps gently will never find that.
 
+:::note
+The profiles are named after what they are for, not after their numbers. The
+same peak with a different approach is a different experiment, so describe a
+test by its shape as well as its VU count.
+:::
+
 ## The stage you should almost always add
 
 ```k6
@@ -161,6 +188,16 @@ stage overloaded it.
 
 Scope the threshold to the stage you are actually promising, using tags. See
 [groups and tags](/k6/groups-and-tags/).
+
+| Executor | Takes `stages` | Each target is |
+| --- | --- | --- |
+| `ramping-vus` | yes | a VU count to reach |
+| `ramping-arrival-rate` | yes | an iteration rate to reach |
+| `constant-vus` | no | — fixed `vus` for a fixed `duration` |
+| `constant-arrival-rate` | no | — fixed `rate` for a fixed `duration` |
+
+Setting `stages` at the top level of `options`, as the examples above do, is
+shorthand: k6 builds a single `ramping-vus` scenario from it.
 
 ## gracefulRampDown
 
@@ -202,6 +239,18 @@ appear in the summary as dropped requests.
 > Those are **your test's errors, not the service's** — one of the easiest ways
 > to report a fault that does not exist.
 
+The options a `ramping-vus` scenario accepts:
+
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `stages` | the list of `{ duration, target }` steps | required |
+| `startVUs` | VU count at the start of the first stage | `1` |
+| `gracefulRampDown` | how long a removed VU may take to finish its iteration | `30s` |
+| `gracefulStop` | how long the whole scenario may overrun to let iterations finish | `30s` |
+| `exec` | which exported function this scenario runs | `default` |
+| `startTime` | how long after the test begins this scenario starts | `0s` |
+| `tags` | tags added to every metric this scenario emits | none |
+
 ## Why it works
 
 A stage list is a straight line from one VU count to the next, and k6 follows
@@ -228,18 +277,22 @@ That is also why your numbers come from the hold stage. During a ramp, every
 measurement is an average across a changing condition — a percentile taken
 while load tripled describes no particular load at all.
 
+:::tip
+Make every hold stage long enough to read a number off — a minute at least.
+A ten-second hold is still mostly the transition into it.
+:::
+
 ## Common mistakes
 
-- **No hold stage.** Every measurement is taken during a transition.
-- **Only ever ramping gently.** Misses surge-absorption failures.
-- **Stopping at the expected load.** You learn that today is fine and nothing
-  about headroom.
-- **A global threshold over a run with a deliberate overload stage.** It fails
-  for the reason you designed in.
-- **`gracefulRampDown: 0` on slow endpoints.** Interrupted iterations get
-  reported as service errors.
-- **Reading a time-based iteration count as a stable figure.** It varies by
-  double digits between identical runs.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No hold stage | every measurement is taken mid-transition, so it describes no particular load | give each level you want to report a hold of a minute or more |
+| Only ever ramping gently | surge-absorption failures never appear | add a spike profile as a separate run |
+| Stopping at the expected load | you learn today is survivable and nothing about headroom | add a stage past the capacity you believe in |
+| A global threshold over a run with a deliberate overload stage | the build goes red for the reason you designed in | scope the threshold with tags, or drop latency gates from capacity runs |
+| `gracefulRampDown: 0` on a slow endpoint | iterations are cut off mid-request and counted as failures | leave the 30s default, or set it above the endpoint's response time |
+| Reading a time-based iteration count as a stable figure | identical runs differ by double-digit percentages | fix `iterations` when you need a reproducible number |
+| Linear steps up to the peak | most of the run sits below the interesting region | double each step, so the knee is bracketed in four stages rather than fifteen |
 
 ## Practice
 
@@ -310,3 +363,13 @@ Keep the error-rate threshold, which still catches "it fell over" as distinct
 from "it got slower", and read the latency from the per-stage numbers instead.
 
 </details>
+
+:::keypoints
+- A stage is `{ duration, target }`, and `target` is a VU count to arrive at — not a rate.
+- Two consecutive stages with the same target produce a hold. There is no separate hold setting.
+- Your numbers come from the hold stages; a ramp averages across a condition that is still changing.
+- A spike and a gradual climb to the same peak answer different questions, and a service can pass one and fail the other.
+- Always include a stage past the load you expect — that is where the headroom answer lives.
+- `gracefulRampDown` lets a removed VU finish; set it to zero and you manufacture errors that look like the service's.
+- Time-based runs have no reproducible iteration count, so fix the work when you need to compare.
+:::

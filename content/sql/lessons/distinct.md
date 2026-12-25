@@ -36,6 +36,23 @@ Peripherals
 
 Six products, three categories. `DISTINCT` collapsed the repeats.
 
+:::warning
+`DISTINCT` applies to the **whole row**, never to one column. Adding a column to
+the `SELECT` list silently changes what counts as a duplicate.
+:::
+
+| Written | Means |
+| --- | --- |
+| `SELECT DISTINCT a, b` | Distinct **pairs** of `a` and `b` |
+| `SELECT DISTINCT(a), b` | Exactly the same — the brackets do nothing |
+| `COUNT(DISTINCT a)` | How many different `a` values |
+| `GROUP BY a` | Distinct `a`, **and** room to aggregate |
+
+:::tip
+Reaching for `DISTINCT` to remove duplicates a join created is a sign the join
+is at the wrong granularity. Fix the join, or use `EXISTS`.
+:::
+
 ## It applies to the whole row
 
 This is the thing people get wrong, and it is worth seeing rather than being
@@ -273,18 +290,13 @@ aggregate that says explicitly which value you want.
 
 ## Common mistakes
 
-**Expecting `DISTINCT` to apply to one column.** It applies to all of them.
-Adding a column silently changes the result.
-
-**Writing `SELECT DISTINCT(col), other`.** The parentheses do nothing. It is
-still distinct on both columns.
-
-**Adding `DISTINCT` to hide join duplicates.** Fix the join, or use `EXISTS`.
-The duplicates usually mean the join is at the wrong granularity.
-
-**Assuming nulls behave as they do in `WHERE`.** They collapse here.
-
-**Using `DISTINCT` where you will need a count later.** `GROUP BY` does both.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting it to apply to one column | It applies to all of them | `GROUP BY`, or a window function |
+| `SELECT DISTINCT(col), other` | The brackets do nothing; still distinct on both | Remove them, and think again |
+| `DISTINCT` to hide join duplicates | Masks a wrong join | Fix the join, or use `EXISTS` |
+| Assuming nulls behave as in `WHERE` | They **collapse** here — all nulls are one value | Expected, but worth knowing |
+| `DISTINCT` where a count follows | Two passes over the same idea | `GROUP BY` does both |
 
 ## Practice
 
@@ -309,3 +321,11 @@ the same product had been sold at different prices, which is exactly what
 storing `unit_price` on the line is designed to allow.
 
 </details>
+
+:::keypoints
+- `DISTINCT` deduplicates the entire selected row, not a single column.
+- The brackets in `DISTINCT(col)` are decoration — it is still every column.
+- Nulls collapse together here, unlike in `WHERE`.
+- `DISTINCT` on a joined query usually means the join is wrong.
+- `GROUP BY` gives you distinct values **and** somewhere to aggregate.
+:::

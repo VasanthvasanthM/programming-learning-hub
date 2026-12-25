@@ -21,6 +21,36 @@ faq:
     answer: A validator list runs every entry and collects all the failures. A chain stops at the first handler that acts. If you want every error reported at once, you want the list, not this pattern.
 ---
 
+A request travels along a list of handlers, and each one either deals with it or
+passes it on. The order of that list is part of the design, not a detail.
+
+On this page you will learn:
+
+- the two lines that are the whole mechanism
+- why chain order is a security decision, shown with a rate limiter and a login
+- what must happen when no handler handles the request
+- how this differs from a list of validators
+
+:::syntax
+```python
+def process(self, request: Request) -> Response | None:
+    """Return a Response to stop here, or None to pass it on."""
+```
+
+That return type is the entire pattern. A handler knows only that a successor
+may exist — never which one.
+:::
+
+| Participant | Here | Its job |
+| --- | --- | --- |
+| Handler (base) | `Handler` | Owns the traversal, and the explicit end of the chain |
+| Concrete handlers | `RequireToken`, `RateLimit`, `Echo` | Return a response to stop, or `None` to continue |
+| The chain builder | `chain(...)` | Holds the order — in one place, readable as a list |
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| A pile of cross-cutting checks in front of the real work, each one an `if` in the same function, with the order baked into the code | Each check can stop the request, and the order must be configurable or differ per route | Every rule must run and report — that is a validator list, and a chain makes users fix one field per submission |
+
 ## A request pipeline
 
 ```python
@@ -243,27 +273,28 @@ This is also exactly the shape of `javax.servlet.Filter`, where `chain.doFilter`
 is the "pass it on" call and returning without calling it is the short-circuit.
 Recognising the standard library in a pattern is worth saying in an interview.
 
+The same two classes, swapped, on a login endpoint:
+
+| Chain order | What an unauthenticated request costs | Verdict for a login |
+| --- | --- | --- |
+| `RequireToken` then `RateLimit` | Nothing — it is rejected before the limiter sees it, so attempts are unlimited and free | Wrong |
+| `RateLimit` then `RequireToken` | One unit of quota, exactly like every other request | Right |
+
+:::warning
+A chain whose last handler returns `None` hands the caller nothing, and an
+unhandled request then looks identical to a successful one. Decide the end of
+the chain explicitly: a default response, or an error.
+:::
+
 ## Common mistakes
 
-**No end-of-chain behaviour.** A chain whose last handler returns `None` gives a
-caller nothing, and the request looks handled. Decide explicitly: a default
-response, or an error.
-
-**Handlers that both act and pass on.** If a handler logs and continues, that is
-fine. If it half-handles a request and still passes it along, two handlers now
-produce one response between them, and which parts came from where is
-unknowable.
-
-**Hard-coding the successor.** A handler constructing its own `next` has welded
-the order into the classes, and there is no longer a single place to read it.
-
-**Using it where every rule must run.** Validation that must report all errors is
-a list, not a chain. Choosing a chain there means the user fixes one field per
-submission.
-
-**Long chains with no tracing.** Fifteen handlers and a request that came back
-403 with no indication of which one decided. Have each handler record its name on
-the response or in a log; it costs one line and saves hours.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No end-of-chain behaviour | The caller gets nothing, and the request looks handled | Decide explicitly — a default response, or an error |
+| Handlers that both act and pass on | Two handlers produce one response between them, and which part came from where is unknowable | Logging and continuing is fine; half-handling and continuing is not |
+| Hard-coding the successor | The order is welded into the classes, and there is no single place left to read it | A handler knows only that a next exists |
+| Using it where every rule must run | The user fixes one field per submission | Validation that must report everything is a list, not a chain |
+| Long chains with no tracing | Fifteen handlers, a 403, and no indication of which one decided | Have each handler record its name on the response or in a log — one line, hours saved |
 
 ## Practice
 
@@ -283,3 +314,12 @@ caller has not earned the right to know** — is what chain order encodes. The
 right answer to the customer is documentation, not a reorder. This question is a
 good one to practise saying out loud, because the pattern's mechanics are easy
 and the judgement about ordering is what is actually being assessed.
+
+:::keypoints
+- Two lines are the mechanism: return a response to stop, return `None` to pass it on.
+- Handlers never know each other, so the order lives in one call and can come from configuration or differ per route.
+- Chain order is a security decision — a rate limiter behind an authentication check protects nothing on a login endpoint.
+- Decide what happens when nothing handles the request, or an unhandled request looks successful.
+- A handler that constructs its own successor has welded the order into the classes.
+- If every rule must report, you want a validator list rather than a chain.
+:::

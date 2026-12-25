@@ -24,6 +24,24 @@ faq:
 Here is one line of a k6 summary with three statistics on it. They tell three
 different stories.
 
+On this page you will learn:
+
+- why `avg` and `med` can both report values nothing measured
+- what `p(95)` claims, and what it refuses to say
+- why averaging two percentiles is arithmetic that cannot work
+- why a 1% tail becomes a third of your page loads
+
+:::syntax
+```k6
+export const options = {
+  summaryTrendStats: ['avg', 'min', 'med', 'p(90)', 'p(95)', 'p(99)', 'max'],
+};
+```
+
+The statistics printed for every Trend metric. The default list stops at
+`p(95)`, so `p(99)` and `max` have to be asked for.
+:::
+
 ```k6
 import { Trend } from 'k6/metrics';
 
@@ -91,6 +109,18 @@ p(95) = 800 ms
 
 A percentile is a **rank**, not a quantity. Everything else in this lesson
 follows from that.
+
+| Statistic | Answers | Blind to |
+| --- | --- | --- |
+| `avg` | what is the total divided by the count? | shape — it lands between clusters |
+| `min` | how fast can this possibly be? | everything typical |
+| `med` / `p(50)` | what does the middle request see? | both tails |
+| `p(90)`, `p(95)` | what do all but the unluckiest few see? | how bad the rest get |
+| `p(99)` | what does the unlucky hundredth see? | a lone outlier, which it interpolates away |
+| `max` | what is the worst thing that happened? | how often it happens |
+
+No single row is the answer. `p(95)` with `max` beside it is the smallest pair
+that does not mislead.
 
 k6 interpolates between the two ranks either side of the position, which is why
 `med=30` appeared above:
@@ -184,9 +214,22 @@ The same error in its everyday disguises:
 - averaging p95 across one-minute buckets
 - averaging p95 across a week of daily reports
 
+:::warning
+All three look like ordinary reporting, and all three are the same error. If a
+dashboard shows you "average p95", the number it displays corresponds to no
+measurable property of the system.
+:::
+
 If you need a percentile over combined traffic, you need the **samples**, not
 the percentiles. That is exactly why metrics backends store histograms rather
 than computed percentiles: a histogram can be merged, a percentile cannot.
+
+| Statistic | Combines across sources? | Needs |
+| --- | --- | --- |
+| `count`, `sum` | yes | nothing but addition |
+| `avg` | yes | the sum and the count of each source |
+| `min`, `max` | yes | the extremes alone |
+| `p(n)` | **no** | the samples themselves, or a mergeable histogram |
 
 ## Why p(99) matters more than it looks
 
@@ -244,6 +287,11 @@ third-party scripts — contains a p(99) response **a third of the time**.
 The tail you dismissed as "one percent of requests" is a third of your page
 loads. If any of those requests blocks rendering, it is a third of your users.
 
+:::note
+This is why `p(99)` belongs on any endpoint that sits on a fan-out path. The
+per-request probability has not changed; the number of chances has.
+:::
+
 ## Why it works
 
 The mean and a percentile answer different questions, and the difference is not
@@ -270,24 +318,29 @@ interleave — information the two percentiles have already thrown away.
 Means *do* combine, given the counts. That is the one thing a mean is better at,
 and why monitoring systems store sums and counts alongside histograms.
 
+:::tip
+When a percentile has to span sources or time, aggregate the samples and
+compute once. Quoting a percentile of percentiles is the one reporting mistake
+on this page that survives review, because the output looks entirely normal.
+:::
+
 The compounding arithmetic comes from the same place. A page escapes the tail
 only if every one of its `n` requests does, with probability `(1 - q)^n`. That
 decays geometrically, and geometric decay is fast.
 
 ## Common mistakes
 
-- **Reporting the average.** It describes a user who does not exist.
-- **Averaging percentiles** across servers, shards, or time buckets. Shown above
-  to be out by a factor of seven.
-- **Thresholding `avg`.** A handful of ten-second requests cannot move an
-  average built from thousands of fast ones, so the gate never fires.
-- **Reading p(95) without `max`.** A 5% tail of 600 ms and a 5% tail of 40 s
-  look identical at p(95).
-- **Assuming p(99) is a rare edge case.** On a 40-request page it is a third of
-  page loads.
-- **Forgetting `summaryTrendStats`.** k6 does not print p(99) by default.
-- **Comparing percentiles between runs of different lengths.** A longer run has
-  more chances to catch an outlier.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reporting the average | the headline describes a user who does not exist | quote `p(95)` with `max` beside it |
+| Averaging percentiles across servers, shards or time buckets | the figure is out by a factor of seven in the example above | aggregate the samples, or merge histograms, then compute once |
+| Thresholding `avg` | a handful of ten-second requests cannot move a mean built from thousands of fast ones, so the gate never fires | gate on `p(95)` and `p(99)` |
+| Reading `p(95)` without `max` | a 5% tail of 600 ms and one of 40 seconds look identical | always print `max` |
+| Assuming `p(99)` is a rare edge case | on a 40-request page it appears in a third of page loads | gate `p(99)` on anything in a fan-out path |
+| Forgetting `summaryTrendStats` | `p(99)` is never printed, so the tail is invisible | list the statistics you intend to read |
+| Trusting `p(99)` on a small sample | it interpolates between the cluster and the outlier and resembles neither | read `max`, and give the run enough volume for the slowest percent to be a population |
+| Comparing percentiles between runs of different lengths | a longer run has more chances to catch an outlier | compare runs with the same fixed `iterations` |
+| Writing the same threshold key twice | JavaScript keeps the last one and discards the first, silently | put several conditions in one array |
 
 ## Practice
 
@@ -411,3 +464,13 @@ two identical keys. The second wins, the first vanishes, and neither k6 nor
 JavaScript says a word. Put several conditions in the array instead.
 
 </details>
+
+:::keypoints
+- A percentile is a rank, not a quantity. `p(95)=800` means 95% came in at or under 800, and says nothing about the rest.
+- `avg` lands between clusters and `med` is interpolated, so both can report values no request ever had.
+- Percentiles cannot be averaged. Counts, sums, means, mins and maxes combine; ranks do not.
+- Histograms are stored instead of computed percentiles precisely because a histogram can be merged.
+- Always read `max` next to `p(95)` — it is the only statistic that sees a lone outlier.
+- A 1% tail reaches a third of page loads once a page makes forty requests.
+- `summaryTrendStats` is how you get `p(99)` and `max` printed at all.
+:::

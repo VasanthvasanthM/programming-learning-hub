@@ -45,6 +45,16 @@ Older Node versions added a `Did you mean to import "./utils.js"?` hint, which
 Node 24 no longer prints — so the path in quotes is all you get, and comparing
 it against what is actually on disk is the whole diagnosis.
 
+**At a glance**
+
+| | |
+| --- | --- |
+| In a browser or Node ESM | The `.js` extension is **required** |
+| `./util` | Looked for literally, not resolved |
+| `./util.js` | Correct |
+| `utils` with no `./` | A **package** name, looked for in `node_modules` |
+| A folder | Not resolved either — name the file |
+
 ## The extension is required
 
 ```javascript
@@ -233,3 +243,11 @@ Neither of those is a module-not-found error — the module was found. A missing
 `ERR_IMPORT_ASSERTION` territory, reported at load time rather than when you
 use it. That is the advantage of static imports over dynamic ones: the mistake
 surfaces before any of your code runs.
+
+:::keypoints
+- Native modules do not guess extensions — write `.js`.
+- A specifier starting with `./` or `../` is a file path; anything else is a package name.
+- So `import x from "utils"` looks in `node_modules`, not in your folder.
+- Importing a folder does not find its `index.js` — name the file.
+- A package that exists but has no such export is a different, adjacent error.
+:::

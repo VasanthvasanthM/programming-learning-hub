@@ -66,6 +66,26 @@ User 1 logged in on three consecutive days, then two, then one. User 2 on one
 day, then five. The question is to report those **runs** — the islands — and
 the holes between them.
 
+:::syntax
+```sql
+day - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day)
+```
+
+Consecutive rows give a **constant** difference, so grouping by it groups each
+run. `MIN` and `MAX` of the group give the run's bounds.
+:::
+
+| Question | Tool |
+| --- | --- |
+| The **islands** (runs) | The row-number difference trick |
+| The longest streak | `MAX(COUNT(*))` over those groups |
+| The **gaps** (what is missing) | `LEAD` — a between-rows question |
+
+:::warning
+The trick needs one row per value. Duplicates split islands — deduplicate first,
+or use `DENSE_RANK`.
+:::
+
 ## The trick
 
 ```sql
@@ -344,23 +364,13 @@ and a notion of "next" can be gaps-and-islands'd.
 
 ## Common mistakes
 
-**Using `ROW_NUMBER` on data with duplicates.** Splits islands. Use
-`DENSE_RANK` or deduplicate.
-
-**Forgetting `PARTITION BY` when runs are per-entity.** Users' streaks merge
-into one.
-
-**Comparing dates as text when the format is not ISO-8601.** The ordering is
-wrong before the trick even starts.
-
-**Using the row-number trick to find gaps.** Gaps are a between-rows
-question; use `LEAD`.
-
-**Off-by-one on gap bounds.** The gap starts the day after and ends the day
-before.
-
-**Assuming a single `ROW_NUMBER` handles status runs.** That variant needs
-two.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `ROW_NUMBER` on data with duplicates | Islands split | `DENSE_RANK`, or deduplicate first |
+| Forgetting `PARTITION BY` when runs are per-entity | Users' streaks merge into one | Partition |
+| Comparing dates as text in a non-ISO format | The ordering is wrong before the trick starts | ISO `YYYY-MM-DD` |
+| The row-number trick to find **gaps** | Gaps are a between-rows question | `LEAD` |
+| Off-by-one on gap bounds | The gap starts the day after and ends the day before | Add and subtract one |
 
 ## Practice
 
@@ -427,3 +437,11 @@ could not: it compares each run to the best run of the same user while keeping
 every run's own row. One window, no self join.
 
 </details>
+
+:::keypoints
+- Subtract `ROW_NUMBER()` from the sequence value: consecutive rows share a constant.
+- Group by that constant and each run becomes one group.
+- Duplicates break the trick — deduplicate, or use `DENSE_RANK`.
+- `PARTITION BY` the entity, or separate streaks merge.
+- Gaps are found with `LEAD`, not with the difference trick.
+:::

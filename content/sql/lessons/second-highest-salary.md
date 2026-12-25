@@ -1,6 +1,6 @@
 ---
 title: Second-highest salary
-description: The classic interview query, the three ways to write it, and the edge case that fails most answers — what happens when there is no second-highest value.
+description: A compensation report that may not print the top salary needs the highest figure below it. Three ways to write that, and the tie that breaks most answers.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,160 +8,206 @@ order: 58
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Take MAX(salary) of everything below the overall MAX, or DENSE_RANK over distinct salaries and filter to rank 2. The MAX form is preferred because it returns one NULL row rather than no rows when there is no second salary.
+reviewed: 2026-12-25
+answer: Take MAX(salary) of everything strictly below the overall MAX, or DENSE_RANK over salaries and filter to rank 2. The MAX form is preferred because it returns one NULL row rather than no rows when the company has only one distinct salary.
 faq:
   - question: Why not just use LIMIT 1 OFFSET 1?
-    answer: On raw rows it returns the second-highest row rather than the second-highest salary, so a tie at the top gives you the same salary twice. Apply DISTINCT first.
+    answer: On raw rows it returns the second-highest row, not the second-highest salary. Two people tied at the top make it report the top figure twice. Add DISTINCT.
   - question: What should the query return when there is no second salary?
-    answer: Interviewers want one row containing NULL, not zero rows. An aggregate gives that naturally; LIMIT with OFFSET gives an empty result and needs wrapping in a scalar subquery.
+    answer: One row containing NULL, not zero rows. An aggregate gives that for free. LIMIT with OFFSET gives an empty result and needs wrapping in a scalar subquery.
   - question: RANK or DENSE_RANK?
-    answer: DENSE_RANK. RANK skips numbers after a tie, so if two people share the top salary there is no rank 2 at all and the query returns nothing.
+    answer: DENSE_RANK. RANK skips numbers after a tie, so two people sharing the top salary leave no rank 2 at all and the query quietly returns nothing.
   - question: Is the window function version slower?
-    answer: It ranks every row, where the aggregate form can stop at two index probes. The window version wins as soon as the question becomes per-department.
+    answer: It numbers every row, where the aggregate form can stop at two index probes. The window version wins back the cost the moment the question becomes per-department.
 ---
 
-The most-asked SQL interview question, and most answers get the edge case
-wrong.
+**Difficulty: Easy** · Tables: `employees` · Window functions optional
+
+Finance publishes a compensation report every quarter. Legal has one rule
+about it, and that rule is this query.
+
+## The problem
+
+The report may never print the company's highest salary. Exactly one person
+earns it, so the figure names them.
+
+So the report opens at the **second pay step**: the highest salary strictly
+below the company maximum. Write the query that returns it.
+
+| Rule | Why it is there |
+| --- | --- |
+| Report a salary *level*, not a person | Three people on the top figure still leave the next step one distinct figure down |
+| Always return exactly one row | The report template reads one value; a missing row renders a broken page |
+| Blank when there is no second step | A company on a single pay rate has no second step, and must not disappear |
+
+Rule 2 is the one candidates drop. A query that is correct on ordinary data
+and returns nothing on flat data has failed.
+
+## The data
 
 This page uses the [sample database](/sql/the-sample-database/), whose
-`employees` table was built with ties in it on purpose.
+`employees` table carries ties on purpose.
 
 ```sql
-SELECT id, name, department, salary FROM employees ORDER BY salary DESC;
+SELECT department, name, salary FROM employees ORDER BY salary DESC;
 ```
 
 ```output
-id | name           | department  | salary
----+----------------+-------------+-------
-1  | Dana Reed      | Executive   | 185000
-5  | Mei Chen       | Engineering | 140000
-7  | Sara Lindqvist | Engineering | 128000
-2  | Paul Mensah    | Sales       | 120000
-6  | Arjun Nair     | Engineering | 115000
-8  | Tariq Aziz     | Engineering | 98000
-3  | Ines Costa     | Sales       | 92000
-4  | Jon Alvarez    | Sales       | 92000
-9  | Nia Mwangi     | Support     | 67000
-10 | Leo Fischer    | Support     | 67000
+department  | name           | salary
+------------+----------------+-------
+Executive   | Dana Reed      | 185000
+Engineering | Mei Chen       | 140000
+Engineering | Sara Lindqvist | 128000
+Sales       | Paul Mensah    | 120000
+Engineering | Arjun Nair     | 115000
+Engineering | Tariq Aziz     | 98000
+Sales       | Ines Costa     | 92000
+Sales       | Jon Alvarez    | 92000
+Support     | Nia Mwangi     | 67000
+Support     | Leo Fischer    | 67000
 (10 rows)
 ```
 
-The expected answer is **140000** — the second-highest *salary*, not the
-salary of the second-highest paid person. Those differ the moment two people
-share a figure, and this table has two such pairs.
+The answer is **140000**. Note what that is: the second-highest *salary*, not
+the salary of the second-highest paid person. Those two differ as soon as any
+two people share a figure, and this table has two such pairs.
 
-## The trap: LIMIT/OFFSET on raw rows
+:::syntax
+```sql
+SELECT MAX(salary) FROM employees
+WHERE salary < (SELECT MAX(salary) FROM employees);
+```
+
+"The largest value below the largest value."
+:::
+
+| Approach | Ties handled | Flat-pay company | Jump to |
+| --- | --- | --- | --- |
+| `DISTINCT … LIMIT 1 OFFSET 1` | Yes | **No rows** | [Solution 1](#solution-1-distinct-with-offset) |
+| `MAX` below the `MAX` | Yes | One `NULL` row | [Solution 2](#solution-2-max-below-the-max) |
+| `DENSE_RANK() = 2` | Yes | **No rows** | [Solution 3](#solution-3-dense-rank) |
+
+:::tip
+Lead with the `MAX` form. It satisfies all three rules without a guard, and
+the other two need one.
+:::
+
+## The trap: counting rows instead of values
 
 ```sql
-SELECT salary FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 1;
+SELECT salary AS second_pay_step
+FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 1;
 ```
 
 ```output
-salary
-------
+second_pay_step
+---------------
 140000
 (1 row)
 ```
 
-Right answer, wrong reason — row 2 happens to hold a distinct salary. Give the
-top salary a tie and the same query breaks:
+Right answer, wrong reason. Row 2 happens to hold a distinct salary this
+quarter. Promote a second person onto the top figure and the same query
+prints the one number Legal forbade:
 
 ```sql
-WITH tied(name, salary) AS (
-    VALUES ('Ada', 140000), ('Bruno', 140000), ('Chen', 90000)
+WITH next_quarter(name, salary) AS (
+    VALUES ('Dana Reed', 185000), ('Mei Chen', 185000), ('Sara Lindqvist', 128000)
 )
-SELECT salary AS looks_like_second FROM tied ORDER BY salary DESC LIMIT 1 OFFSET 1;
+SELECT salary AS second_pay_step
+FROM next_quarter ORDER BY salary DESC LIMIT 1 OFFSET 1;
 ```
 
 ```output
-looks_like_second
------------------
-140000
+second_pay_step
+---------------
+185000
 (1 row)
 ```
 
-140000 reported as the second-highest salary, because it is the second row.
-`DISTINCT` fixes it:
+185000 published as the second pay step, because it is the second row.
+`DISTINCT` collapses rows to values and fixes it:
 
 ```sql
-WITH tied(name, salary) AS (
-    VALUES ('Ada', 140000), ('Bruno', 140000), ('Chen', 90000)
+WITH next_quarter(name, salary) AS (
+    VALUES ('Dana Reed', 185000), ('Mei Chen', 185000), ('Sara Lindqvist', 128000)
 )
-SELECT DISTINCT salary AS second_highest FROM tied ORDER BY salary DESC LIMIT 1 OFFSET 1;
+SELECT DISTINCT salary AS second_pay_step
+FROM next_quarter ORDER BY salary DESC LIMIT 1 OFFSET 1;
 ```
 
 ```output
-second_highest
---------------
-90000
+second_pay_step
+---------------
+128000
 (1 row)
 ```
 
 ## Solution 1: DISTINCT with OFFSET
 
 ```sql
-SELECT DISTINCT salary FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 1;
+SELECT DISTINCT salary AS second_pay_step
+FROM employees ORDER BY salary DESC LIMIT 1 OFFSET 1;
 ```
 
 ```output
-salary
-------
+second_pay_step
+---------------
 140000
 (1 row)
 ```
 
-Short and clear. Its weakness is the case where there is no answer:
+Short and clear. Its weakness is rule 3 — the case with no answer:
 
 ```sql
-WITH everyone_equal(name, salary) AS (
-    VALUES ('Ada', 100000), ('Bruno', 100000)
+WITH flat_rate(name, salary) AS (
+    VALUES ('Ada Bell', 100000), ('Bruno Ortiz', 100000)
 )
-SELECT DISTINCT salary FROM everyone_equal ORDER BY salary DESC LIMIT 1 OFFSET 1;
+SELECT DISTINCT salary AS second_pay_step
+FROM flat_rate ORDER BY salary DESC LIMIT 1 OFFSET 1;
 ```
 
 ```output
-salary
-------
+second_pay_step
+---------------
 (0 rows)
 ```
 
-**Zero rows.** An interviewer asking "what if everyone earns the same?" is
-asking about exactly this, and application code expecting one row gets none.
+**Zero rows.** The report template asked for one value and got none.
 
-Wrapping it in a scalar subquery converts the empty result into a `NULL`:
+A scalar subquery converts the empty result into a `NULL`:
 
 ```sql
-WITH everyone_equal(name, salary) AS (
-    VALUES ('Ada', 100000), ('Bruno', 100000)
+WITH flat_rate(name, salary) AS (
+    VALUES ('Ada Bell', 100000), ('Bruno Ortiz', 100000)
 )
 SELECT (
-    SELECT DISTINCT salary FROM everyone_equal ORDER BY salary DESC LIMIT 1 OFFSET 1
-) AS second_highest;
+    SELECT DISTINCT salary FROM flat_rate ORDER BY salary DESC LIMIT 1 OFFSET 1
+) AS second_pay_step;
 ```
 
 ```output
-second_highest
---------------
+second_pay_step
+---------------
 NULL
 (1 row)
 ```
 
 One row, `NULL`. A scalar subquery returning no rows evaluates to `NULL`, so
-the result's **shape** no longer depends on the data — and that conversion is
-the real thing the question tests.
+the **shape** of the result stops depending on the data. That conversion is
+the part worth remembering.
 
 ## Solution 2: MAX below the MAX
 
 ```sql
-SELECT MAX(salary) AS second_highest
+SELECT MAX(salary) AS second_pay_step
 FROM employees
 WHERE salary < (SELECT MAX(salary) FROM employees);
 ```
 
 ```output
-second_highest
---------------
+second_pay_step
+---------------
 140000
 (1 row)
 ```
@@ -170,48 +216,48 @@ No `DISTINCT` needed, because `MAX` is about values rather than rows. And no
 wrapping needed either:
 
 ```sql
-WITH everyone_equal(name, salary) AS (
-    VALUES ('Ada', 100000), ('Bruno', 100000)
+WITH flat_rate(name, salary) AS (
+    VALUES ('Ada Bell', 100000), ('Bruno Ortiz', 100000)
 )
-SELECT MAX(salary) AS second_highest
-FROM everyone_equal
-WHERE salary < (SELECT MAX(salary) FROM everyone_equal);
+SELECT MAX(salary) AS second_pay_step
+FROM flat_rate
+WHERE salary < (SELECT MAX(salary) FROM flat_rate);
 ```
 
 ```output
-second_highest
---------------
+second_pay_step
+---------------
 NULL
 (1 row)
 ```
 
 One row containing `NULL`, with no special handling at all. An aggregate over
-zero rows still returns one row — which is exactly why this form degrades
+zero rows still returns one row. That is exactly why this form degrades
 gracefully where `LIMIT`/`OFFSET` does not.
 
-**This is the answer to give first.** Shortest, handles the edge case, and
-uses nothing beyond basic SQL.
+**Give this answer first.** It is the shortest, it meets all three rules, and
+it uses nothing beyond basic SQL.
 
 ## Solution 3: DENSE_RANK
 
 ```sql
-SELECT DISTINCT salary
+SELECT DISTINCT salary AS second_pay_step
 FROM (
-    SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS rnk
+    SELECT salary, DENSE_RANK() OVER (ORDER BY salary DESC) AS step
     FROM employees
 )
-WHERE rnk = 2;
+WHERE step = 2;
 ```
 
 ```output
-salary
-------
+second_pay_step
+---------------
 140000
 (1 row)
 ```
 
-`DENSE_RANK` is the right function and `RANK` is not. On this table both
-happen to work:
+`DENSE_RANK` is the right function here and `RANK` is not. On this quarter's
+data both happen to agree:
 
 ```sql
 SELECT salary,
@@ -237,95 +283,96 @@ salary | rank_skips | dense_no_skip
 (10 rows)
 ```
 
-But with a tie at the **top**:
+Now give the top figure a tie, as next quarter's promotion does:
 
 ```sql
-WITH tied(name, salary) AS (
-    VALUES ('Ada', 140000), ('Bruno', 140000), ('Chen', 90000)
+WITH next_quarter(name, salary) AS (
+    VALUES ('Dana Reed', 185000), ('Mei Chen', 185000), ('Sara Lindqvist', 128000)
 )
 SELECT salary,
        RANK()       OVER (ORDER BY salary DESC) AS rank_skips,
        DENSE_RANK() OVER (ORDER BY salary DESC) AS dense_no_skip
-FROM tied ORDER BY salary DESC;
+FROM next_quarter ORDER BY salary DESC;
 ```
 
 ```output
 salary | rank_skips | dense_no_skip
 -------+------------+--------------
-140000 | 1          | 1
-140000 | 1          | 1
-90000  | 3          | 2
+185000 | 1          | 1
+185000 | 1          | 1
+128000 | 3          | 2
 (3 rows)
 ```
 
-`RANK` jumps from 1 straight to 3, so `WHERE rnk = 2` returns nothing, while
-`DENSE_RANK = 2` correctly finds 90000. **Two tied firsts do not create a
-second place in `RANK`.**
+`RANK` jumps from 1 straight to 3. `WHERE step = 2` then matches nothing and
+the report goes blank, while `DENSE_RANK = 2` finds 128000. **Two tied firsts
+do not create a second place in `RANK`.**
 
-The window version earns its keep when the question grows: "second-highest
+The window version earns its keep when the question grows. "Second pay step
 per department" is one `PARTITION BY` away, where the aggregate form needs a
 correlated rewrite.
 
 ## Comparing the three
 
 ```text
-                        ties-safe  empty-safe  per-group   cost
-DISTINCT + OFFSET          yes         no       awkward    sort distinct values
-MAX below MAX              yes        yes       correlated two index probes
-DENSE_RANK = 2             yes      wrap it     PARTITION  ranks every row
+                        ties-safe  one-row-always  per-group   cost
+DISTINCT + OFFSET          yes          no          awkward    sort distinct values
+MAX below MAX              yes          yes         correlated two index probes
+DENSE_RANK = 2             yes        wrap it       PARTITION  numbers every row
 ```
 
 With an index on `salary`, the `MAX` form is two index probes while
-`DENSE_RANK` reads and numbers every row. For one global answer that
-difference is real; for a per-group answer the window function wins back more
-than it costs.
+`DENSE_RANK` reads and numbers every row. For one global figure that gap is
+real. For a per-department figure the window function wins back more than it
+costs.
 
 ## Why it works
 
-The question looks like it is about ordering and is really about the
-difference between a **row** and a **value**. "Second-highest salary" names a
-value in a set, and a table is a bag of rows in which a value may appear many
-times. Every wrong answer here answers the row question instead: `OFFSET 1`
-skips a row and `RANK` counts rows, and both diverge from the value question
-the moment two rows share a salary.
+The question looks like it is about ordering. It is really about the
+difference between a **row** and a **value**.
+
+"Second pay step" names a value in a set. A table is a bag of rows, and one
+value can appear in many of them. Every wrong answer here answers the row
+question instead. `OFFSET 1` skips a row; `RANK` counts rows. Both diverge
+from the value question the moment two rows share a salary.
 
 `DISTINCT`, `MAX` and `DENSE_RANK` are three ways of collapsing rows to
-values. That is what they have in common, and why all three are correct where
-the naive `OFFSET` is not.
+values. That is what they have in common, and why all three are right where
+the plain `OFFSET` is not.
 
-The empty case is a second and separate idea: the difference between an
-operator that returns *no rows* and one that returns *one row containing
-nothing*. Aggregates do the second — `MAX` of an empty set is one `NULL` row,
-needing no guard. `LIMIT` does the first. A scalar subquery converts between
-them, and knowing that conversion exists is what lets you give any of these
-forms a stable result shape.
+Rule 2 is a second, separate idea: the difference between an operator that
+returns *no rows* and one that returns *one row containing nothing*.
+
+| Operator | Empty input gives |
+| --- | --- |
+| `MAX(x)` | one row, `NULL` |
+| `LIMIT 1 OFFSET 1` | no rows |
+| `(SELECT … LIMIT 1 OFFSET 1)` as a scalar | one row, `NULL` |
+
+Aggregates do the second thing; `LIMIT` does the first. A scalar subquery
+converts between them. Knowing that conversion exists is what lets you give
+any of these forms a stable result shape.
 
 ## Common mistakes
 
-**`LIMIT 1 OFFSET 1` without `DISTINCT`.** Returns the second row, which is
-the same salary again when the top is tied.
-
-**`RANK` instead of `DENSE_RANK`.** Two tied firsts leave no rank 2.
-
-**Returning zero rows when everyone earns the same.** The expected answer is
-one `NULL`.
-
-**`WHERE salary != (SELECT MAX(salary) ...)`.** Excludes every row tied at the
-top, which is right here by luck and wrong as a method — use `<`.
-
-**`ORDER BY salary DESC LIMIT 2` and taking the last in application code.**
-Same tie bug, and it moves the logic out of SQL.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `LIMIT 1 OFFSET 1` without `DISTINCT` | Returns the second **row** — the top figure again when it is tied | Add `DISTINCT` |
+| `RANK` instead of `DENSE_RANK` | Two tied firsts leave no rank 2, so the report blanks | `DENSE_RANK` |
+| Returning zero rows on a flat pay rate | The template needs one value and gets none | The `MAX`-below-`MAX` form |
+| `WHERE salary != (SELECT MAX(…))` | Excludes every row tied at the top — right here by luck, wrong as a method | `<` |
+| `ORDER BY … LIMIT 2` and taking the last row in application code | The same tie bug, and the rule leaves the database | Keep it in SQL |
 
 ## Practice
 
-<details><summary>Return the second-highest salary in each department, with single-salary departments shown as NULL.</summary>
+<details><summary><strong>Medium.</strong> Finance now wants the second pay step per department, with single-step departments shown blank rather than dropped.</summary>
 
 ```sql
 SELECT department,
-       MAX(CASE WHEN rnk = 2 THEN salary END) AS second_highest
+       MAX(CASE WHEN step = 2 THEN salary END) AS second_pay_step
 FROM (
     SELECT department, salary,
-           DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS rnk
+           DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS step
     FROM employees
 )
 GROUP BY department
@@ -333,8 +380,8 @@ ORDER BY department;
 ```
 
 ```output
-department  | second_highest
-------------+---------------
+department  | second_pay_step
+------------+----------------
 Engineering | 128000
 Executive   | NULL
 Sales       | 92000
@@ -342,16 +389,16 @@ Support     | NULL
 (4 rows)
 ```
 
-Executive has one employee and correctly shows `NULL` rather than
-disappearing from the result. The `MAX(CASE …)` is not computing a maximum —
-it collapses the one matching row per department into the group, yielding
-`NULL` when no row matched.
+Executive has one employee and correctly shows `NULL` rather than dropping
+out of the report. The `MAX(CASE …)` is not computing a maximum — it
+collapses the one matching row per department into the group, giving `NULL`
+when no row matched.
 
-Support returns `NULL` too, and for a different reason worth noticing: Nia and
-Leo both earn 67000, so the department has two employees but only **one
-distinct salary**. `DENSE_RANK` never issues a 2. That is the correct answer
-to "the second-highest salary" and a surprising one to anybody expecting
-"the salary of the second person".
+Support shows `NULL` for a different reason worth noticing. Nia and Leo both
+earn 67000, so the department has two employees and only **one distinct
+salary**. `DENSE_RANK` never issues a 2 there. That is the right answer to
+"the second pay step" and a surprising one if you expected "the second
+person's pay".
 
 The correlated alternative, for comparison:
 
@@ -361,14 +408,14 @@ SELECT DISTINCT e.department,
         WHERE s.department = e.department
           AND s.salary < (SELECT MAX(s2.salary) FROM employees AS s2
                           WHERE s2.department = e.department)
-       ) AS second_highest
+       ) AS second_pay_step
 FROM employees AS e
 ORDER BY e.department;
 ```
 
 ```output
-department  | second_highest
-------------+---------------
+department  | second_pay_step
+------------+----------------
 Engineering | 128000
 Executive   | NULL
 Sales       | 92000
@@ -377,7 +424,74 @@ Support     | NULL
 ```
 
 Same answer from two nested correlated subqueries, each re-evaluated per row.
-This is the point where the window function stops being the clever option and
-becomes the readable one.
+This is where the window function stops being the clever option and becomes
+the readable one.
 
 </details>
+
+<details><summary><strong>Hard.</strong> Legal extends the rule: no figure may be printed unless at least two employees earn it. Return the highest salary the report may still show.</summary>
+
+The second pay step does not survive this. 140000 is earned by one person, so
+naming it names them. The rule now asks for the highest salary **level shared
+by two or more people**, which no amount of ranking will find — it is a
+question about group size.
+
+Start by looking at the group sizes:
+
+```sql
+SELECT salary, COUNT(*) AS employees
+FROM employees
+GROUP BY salary
+ORDER BY salary DESC;
+```
+
+```output
+salary | employees
+-------+----------
+185000 | 1
+140000 | 1
+128000 | 1
+120000 | 1
+115000 | 1
+98000  | 1
+92000  | 2
+67000  | 2
+(8 rows)
+```
+
+`GROUP BY salary` turns each distinct figure into one row, and `COUNT(*)`
+says how many people sit on it. `HAVING` then filters those groups, and the
+outer `MAX` takes the highest survivor:
+
+```sql
+SELECT MAX(salary) AS highest_publishable
+FROM (
+    SELECT salary FROM employees
+    GROUP BY salary
+    HAVING COUNT(*) >= 2
+);
+```
+
+```output
+highest_publishable
+-------------------
+92000
+(1 row)
+```
+
+92000 — the fourth distinct figure down, not the second. Six of the eight pay
+levels in this company identify exactly one person.
+
+Why `HAVING` and not `WHERE`: `WHERE` filters rows before grouping, and
+`COUNT(*)` does not exist until the groups do. The aggregate still returns one
+`NULL` row if no level qualifies, so rule 2 holds without a guard.
+
+</details>
+
+:::keypoints
+- "Second-highest" is about **distinct values**, not row positions. Ties are the whole difficulty.
+- `MAX` below the `MAX` reads clearly and returns `NULL` rather than nothing.
+- `DENSE_RANK` generalises to any N; `RANK` leaves gaps and can skip rank 2 entirely.
+- `LIMIT`/`OFFSET` needs `DISTINCT`, and still returns nothing when there is no second value.
+- Decide deliberately what "no second salary" should return before you write the query.
+:::

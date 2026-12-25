@@ -32,6 +32,23 @@ This page walks that routine with real examples. In them, `origin` is a folder
 next to the project rather than a web address, so that the examples can run with
 no network. Everything else behaves exactly as it does against a real server.
 
+On this page you will learn how to:
+
+- run the nine-step routine every team uses, including the two steps people skip
+- link a branch to the server once, so `push` and `pull` need no arguments
+- read "ahead", "behind" and "diverged", and why they can be a day out of date
+- open a pull request that gets a real review rather than a rubber stamp
+
+:::syntax
+```bash
+git switch -c <branch>
+git push -u origin <branch>     # -u links the two, once
+git push                        # every time after that
+```
+
+`-u` is needed the first time only. `git fetch` looks; `git pull` changes things.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -61,8 +78,10 @@ no network. Everything else behaves exactly as it does against a real server.
   9  git branch -d add-contact          tidy up
 ```
 
+:::warning
 Steps 1 and 8 are the ones people skip, and skipping them is what produces
 branches built on week-old code.
+:::
 
 ## git clone — get a copy
 
@@ -91,8 +110,10 @@ Receiving objects: 100% (128/128), 24.17 KiB | 1.51 MiB/s, done.
 Resolving deltas: 100% (51/51), done.
 ```
 
-**A clone is a complete repository**, not a checkout. All the history is on your
+:::note
+A clone is a complete repository, not a checkout. All the history is on your
 machine, which is why `git log` works with no network at all.
+:::
 
 ## git remote — see where the server is
 
@@ -194,8 +215,10 @@ Read that carefully. `git fetch` reported a change to `origin/main`, and
 genuinely changed nothing of yours. The graph now shows the fork: their commit
 on one line, yours on the other.
 
-**Tip.** When someone says "pull the latest", `git fetch` first is almost always
-the better move. You see what arrived before deciding what to do with it.
+:::tip
+When someone says "pull the latest", `git fetch` first is almost always the
+better move. You see what arrived before deciding what to do with it.
+:::
 
 ## git pull — fetch and combine
 
@@ -251,10 +274,11 @@ $ git config --global pull.rebase true
       both are true                                -> pull, then push
 ```
 
-**The catch worth knowing.** Those numbers are measured against your *local
-copy* of `origin/main`, which is only as fresh as your last `git fetch`. If you
-have not fetched for a day, "up to date" means "up to date as of yesterday".
-Run `git fetch` before trusting it.
+:::warning
+Those numbers are measured against your *local copy* of `origin/main`, which is
+only as fresh as your last `git fetch`. If you have not fetched for a day, "up
+to date" means "up to date as of yesterday".
+:::
 
 ## Opening the pull request
 
@@ -274,14 +298,12 @@ Current branch
 
 What makes a pull request easy to review is almost entirely in your hands:
 
-- **Keep it small.** A 40-line change gets a real review. A 2,000-line change
-  gets "looks good to me", which is not a review.
-- **One idea per branch.** If you also fixed a typo in another file, that is a
-  second pull request.
-- **Write what and why in the description.** The diff shows *what* you changed.
-  Only you can explain *why*.
-- **Review your own diff first.** Read it on the website before asking anyone
-  else. You will find the stray debug line yourself.
+| Habit | Why it works |
+| --- | --- |
+| Keep it small | A 40-line change gets a real review; a 2,000-line change gets "looks good to me" |
+| One idea per branch | A typo fixed in passing belongs in a second pull request |
+| Say what **and why** in the description | The diff already shows what changed; only you can explain why |
+| Review your own diff first | You will find the stray debug line before anyone else does |
 
 ## Responding to review comments
 
@@ -300,9 +322,11 @@ To /home/ada/origin.git
 No `-u` this time, and no branch name needed, because the tracking link already
 exists.
 
-**Do not force-push once a reviewer is looking at the branch.** Rewriting the
+:::warning
+Do not force-push once a reviewer is looking at the branch. Rewriting the
 commits they have already read loses their place and can hide their comments.
 Rebase before review, not during it.
+:::
 
 ## After the merge, tidy up
 
@@ -446,8 +470,10 @@ $ git rebase origin/main
 $ git push --force-with-lease
 ```
 
+:::warning
 Use `--force-with-lease`, never plain `--force`: it refuses if someone else
 pushed to the branch since your last fetch.
+:::
 
 ## Troubleshooting
 
@@ -463,22 +489,14 @@ pushed to the branch since your last fetch.
 
 ## Common mistakes
 
-**Branching from a stale `main`.** Always `git switch main && git pull` first.
-Otherwise your pull request shows changes other people already made, and the
-reviewer cannot tell what is yours.
-
-**One enormous pull request.** It will be approved without being read. Several
-small ones get a real review and are far easier to revert if one is wrong.
-
-**Force-pushing during review.** It can hide the comments a reviewer has already
-left and loses their place. Rebase before review, add commits during it.
-
-**Confusing `origin/main` with `main`.** `origin/main` is your note about the
-server, updated only by a fetch. Nothing you do locally changes it.
-
-**Never deleting merged branches.** After a few months `git branch -a` lists
-dozens of branches and nobody can tell which are live. `git branch -d` plus
-`git fetch --prune` keeps it honest.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Branching from a stale `main` | The pull request shows other people's changes and the reviewer cannot tell what is yours | `git switch main && git pull` first, every time |
+| One enormous pull request | It gets approved without being read, and is hard to revert | Several small ones, one idea per branch |
+| Force-pushing during review | Comments are hidden and the reviewer loses their place | Rebase **before** review, add commits during it |
+| Confusing `origin/main` with `main` | You trust a cached note as if it were live | Only `fetch` and `pull` update `origin/main` |
+| Never deleting merged branches | `git branch -a` lists dozens and nobody knows which are live | `git branch -d` plus `git fetch --prune` |
+| Pushing with no `-u` | `fatal: The current branch has no upstream branch` | `git push -u origin <branch>` once |
 
 ## Practice
 
@@ -494,3 +512,12 @@ Run `git fetch` and look again — the status will then say you are behind by on
 commit. This is also why `git fetch` is worth running before any statement about
 being up to date: it costs nothing, changes none of your work, and turns a
 stale answer into a current one.
+
+:::keypoints
+- Always `git switch main && git pull` before branching, and again after the merge.
+- A clone is a complete repository, which is why `git log` works with no network.
+- `origin/main` is your **note** about the server, updated only by `fetch` and `pull`. Nothing local changes it.
+- "Up to date" is a statement about your last fetch, not about the server.
+- `git fetch` changes none of your work, so it is always safe to run first.
+- Small pull requests get reviewed; large ones get approved. Rebase before review, add commits during it.
+:::

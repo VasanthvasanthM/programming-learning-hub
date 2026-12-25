@@ -25,6 +25,42 @@ A transition says: when this property changes, do not jump — take this long,
 on this curve. The shorthand packs four things into one line, and the
 longhands show exactly what it unpacked to.
 
+On this page you will learn:
+
+- what the four parts of the `transition` shorthand unpack to
+- why a transition needs an old value, a new value and a rule for in between
+- why `height: auto` and `display: none` defeat it, and what replaced the workarounds
+- which two properties are in a different performance class from the rest
+
+:::syntax
+```css
+.thing {
+  transition: opacity 300ms ease-in 100ms;
+  /*          │       │     │       └── delay          */
+  /*          │       │     └────────── timing function */
+  /*          │       └──────────────── duration        */
+  /*          └──────────────────────── property        */
+}
+```
+
+Declare it on the **base** rule, not on `:hover`. The duration defaults to `0s`, which is a jump.
+:::
+
+| Longhand | Default | Note |
+| --- | --- | --- |
+| `transition-property` | `all` | naming the properties is faster and far more predictable |
+| `transition-duration` | `0s` | a transition of zero seconds is a jump, not an animation |
+| `transition-timing-function` | `ease` | `linear`, `ease-in/out`, `cubic-bezier()`, `steps()` |
+| `transition-delay` | `0s` | a negative delay starts partway through |
+| `transition-behavior` | `normal` | `allow-discrete` lets `display` and `visibility` take part |
+
+:::note
+The longhands line up **positionally** with the property list, and shorter lists
+repeat cyclically. Four properties and two durations means the third property
+quietly gets the first duration — which is how a line comes to say something
+other than what it looks like it says.
+:::
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -130,6 +166,21 @@ element that has just appeared, this is what finally makes "fade in a newly
 shown element" possible in CSS alone. Before it, the only reliable approach
 was two frames of JavaScript.
 
+**What can and cannot be interpolated.**
+
+| Property | Interpolates? | Cost | Note |
+| --- | --- | --- | --- |
+| `transform`, `translate`, `rotate`, `scale` | yes | **compositor only** | no layout, no paint — the cheapest thing you can animate |
+| `opacity` | yes | **compositor only** | the other cheap one |
+| `filter`, `backdrop-filter` | yes | paint | usually acceptable |
+| `color`, `background-color`, `border-color` | yes | paint | fine for small areas |
+| `box-shadow` | yes | paint, expensive | animate a pseudo-element's `opacity` instead |
+| `width`, `height`, `margin`, `padding`, `top`, `left` | yes | **layout** | correct, and the reason a hover feels sluggish |
+| `grid-template-rows: 0fr → 1fr` | **yes** | layout | the modern answer to "animate to `height: auto`" |
+| `height: 0 → auto` | **no** | — | `auto` has no value until layout runs, so there is nothing to interpolate |
+| `display`, `visibility`, `position` | **discrete** | — | they flip; `transition-behavior: allow-discrete` schedules the flip |
+| a plain custom property | **no** | — | it is text to the browser — register it with `@property` |
+
 ## Why it works
 
 A transition is a response to a *change*, which means the browser needs three
@@ -161,17 +212,15 @@ the compositor without laying out or repainting — which is the subject of
 
 ## Common mistakes
 
-**Putting the transition on `:hover`.** It then only exists during hover, so
-the element eases in and jumps back. Declare it on the base rule.
-
-**Transitioning to `height: auto`.** Nothing happens. Use a definite height,
-or `grid-template-rows: 0fr` to `1fr`.
-
-**`transition: all`.** It animates things you did not intend, including
-expensive properties, whenever any class changes.
-
-**Mismatched list lengths.** Four properties and two durations means the
-durations repeat, and the result is not what the line looks like it says.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Putting the transition on `:hover` | It exists only while hovering, so the element eases in and snaps back | Declare it on the base rule |
+| Transitioning to `height: auto` | Nothing happens at all — `auto` is not a number the browser can interpolate towards | A definite height, or `grid-template-rows: 0fr → 1fr`, which does interpolate |
+| Expecting an element to fade in when `display: none` is removed | It had no box, so there was no computed value to start from | `transition-behavior: allow-discrete` plus a `@starting-style` rule, which supplies the value to start *from* |
+| `transition: all` | It animates every property that changes, including ones changed by an unrelated class added months later, and including expensive ones | Name the properties; it is faster and predictable |
+| Mismatched list lengths | Shorter lists repeat cyclically, so the third property takes the first duration | Keep the lists the same length, or write one `transition` entry per property |
+| Longhands without a duration | `transition-duration` defaults to `0s` and the transition is configured but invisible | The shorthand cannot forget the duration — that is the main reason to prefer it |
+| Animating `width` or `top` for a slide | Correct, and it relayouts every frame | `transform: translateX()` does the same thing on the compositor |
 
 ## Practice
 
@@ -206,3 +255,13 @@ This is why the shorthand is the safer way to write it: `transition: opacity
 300ms` cannot forget the duration, while the longhands can and will, usually
 when somebody adds `transition-property` to a rule that had the duration
 somewhere else.
+
+:::keypoints
+- A transition needs three things: an old value, a new value, and a rule for the values in between. Every failure is one of those missing.
+- `height: auto` has no rule for in between; `display: none` has no old value to start from.
+- `transition-behavior: allow-discrete` schedules the flip of a discrete property; `@starting-style` supplies the value to start from.
+- Declare the transition on the base rule — on `:hover` it exists only while hovering, so the element eases in and snaps back.
+- The longhands pair positionally with the property list, and shorter lists repeat cyclically.
+- `transform` and `opacity` are in a different class: the compositor handles them without laying out or repainting.
+- The duration defaults to `0s`, which is a jump — which is why the shorthand is the safer way to write it.
+:::

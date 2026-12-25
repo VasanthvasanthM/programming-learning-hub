@@ -52,6 +52,23 @@ employee's manager_id*.
 Nine rows from ten employees. Dana Reed is missing — her `manager_id` is
 null, so the inner join found nothing to pair her with.
 
+A self-join joins a table to **itself**, so the two aliases are mandatory —
+they are what tell the two copies apart.
+
+:::syntax
+```sql
+FROM employees AS e
+LEFT JOIN employees AS m ON e.manager_id = m.id
+```
+:::
+
+| Want | Condition |
+| --- | --- |
+| Keep rows with no parent (the root) | `LEFT JOIN` |
+| Exclude a row matching itself | `a.id <> b.id` |
+| Each pair **once**, not twice | `a.id < b.id` |
+| An unknown depth | A recursive CTE, not repeated joins |
+
 ## The aliases are mandatory
 
 ```sql
@@ -303,15 +320,13 @@ compare against.
 
 ## Common mistakes
 
-**Using `JOIN` on a hierarchy.** The root has a null parent and disappears.
-
-**Forgetting `a.id <> b.id`.** Every row matches itself.
-
-**Using `<>` where `<` was meant.** Each pair appears twice.
-
-**`COUNT(*)` after the left join.** Managers with no reports count as one.
-
-**Walking an unknown depth with repeated joins.** Use a recursive CTE.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `JOIN` on a hierarchy | The root has a null parent and disappears | `LEFT JOIN` |
+| Forgetting `a.id <> b.id` | Every row matches itself | Add it |
+| `<>` where `<` was meant | Each pair appears twice | `a.id < b.id` |
+| `COUNT(*)` after the left join | Managers with no reports count as one | `COUNT(reports.id)` |
+| Repeated joins for an unknown depth | Only works to a fixed depth | A recursive CTE |
 
 ## Practice
 
@@ -350,3 +365,11 @@ surfaces, and it is only visible because both copies of the table bring their
 own `department` column — which is exactly what the aliases buy you.
 
 </details>
+
+:::keypoints
+- Both copies of the table need an alias; that is what makes the join expressible.
+- Hierarchies need `LEFT JOIN`, or the root row vanishes.
+- `a.id < b.id` gives each pair once; `<>` gives each pair twice.
+- Comparing a row to its neighbours is a self-join — or a window function.
+- Unknown depth means a recursive CTE.
+:::

@@ -41,6 +41,16 @@ suggestion. Note where it lives: it comes from the traceback display rather
 than from the exception itself, so a handler that prints `str(error)` shows
 only `name 'totl' is not defined`.
 
+**Which cause is yours?**
+
+| What the name is | Likely cause | Jump to |
+| --- | --- | --- |
+| Nearly right — one letter off | A typo | [Cause 1](#cause-1-a-typo) |
+| Spelled correctly, assigned lower down | Used before it is created | [Cause 2](#cause-2-used-before-it-is-created) |
+| From a library — `sqrt`, `datetime`, `Path` | A missing import | [Cause 3](#cause-3-a-missing-import) |
+| Set inside a function or a loop you have left | It only exists in another scope | [Cause 4](#cause-4-it-only-exists-in-another-scope) |
+| Meant to be text, not a name | Quotes missing on a string | [Cause 5](#cause-5-quotes-missing-on-a-string) |
+
 ## Cause 1 · a typo
 
 The suggestion handles most of these. Where it does not, remember that names
@@ -191,3 +201,11 @@ print(total([1, "x"]))
 3. Check the definition is **above** the use.
 4. Check whether it needs an import, and which import form.
 5. If it should have been text, add the quotes.
+
+:::keypoints
+- The quoted name is exactly what Python looked for and could not find.
+- Python finds it only when that line **runs**, so a typo can sit unnoticed for a long time.
+- Check the spelling first, then the order of the lines, then the imports.
+- A name assigned inside a function does not exist outside it.
+- `NameError` means no such name; `AttributeError` means the name exists but has no such member.
+:::

@@ -21,8 +21,18 @@ faq:
     answer: venv is built in and is the right default. uv is a much faster drop-in worth knowing. conda matters for scientific stacks with non-Python dependencies. virtualenv is the older third-party tool venv was based on.
 ---
 
-A virtual environment is a folder containing its own Python and its own
-packages. One per project.
+A virtual environment is a folder containing its own Python and its own packages.
+
+**One per project.**
+
+:::syntax
+```bash
+python -m venv .venv          # create
+source .venv/bin/activate     # activate (macOS, Linux)
+.venv\Scripts\Activate.ps1    # activate (Windows PowerShell)
+deactivate                    # leave
+```
+:::
 
 ## Creating and using one
 
@@ -38,7 +48,7 @@ python -m pip install requests
 deactivate
 ```
 
-Once activated, your prompt usually shows `(.venv)` and `python` means that
+Once activated, your prompt usually shows `(.venv)` and `python` means **that**
 environment's Python.
 
 ## Knowing where you are
@@ -58,10 +68,12 @@ in a venv: False
 VIRTUAL_ENV set: False
 ```
 
-That second line is the reliable check, and it works whether or not the
-environment was activated: `sys.prefix` points at the environment, and
+:::tip
+`sys.prefix != sys.base_prefix` is the reliable check, and it works whether or not
+the environment was activated. `sys.prefix` points at the environment;
 `sys.base_prefix` at the Python it was built from. They differ exactly when you
 are inside a venv.
+:::
 
 ## Why it works
 
@@ -77,9 +89,13 @@ Creating an environment makes a folder with its own `site-packages`, a
 └── Lib/site-packages/  the packages you install
 ```
 
-Activation is deliberately unremarkable. It prepends `.venv/Scripts` (or
-`bin`) to `PATH` and sets `VIRTUAL_ENV`. Nothing is copied, nothing global
-changes, and `deactivate` just puts `PATH` back.
+Activation is deliberately unremarkable:
+
+| Activation does | Activation does **not** |
+| --- | --- |
+| Prepend `.venv/Scripts` (or `bin`) to `PATH` | Install anything |
+| Set `VIRTUAL_ENV` | Change anything global |
+| Usually change your prompt | Copy your packages |
 
 ```python
 import os
@@ -94,15 +110,18 @@ PATH has entries: True
 activation would prepend one, not replace them
 ```
 
-Two useful consequences follow from how plain the mechanism is.
+Two useful consequences follow from how plain the mechanism is:
 
-**You do not have to activate.** `.venv/Scripts/python.exe script.py` uses that
-environment directly, which is what editors and CI systems usually do.
+- **You do not have to activate.** `.venv/Scripts/python.exe script.py` uses that
+  environment directly, which is what editors and CI systems usually do.
+- **Deleting the folder is a complete uninstall.** Nothing was registered anywhere
+  else, so removing `.venv` leaves no trace.
 
-**Deleting the folder is a complete uninstall.** Nothing was registered
-anywhere else, so `rm -rf .venv` leaves no trace. If an environment gets into a
-strange state, deleting and recreating it is a legitimate first move — and it is
-why `requirements.txt` matters more than the folder does.
+:::tip
+If an environment gets into a strange state, deleting and recreating it is a
+legitimate first move — and it is why `requirements.txt` matters more than the
+folder does.
+:::
 
 ## The workflow worth memorising
 
@@ -120,21 +139,27 @@ python -m pip install rich
 python -m pip freeze > requirements.txt
 ```
 
-Commit `requirements.txt`. Never commit `.venv` — add it to `.gitignore`.
+:::warning
+Commit `requirements.txt`. **Never** commit `.venv` — add it to `.gitignore`.
+:::
+
+## Which tool
+
+| Tool | When |
+| --- | --- |
+| `venv` | Built in — the right default |
+| `uv` | A much faster drop-in, worth knowing |
+| `conda` | Scientific stacks with non-Python dependencies |
+| `virtualenv` | The older third-party tool `venv` was based on |
 
 ## Common mistakes
 
-**Committing `.venv`.** Thousands of platform-specific files that will not work
-on another machine anyway.
-
-**Forgetting to activate, then wondering where the package went.** Check
-`sys.prefix != sys.base_prefix`.
-
-**`sudo pip install` to "fix" a permissions error.** The error is telling you
-that you are outside an environment. Make one.
-
-**One environment shared by every project.** It works until two projects need
-different versions, and then it fails in a way that is hard to unpick.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Committing `.venv` | Thousands of platform-specific files that will not work elsewhere | `.gitignore` it; commit `requirements.txt` |
+| Forgetting to activate | "Where did my package go?" | Check `sys.prefix != sys.base_prefix` |
+| `sudo pip install` to fix a permissions error | You modify the system Python | The error means you are outside an environment — make one |
+| One environment for every project | Fails as soon as two need different versions | One per project |
 
 ## Practice
 
@@ -154,3 +179,11 @@ activated venv and they swap. This is the check to reach for when an import
 fails for a package you are sure you installed.
 
 </details>
+
+:::keypoints
+- A venv is a folder with its own Python and its own `site-packages`.
+- Activation only prepends a folder to `PATH` — nothing global changes.
+- You can skip activation by calling `.venv/bin/python` directly.
+- Deleting the folder is a complete uninstall; `requirements.txt` is what you keep.
+- One environment per project, and never commit it.
+:::

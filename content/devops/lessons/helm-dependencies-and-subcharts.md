@@ -29,6 +29,26 @@ a **dependency**.
 
 The part that confuses everyone is where the values go.
 
+On this page you will learn how to:
+
+- declare a dependency with a version range, and pin it with `Chart.lock`
+- nest a subchart's values under the right key — including when it is aliased
+- share one setting with every subchart through `global`
+- switch a dependency off with `condition`, and test that it really is off
+- see why values flow down only, and never up
+
+:::syntax
+```yaml
+dependencies:
+  - name: postgresql
+    version: "15.5.x"
+    repository: https://charts.bitnami.com/bitnami
+    condition: postgresql.enabled
+```
+
+Then `helm dependency update` to download it and write `Chart.lock`.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -91,8 +111,8 @@ $ ls shop/charts
 common-1.0.0.tgz  postgresql-15.5.38.tgz  redis-20.1.7.tgz
 ```
 
-**`Chart.lock` is written at the same time**, pinning the exact versions
-resolved. It is the Helm equivalent of a lockfile, and it should be committed:
+`Chart.lock` is written at the same time, pinning the exact versions resolved.
+It is the Helm equivalent of a lockfile, and it should be committed:
 
 ```yaml
 dependencies:
@@ -103,9 +123,16 @@ digest: sha256:4f1e8c3a7b2d9e05f6a1c84b3d7e2a9b5c8f0d31e6a4b7c2d9e5f81a3b6c4d70
 generated: "2026-12-23T11:40:02Z"
 ```
 
-**Use `helm dependency build` in CI, not `update`.** `build` installs exactly
-what the lock pins; `update` re-resolves the ranges and can quietly pull a newer
-patch release, so two CI runs from the same commit are no longer identical.
+| Command | What it does to `Chart.lock` | Use it |
+| --- | --- | --- |
+| `helm dependency update` | Re-resolves the ranges and **rewrites** the lock | On your own machine, when you mean to move a version |
+| `helm dependency build` | Reads it, and downloads exactly what it pins | In CI, always |
+
+:::warning
+Use `build` in CI, never `update`. `update` re-resolves the version ranges and
+can quietly pull a newer patch release, so two CI runs from the same commit stop
+being identical.
+:::
 
 ## Where the values go
 
@@ -135,17 +162,23 @@ global:                    # <- visible to the parent AND every subchart
 
 Three rules in that file:
 
-**The key is the subchart's name** — or its `alias` if one is set. A dependency
+| Where a value sits | Who can read it |
+| --- | --- |
+| Top level, e.g. `replicaCount` | The parent chart only |
+| Under the subchart's name or `alias`, e.g. `cache.size` | That subchart, as `.Values.size` |
+| Under `global` | The parent **and** every subchart, as `.Values.global.x` |
+
+:::warning
+The key is the subchart's name — or its `alias` if one is set. A dependency
 aliased as `cache` reads `cache:`, not `redis:`, which is easy to get wrong when
-copying examples from the upstream chart's README.
+copying examples straight from the upstream chart's README.
+:::
 
-**`global` is shared.** Anything under it is visible to the parent and to every
-subchart, at `.Values.global.imageRegistry`. It is the only automatic sharing
-there is, and it is how a registry or a storage class is set once.
-
-**A parent can override a subchart's defaults, and nothing else can.** Values
-flow *down* only. A subchart cannot read the parent's top-level values, which is
-why `global` exists.
+:::note
+Values flow **down** only. A parent can override a subchart's defaults and
+nothing else can; a subchart cannot read the parent's top-level values at all.
+That asymmetry is the reason `global` exists.
+:::
 
 ## condition — switching a dependency off
 
@@ -185,10 +218,14 @@ dependencies:
 $ helm template shop --set tags.datastores=false
 ```
 
-**`condition` wins over `tags`** when both are present, and a missing condition
-path is simply ignored rather than treated as false — so a typo in a condition
-leaves the dependency switched **on**, which is the opposite of what you might
-expect.
+`condition` wins over `tags` when both are present.
+
+:::warning
+A condition path that does not resolve is **ignored**, not treated as false. A
+typo in a condition therefore leaves the dependency switched **on** — the
+opposite of what you would expect, and nothing warns you. If you depend on
+switching something off, assert it in CI.
+:::
 
 ## Why it works — one values tree, scoped by name
 
@@ -328,8 +365,11 @@ else. This is the asymmetry that `global` exists to work around.
 
 **`--set size=enormous` changed nothing in the subchart.** It set a top-level
 value that belongs to the parent, and the subchart kept reading `cache.size`.
-This is the single most common dependency mistake, and note that **nothing
-errors** — you get the old value and no warning.
+
+:::warning
+This is the single most common dependency mistake, and nothing errors. You get
+the old value, a successful render, and no warning of any kind.
+:::
 
 ## Real-world scenarios
 
@@ -371,19 +411,16 @@ and it is worth avoiding unless you own both charts.
 
 ## Common mistakes
 
-**Setting subchart values at the top level.** They have to be nested under the
-subchart's name, and nothing warns you.
-
-**Forgetting the `alias`.** An aliased dependency reads the alias, not its own
-name.
-
-**Running `dependency update` in CI.** Use `build` so the lock is authoritative.
-
-**Not committing `Chart.lock`.** The versions can then drift between machines.
-
-**Expecting a subchart to see parent values.** Only `global` is shared.
-
-**Trusting a `condition` without testing it.** A typo leaves the dependency on.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Setting subchart values at the top level | The subchart keeps its default, the render succeeds, and nothing warns you | Nest them under the subchart's name: `postgresql.auth.password` |
+| Forgetting the `alias` | A dependency aliased as `cache` ignores every `redis:` key you wrote | Use the alias as the key, not the chart's own name |
+| Running `dependency update` in CI | The ranges re-resolve and two runs from one commit differ | `helm dependency build` |
+| Not committing `Chart.lock` | Subchart versions drift between machines | Commit it, and let `build` be authoritative |
+| Expecting a subchart to see parent values | `.Values.replicaCount` is unreachable from inside the child | Put anything shared under `global` |
+| Trusting a `condition` without testing it | A one-letter typo leaves the dependency **on** and deploys a database you already have | Assert it: `helm template ... \| grep -c "kind: StatefulSet"` in CI |
+| Unprefixed helper names in a subchart | Named templates are global across the whole tree, so the last parsed wins | Prefix every helper with its chart name |
+| Reaching for `import-values` | The only upward path, and it couples two charts tightly | Avoid it unless you own both charts |
 
 ## Practice
 
@@ -420,3 +457,12 @@ $ helm template shop -f values-prod.yaml | grep -c "kind: StatefulSet"
 A line like that in CI turns a silent misconfiguration into a failed build,
 which is the only reliable protection against a typo that Helm is designed to
 ignore.
+
+:::keypoints
+- A dependency is declared in `Chart.yaml` and downloaded into `charts/` by `helm dependency update`.
+- Commit `Chart.lock`, and use `helm dependency build` in CI so versions cannot drift.
+- Subchart values nest under the subchart's **name, or its alias** — top-level keys never reach it.
+- Values flow down only. `global` is the one thing a parent and every subchart share.
+- A `condition` path that does not resolve is ignored, so a typo leaves the dependency switched on.
+- Named templates are global across the whole chart tree, so prefix every helper with its chart name.
+:::

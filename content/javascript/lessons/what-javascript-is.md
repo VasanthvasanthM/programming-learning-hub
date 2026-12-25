@@ -26,6 +26,12 @@ Chrome and Node, SpiderMonkey in Firefox, JavaScriptCore in Safari. The engine
 never runs alone: it is embedded in a **host** that decides what the language
 can reach.
 
+On this page you will learn:
+
+- what runs your JavaScript, and where
+- why the same language behaves differently in a browser and in Node
+- what JavaScript is a good choice for, and what it is not
+
 ## Your first program
 
 ```javascript hello.js
@@ -123,15 +129,11 @@ browser tab, where blocking the single thread freezes the page.
 
 ## Common mistakes
 
-**Assuming `document` exists.** In Node it does not, which is why a tutorial
-snippet pasted into a Node file fails with `document is not defined`.
-
-**Following a pre-2015 tutorial.** If everything uses `var` and `function`
-callbacks with no `let`, `const`, arrow functions or promises, the material is
-a decade out of date.
-
-**Confusing it with Java.** Unrelated languages with a shared marketing
-accident in the name.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Assuming `document` exists | `document is not defined` in Node | `document` is the browser's, not the language's |
+| Following a pre-2015 tutorial | Only `var` and callback `function`s, no `let`, arrows or promises | Material that old is a decade out of date |
+| Confusing it with Java | Nothing transfers | Unrelated languages, a shared marketing accident |
 
 ## Practice
 
@@ -149,3 +151,10 @@ already happened — unlike a syntax error, which would have stopped all three
 lines.
 
 </details>
+
+:::keypoints
+- JavaScript is run by an engine hosted inside something else — a browser tab or a Node process.
+- The **language** is identical in both; what differs is what it is allowed to touch.
+- `document` and `window` come from the browser; `fs` and `process` come from Node.
+- It is the only language that runs natively in a web page, which is why it is everywhere.
+:::

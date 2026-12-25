@@ -43,6 +43,16 @@ false
 Loosely equal to each other and to nothing else. Strictly, two different
 values of two different types.
 
+**The short version**
+
+| | `undefined` | `null` |
+| --- | --- | --- |
+| Means | Nobody set a value | Someone set "no value" **deliberately** |
+| Produced by | JavaScript | Only your code |
+| `typeof` | `"undefined"` | `"object"` — [a famous bug](/javascript/explained/why-typeof-null-is-object/) |
+| Triggers a default parameter | **Yes** | No |
+| `JSON.stringify` | The key disappears | `null` |
+
 ## Where each one comes from
 
 ```javascript
@@ -249,3 +259,11 @@ reads as `undefined` but is not actually there, which `in` can detect.
 
 Use `null` when you choose emptiness, never assign `undefined` yourself, and
 check for both with `== null` or `?.` and `??`.
+
+:::keypoints
+- `undefined` is what JavaScript produces; `null` is what your code chooses.
+- Default parameters and destructuring defaults fire for `undefined` only.
+- `??` and `?.` treat both the same, which is usually what you want.
+- `JSON.stringify` drops `undefined` keys and keeps `null` ones.
+- Return `null` for "looked, found nothing" — it says the search happened.
+:::

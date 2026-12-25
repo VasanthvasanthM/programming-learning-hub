@@ -1,6 +1,6 @@
 ---
 title: Java variables
-description: What a Java variable really is, why its type is fixed for life, and the difference between copying a number and copying a reference — with runnable examples.
+description: What a Java variable really is, why its type is fixed for life, and the difference between copying a number and copying a reference, with runnable examples.
 kind: lesson
 track: java
 block: A · Getting started
@@ -8,27 +8,40 @@ order: 3
 runtime: java
 version: OpenJDK 21
 tested: yes
-reviewed: 2026-12-23
-answer: A Java variable is a named box of a fixed type. The type is chosen when you declare it and never changes. A box holding a primitive holds the value itself; a box holding an object holds a reference to it, and that difference is behind most variable surprises in Java.
+reviewed: 2026-12-24
+answer: A Java variable is a named box of a fixed type. The type is chosen when you declare it and never changes. A box holding a number holds the value; a box holding an object holds a reference to it.
 faq:
   - question: Do I always have to write the type?
-    answer: For fields and method parameters, yes. For a local variable with an initial value you can write var instead, and the compiler infers the type from the right-hand side. The variable is still strongly typed; you simply did not spell the type out.
+    answer: For fields and parameters, yes. For a local variable with a starting value you can write var, and the compiler works the type out. It is still fixed.
   - question: What is the difference between = and ==?
-    answer: A single = stores a value in a variable. A double == compares. For numbers == compares values; for objects it compares references, which is why comparing strings with == is the most common beginner bug in Java and has its own page.
+    answer: A single = stores a value. A double == compares. For numbers it compares values; for objects it compares references, which is why == on strings is the classic beginner bug.
   - question: Why did changing one list change another?
-    answer: Because both variables held a reference to the same list. Assigning copied the reference, not the list. Use new ArrayList<>(original) when you want a second list rather than a second name for the first one.
-  - question: Should constants really be in capitals?
-    answer: For static final constants, yes — MAX_USERS is the universal convention and tools expect it. For an ordinary final local variable inside a method, normal camelCase is usual. Neither is enforced by the compiler.
+    answer: Because both variables hold a reference to the same list. Assigning copied the reference. Use new ArrayList<>(original) for a second list.
+  - question: Should constants be in capitals?
+    answer: For static final constants, yes — MAX_USERS is the universal convention. For a final local variable, normal camelCase is usual. Neither is enforced.
 ---
 
-A Java variable is a **box with a fixed type**. You say what kind of thing it
-holds when you declare it, and that never changes for as long as the variable
-exists.
+A Java variable is a **box with a fixed type**. You say what it holds when you
+declare it, and that never changes.
 
-If you are arriving from Python or JavaScript, this is the difference that will
-bite you first. There, a name is a label you can stick on anything. Here, `int
-count` is a commitment: that box holds whole numbers, on every line of the file,
-and the compiler will hold you to it.
+If you are coming from Python or JavaScript, this is the first difference that
+will bite. There, a name can point at anything. Here, `int count` is a promise the
+compiler holds you to.
+
+:::syntax
+```java
+int count = 3;              // a declared type
+var name = "ana";           // inferred, still one fixed type
+final int MAX = 10;         // cannot be reassigned
+```
+:::
+
+| | |
+| --- | --- |
+| The type | Chosen at declaration and **never changes** |
+| A primitive variable | Holds the value itself |
+| A reference variable | Holds the address of an object, or `null` |
+| `final` | Stops **reassignment**, not modification |
 
 ## Declaring one
 
@@ -68,7 +81,7 @@ public class Variables {
 21
 ```
 
-What you cannot do is change what **kind** of thing the box holds:
+What you cannot change is what **kind** of thing it holds:
 
 ```java Variables.java
 public class Variables {
@@ -87,12 +100,11 @@ Variables.java:4: error: incompatible types: String cannot be converted to int
 1 error
 ```
 
-Nothing ran. The compiler knows `value` is an `int` everywhere in the file, so it
-refuses the file rather than letting the mistake reach a user.
+Nothing ran. The compiler knows `value` is an `int` everywhere in the file.
 
 ## Letting the compiler write the type
 
-Since Java 10, a **local** variable with an initial value can be declared with
+Since Java 10, a **local** variable with a starting value can be declared with
 `var`:
 
 ```java Variables.java
@@ -115,17 +127,16 @@ public class Variables {
 3 ana [ana]
 ```
 
-`var` is not Python's `var` and not JavaScript's. It is not a dynamic type and it
-is not `Object`: `count` is exactly an `int`, and `count = "ana"` on the next line
-would still fail to compile. The only thing that changed is who typed the word.
+`var` is not a dynamic type. `count` is exactly an `int`, and `count = "ana"` on
+the next line would still fail. The only thing that changed is who typed the word.
 
-Use it where the right-hand side already names the type — `var orders = new
-ArrayList<Order>()` says `ArrayList<Order>` once instead of twice. Avoid it where
-the type then appears nowhere at all, as in `var result = process(input)`, which
-tells a reader nothing.
+Use it where the right-hand side already names the type:
 
-`var` works for local variables only. Fields, parameters and return types must
-be spelled out.
+- good: `var orders = new ArrayList<Order>();`
+- poor: `var result = process(input);` — now the type appears nowhere
+
+`var` works for local variables only. Fields, parameters and return types must be
+spelled out.
 
 ## Constants
 
@@ -149,17 +160,15 @@ Variables.java:6: error: cannot assign a value to final variable MAX_USERS
 1 error
 ```
 
-Note that this is a compiler error, so the `100` on the line before it never
-printed either.
+The `100` on the line before never printed either, because this is a compile
+error.
 
 ## Why it works
 
-Every variable is a small, named piece of memory, and what sits in it depends on
-the type.
+A variable is a small named piece of memory. What sits in it depends on the type.
 
 A **primitive** variable — `int`, `double`, `boolean`, `char` and the four others
-in lesson 4 — holds the value itself. Copying one copies the value, and the two
-are then unrelated:
+in lesson 4 — holds the value itself. Copying one copies the value:
 
 ```java Variables.java
 public class Variables {
@@ -176,9 +185,8 @@ public class Variables {
 9 5
 ```
 
-An **object** variable holds a *reference*: the address of something that lives
-elsewhere in memory. Copying it copies the address, and both variables then name
-one object:
+An **object** variable holds a *reference*: the address of something living
+elsewhere. Copying it copies the address:
 
 ```java Variables.java
 import java.util.ArrayList;
@@ -205,38 +213,26 @@ public class Variables {
 true
 ```
 
-`a` changed because there was only ever one list. The `true` on the last line is
-the proof: `==` on two object variables asks whether they hold the same reference,
-and they do.
+`a` changed because there was only ever one list. The `true` is the proof: `==` on
+two object variables asks whether they hold the same reference.
 
-This is why assignment is cheap no matter how large the object is — a reference is
-a fixed handful of bytes whether it points at an empty list or a million-element
-one. It is also why a method that "changed my list when I did not ask it to" could:
-you passed it the reference, so it got a way to reach your list, not a copy of it.
-Lesson 22 is about nothing else.
+This is why assignment is cheap whatever the object's size. A reference is a few
+bytes whether it points at an empty list or a million-element one.
 
-If you want a second list, say so: `List<String> b = new ArrayList<>(a);`.
+It is also why a method can "change my list when I did not ask it to". Lesson 22
+is about nothing else.
+
+For a second list, say so: `List<String> b = new ArrayList<>(a);`
 
 ## Common mistakes
 
-**`variable x might not have been initialized`** — you declared a local variable
-without a value and then read it. Unlike a field, a local variable has no default,
-and the compiler refuses to guess.
-
-**Thinking `var` makes Java dynamic.** It infers one fixed type at the point of
-declaration and nothing more.
-
-**Comparing strings with `==`.** It compares references, so it is sometimes true
-by accident, which is worse than being always wrong. Use `.equals()`; there is a
-whole page on why.
-
-**Expecting `final` to make an object unchangeable.** `final List<String> names`
-means the variable cannot be pointed at a different list. The list itself can
-still be added to all day.
-
-**Declaring everything at the top of the method,** which is a habit from C. Declare
-a variable on the line you first need it; the narrower its scope, the less of the
-method you have to read to know its value.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Reading an uninitialised local | `variable x might not have been initialized` | Locals have no default — assign one |
+| Thinking `var` makes Java dynamic | It infers one fixed type and nothing more | It is shorthand, not dynamism |
+| Comparing strings with `==` | Compares references, and is sometimes true by accident | `.equals()` |
+| Expecting `final` to freeze an object | `final List<String> names` can still be added to | `List.copyOf`, or an immutable collection |
+| Declaring everything at the top of the method | Harder to read | Declare where first needed |
 
 ## Practice
 
@@ -260,11 +256,11 @@ Variables.java:4: error: variable total might not have been initialized
 
 It fails to compile.
 
-A **local** variable has no default value. A **field** of a class does — an `int`
-field starts at 0 and an object field at `null` — and that inconsistency is
-deliberate: a field may legitimately be filled in later by a constructor or a
-setter, whereas a local variable read before assignment is always a mistake, so
-the compiler can afford to be strict about it.
+A **local** variable has no default value. A **field** does — an `int` field
+starts at 0 and an object field at `null`.
+
+That difference is deliberate. A field may legitimately be filled in later by a
+constructor. A local read before assignment is always a mistake.
 
 </details>
 
@@ -288,11 +284,20 @@ public class Variables {
 [ana, bo]
 ```
 
-Yes.
+Yes. `final` applies to the **box**, not to its contents.
 
-`final` applies to the **box**, not to its contents. The variable `names` must go
-on referring to that one list for the rest of the method; the list is an ordinary
-mutable `ArrayList` and does not care. If you want contents that cannot change,
-you need an immutable list — `List.of("ana", "bo")` — which is lesson 18.
+`names` must go on referring to that one list. The list itself is an ordinary
+mutable `ArrayList` and does not care.
+
+For contents that cannot change you need `List.of("ana", "bo")`, which is
+lesson 18.
 
 </details>
+
+:::keypoints
+- A variable's type is fixed at declaration and never changes.
+- A local variable has **no** default value; the compiler refuses to read it unassigned.
+- `var` infers that one fixed type — it is shorthand, not dynamic typing.
+- `final` stops the variable being repointed; the object can still change.
+- Compare strings with `.equals()`, never with `==`.
+:::

@@ -21,6 +21,44 @@ faq:
     answer: A subject holding a reference to a subscriber keeps it alive. Register a short-lived object with a long-lived subject and never unsubscribe, and it is never collected. This is the most common memory leak in event-driven code.
 ---
 
+The subject keeps a list and notifies it. The pattern is six lines — the
+subscriber list is the hard part.
+
+On this page you will learn:
+
+- why a subscriber that unsubscribes during a notification silently skips the next one
+- why Java's `ConcurrentModificationException` does **not** fire in exactly this case
+- the shape of the repair: iterate a snapshot, and isolate each subscriber
+- what the listener leak is, and where notification ordering should live
+
+:::syntax
+```python
+def publish(self, event: str) -> list[str]:
+    failures: list[str] = []
+    for handler in list(self._subscribers):   # a snapshot, so edits are safe
+        try:
+            handler(event)
+        except Exception as error:            # one bad subscriber must not stop the rest
+            failures.append(f"{handler.__name__}: {error}")
+    return failures
+```
+
+Two lines carry the whole pattern: snapshot the list, and isolate each
+subscriber.
+:::
+
+| Participant | Here | Its job |
+| --- | --- | --- |
+| Subject | `Subject`, `SafeSubject` | Holds the list, and knows only the interface |
+| Subscriber interface | `Callable[[str], None]` | The one method the subject is allowed to call |
+| Concrete subscribers | `audit`, `email`, `once` | Register themselves, and may unsubscribe mid-notification |
+
+| Hazard | What you see | The repair |
+| --- | --- | --- |
+| Mutation during iteration | A subscriber silently never receives the event | Iterate `list(self._subscribers)`, or use a `CopyOnWriteArrayList` |
+| One subscriber raising | Every later subscriber is skipped, and the publisher's own call fails too | `try`/`except` per subscriber, and return the failures |
+| Lifetime | A per-request object is kept alive by an application-lifetime subject | Have `subscribe` return a handle that undoes itself |
+
 ## The subscriber that is silently skipped
 
 ```python
@@ -291,31 +329,32 @@ snapshot taken when iteration began, so subscribing or unsubscribing during a
 notification is always safe. It is expensive to write to and cheap to read,
 which is exactly the right trade for a subscriber list.
 
+Which to start with:
+
+| Question | Synchronous notification | Asynchronous notification |
+| --- | --- | --- |
+| Ordering | Obvious — the list order | Not guaranteed |
+| Error handling | In the loop, per subscriber | Becomes retries, dead letters and duplicates |
+| A slow subscriber | Delays the publisher | Does not |
+| Reach for it | First, always | Only when a slow subscriber must not block the publisher |
+
+:::warning
+Never notify while holding the subject's lock. Arbitrary subscriber code then
+runs inside your critical section, and a subscriber that takes another lock
+gives you a deadlock that depends on who happened to register. Copy the list
+under the lock, release it, then notify.
+:::
+
 ## Common mistakes
 
-**Iterating the live list.** Both programs above. Snapshot it, or use a
-collection designed for this.
-
-**Letting one subscriber's exception escape.** The publisher's own operation then
-fails because an unrelated listener had a bad day. Catch per subscriber, and
-report what failed.
-
-**Swallowing the exception silently.** The opposite error, and more common. A
-bare `except: pass` in a notification loop means a subscriber can be broken for
-months with no signal at all.
-
-**Never unsubscribing.** The listener leak. Where the language offers it, make
-subscription return a handle that undoes itself, so the caller cannot forget
-which object to pass back.
-
-**Relying on notification order.** If the audit log must be written before the
-email is sent, that is sequencing logic, and it belongs in a method the subject
-calls — not in the accident of list order.
-
-**Notifying while holding a lock.** The subject's lock is still held while
-arbitrary subscriber code runs, and if a subscriber takes another lock, you have
-a deadlock that depends on which subscriber was registered. Copy the list under
-the lock, release it, then notify.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Iterating the live list | A subscriber is silently skipped for every subscriber removed | Snapshot it, or use a collection designed for this |
+| Letting one subscriber's exception escape | The publisher's own operation fails because an unrelated listener had a bad day | Catch per subscriber, and report what failed |
+| Swallowing the exception silently | The opposite error, and the more common one: a subscriber can be broken for months with no signal | Return or log the failures — never `except: pass` |
+| Never unsubscribing | The listener leak: a short-lived object kept alive by a long-lived subject | Make `subscribe` return a handle that undoes itself, so the caller cannot forget |
+| Relying on notification order | A hidden dependency between subscribers, enforced by the accident of list order | Sequencing is a rule — put it in a method the subject calls |
+| Notifying while holding a lock | A deadlock that depends on which subscriber happened to register | Copy under the lock, release, then notify |
 
 ## Practice
 
@@ -335,3 +374,12 @@ pattern in interviews, which is whether the subscribers are *notifications* or
 *steps in the transaction*. If the revenue counter must be exactly right, it is a
 step, and it does not belong behind an observer at all — it belongs in the same
 transaction as the payment.
+
+:::keypoints
+- The pattern is a list and a loop. Every real difficulty comes from the list being edited while the loop runs.
+- A subscriber that removes itself causes the next one to be skipped — silently, in Python and in Java alike.
+- Java's `ConcurrentModificationException` does not fire when the second-to-last element is removed, which is the commonest case here.
+- Iterate a snapshot, isolate each subscriber in a `try`, and report the failures rather than swallowing them.
+- The subject holds a reference to every subscriber, so never unsubscribing is a leak that grows with traffic.
+- Ordering between subscribers is a rule: put it in code the subject calls, not in the order of a list.
+:::

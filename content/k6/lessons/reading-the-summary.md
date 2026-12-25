@@ -30,6 +30,13 @@ The summary has four sections, and they answer four different questions.
 | `EXECUTION` | How much load did I actually apply? |
 | `NETWORK` | How much data moved? |
 
+On this page you will learn:
+
+- what each of the four summary sections answers
+- how to print the timing breakdown the default output hides
+- what `http_req_duration` includes, and the one phase it leaves out
+- the order to read the numbers in
+
 Here is the whole thing for a trivial script.
 
 ```k6
@@ -75,6 +82,15 @@ export default function () {
 Three HTTP metrics. For diagnosing anything, that is not enough.
 
 ## The breakdown the default output hides
+
+:::syntax
+```text
+k6 run --summary-mode=full script.js
+```
+
+The full mode prints every metric k6 already collected, plus a per-scenario
+repeat. It changes the report, never the test.
+:::
 
 The same script, with one extra flag:
 
@@ -162,6 +178,11 @@ That matters because the hidden ones are the diagnostic ones.
 `http_req_duration` tells you there is a problem. `http_req_waiting` and
 `http_req_blocked` tell you whose problem it is.
 
+:::tip
+Putting a threshold on a metric also makes it print, so you can surface one
+hidden metric without switching the whole summary to full mode.
+:::
+
 ## What each metric is
 
 | Metric | What it covers |
@@ -218,6 +239,12 @@ not print — or as an unexplained gap between `http_req_duration` and
 > When latency complaints do not match your test results, compare those two
 > numbers first.
 
+:::warning
+`http_req_blocked` is excluded from `http_req_duration`, so a latency
+threshold on duration alone stays green through complete connection-pool
+starvation. Gate `http_req_blocked` as well, every time.
+:::
+
 ## Reading http_req_failed
 
 ```text
@@ -234,6 +261,17 @@ This counts responses outside the **expected range**, which defaults to 2xx and
 
 `http_req_failed` is about status codes and transport errors.
 `checks_succeeded` is about what you asserted.
+
+| What happened | `http_req_failed` | `checks_succeeded` |
+| --- | --- | --- |
+| 200 with the body you expected | pass | pass |
+| 200 with the wrong body | pass | **fail** |
+| 404 your test asked for on purpose | **fail** | pass |
+| 500 with a valid JSON error body | **fail** | depends on what you asserted |
+| connection refused or timed out | **fail** | fail — there is no response to assert on |
+
+The two middle rows are the ones that cause arguments in a post-mortem. They
+are independent metrics measuring independent things.
 
 A run can have 100% checks passing and a non-zero failure rate. That usually
 means a test deliberately requesting error responses, which is what the
@@ -288,18 +326,15 @@ and the only one you cannot interpret without knowing what the script does.
 
 ## Common mistakes
 
-- **Reading `http_req_duration` as the user's wait.** It excludes connection
-  blocking.
-- **Thresholding only `http_req_duration`.** Green while the pool starves.
-- **Reading `avg`.** Use percentiles; the next lesson is about why.
-- **Assuming `http_req_failed: 0%` means the checks passed.** They are
-  independent.
-- **Treating a 404 as a pass** because your check for it passed. The metric
-  still counts it failed.
-- **Reporting latency from a run with `dropped_iterations > 0`.** The load you
-  measured is not the load you configured.
-- **Looking for the timing breakdown in the default summary.** Use
-  `--summary-mode=full`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reading `http_req_duration` as the user's wait | connection blocking is excluded, so the real wait can be far longer | compare it against `iteration_duration`, minus your own sleeps |
+| Thresholding only `http_req_duration` | the gate stays green through connection-pool starvation | gate `http_req_blocked` and `http_req_waiting` as well |
+| Reading `avg` | the tail that users actually notice is averaged away | read `p(95)` and `p(99)` |
+| Assuming `http_req_failed: 0%` means the checks passed | a 200 with a wrong body satisfies the metric | they are independent — read both lines |
+| Treating a 404 as a pass because your check for it passed | the metric still counts it as failed and the gate goes red | expect it, or scope the metric with tags |
+| Reporting latency from a run with `dropped_iterations > 0` | the figures describe a lighter load than you configured | fix the shortfall, then re-run before quoting anything |
+| Looking for the timing breakdown in the default summary | only three HTTP metrics are printed and the diagnostic ones are missing | run with `--summary-mode=full`, or threshold the metric you need |
 
 ## Practice
 
@@ -453,3 +488,13 @@ a performance test of an endpoint that returns nothing. An empty 200 is fast,
 passes a status check, and satisfies every latency threshold on the page.
 
 </details>
+
+:::keypoints
+- Four sections: checks for correctness, HTTP for speed and errors, EXECUTION for load applied, NETWORK for bytes.
+- `http_req_duration` = sending + waiting + receiving. It does **not** include `http_req_blocked`.
+- `http_req_waiting` is time to first byte, and is the closest thing to the server's own thinking.
+- `http_req_blocked` is where connection-pool starvation hides, and no duration threshold will catch it.
+- `--summary-mode=full` prints metrics k6 was already collecting; a threshold on a metric also makes it print.
+- `http_req_failed` counts status codes and transport errors; `checks_succeeded` counts what you asserted. Neither implies the other.
+- Confirm the experiment happened — checks, failures, dropped iterations — before reading any latency figure.
+:::

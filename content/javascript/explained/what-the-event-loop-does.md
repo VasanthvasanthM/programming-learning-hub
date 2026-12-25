@@ -44,6 +44,18 @@ The code was written in the order 1, timer, promise, 2. It ran in the order
 1, 2, promise, timer. Three rules explain that, and they explain everything
 else on this page.
 
+**One turn of the loop**
+
+1. Run the current code to completion. Nothing interrupts it.
+2. Drain **every** microtask (promise callbacks).
+3. Take **one** task (a timer, an event, I/O).
+4. Render, if it is time.
+
+| Queue | Examples | When |
+| --- | --- | --- |
+| Microtasks | `.then`, `await`, `queueMicrotask` | All of them, before anything else |
+| Tasks | `setTimeout`, clicks, I/O | One per turn |
+
 ## The three rules
 
 ```text
@@ -255,3 +267,11 @@ Keep these four in order and almost every surprise resolves:
 
 If something ran later than you expected, ask which of those three buckets it
 was in. That is almost always the whole answer.
+
+:::keypoints
+- One thread runs your code, the rendering and the events.
+- Current code always runs to completion — nothing pre-empts it.
+- Microtasks drain completely before the next task, so promises beat timers.
+- `setTimeout(fn, 0)` means "after the stack and all microtasks", not "now".
+- A long synchronous loop is what freezes a page; `await` never does.
+:::

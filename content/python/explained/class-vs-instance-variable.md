@@ -47,6 +47,16 @@ a.total: 1  b.total: 1
 
 Two objects, two separate `count` values, one shared `total`.
 
+**The short version**
+
+| | Class variable | Instance variable |
+| --- | --- | --- |
+| Written | `x = 0` in the class body | `self.x = 0` in `__init__` |
+| Stored on | The class, **once** | Each object |
+| Shared | By every instance | By nobody |
+| Safe to make mutable | **No** | Yes |
+| Use for | Constants, defaults, counters on the class | Anything per-object |
+
 ## The lookup rule
 
 Reading `obj.name` checks the instance first, then the class. Writing
@@ -284,3 +294,11 @@ about becomes impossible to write.
 | A mutable default (list, dict, set) | `__init__`, or `field(default_factory=...)` |
 | Per-object state | `__init__` |
 | A genuinely shared counter or registry | class variable, written through `cls.` or the class name |
+
+:::keypoints
+- Lookup checks the instance first, then the class — so a class variable acts as a default.
+- Assigning through an instance creates an instance variable that hides the class one.
+- A **mutable** class variable is shared, which is why one object's `append` shows up in another.
+- `vars(obj)` shows only the instance's own attributes, which is how you tell them apart.
+- A dataclass rejects a mutable default outright, turning the bug into an error.
+:::

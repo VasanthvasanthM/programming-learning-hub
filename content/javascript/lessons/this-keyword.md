@@ -24,6 +24,16 @@ faq:
 `this` is not the function and not where it was written. In a normal function
 it is decided by **how the call is made**.
 
+`this` is decided by **how a function is called**, not where it was written.
+
+| Called as | `this` is |
+| --- | --- |
+| `obj.method()` | `obj` — the object before the dot |
+| `fn()` | `undefined` in strict mode and modules |
+| `new Thing()` | The new object |
+| `fn.call(x)` / `.apply` / `.bind` | Whatever you passed |
+| An arrow function | Inherited from where it was **written** |
+
 ## The four rules
 
 ```javascript
@@ -231,13 +241,12 @@ standard fixes.
 
 ## Common mistakes
 
-**Passing `obj.method` as a callback.** Bind it or wrap it.
-
-**An arrow as an object method.** No `this` of its own.
-
-**Assuming `this` is the function.** It is the call's receiver.
-
-**Relying on top-level `this`.** It differs between modules, scripts and Node.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Passing `obj.method` as a callback | It loses the object; `this` is `undefined` | `obj.method.bind(obj)`, or wrap in an arrow |
+| An arrow as an object method | It has no `this` of its own | A normal method |
+| Assuming `this` is the function | It is the call's receiver | Read the call, not the definition |
+| Relying on top-level `this` | Differs between modules, scripts and Node | Do not use it at the top level |
 
 ## Practice
 
@@ -259,3 +268,11 @@ as assignment does — the function is the same, but the call no longer has
 anything before the dot.
 
 </details>
+
+:::keypoints
+- Read the **call site**, not the definition, to know what `this` is.
+- `obj.method()` sets it to `obj`; detaching the method loses that.
+- Arrows have no `this` — they use the enclosing scope's, which is what makes them good callbacks.
+- `bind`, an arrow wrapper, or a class field are the three ways to keep it.
+- In strict mode a bare call gives `undefined`, not the global object.
+:::

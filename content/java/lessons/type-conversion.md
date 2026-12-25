@@ -1,6 +1,6 @@
 ---
 title: Type conversion and casting
-description: Which conversions Java performs for you, which need a cast, why a cast truncates instead of rounding, and how to convert between text and numbers safely.
+description: Which conversions Java does for you, which need a cast, why a cast truncates instead of rounding, and how to convert between text and numbers safely.
 kind: lesson
 track: java
 block: A · Getting started
@@ -8,23 +8,23 @@ order: 8
 runtime: java
 version: OpenJDK 21
 tested: yes
-reviewed: 2026-12-23
-answer: Java converts a narrower type to a wider one on its own, because nothing can be lost. Going the other way needs an explicit cast, and the cast truncates rather than rounds. Converting between text and numbers is not casting at all — it needs parseInt or valueOf.
+reviewed: 2026-12-24
+answer: Java converts a narrower type to a wider one on its own, because nothing can be lost. Going the other way needs a cast, and the cast truncates rather than rounds. Text to number is not casting at all — it needs parseInt.
 faq:
   - question: Why does (int) 19.99 give 19 and not 20?
-    answer: Because a cast to an integer type discards the fractional part rather than rounding it. Use Math.round when you want the nearest whole number; it returns a long for a double, so you may still need a cast afterwards.
+    answer: Because a cast to a whole-number type throws the fraction away. Use Math.round for the nearest whole number.
   - question: Why can I not cast a String to an int?
-    answer: Because a cast reinterprets a value the compiler already knows the shape of, and a String is an object with no numeric value to reinterpret. Parsing text into a number is real work, which is why it is a method call — Integer.parseInt — and can fail.
+    answer: Because a cast reinterprets a value the compiler already understands. A String has no numeric value to reinterpret, so parsing is real work and can fail.
   - question: What does "possible lossy conversion" mean?
-    answer: That the value you are assigning has a wider type than the variable, so some values of that type would not fit. The compiler refuses even when the particular value would fit, because it checks types rather than values. Add an explicit cast if the loss is intended.
-  - question: How should I convert a number to a String?
-    answer: String.valueOf(x) for clarity, or "" + x when you are already building text. Both produce the same result. Avoid new String() and avoid x.toString() on anything that might be null, since that throws while String.valueOf(null) does not.
+    answer: That the value is of a wider type than the variable, so some values would not fit. The compiler checks types, not your particular value.
+  - question: How should I convert a number to text?
+    answer: String.valueOf(x), or "" + x when you are already building text. Avoid x.toString() on anything that might be null.
 ---
 
-Java will convert a value to a **wider** type on its own, because nothing can be
-lost. Going the other way is your decision, and you make it with a cast.
+Java converts a **narrower** type to a **wider** one on its own, because nothing
+can be lost.
 
-## Widening happens for you; narrowing needs a cast
+Going the other way needs a cast, and the cast **truncates**.
 
 ```java Conversion.java
 public class Conversion {
@@ -52,15 +52,13 @@ public class Conversion {
 -20
 ```
 
-The widening order is `byte` → `short` → `int` → `long` → `float` → `double`,
-with `char` → `int` alongside. Note that `7` became `7.0`: the value is the same,
-the type is not.
+`(int) 19.99` is **19**, not 20. A cast throws the fraction away rather than
+rounding it. And `(int) -19.99` is −19, because truncating moves towards zero.
 
-**A cast truncates towards zero.** `(int) 19.99` is 19 and `(int) -19.99` is −19 —
-it chops the fraction off, it does not round. `Math.round` rounds properly, in both
-directions, and returns a `long` for a `double` argument.
+`Math.round` is the one that rounds. It returns a `long` for a `double`, so you
+may need a cast afterwards anyway.
 
-Leave the cast out and the compiler stops you:
+Without the cast, the compiler refuses:
 
 ```java Conversion.java
 public class Conversion {
@@ -79,14 +77,23 @@ Conversion.java:4: error: incompatible types: possible lossy conversion from dou
 1 error
 ```
 
-Read "possible" literally. The compiler is not claiming that *this* value loses
-something; it is saying that some `double` values would not fit in an `int`, and
-it reasons about types rather than values. Adding the cast is you saying you know.
+"Possible lossy conversion" is the compiler saying that **some** `double` values
+would not fit in an `int`. It checks the type, not your particular value.
+
+The cast is you saying you accept the loss.
+
+| Direction | Needs | Behaviour |
+| --- | --- | --- |
+| Narrower → wider (`int` → `long`) | Nothing — automatic | Nothing can be lost |
+| Wider → narrower (`double` → `int`) | An explicit **cast** | **Truncates**, and wraps if it does not fit |
+| Text → number | `Integer.parseInt`, `Double.parseDouble` | Throws on bad input |
+| Number → text | `String.valueOf`, or `+ ""` | Always works |
+| `int` ↔ `Integer` | Autoboxing | A null `Integer` throws when unboxed |
 
 ## Why it works
 
-A cast between number types does not convert in any clever sense — it reinterprets
-the bits, keeping as many of the low ones as the target can hold:
+A cast between number types reinterprets the bits. If the value does not fit, the
+extra bits are simply dropped:
 
 ```java Conversion.java
 public class Conversion {
@@ -107,15 +114,14 @@ public class Conversion {
 -1294967296
 ```
 
-300 does not fit in eight bits, so the top bits are dropped and 44 is left. Three
-thousand million does not fit in 32 bits, and what is left is negative. Neither
-produces a warning: by writing the cast you took responsibility for the result.
+300 cast to a `byte` is 44. Three thousand million cast to an `int` is negative.
 
-This is why a cast is a statement of intent and not a conversion tool. If you
-cannot be sure the value fits, check first — or use `Math.toIntExact(long)`, which
-throws an `ArithmeticException` rather than quietly producing nonsense.
+No error, no warning. A cast is a promise you made, and Java takes you at your
+word.
 
-### `char` is where it gets confusing
+So only cast when you know the value fits.
+
+A `char` and an `int` convert both ways, because a `char` is a number:
 
 ```java Conversion.java
 public class Conversion {
@@ -137,12 +143,12 @@ public class Conversion {
 7 55
 ```
 
-The last two numbers are the trap. The digit character `'7'` has the code 55, so
-assigning it to an `int` gives you 55, not 7. `Character.getNumericValue` is the
-method that means what you wanted. (The old trick `'7' - '0'` also gives 7, and
-you will see it in other people's code.)
+The last pair is the trap. `'7'` as an `int` is **55**, its character code — not
+the digit 7. Use `Character.getNumericValue` for the digit.
 
-### Text and numbers are not casts at all
+## Text and numbers
+
+This is not casting. It is parsing, and it is a method call because it can fail.
 
 ```java Conversion.java
 public class Conversion {
@@ -166,11 +172,9 @@ public class Conversion {
 42 42 true
 ```
 
-`(int) "42"` does not compile, and that is correct rather than an inconvenience: a
-`String` is an object containing characters, and there is nothing in it to
-reinterpret as a number. Turning `"42"` into 42 means reading the characters and
-working out what they mean, which is real work that can fail. So it is a method,
-and it throws:
+Going the other way, `String.valueOf(x)` and `"" + x` give the same answer.
+
+Parsing throws when the text is not a number — including on a stray space:
 
 ```java Conversion.java
 public class Conversion {
@@ -189,18 +193,13 @@ Exception in thread "main" java.lang.NumberFormatException: For input string: "4
 [exit status 1]
 ```
 
-A trailing space is enough. `parseInt` accepts an optional sign and digits, and
-nothing else — no spaces, no commas, no currency symbols. Call `.trim()` on
-anything a person typed.
+The message quotes the text it was given, spaces and all — `"42 "`. Call
+`.strip()` on anything that came from a person.
 
-This is also the first stack trace on this track with more than one frame. Read it
-**top-down**: the first line is where the exception was created, deep inside the
-JDK, and each line below is the caller of the one above. The last line,
-`at Conversion.main(Conversion.java:3)`, is the first one in *your* code, and it is
-almost always the line you want. The `java.base/` frames are the JDK's own source,
-and the line numbers in them belong to this exact build of OpenJDK 21.
+## Boxing
 
-### Boxing, and the null that hides in it
+`int` and `Integer` convert automatically, which is convenient until the value is
+null:
 
 ```java Conversion.java
 public class Conversion {
@@ -224,16 +223,10 @@ Exception in thread "main" java.lang.NullPointerException: Cannot invoke "java.l
 [exit status 1]
 ```
 
-`Integer boxed = 42` wraps the primitive into an object, and `int unboxed = boxed`
-unwraps it. The compiler inserts both conversions for you, which is why they are
-easy to forget about.
+An `Integer` can be null and an `int` cannot, so unwrapping a null throws. The
+message names the hidden `intValue()` call the compiler inserted.
 
-The cost is on the last line. An `Integer` can be `null`; an `int` cannot. So
-unboxing a null is a `NullPointerException` on a line containing nothing but an
-assignment — note that the message names `intValue()`, a method you never wrote.
-Any time an NPE points at arithmetic, a boxed number is the first thing to suspect.
-
-### Money
+## Money
 
 ```java Conversion.java
 import java.math.BigDecimal;
@@ -253,25 +246,24 @@ public class Conversion {
 0.1000000000000000055511151231257827021181583404541015625
 ```
 
-`BigDecimal` stores decimal digits rather than binary fractions, so it adds
-tenths exactly. Note the third line: constructing one from a `double` copies the
-error in, digit for digit. **Always build a `BigDecimal` from a `String`**, never
-from a `double`.
+`BigDecimal` gets it right — but only when built from a **string**.
+
+The last line shows why. `new BigDecimal(0.1)` is handed a `double` that was
+already inexact, and faithfully records every one of its digits.
+
+So always `new BigDecimal("0.1")`, with the quotes.
 
 ## Common mistakes
 
-**Expecting a cast to round.** `(int) 2.99` is 2. Use `Math.round`.
-
-**`int average = total / count;` with whole numbers.** The division happens before
-any widening, so the fraction is gone before the assignment.
-
-**Trusting `parseInt` with user text.** Spaces, commas, empty strings and `null`
-all throw. Trim, and catch `NumberFormatException`.
-
-**Unboxing a value that may be null,** typically a `Map.get` result or a nullable
-database column.
-
-**`new BigDecimal(0.1)`.** Use `new BigDecimal("0.1")`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting a cast to round | It truncates towards zero | `Math.round` |
+| Casting a value that does not fit | It wraps silently | Check the range first |
+| `(int) '7'` for the digit | Gives 55, the character code | `Character.getNumericValue` |
+| Casting a `String` to a number | Does not compile | `Integer.parseInt` |
+| Parsing text with spaces | `NumberFormatException` | `strip()` first |
+| Unwrapping a null `Integer` | `NullPointerException` | Check for null |
+| `new BigDecimal(0.1)` | Carries the float error in | Pass the **string**: `new BigDecimal("0.1")` |
 
 ## Practice
 
@@ -287,7 +279,7 @@ public class Conversion {
 }
 ```
 
-<details><summary>Two of these involve a cast. Why do they differ?</summary>
+<details><summary>Three divisions. Why do the last two differ?</summary>
 
 ```output
 312
@@ -295,14 +287,15 @@ public class Conversion {
 312.0
 ```
 
-The cast binds tighter than the division, so `(double) totalPence / people`
-converts the numerator **first** and then divides two fractional numbers — the
-right answer.
+Position of the cast.
 
-The third line brackets the division, so whole-number division happens first,
-throws the remainder away, and the cast then widens the already-wrong 312 to
-`312.0`. A cast cannot recover information that has already been discarded, and a
-misplaced bracket is how most such bugs are written.
+The second casts `totalPence` **before** dividing, so the division is done in
+decimal and keeps the half.
+
+The third divides first — whole-number division, giving 312 — and then converts
+that to `312.0`. The half was already gone.
+
+Cast an operand, not the result.
 
 </details>
 
@@ -317,7 +310,7 @@ public class Conversion {
 }
 ```
 
-<details><summary>Four lines, four different kinds of answer.</summary>
+<details><summary>Four lines, four different answers.</summary>
 
 ```output
 97
@@ -326,13 +319,20 @@ c
 a2
 ```
 
-The first is the character's code. The second does the arithmetic and casts back,
-giving the letter two places on. The third does the same arithmetic without the
-cast, so the result stays an `int`. The fourth is not arithmetic at all — one side
-is a `String`, so the `2` is converted to text and joined.
+- `(int) 'a'` is the character code, 97
+- `(char) ('a' + 2)` adds 2 to that and converts back, giving `c`
+- `'a' + 2` without the cast stays an `int`, so it prints 99
+- `"a" + 2` has a `String` on the left, so it joins as text
 
-Those four lines are the whole of Java's conversion rules in miniature: widening is
-automatic, narrowing needs a cast, and anything involving a `String` is
-concatenation rather than conversion.
+The rule: `+` joins text when one side is text, and adds numbers otherwise. A
+`char` counts as a number.
 
 </details>
+
+:::keypoints
+- Widening is automatic; narrowing needs a cast and can lose data.
+- A cast truncates — it never rounds.
+- `Integer.parseInt` throws `NumberFormatException`; strip the text first.
+- Autoboxing makes a null `Integer` throw the moment it is unboxed.
+- Build a `BigDecimal` from a **string**, never from a `double`.
+:::

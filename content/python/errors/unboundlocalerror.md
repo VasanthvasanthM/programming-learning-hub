@@ -47,6 +47,17 @@ UnboundLocalError: cannot access local variable 'count' where it is not associat
 The failing line is the `print`, which is **above** the assignment. That is the
 whole puzzle.
 
+**At a glance**
+
+| | |
+| --- | --- |
+| What Python decided | The name is **local** to this function |
+| Why | It is assigned somewhere in the body — anywhere, including below |
+| What failed | A read of it before that assignment ran |
+| The honest fix | [Pass it in and return it](#fix-1-pass-it-in-and-return-it-best) |
+| For a module counter | [`global`](#fix-2-global-for-a-module-level-counter) |
+| Inside a closure | [`nonlocal`](#fix-3-nonlocal-inside-a-closure) |
+
 ## Why it happens
 
 Python works out a function's local names when it compiles the function. The
@@ -188,3 +199,11 @@ would create a new local inside `step` and raise the same error.
 2. That assignment is what made it local.
 3. Decide: should the function **own** this value (pass it in, return it), or
    **share** it (`global` / `nonlocal`)? Prefer the first.
+
+:::keypoints
+- Assigning a name **anywhere** in a function makes it local for the **whole** function.
+- So a read on a line above the assignment fails, even though the module has that name.
+- `count += 1` is a read and a write, which is why it triggers this on its own.
+- The clean fix is a parameter and a return value, not `global`.
+- `global` reaches the module's name; `nonlocal` reaches the enclosing function's.
+:::

@@ -51,6 +51,20 @@ Leo Fischer    | Support     | 67000  | 2              | 134000
 Ten rows, each carrying two facts about its own department. The window
 function restarted for each distinct `department` value.
 
+`PARTITION BY` restarts a window calculation for each group — and **never**
+reduces the row count.
+
+| | `GROUP BY country` | `PARTITION BY country` |
+| --- | --- | --- |
+| Rows out | One per country | One per **original row** |
+| Detail kept | No | Yes |
+
+| Detail | Behaviour |
+| --- | --- |
+| Nulls | Share **one** partition |
+| No `PARTITION BY` | The whole result is one partition |
+| Adding `ORDER BY` | Makes the frame **cumulative**, not a group total |
+
 ## Partitioning and grouping are the same split
 
 ```sql
@@ -275,17 +289,13 @@ The null rule comes from the same place as `GROUP BY`'s: partitioning asks
 
 ## Common mistakes
 
-**Expecting `PARTITION BY` to reduce the row count.** It never does.
-
-**Using `GROUP BY` when every row was needed.** Partition instead.
-
-**Forgetting `ORDER BY` makes the frame cumulative.** A partitioned `SUM`
-with an ordering is a running total, not a group total.
-
-**Assuming nulls split into separate partitions.** They share one.
-
-**Partitioning by a column already filtered to one value.** Harmless, and a
-sign the window is not doing what you think.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `PARTITION BY` to reduce rows | It never does | `GROUP BY` if you want one row per group |
+| `GROUP BY` when every row was needed | The detail is gone | Partition instead |
+| Forgetting `ORDER BY` makes the frame cumulative | A partitioned `SUM` with an ordering is a **running** total | Omit `ORDER BY` for a group total |
+| Assuming nulls split into separate partitions | They share one | Expected — but worth knowing |
+| Partitioning by a column already filtered to one value | Harmless, and a sign the window is not doing what you think | Re-read the query |
 
 ## Practice
 
@@ -325,3 +335,11 @@ Every line keeps its own row and gains its order's total. Doing this with
 which is exactly the correlated-subquery shape window functions replaced.
 
 </details>
+
+:::keypoints
+- `PARTITION BY` groups the **calculation** while keeping every row.
+- It is the window equivalent of `GROUP BY`, without the collapse.
+- All nulls form a single partition.
+- With no `PARTITION BY`, the whole result set is one partition.
+- Adding `ORDER BY` turns a partition total into a running total.
+:::

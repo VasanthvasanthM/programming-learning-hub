@@ -69,15 +69,21 @@ widened.ts(9,6): error TS2345: Argument of type 'string' is not assignable to pa
 ```
 
 The value is literally `'shipped'`. The error is not about the value. It is
-about the type of the variable, which is `string`, because a `let` might hold
-any string tomorrow.
+about the variable's type, which is `string` — because a `let` might hold any
+string tomorrow.
+
+A **literal type** is a type with exactly one value — `'shipped'`, `42`, `true`.
+
+| Declared | Inferred type | Why |
+| --- | --- | --- |
+| `const s = 'shipped'` | `'shipped'` | It can never change |
+| `let s = 'shipped'` | `string` | It could be reassigned |
+| `{ status: 'shipped' }` | `{ status: string }` | The property is mutable |
+| `{ status: 'shipped' } as const` | `{ readonly status: 'shipped' }` | Frozen, deeply |
 
 ## The rule
 
 **A `const` holding a literal gets the literal type. Everything else widens.**
-
-That covers `let`, `var`, object properties and array elements — because all
-four can change.
 
 ```ts-errors properties.ts
 // file: properties.ts
@@ -163,22 +169,15 @@ For a `const` there is no guessing. It can never hold anything else, so the
 literal type is not an assumption. It is the whole truth about that variable
 for the rest of the program.
 
-Object properties follow the same logic. `const config = { mode: 'production' }`
-freezes the variable, and JavaScript cannot freeze the property, so the property
-might hold a different string later. `as const` is you promising it will not.
-
 ## Common mistakes
 
-- **Expecting `const` to make an object immutable.** It makes the *variable*
-  immutable.
-- **Passing a `let` where a literal union is wanted.** The commonest form of
-  this error. Use `const`, annotate the `let`, or use `as const`.
-- **Writing `let status: string = 'shipped'` to fix it.** That silences nothing
-  useful. Annotate with the union instead.
-- **Reaching for an enum to get named constants.** A union of strings does the
-  same job and disappears at compile time.
-- **Forgetting `as const` is deep.** On a big nested object it makes everything
-  readonly, which is usually what you want and occasionally a surprise.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `const` to make an object immutable | It freezes the **variable**, not the contents | `as const` |
+| Passing a `let` where a literal union is wanted | It widened to `string` | `const`, annotate the `let`, or `as const` |
+| `let status: string = 'shipped'` to "fix" it | Silences nothing useful | Annotate with the union instead |
+| An enum just for named constants | Extra runtime output | A union of string literals |
+| Forgetting `as const` is deep | A big nested object becomes entirely readonly | Usually what you want — occasionally a surprise |
 
 ## Practice
 
@@ -249,3 +248,11 @@ Note what is not on that list: `log(chosen as Level, ...)`. It compiles and
 checks nothing, because `chosen` really can hold any string.
 
 </details>
+
+:::keypoints
+- A literal type has one value; a union of them is how you model a fixed set.
+- `const` keeps the literal type, `let` widens to `string`.
+- Object properties widen too, because they are mutable — `as const` stops that.
+- `as const` is deep, and makes everything `readonly`.
+- A string-literal union does an enum's job and disappears at compile time.
+:::

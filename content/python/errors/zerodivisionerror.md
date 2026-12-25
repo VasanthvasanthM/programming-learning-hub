@@ -38,6 +38,15 @@ ZeroDivisionError: division by zero
 
 The division is where it failed; the empty list is the actual problem.
 
+**Which cause is yours?**
+
+| What the divisor is | Likely cause | Jump to |
+| --- | --- | --- |
+| `len(items)` | The collection is empty | [Cause 1](#cause-1-averaging-an-empty-collection) |
+| A total or a count | It legitimately came to zero | [Cause 2](#cause-2-a-percentage-of-a-total-that-is-zero) |
+| Read from a file or an API | The data contained a zero | [Cause 3](#cause-3-a-value-parsed-from-data) |
+| Deliberately zero | [Use floats, which give `inf`](#if-you-really-want-infinity) | — |
+
 ## The three operators that raise it
 
 ```python
@@ -181,3 +190,11 @@ division result never could.
 3. If it is a `len()`, the collection is empty — the bug is upstream.
 4. Decide what the empty case means: a default, `None`, or a raised error with
    a message that says which input was empty.
+
+:::keypoints
+- `/`, `//` and `%` all raise it; only float division can give `inf` instead.
+- The commonest case by far is `total / len(items)` on an empty collection.
+- Guard the divisor, not the division: `if items:` before you average.
+- A zero that arrived from data is a data problem — decide what the answer should be.
+- `0 / 0` is undefined in every form; `float("nan")` is what you want if you need a placeholder.
+:::

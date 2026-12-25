@@ -46,6 +46,26 @@ order_id | customer   | status
 `JOIN` and `INNER JOIN` are identical. The rule is one sentence: **a row
 appears only if the `ON` condition finds a match on both sides.**
 
+:::syntax
+```sql
+SELECT ...
+FROM a
+JOIN b ON a.key = b.a_key;
+```
+:::
+
+:::warning
+An inner join drops unmatched rows from **both** sides, silently. If the result
+should have as many rows as the left table, compare the counts.
+:::
+
+| | `ON` | `WHERE` |
+| --- | --- | --- |
+| On an inner join | Same result | Same result |
+| On an outer join | Keeps unmatched rows | **Removes** them |
+
+So: put the join condition in `ON`, and row filters in `WHERE`.
+
 ## What disappears
 
 ```sql
@@ -282,17 +302,13 @@ applied afterwards can remove them again.
 
 ## Common mistakes
 
-**Expecting unmatched rows to survive.** They do not. Use `LEFT JOIN`.
-
-**Not noticing the row count fell.** Compare against the source table when
-the result should preserve it.
-
-**Joining on one column of a composite key.** Returns far more rows than
-intended.
-
-**Using `NATURAL JOIN`.** Its meaning changes when a column is added.
-
-**No index on the foreign key.** Correct and slow; check the plan.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting unmatched rows to survive | They do not | `LEFT JOIN` |
+| Not noticing the row count fell | Silent data loss | Compare against the source table |
+| Joining on one column of a composite key | Far more rows than intended | Join on every key column |
+| Using `NATURAL JOIN` | Its meaning changes when a column is added | Name the columns |
+| No index on the foreign key | Correct and slow | Check the plan, add the index |
 
 ## Practice
 
@@ -339,3 +355,11 @@ That is worth checking every time: the moment one of those relationships is
 one-to-many, every total in the query needs re-reading.
 
 </details>
+
+:::keypoints
+- An inner join keeps only rows that match on **both** sides.
+- Unmatched rows vanish without a word — the row count is your only warning.
+- On an inner join, `ON` and `WHERE` are interchangeable; on an outer join they are not.
+- A composite key needs every column in the `ON` clause.
+- `USING (col)` is a tidy shorthand; `NATURAL JOIN` is a liability.
+:::

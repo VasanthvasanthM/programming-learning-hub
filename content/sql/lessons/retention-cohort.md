@@ -72,6 +72,21 @@ Seven users across four monthly cohorts. A user's cohort is **the month of
 their first activity**, and it never changes afterwards — that permanence is
 what makes cohort comparison meaningful.
 
+A cohort table is a **triangle**: recent cohorts have not existed long enough to
+fill the later columns.
+
+| Rule | Why |
+| --- | --- |
+| Cohort = the user's **first** activity month | It must never change, or nothing is comparable |
+| `COUNT(DISTINCT user_id)` | `COUNT(*)` measures activity, not retention |
+| Month offset by calendar months | Months are not a fixed number of days |
+| Unobservable cells stay **empty** | A zero there reads as a failure |
+| Month 0 is always 100% | Anything else means a join dropped rows |
+
+:::warning
+A cohort table with no empty bottom-right corner is hiding something.
+:::
+
 ## Assigning the cohort and the offset
 
 ```sql
@@ -332,22 +347,14 @@ most damage.
 
 ## Common mistakes
 
-**Zeros in unobservable cells.** Makes recent cohorts look like failures.
-
-**`COUNT(*)` instead of `COUNT(DISTINCT user_id)`.** Measures activity, not
-retention.
-
-**A cohort derived from something mutable.** Users migrate between cohorts and
-nothing is comparable.
-
-**Date subtraction for the month offset.** Months are not a fixed number of
-days.
-
-**Month 0 below 100%.** The cohort size and the activity set disagree —
-usually a join that dropped rows.
-
-**Reading a cohort table without the triangle.** The bottom-right is always
-empty, and a table that fills it is hiding that.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Zeros in unobservable cells | Recent cohorts look like failures | Leave them empty |
+| `COUNT(*)` instead of `COUNT(DISTINCT user_id)` | Measures activity, not retention | Count users |
+| A cohort derived from something mutable | Users migrate between cohorts and nothing is comparable | Use first activity |
+| Date subtraction for the month offset | Months are not a fixed number of days | Calendar-month arithmetic |
+| Month 0 below 100% | The cohort size and the activity set disagree | Find the join that dropped rows |
+| Reading the table without the triangle | The bottom-right is always empty | Expect it |
 
 ## Practice
 
@@ -430,3 +437,11 @@ arithmetic, guarding the count once at the `observable` step is enough — every
 percentage and comparison derived from it stays honest without a second guard.
 
 </details>
+
+:::keypoints
+- The cohort is the user's first activity month, and it must never change.
+- Retention counts **distinct users**, never events.
+- The month offset is calendar months, not a day count divided by 30.
+- Leave unobservable cells empty — a zero there is a lie about the data.
+- Month 0 is 100% by construction; if it is not, a join lost rows.
+:::

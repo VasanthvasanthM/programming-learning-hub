@@ -50,6 +50,21 @@ Lin Wei    | 104      | Mouse           | 2
 Four tables, three joins. Each `JOIN` attaches a table to **everything joined
 so far**, not just the table on the line above.
 
+Read a multi-table join as a **pipeline**: each `JOIN` takes the result so far
+and widens it.
+
+| Shape | Watch for |
+| --- | --- |
+| A → B → C, each one-to-many | Row count multiplies at each step |
+| Two one-to-many branches off **one** parent | **Fan-out** — totals multiply |
+| An inner join after a left join | The preservation is undone |
+| A junction table (many-to-many) | Two joins, one each side |
+
+:::warning
+Fan-out is the dangerous one: two one-to-many joins off the same parent make
+every `SUM` and `COUNT` wrong. Aggregate each branch **first**, then join.
+:::
+
 ## Read it as a pipeline
 
 ```text
@@ -324,18 +339,13 @@ tests those nulls, gets unknown, and drops them.
 
 ## Common mistakes
 
-**Two one-to-many joins off the same parent.** Totals multiply. Aggregate
-each branch first.
-
-**An inner join after a left join.** Undoes the preservation.
-
-**Not tracking granularity.** Every `SUM` and `COUNT` depends on it.
-
-**`COUNT(*)` when you meant `COUNT(DISTINCT o.id)`.** Counts lines, not
-orders.
-
-**A chain of ten tables in one query.** Split it with CTEs; the planner and
-the reader both do better.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Two one-to-many joins off the same parent | Totals multiply | Aggregate each branch first |
+| An inner join after a left join | Undoes the preservation | Keep the chain all-left |
+| Not tracking granularity | Every `SUM` and `COUNT` depends on it | Say what one row means at each step |
+| `COUNT(*)` where you meant `COUNT(DISTINCT o.id)` | Counts lines, not orders | Count the right thing |
+| Ten tables in one query | The planner and the reader both struggle | Split it with CTEs |
 
 ## Practice
 
@@ -376,3 +386,11 @@ correct at that granularity — each line is counted exactly once. The
 for order 101 and nothing in the output would say so.
 
 </details>
+
+:::keypoints
+- Each join widens the running result — read it as a pipeline, left to right.
+- Always know what **one row** means at each stage; that is "granularity".
+- Two one-to-many branches off one parent multiply your totals: aggregate first.
+- An inner join anywhere in the chain cancels every left join before it.
+- Past a few tables, CTEs beat one long `FROM` clause.
+:::

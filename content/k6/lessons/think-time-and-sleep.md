@@ -26,7 +26,25 @@ faq:
 That is the whole feature. Use it to stand in for the time a real person
 spends reading a page or filling in a form.
 
+On this page you will learn:
+
+- what think time stands in for, and what it costs to leave out
+- which metric `sleep()` inflates and which it leaves alone
+- why sleeping does not slow an arrival-rate test down
+- why identical think time is worse than randomised think time
+
 ## Example
+
+:::syntax
+```k6
+import { sleep } from 'k6';
+
+sleep(0.3);                    // a fixed pause, in SECONDS
+sleep(1 + Math.random() * 3);  // between 1 and 4 seconds
+```
+
+Seconds, not milliseconds, and it pauses only the virtual user that calls it.
+:::
 
 ```k6
 import http from 'k6/http';
@@ -103,6 +121,12 @@ Same 50 VUs. **300 times the load.**
 So "we tested 50 users and it was fine" means nothing on its own. You have to
 say whether those users were thinking.
 
+:::warning
+This is the single biggest source of load tests that are secretly far harsher
+than production. A VU count without a think time attached is not a traffic
+description, and the two readings differ by orders of magnitude.
+:::
+
 ## The metric it inflates
 
 ```text
@@ -115,6 +139,19 @@ like a broken service. It is just your own pause.
 
 **Read `http_req_duration` for latency.** Use `iteration_duration` to work out
 how long a VU is busy, not how fast the site feels.
+
+| Metric | Covers | Includes `sleep()`? | Read it to answer |
+| --- | --- | --- | --- |
+| `http_req_duration` | one request, first byte sent to last byte received | no | how fast is the service? |
+| `http_req_waiting` | time to first byte — the server's own thinking | no | is it the server or the transfer? |
+| `iteration_duration` | one whole run of the default function | **yes** | how long does one VU hold a slot? |
+| `group_duration` | one `group()` block | yes, if the sleep is inside it | how long does this step of the journey take? |
+
+:::warning
+A latency threshold on `iteration_duration` is asserting your own `sleep()`
+calls. It will fail every run on a realistic script, and the fix people reach
+for is removing the think time — which breaks the model instead of the gate.
+:::
 
 ## Sleep with an arrival-rate executor
 
@@ -187,6 +224,12 @@ costs you **VUs, not requests**.
 So if someone says "we added think time and the load dropped", they are using
 a VU-based executor.
 
+:::note
+Nothing is wrong in either case. They are answering different questions: one
+asks what a fixed set of clients produces, the other what it costs to serve a
+fixed arrival rate.
+:::
+
 ## Randomised think time
 
 ```k6
@@ -218,6 +261,22 @@ arrives in bursts instead of a steady stream.
 A service that handles a smooth 15 requests per second may fall over when 45
 arrive at once.
 
+Think time is a property of the journey, not a constant to copy:
+
+| Journey | Realistic think time |
+| --- | --- |
+| Reading an article | tens of seconds |
+| Browsing a catalogue | a few seconds per page |
+| Filling in a checkout form | a few seconds per field group |
+| A mobile app polling in the background | fixed interval, no variance |
+| A server-to-server API client | none at all |
+
+:::tip
+Randomise around the figure rather than replacing it. `sleep(1 + Math.random()
+* 3)` keeps an average near 2.5 seconds while scattering the arrivals, which
+is what real users do.
+:::
+
 > **No output block here.** This test is time-based and random, so the
 > iteration count changes every run. There is no fixed number to show you.
 
@@ -248,14 +307,16 @@ allocates 20 and allows up to 40.
 
 ## Common mistakes
 
-- **No sleep at all**, then calling the VU count a user count.
-- **Reading `iteration_duration` as latency.** It includes your sleep.
-- **The same sleep for every VU.** Creates bursts.
-- **Sleeping between assets a browser fetches in parallel.** It does not pause
-  between images.
-- **Expecting sleep to lower an arrival rate.** It uses VUs instead.
-- **Copying think time from another team.** 30 seconds suits an article. A
-  checkout is a few seconds. An API client is zero.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No sleep at all, then calling the VU count a user count | 50 VUs apply the traffic of thousands of real users | add think time, and quote throughput rather than VU count |
+| Reading `iteration_duration` as latency | the figure looks alarming because it contains your own pauses | read `http_req_duration`; `iteration_duration` tells you how long a VU is held |
+| Gating a threshold on `iteration_duration` | it fails every run on a realistic script | put latency gates on `http_req_duration` |
+| The same sleep for every VU | VUs wake in step and the load arrives in pulses | randomise around the figure, e.g. `sleep(1 + Math.random() * 3)` |
+| Sleeping between assets a browser fetches in parallel | the model is slower than any real client | pause between *pages*, not between the requests within one |
+| Expecting sleep to lower an arrival rate | the rate holds and the VU pool drains instead | sleep reduces load only under a VU-based executor |
+| Copying think time from another team | an article's 30 seconds gets applied to an API client | derive it from the journey being modelled |
+| A trailing sleep after the last request | `iteration_duration` grows while nothing extra is modelled | end the iteration at the last request |
 
 ## Practice
 
@@ -368,3 +429,13 @@ Three choices make this work:
   only inflates a metric.
 
 </details>
+
+:::keypoints
+- `sleep(n)` pauses one virtual user for `n` **seconds** and affects nobody else.
+- Without think time, 50 VUs can apply hundreds of times the load of 50 people.
+- `sleep()` is excluded from `http_req_duration` and included in `iteration_duration` — gate on the former.
+- Under a VU executor, sleeping lowers throughput. Under an arrival-rate executor, it spends VUs and the rate holds.
+- Identical think time makes VUs wake in step and arrive in bursts. Randomise around the figure.
+- `VUs needed = arrival rate × iteration duration` sizes `preAllocatedVUs` for you.
+- Think time belongs to the journey: tens of seconds for an article, zero for a server-to-server client.
+:::

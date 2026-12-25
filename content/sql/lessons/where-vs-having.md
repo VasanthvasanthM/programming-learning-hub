@@ -31,6 +31,20 @@ Does the condition mention COUNT, SUM, AVG, MIN or MAX?
 That is the whole rule. The rest of this page is why, and what goes wrong
 when it is ignored.
 
+**Which clause?**
+
+| Your condition | Clause | Why |
+| --- | --- | --- |
+| On a plain column | `WHERE` | Filters rows before the work |
+| On an aggregate | `HAVING` | Aggregates do not exist yet in `WHERE` |
+| Both | **Both** | Each part where it belongs |
+| On a column, written in `HAVING` | Legal | Same answer, more work — **or a different answer** if a join is involved |
+
+:::warning
+Case 4 is the one that bites: with a join, filtering in `HAVING` means the
+unwanted rows were **already counted** into the totals.
+:::
+
 ## Case 1 · only WHERE is legal
 
 ```sql
@@ -281,17 +295,12 @@ you.
 
 ## Common mistakes
 
-**An aggregate in `WHERE`.** Not available; the query errors.
-
-**A plain column condition in `HAVING`.** Same answer, more work — or, when
-a join is involved, a different answer.
-
-**Assuming the planner will optimise it.** PostgreSQL will push some
-conditions down; SQLite and MySQL generally will not. Write it in the right
-place.
-
-**Filtering a joined table in `HAVING`.** Almost always wrong. The rows are
-already in the totals by then.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| An aggregate in `WHERE` | The query errors | `HAVING` |
+| A plain column condition in `HAVING` | Same answer and more work — or, with a join, a **different** answer | `WHERE` |
+| Assuming the planner will optimise it | PostgreSQL pushes some conditions down; SQLite and MySQL generally do not | Write it in the right place |
+| Filtering a joined table in `HAVING` | The rows are already in the totals | `WHERE`, or the join's `ON` clause |
 
 ## Practice
 
@@ -325,3 +334,11 @@ members both earn 67000, would still be excluded for the right reason while
 Engineering's average would quietly include a 2023 hire.
 
 </details>
+
+:::keypoints
+- Put a condition in `WHERE` whenever it can go there — fewer rows reach the grouping.
+- `HAVING` is only for conditions on aggregates.
+- When both are needed, use both; they are not alternatives.
+- With a join, a row filter in `HAVING` gives a genuinely different answer.
+- Do not rely on the planner to move it for you.
+:::

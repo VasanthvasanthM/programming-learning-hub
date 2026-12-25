@@ -39,6 +39,17 @@ Promise { <pending> }
 `<pending>` means the work has started and not finished. The object you printed
 is the receipt, not the result.
 
+`Promise { <pending> }` means you logged the **promise**, not its value.
+
+**Which cause is yours?**
+
+| What you wrote | Likely cause | Jump to |
+| --- | --- | --- |
+| `console.log(getData())` | A missing `await` on the call | [Cause 1](#cause-1-a-missing-await-on-the-call) |
+| `await` on the wrong expression | Awaiting the container, not the call | [Cause 2](#cause-2-await-on-the-wrong-thing) |
+| `items.map(async ...)` | An array of promises | [Cause 3](#cause-3-map-with-an-async-callback) |
+| Stored, logged, then used | The log happened before it settled | [Cause 4](#cause-4-a-promise-stored-logged-then-used) |
+
 ## The fix, and what each form prints
 
 ```javascript
@@ -251,3 +262,11 @@ never the promise.
 4. For `map`, wrap the result in `await Promise.all(...)`.
 5. If you are at the top level of a CommonJS file, `await` is not allowed —
    see [await is only valid in async functions](/javascript/errors/await-only-valid-in-async/).
+
+:::keypoints
+- A pending promise in your output means the `await` is missing or misplaced.
+- An `async` function **always** returns a promise, even when it returns a plain value.
+- `map` with an async callback gives an array of promises — wrap it in `Promise.all`.
+- `JSON.stringify` on a promise gives `{}`, which hides the problem.
+- Check the call site: the `await` belongs on the call that returns the promise.
+:::

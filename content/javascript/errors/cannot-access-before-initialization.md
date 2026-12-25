@@ -40,6 +40,20 @@ ReferenceError: Cannot access 'count' before initialization
 `count` is known to belong to this scope — that is why the message can name it
 — but reading it before line 2 is forbidden.
 
+**At a glance**
+
+| Declaration | Before its line |
+| --- | --- |
+| `var x` | `undefined` — silent |
+| `let x` / `const x` | **Throws** — the temporal dead zone |
+| `class X` | Throws, same rule |
+| `function f()` | Fully usable |
+
+:::warning
+`typeof` does **not** protect you here. On a `let` in its dead zone, `typeof x`
+throws rather than returning `"undefined"`.
+:::
+
 ## The three declaration styles, side by side
 
 ```javascript
@@ -210,3 +224,11 @@ console.log("b sees", a);     // Cannot access 'a' before initialization
 Whichever module is reached second runs first, and reads a `const` from a
 module that has not finished evaluating. The fix is structural: move the shared
 value into a third module that both import, so neither depends on the other.
+
+:::keypoints
+- `let`, `const` and `class` are hoisted but left unreadable until their line runs.
+- That gap is the temporal dead zone, and it turns a silent `undefined` into an error.
+- `typeof` is not a safe guard for a name in its dead zone.
+- A `switch` has one block, so a `let` in one case is in scope in all of them.
+- Move the declaration above its first use; that is nearly always the fix.
+:::

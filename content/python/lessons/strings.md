@@ -21,10 +21,22 @@ faq:
     answer: Both locate a substring. find returns -1 when it is absent; index raises ValueError. Use find when absence is normal and index when it means something is wrong.
 ---
 
-A string is a sequence of characters, written in single or double quotes. It
-cannot be changed after it is made — every operation produces a new one.
+A string is a sequence of characters, written in single or double quotes.
+
+It **cannot be changed** after it is made. Every operation produces a new one.
 
 ## The methods you will use
+
+| Method | Does | Example result |
+| --- | --- | --- |
+| `.strip()` | Remove surrounding whitespace | `"  hi  "` → `"hi"` |
+| `.lower()` / `.upper()` | Change case | `"Hi"` → `"hi"` / `"HI"` |
+| `.replace(a, b)` | Swap every occurrence | `"a-b"` → `"a+b"` |
+| `.split(sep)` | Text → list | `"a,b"` → `['a','b']` |
+| `sep.join(items)` | List → text | `['a','b']` → `"a, b"` |
+| `.startswith()` / `.endswith()` | Test the ends | `True` / `False` |
+| `.find(x)` | Position, or `-1` | `3` |
+| `.isdigit()` | All digits? | `True` / `False` |
 
 ```python text.py
 text = "  Hello, World  "
@@ -46,8 +58,16 @@ Hello, there
 a, b, c
 ```
 
-`repr()` is worth the habit — it shows the quotes, so you can see leftover spaces
-and newlines that `print` hides.
+:::tip
+Get into the habit of `repr()` when debugging text. It shows the quotes, so you
+can see the leftover spaces and newlines that `print` hides.
+:::
+
+:::note
+`join` reads backwards at first — the **separator** goes first, as in
+`", ".join(items)`. The separator is the thing that knows how to join, and this
+way it works with any iterable.
+:::
 
 ## Asking questions about text
 
@@ -69,6 +89,13 @@ True
 True False
 ```
 
+| You want to know | Use |
+| --- | --- |
+| Is it in there at all? | `"csv" in name` |
+| Where is it? (absence is normal) | `.find()` — returns `-1` |
+| Where is it? (absence is a bug) | `.index()` — raises `ValueError` |
+| Does it start/end with it? | `.startswith()` / `.endswith()` |
+
 ## Why it works
 
 Strings are **immutable**: once made, the characters never change. Every method
@@ -88,13 +115,17 @@ hello
 HELLO
 ```
 
-This is the single most common beginner surprise with text, and it is not an
-oversight. Immutability is what lets a string be used as a dictionary key, be
-shared between parts of a program without defensive copying, and be hashed once
-and reused.
+:::warning
+This is the single most common beginner surprise with text. `text.strip()` on its
+own does nothing at all. You must assign the result.
+:::
 
-It also explains a performance rule. Adding strings in a loop builds a brand new
-string every time:
+It is not an oversight. Immutability is what lets a string be used as a dictionary
+key, be shared between parts of a program with no defensive copying, and be hashed
+once and reused.
+
+It also explains a performance rule — adding strings in a loop builds a brand new
+string every pass:
 
 ```python
 parts = ["a", "b", "c", "d"]
@@ -116,6 +147,15 @@ that finishes.
 
 ## Multi-line and escapes
 
+| Written | Means |
+| --- | --- |
+| `\n` | Newline |
+| `\t` | Tab |
+| `\"` | A literal double quote |
+| `\` | A literal backslash |
+| `r"..."` | Raw — backslashes stay literal |
+| `"""..."""` | Spans several lines |
+
 ```python
 block = """line one
 line two"""
@@ -134,20 +174,19 @@ quote: "hi"
 C:\new\table
 ```
 
+:::tip
 The `r` prefix matters for Windows paths and regular expressions, where `\n` and
-`\t` would otherwise be read as escapes.
+`\t` would otherwise be read as escapes. `"C:\new"` contains a newline.
+:::
 
 ## Common mistakes
 
-**Calling a method and ignoring the result.** `text.strip()` alone does nothing.
-Assign it.
-
-**`+` between a string and a number.** `TypeError`. Use an f-string.
-
-**Using `find` and forgetting `-1` is falsy-adjacent.** `if text.find("x"):` is
-wrong — position 0 is falsy and −1 is truthy. Use `if "x" in text:`.
-
-**Building strings with `+=` in a long loop.** Use `join`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `text.strip()` with no assignment | Nothing changes | `text = text.strip()` |
+| `"Total: " + 7` | `TypeError` | `f"Total: {7}"` |
+| `if text.find("x"):` | Wrong both ways — position `0` is falsy, `-1` is truthy | `if "x" in text:` |
+| `+=` in a long loop | Quadratic work | `"".join(parts)` |
 
 ## Practice
 
@@ -165,3 +204,11 @@ so each part is stripped separately. Splitting on `", "` instead would have
 failed on `,Mei`, which has no space after the comma — real input is rarely tidy.
 
 </details>
+
+:::keypoints
+- Strings are immutable: every "edit" returns a new string, so assign the result.
+- `split` turns text into a list; `sep.join(list)` turns it back.
+- `in` is the clearest membership test; `.find()` returns `-1`, `.index()` raises.
+- Use `"".join()` instead of `+=` when building a string in a loop.
+- `repr()` shows you the whitespace that `print` hides.
+:::

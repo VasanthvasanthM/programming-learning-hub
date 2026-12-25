@@ -35,6 +35,19 @@ The important word is **blocked**, not *failed*. The request left your machine,
 the server answered it, and the browser then refused to hand the answer to your
 code.
 
+:::warning
+CORS is enforced by the **browser** and configured on the **server**. Nothing
+you change in your JavaScript can grant access — the fix is always a response
+header, a proxy, or the same origin.
+:::
+
+| What you see | Means |
+| --- | --- |
+| No `Access-Control-Allow-Origin` | The server sent no CORS header at all |
+| Origin not allowed | It sent one, for a different origin |
+| Preflight failed | The `OPTIONS` request was not answered correctly |
+| Credentials with a wildcard | `*` is not allowed when sending cookies |
+
 ## What the server has to send
 
 Here is a real server answering a real request, so you can see the headers
@@ -240,3 +253,11 @@ fix. Your users will not be launching their browsers that way.
 
 **A CORS proxy you found on the internet.** You are sending every request, and
 every token in it, to a stranger's server.
+
+:::keypoints
+- The browser enforces CORS; the server decides it. Your code cannot opt out.
+- The request usually reached the server — only the **response** was withheld from your page.
+- Anything beyond a simple request triggers a preflight `OPTIONS` call.
+- With credentials, the origin must be named exactly — `*` is rejected.
+- The real fixes are a server header, a proxy, or serving from the same origin.
+:::

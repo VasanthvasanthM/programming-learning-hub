@@ -25,6 +25,32 @@ Flexbox and grid get the attention, and normal flow still lays out nearly every
 paragraph on the web. It has one rule worth internalising, and it is an
 asymmetry.
 
+On this page you will learn:
+
+- why `width: auto` fills and `height: auto` fits, and what follows from that
+- why `margin: auto` centres horizontally and never vertically
+- why a container collapses to nothing around floated children
+- where the mysterious few pixels under an image come from
+
+:::syntax
+```css
+.block  { width: auto; }         /* fill the container */
+.block  { height: auto; }        /* fit the content    */
+.block  { margin: auto; }        /* absorb leftover space — horizontally only */
+.parent { display: flow-root; }  /* contain floats, collapse no margins */
+```
+
+One axis expands, the other contracts. Almost all of normal flow follows from that asymmetry.
+:::
+
+| In normal flow | `auto` means | Because |
+| --- | --- | --- |
+| `width` on a block | fill the containing block | the width comes down from the viewport, so there is a definite number to take |
+| `height` on a block | fit the content | the height depends on how much text there is, which depends on the width |
+| `width` on a float, an inline-block, or an absolutely positioned box | shrink to fit | text has to be able to wrap around it |
+| `margin-left` / `margin-right` | absorb the leftover width | there *is* leftover width |
+| `margin-top` / `margin-bottom` | zero | there is never leftover height to absorb |
+
 ```html index.html
 <style>
   body { margin: 0; }
@@ -119,6 +145,14 @@ new block formatting context and a float inside one cannot escape it. This
 replaces the clearfix — the `::after { content: ""; display: table; clear:
 both }` hack that every stylesheet carried for a decade.
 
+:::note
+`display: flow-root` is the single declaration that retired the clearfix. It
+makes an element establish a new block formatting context and does nothing else —
+so it contains floats, it does not collapse margins with its children, and it
+brings none of the side effects that `overflow: hidden` or `display: inline-block`
+used to drag along when they were pressed into the same job.
+:::
+
 ## Inline boxes sit on a baseline
 
 ```html index.html
@@ -197,18 +231,14 @@ and `vertical-align: top` or `display: block` are the two ways out of it.
 
 ## Common mistakes
 
-**Expecting `margin: auto` to centre vertically in flow.** There is no
-leftover height for it to absorb. Use flexbox or grid.
-
-**A container collapsing around floated children.** Add `display: flow-root`
-rather than a clearfix.
-
-**`height: 100%` on a child whose parent has an auto height.** The percentage
-has nothing to resolve against and is ignored. Give the parent a height, or
-use `dvh`, or use a grid.
-
-**Building columns with floats.** Flow was never meant for it. Flexbox and
-grid were.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `margin: auto` to centre vertically | The vertical margins resolve to `0px` and the box sits flush against the top | There is no leftover height to absorb — use flexbox or grid, which give the container a definite size on both axes |
+| A container collapsing around floated children | The parent is 0px tall even with an 80px child inside it | `display: flow-root` on the parent — it establishes a block formatting context and nothing else |
+| Still shipping a clearfix | Six lines of pseudo-element doing what one declaration does | `display: flow-root` replaced it entirely |
+| `height: 100%` on a child whose parent has an auto height | The percentage has nothing definite to resolve against and is ignored | Give the parent a height, use `dvh`, or use a grid |
+| Building columns with floats | Flow was never meant for it, and every float needs containing and clearing | Flexbox and grid were built for exactly this |
+| A few mysterious pixels under an image | The image is an inline box sitting on a text baseline, and the line box reserves room below it for descenders | `display: block` on the image, or `line-height: 0` on the wrapper |
 
 ## Practice
 
@@ -243,3 +273,12 @@ from "fill the container" to "shrink to fit", because an element that text
 wraps around must have a width the text can wrap around. The same
 shrink-to-fit rule applies to absolutely positioned boxes, inline-blocks and
 flex items, which is most of the cases where `auto` surprises people.
+
+:::keypoints
+- `width: auto` fills the container; `height: auto` fits the content. That asymmetry is the whole model.
+- `margin: auto` absorbs leftover space, and in flow there is leftover width but never leftover height.
+- Floating or absolutely positioning a box changes `width: auto` from "fill" to "shrink to fit".
+- A float is out of flow, so it adds nothing to its parent's height — `display: flow-root` contains it.
+- Every inline-level box sits on a text baseline by default, image and inline-block included.
+- Flow is designed for a document: a column of known width and unknown length. Flexbox and grid exist for everything else.
+:::

@@ -21,8 +21,9 @@ faq:
     answer: No. They are immutable, so there is no in-place change for a second name to observe. The issue only arises with lists, dicts, sets and your own objects.
 ---
 
-Assignment in Python points a name at an object. It never copies the object.
-Almost every surprise in this lesson comes from that one sentence.
+Assignment in Python points a name at an object. **It never copies the object.**
+
+Almost every surprise on this page comes from that one sentence.
 
 ## Two names, one list
 
@@ -40,10 +41,16 @@ print(a is b)
 True
 ```
 
-`a is b` asks whether they are the same object, and they are. There was only ever
-one list.
+`a is b` asks whether they are the **same object**, and they are. There was only
+ever one list.
 
 ## Making an actual copy
+
+| Want | Write |
+| --- | --- |
+| A second name for the same list | `b = a` |
+| A new list, same items | `b = a.copy()`, `list(a)` or `a[:]` |
+| A new list, new items all the way down | `b = copy.deepcopy(a)` |
 
 ```python
 a = [1, 2, 3]
@@ -60,8 +67,8 @@ print(a, b, a is b)
 
 ## Why it works — and why a copy is not enough
 
-A list holds **references**, not the items themselves. Copying the list copies
-the references, so both lists point at the same inner objects:
+A list holds **references**, not the items themselves. Copying the list copies the
+references, so both lists point at the same inner objects:
 
 ```python
 rows = [[1, 2], [3, 4]]
@@ -79,9 +86,15 @@ print(rows)
 [[1, 2, 99], [3, 4]]
 ```
 
-The inner change was visible through both names; the outer change was not. That
-is exactly what "shallow" means, and it is the default for `copy()`, `list()`,
-`a[:]` and `dict(d)`.
+The inner change was visible through both names. The outer change was not.
+
+| Change | Seen by the other name? |
+| --- | --- |
+| `shallow.append(...)` — the outer list | No |
+| `shallow[0].append(...)` — an inner list | **Yes** |
+
+That is exactly what "shallow" means, and it is the default for `copy()`,
+`list()`, `a[:]` and `dict(d)`.
 
 When you need everything duplicated:
 
@@ -99,8 +112,10 @@ print(rows, deep)
 [[1, 2], [3, 4]] [[1, 2, 99], [3, 4]]
 ```
 
-`deepcopy` is slower and can be surprising with objects that hold connections or
-files, so reach for it deliberately rather than by default.
+:::note
+`deepcopy` is slower and can be surprising with objects holding connections or
+open files. Reach for it deliberately, not by default.
+:::
 
 Immutable values sidestep the whole question:
 
@@ -116,7 +131,7 @@ print(a, b)
 ```
 
 `b += 1` could not change the object `5`, so it made a new one and pointed `b` at
-it. Numbers, strings and tuples behave this way, which is why this lesson is
+it. Numbers, strings and tuples all behave this way — which is why this lesson is
 really about lists, dicts, sets and your own classes.
 
 ## The mutable default argument
@@ -137,9 +152,13 @@ print(add("c"))
 ['a', 'b', 'c']
 ```
 
-The basket is not empty on the second call. The default was built once, when the
-function was defined, and every call that does not pass one shares it. The fix is
-always the same:
+:::warning
+The basket is not empty on the second call. The default is built **once**, when
+the function is defined — not on each call — so every call that does not pass one
+shares it.
+:::
+
+The fix is always the same:
 
 ```python
 def add(item, basket=None):
@@ -179,19 +198,21 @@ print(data)
 []
 ```
 
-Python passes the reference. The function can change the object, but assigning to
-the parameter name only moves the local name.
+Python passes the **reference**. So inside a function:
+
+| Doing this | Affects the caller |
+| --- | --- |
+| `items.append(x)`, `items.clear()`, `items[0] = x` | Yes |
+| `items = []`, `items = other` | No — only the local name moves |
 
 ## Common mistakes
 
-**`b = a` expecting a copy.** Use `a.copy()`.
-
-**`copy()` on nested data.** Only the outer level is new; use `copy.deepcopy`.
-
-**A list or dict as a default argument.** Use `None`.
-
-**Using `is` to compare values.** `is` asks "the same object", `==` asks "the
-same value". For anything but `None`, `True` and `False`, you want `==`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `b = a` expecting a copy | One list, two names | `b = a.copy()` |
+| `copy()` on nested data | Inner lists still shared | `copy.deepcopy(a)` |
+| A list or dict as a default argument | It remembers across calls | Default to `None`, build inside |
+| `is` to compare values | `is` asks "same object", not "same value" | `==`, except for `None`, `True`, `False` |
 
 ## Practice
 
@@ -210,3 +231,11 @@ alone — but both outer lists point at the same two inner lists, so writing int
 `b[0]` shows up in `a`.
 
 </details>
+
+:::keypoints
+- Assignment copies the reference, never the object.
+- `copy()`, `list()` and `a[:]` are all **shallow** — the items inside stay shared.
+- `copy.deepcopy()` duplicates everything, at a cost.
+- Never use a list or dict as a default argument; use `None`.
+- Inside a function, mutating the argument affects the caller; rebinding it does not.
+:::

@@ -36,6 +36,15 @@ Traceback (most recent call last):
 TypeError: 'int' object is not iterable
 ```
 
+**Which cause is yours?**
+
+| What you are looping over | Likely cause | Jump to |
+| --- | --- | --- |
+| A number | `range(n)` was meant | [Cause 1](#cause-1-a-number-where-a-range-was-meant) |
+| A function's result | It returned `None` | [Cause 2](#cause-2-a-function-that-returned-none) |
+| `a, b = something` | The right side is not a collection | [Cause 3](#cause-3-unpacking-something-that-is-not-a-collection) |
+| `f(*value)` | The star needs something iterable | [Cause 4](#cause-4-expanding-with-a-star) |
+
 ## Cause 1 · a number where a range was meant
 
 ```python
@@ -172,3 +181,11 @@ occasionally a surprise of its own when you meant to loop over a list of words.
 3. `int` → you probably wanted `range(n)`.
 4. Otherwise print `repr(value)` just above the loop and see what you really
    have.
+
+:::keypoints
+- `for x in 5:` is a type error — use `range(5)`.
+- A `None` here came from somewhere earlier, usually a function with a missing `return`.
+- Unpacking, `*` expansion and `in` all require an iterable, and report it the same way.
+- Iterable is not the same as subscriptable: a set is iterable but has no `[0]`.
+- Test with `iter(x)` in a `try`, not with `isinstance` against a long list of types.
+:::

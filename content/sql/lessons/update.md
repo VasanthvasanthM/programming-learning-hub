@@ -63,6 +63,26 @@ id | name             | rating
 One row changed because one row matched. The `WHERE` clause is not a safety
 feature bolted on to `UPDATE` — it **is** the statement's scope.
 
+:::syntax
+```sql
+UPDATE table
+SET col = value, other = other + 1   -- compute in SQL where you can
+WHERE condition;                      -- never omit this
+```
+:::
+
+:::warning
+`UPDATE` with no `WHERE` rewrites **every row**. Preview with the same `WHERE`
+as a `SELECT` first — always.
+:::
+
+| | |
+| --- | --- |
+| `SET n = n + 1` | Safe under concurrency |
+| `SET n = <value read earlier>` | A **lost update** waiting to happen |
+| `DEFAULT` | Fires on `INSERT`, **not** on `UPDATE` |
+| Zero rows affected | Almost always a wrong `WHERE`, not success |
+
 ## Several columns at once
 
 ```sql
@@ -353,18 +373,13 @@ double assignment.
 
 ## Common mistakes
 
-**No `WHERE`.** Updates every row. Preview with a `SELECT` first.
-
-**`SET n = <value computed in application code>`.** Lost updates under
-concurrency. Compute in SQL: `SET n = n + 1`.
-
-**Expecting `DEFAULT` to apply.** Defaults fire on `INSERT`, not `UPDATE`.
-
-**Treating zero affected rows as success.** It usually means the `WHERE`
-clause is wrong.
-
-**Expecting `UPDATE … FROM` to touch unmatched rows.** It joins; unmatched
-rows are left alone.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| No `WHERE` | Every row is updated | Preview with a `SELECT` first |
+| `SET n = <value computed in the application>` | Lost updates under concurrency | Compute in SQL: `SET n = n + 1` |
+| Expecting `DEFAULT` to apply | Defaults fire on `INSERT` only | Set the value explicitly |
+| Treating zero affected rows as success | Usually a wrong `WHERE` clause | Check the row count |
+| Expecting `UPDATE ... FROM` to touch unmatched rows | It joins; unmatched rows are left alone | Use a separate statement |
 
 ## Practice
 
@@ -431,3 +446,11 @@ this dataset has been ordered, so neither safeguard changes today's answer —
 and both change it the first week a new product is added.
 
 </details>
+
+:::keypoints
+- Run the `WHERE` as a `SELECT` before you run it as an `UPDATE`.
+- Compute new values in SQL (`SET n = n + 1`) so concurrent updates cannot be lost.
+- Column defaults apply on insert, never on update.
+- The affected-row count is information: zero usually means the filter is wrong.
+- Wrap a multi-statement change in a transaction.
+:::

@@ -55,6 +55,16 @@ Python guesses at a shadowing problem, which is not what happened — but the
 shape is the giveaway: **an attribute is missing from a module that clearly
 defines it.**
 
+**At a glance**
+
+| | |
+| --- | --- |
+| What it means | Two modules import each other, so one is still **half-run** when the other reads from it |
+| The tell | An attribute is missing from a module that clearly **does** define it |
+| Best fix | [Move the shared thing to a third module](#fix-1-move-the-shared-thing-to-a-third-module-best) |
+| Quick fix | [Import the module, not the name](#fix-2-import-the-module-not-the-name) |
+| Last resort | [Import inside the function](#fix-3-import-inside-the-function) |
+
 ## What actually happens, step by step
 
 1. You import `mod_a`. Python puts a half-built `mod_a` into `sys.modules` and
@@ -165,3 +175,11 @@ top, or someone will tidy it back.
 3. Ask what both ends actually need. That thing goes in a third module.
 4. If you cannot restructure now, switch `from x import y` to `import x` and
    read the attribute later.
+
+:::keypoints
+- A module is added to `sys.modules` **before** its body finishes running.
+- So a circular import gets a real but incomplete module, and fails on the first missing name.
+- `from x import name` fails harder than `import x`, because it reads the name immediately.
+- The durable fix is a one-way dependency: move the shared piece into a module both can import.
+- An import inside a function works, but it hides the cycle rather than removing it.
+:::

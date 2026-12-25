@@ -30,6 +30,24 @@ Everything below was really run. The examples use Terraform's **built-in**
 `terraform_data` resource, so they need no cloud account and no credentials —
 the mechanics are identical with a real provider.
 
+On this page you will learn how to:
+
+- run the loop — `init`, `validate`, `plan`, `apply`, `destroy`
+- read a plan: the symbols, and the line to look at first
+- tell the cheap checks that need no credentials from the one that does
+- save a plan so `apply` runs exactly what was reviewed
+- pin a provider version and know why the lock file is committed
+
+:::syntax
+```bash
+terraform init      # once per directory, and after changing providers
+terraform plan      # show what would change
+terraform apply     # make it happen
+```
+
+`plan` changes nothing. Only `apply` touches real infrastructure.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -89,9 +107,11 @@ Four block types, and they are most of the language:
 | `data` | Something to *read* rather than create |
 | `module` | A reusable group of resources |
 
-**`resource "terraform_data" "server"` reads as type then name.** Together they
-make the address `terraform_data.server`, which is how you refer to it
-everywhere else — in other resources, in state commands, in plan output.
+:::note
+`resource "terraform_data" "server"` reads as type then name. Together they make
+the address `terraform_data.server`, which is how you refer to it everywhere
+else — in other resources, in state commands, in plan output.
+:::
 
 ## Why it works — the init, plan, apply loop
 
@@ -212,11 +232,14 @@ Destroy complete! Resources: 1 destroyed.
 
 Five things to read off that.
 
-**`init` reports the providers.** Here it is Terraform's built-in one, so
-nothing was downloaded; with a real provider this is where the plugin is fetched
-and pinned.
+| Line in the output | What it tells you |
+| --- | --- |
+| `- terraform.io/builtin/terraform is built in to Terraform` | `init` reports the providers. Here it is the built-in one, so nothing was downloaded; with a real provider this is where the plugin is fetched and pinned |
+| `Plan: 1 to add, 0 to change, 0 to destroy.` | The line to read first. Any number in the destroy column on a production plan deserves a pause |
+| `No changes. Your infrastructure matches the configuration.` | Idempotence. The second run compares the same configuration against state that now matches it, and finds nothing to do |
+| `Destroy complete! Resources: 1 destroyed.` | `destroy` removed exactly what was in state — not everything in the account |
 
-**The plan uses symbols**, and they are worth learning:
+The fifth is the symbols, and they are worth learning:
 
 | Symbol | Meaning |
 | --- | --- |
@@ -226,14 +249,12 @@ and pinned.
 | `- destroy` | Will be removed |
 | `(known after apply)` | The value does not exist yet |
 
-**`Plan: 1 to add, 0 to change, 0 to destroy` is the line to read first.** Any
-number in the destroy column on a production plan deserves a pause.
-
-**Running `plan` again reports no changes.** That is idempotence: the second run
-compares the same configuration with state that now matches it, and finds
-nothing to do.
-
-**`destroy` removes exactly what is in state** — not everything in the account.
+:::warning
+`terraform destroy` removes everything in this configuration's state, and there
+is no undo. Anything created outside Terraform is left alone, which cuts both
+ways. Treat a destroy count you did not expect as a stop signal until you can
+name every line in it.
+:::
 
 ## fmt and validate — the cheap checks
 
@@ -291,15 +312,16 @@ An input variable with the name "missing" has not been declared. This
 variable can be declared with a variable "missing" {} block.
 ```
 
-**`fmt` aligns the `=` signs**, which matters more than it sounds: a consistent
-format means a diff shows only real changes rather than whitespace. Run
-`terraform fmt -check -recursive` in CI to fail a build on unformatted files.
+| Check | Needs credentials | Catches | Cannot catch |
+| --- | --- | --- | --- |
+| `terraform fmt` | No | Whitespace and alignment, so a later diff shows only real changes | Everything else |
+| `terraform validate` | No | Undeclared references, wrong types, missing required arguments — with file, line and what to do | Anything needing the provider's API |
+| `terraform plan` | **Yes** | A bucket name already taken, a quota, an invalid region | Failures that only a real apply produces |
 
-**`validate` catches undeclared references, wrong types and missing required
-arguments** — and names the file, the line and what to do about it. What it
-cannot catch is anything requiring the provider's API: a bucket name already
-taken, a quota, an invalid region. That is what `plan` is for, and `plan` needs
-credentials.
+:::tip
+Run `terraform fmt -check -recursive` in CI to fail a build on unformatted
+files. It costs a second and keeps whitespace out of every later diff.
+:::
 
 ## Saving a plan
 
@@ -311,14 +333,17 @@ $ terraform plan -out=tf.plan
 $ terraform apply tf.plan
 ```
 
-**This is the right shape for a pipeline.** Between a plan and an apply,
-somebody else could change something — applying a saved plan means what was
-reviewed is what happens, and Terraform refuses the apply if the state has moved
-underneath it.
+:::tip
+This is the right shape for a pipeline. Between a plan and an apply, somebody
+else could change something — applying a saved plan means what was reviewed is
+what happens, and Terraform refuses the apply if state has moved underneath it.
+:::
 
-Note that **a saved plan file contains your values in plain text**, including
-anything sensitive, so it is an artefact to handle carefully and not to publish
-as a build artefact.
+:::warning
+A saved plan file contains your values in plain text, including anything
+sensitive. Handle `tf.plan` like a secret, and never publish it as a build
+artefact.
+:::
 
 ## Providers — the part that needs the internet
 
@@ -358,14 +383,17 @@ selections it made above. Include this file in your version control repository
 Terraform has been successfully initialized!
 ```
 
-**Commit `.terraform.lock.hcl`.** It pins the exact provider versions and their
-checksums, so every machine and every CI run uses the same plugin. Without it,
-`~> 5.0` can resolve to a newer patch release on a colleague's laptop and
-produce a different plan.
+| File or setting | What it pins | What goes wrong without it |
+| --- | --- | --- |
+| `.terraform.lock.hcl` | Exact provider versions and their checksums | `~> 5.0` resolves to a newer patch release on a colleague's laptop and produces a different plan |
+| `required_version` | The Terraform version allowed to run this configuration | A newer Terraform writes a state file an older one refuses to read |
+| `version = "~> 5.0"` | The provider range `init` may choose from | `init` takes the newest major version and the configuration stops matching the provider |
 
-**Pin `required_version` too.** A newer Terraform can write a state file an
-older one refuses to read, which is an unpleasant way to discover that a
-colleague upgraded.
+:::warning
+Commit `.terraform.lock.hcl`. It is the only thing making every machine and
+every CI run use the same plugin, and discovering that a colleague upgraded by
+finding your state unreadable is an unpleasant way to learn this.
+:::
 
 ## Real-world scenarios
 
@@ -415,21 +443,15 @@ destroy a database" is a rule you can enforce mechanically from it.
 
 ## Common mistakes
 
-**Not committing `.terraform.lock.hcl`.** Provider versions then differ between
-machines.
-
-**Running `apply` without reading the plan.** The destroy count is the whole
-point of the plan.
-
-**Using `-target` as a normal workflow.** It applies part of a configuration and
-leaves state partially reconciled.
-
-**Treating `validate` as a safety check.** It cannot see the cloud.
-
-**Publishing a saved plan file.** It contains values in plain text.
-
-**Not pinning `required_version`.** A newer Terraform can make state unreadable
-by an older one.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Not committing `.terraform.lock.hcl` | Provider versions differ between machines, so the same files produce different plans | Commit the lock file; it pins versions and checksums |
+| Running `apply` without reading the plan | The destroy count — the whole point of the plan — goes unread | Read `Plan: N to add, N to change, N to destroy` every time |
+| Using `-target` as a normal workflow | Part of the configuration is applied and state is left partially reconciled | Keep `-target` for debugging; apply the whole configuration |
+| Treating `validate` as a safety check | It passes, then `apply` fails on a name already taken or a quota | `validate` never contacts the API — a `plan` with real credentials is the check |
+| Publishing a saved plan file | Values, including sensitive ones, are readable in plain text | Treat `tf.plan` as a secret; do not upload it as a build artefact |
+| Not pinning `required_version` | A colleague's newer Terraform writes state an older one refuses to read | Set `required_version` in the `terraform` block |
+| Deleting resources by hand after a failed apply | State and reality disagree, and the next plan is nonsense | Fix the cause and apply again — Terraform recorded what it already created |
 
 ## Practice
 
@@ -456,3 +478,12 @@ was **removed from the configuration** by an edit nobody meant to make, which a
 Until you can name which of those it is, do not apply. And this is exactly why
 `plan -out` plus review exists: the destroy count is reviewable evidence, and
 applying a saved plan guarantees the thing you read is the thing that runs.
+
+:::keypoints
+- `init` prepares a directory, `plan` shows what would change, `apply` does it, `destroy` removes what is in state.
+- Read `Plan: N to add, N to change, N to destroy` first — the destroy column is the one that bites.
+- `fmt` and `validate` need no credentials and catch no API errors; only `plan` talks to the provider.
+- `plan -out=tf.plan` then `apply tf.plan` guarantees the reviewed plan is the applied plan.
+- Commit `.terraform.lock.hcl` and pin `required_version`, or machines resolve different versions.
+- A saved plan file holds your values in plain text — never publish it as a build artefact.
+:::

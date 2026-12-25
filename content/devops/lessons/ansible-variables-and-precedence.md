@@ -29,6 +29,23 @@ Ansible does not merge them. It picks **one** and throws the rest away.
 
 Knowing which one wins is most of what makes Ansible variables confusing.
 
+On this page you will learn how to:
+
+- choose between `group_vars`, `host_vars`, play `vars:` and a role's `defaults/`
+- read the precedence ladder from its lowest rung to its highest
+- work out why editing `group_vars` sometimes changes nothing at all
+- see why two sibling groups are resolved alphabetically
+- keep secrets in the repository with `ansible-vault`
+
+:::syntax
+```yaml
+# group_vars/<group-name>.yml — applies to every host in that group
+<variable_name>: <value>
+```
+
+The file name picks the hosts. The *path* decides which rung of the ladder it is.
+:::
+
 ## Where variables live
 
 | Place | Example | Use for |
@@ -52,16 +69,42 @@ host_vars/
 └── web-3.yml            applies to web-3 only
 ```
 
-**The folder names are fixed.** Put `group_vars/web.yml` next to your inventory and
-every server in `web` picks it up. You do not reference it anywhere.
+:::note
+The folder names are fixed. Put `group_vars/web.yml` next to your inventory and
+every machine in the `web` group picks it up. You never reference the file from
+anywhere — the name *is* the wiring.
+:::
+
+## The precedence ladder
+
+Ansible's official list has 22 levels. These are the nine an ordinary playbook
+meets, lowest priority first:
+
+| Rung | Where it is defined | Priority | What it is for |
+| --- | --- | --- | --- |
+| 1 | `defaults/main.yml` in a role | Lowest of all | A default the caller is meant to change |
+| 2 | `group_vars/all.yml` | Low | Settings for every machine |
+| 3 | `group_vars/<group>.yml` | Low | Settings for one group |
+| 4 | `host_vars/<host>.yml` | Medium | The one machine that differs |
+| 5 | play `vars:` | Medium-high | This play only |
+| 6 | play `vars_files:` | Medium-high | Shared between plays |
+| 7 | `vars/main.yml` in a role | High | Internal constants |
+| 8 | `set_fact` | Higher | Values worked out at run time |
+| 9 | `--extra-vars`, or `-e` | **Beats everything** | A deliberate one-off |
+
+Three properties of that ladder cause almost all the confusion:
+
+| Property | Consequence |
+| --- | --- |
+| Ansible never merges definitions | It takes the highest rung and throws the rest away, without a warning |
+| Priority is positional | Only *where* you wrote the value matters; the value itself is irrelevant |
+| A child group beats its parent | But two *sibling* groups are merged alphabetically, so the later name wins |
 
 ## Why it works
 
-Ansible's official list has 22 levels. You will meet about nine.
-
-They are strictly ordered. The highest one wins. The rest are discarded.
-
-Here is the ladder, adding one level at a time:
+The rungs are strictly ordered, so the result is decided entirely by which ones
+happen to be defined. Here is that ladder worked out, adding one definition at a
+time:
 
 ```python
 # Low priority first. This is the subset of Ansible's 22-level list that
@@ -150,17 +193,23 @@ Look at the last row of the first table.
 
 `--extra-vars` wins with **7000** — the lowest number on the list.
 
-**Precedence is about where you wrote the value, never about the value itself.**
+:::note
+Precedence is about where you wrote the value, never about the value itself. The
+lowest number on the list won because it was passed on the command line.
+:::
 
 ### "I changed group_vars and nothing happened"
 
-That is the middle block. Three places define `app_port`:
+That is the middle block of the output. Three places define `app_port`:
 
-- `group_vars/web.yml` = 8081 → read, then thrown away
-- play `vars:` = 9090 → read, then thrown away
-- `vars/main.yml` = 9200 → **wins**
+| Definition | Value | What becomes of it |
+| --- | --- | --- |
+| `group_vars/web.yml` | 8081 | Read, then discarded |
+| play `vars:` | 9090 | Read, then discarded |
+| role `vars/main.yml` | 9200 | **Wins** |
 
-Nothing warns you. The group value is simply discarded.
+Nothing warns you. The group value is loaded and simply dropped, which is why
+editing it looks like it does nothing.
 
 ### Two groups, same level
 
@@ -169,14 +218,17 @@ The last block is the quiet one.
 A server is in `staging` and `webservers`. Both set `app_port`. The winner is
 decided by **alphabetical order of the group name**.
 
-Not by which is more specific. Not by which came first.
+Not by which group is more specific. Not by which was listed first.
 
-Rename `staging` to `stage` and the winner changes — with no edit to any variable
-file.
+:::warning
+Rename `staging` to `stage` and the winner changes, with no edit to any variable
+file at all. If two same-level groups define the same variable, the value is
+hostage to the group names.
+:::
 
 ## The two rules
 
-**1. Put tunables in `defaults/`, not `vars/`.**
+### 1. Put tunables in `defaults/`, not `vars/`
 
 | In a role | Priority | Put there |
 | --- | --- | --- |
@@ -186,10 +238,16 @@ file.
 `defaults/` is the bottom of the whole ladder. That is exactly what you want for
 something people should be able to override.
 
-**2. Give each variable one home.**
+### 2. Give each variable one home
 
 Most confusion is one variable defined at three levels by three people over two
 years. If it belongs to a group, it lives in `group_vars` and nowhere else.
+
+:::tip
+When you need a different value somewhere, override it from a rung *above* the
+one home — never by adding a second definition at the same level. One home plus
+one deliberate override stays readable; three definitions never do.
+:::
 
 ## Seeing where a value came from
 
@@ -204,7 +262,11 @@ $ ansible-inventory --host web-3
 
 This runs nothing. It just shows what the inventory gives that server.
 
-**It does not show play vars or role vars.** Those do not exist until a play runs.
+:::warning
+It does not show play vars or role vars, because those do not exist until a play
+runs. So this command can confidently report the value you expect while the
+playbook goes on to use a different one.
+:::
 
 ```yaml
     - name: Show the value and where we are
@@ -234,10 +296,12 @@ playbook forever without cluttering normal runs.
 | `register` | That server, the rest of the play |
 | `set_fact` | That server, the rest of the run |
 
-**Both are per-server.** `set_fact` on `web-1` defines nothing on `web-2`.
-
-Need a value everywhere? Calculate it once with `run_once: true`, or put it in
+:::warning
+Both are per-host. A `set_fact` that ran on `web-1` defines nothing at all on
+`web-2`, so a later task on another machine fails with an undefined variable.
+Need the value everywhere? Work it out once with `run_once: true`, or put it in
 `group_vars`.
+:::
 
 ## `--extra-vars` always wins
 
@@ -251,17 +315,22 @@ Nothing overrides extra-vars. Not even `set_fact`.
 That makes it right for a one-off — a maintenance run, a quick test. And wrong for
 anything routine.
 
-**The trap: it wins silently.** A deploy script with `-e app_env=staging` left in
-it beats every file in your repository. Reading the variable files will never
-explain why.
-
-**When a value makes no sense, check the command line before the files.**
+:::warning
+It wins silently. A deploy script with `-e app_env=staging` left in it beats
+every file in your repository, and reading those files will never explain why.
+When a value makes no sense, check the command line before the files.
+:::
 
 ## Secrets — `ansible-vault`
 
-Some variables are passwords. Vault encrypts them so they can live in git.
+Some variables are passwords. Vault encrypts them so they can live in version
+control alongside everything else.
 
-An encrypted `group_vars/web.yml` is still `group_vars` — same rung on the ladder.
+:::note
+Encryption does not move a variable on the ladder. An encrypted
+`group_vars/web.yml` is still `group_vars`, at exactly the same rung, and a play
+`vars:` block still beats it.
+:::
 
 | Command | Does |
 | --- | --- |
@@ -288,14 +357,24 @@ Vault password:
 $ ansible-playbook site.yml --vault-password-file ~/.vault_pass
 ```
 
-**Use `encrypt_string`.** It encrypts one value, so the rest of the file stays
-readable. Encrypt the whole file and every change becomes an unreviewable diff.
+:::tip
+Prefer `encrypt_string`. It encrypts one value, so the rest of the file stays
+readable and reviewable. Encrypt a whole file and every change to it becomes a
+diff nobody can review.
+:::
 
-**`--vault-password-file` is for scheduled runs.** No prompt. But that file is now
-the secret — keep it out of the repository.
+| How the password is supplied | Use for |
+| --- | --- |
+| `--ask-vault-pass` | A run you are sitting in front of |
+| `--vault-password-file ~/.vault_pass` | Scheduled and automated runs — no prompt |
+| `ANSIBLE_VAULT_PASSWORD_FILE` | The same, set once in the environment |
 
-**Vault protects the repository, not the server.** Anyone who can run the playbook
-can read every secret in it, because the playbook has to decrypt them to work.
+:::warning
+Vault protects the repository, not the server. Anyone who can run the playbook
+can read every secret in it, because the playbook must decrypt them to work. And
+a `--vault-password-file` is itself the secret now — keep it out of the
+repository.
+:::
 
 ## Real-world scenarios
 
@@ -325,14 +404,16 @@ Facts are per-server. The task only ran where it ran.
 
 ## Common mistakes
 
-- Tunables in `vars/` instead of `defaults/`. Nobody can override them.
-- Defining one variable at three levels. Only the top one applies.
-- Expecting Ansible to merge values. It picks one.
-- Assuming the more specific group wins. Same-level groups go alphabetically.
-- Leaving `-e` in a deploy script. It silently beats everything.
-- Expecting `set_fact` to apply everywhere. It is per-server.
-- Debugging by reading only the files. Check `ansible-inventory` and the command
-  line.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Tunables in `vars/` instead of `defaults/` | Nobody can override them, because `vars/` sits near the top of the ladder | Move anything a caller may want to change into `defaults/main.yml` |
+| Defining one variable at three levels | Two of the three are read and discarded, with no warning | Give each variable one home, and override from a layer above |
+| Expecting Ansible to merge values | You get one of them, not a combination | It picks the highest rung; there is no merge |
+| Assuming the more specific group wins | Two groups at the same level are resolved alphabetically instead | Keep same-level groups from defining the same variable, or use `host_vars` |
+| Leaving `-e` in a deploy script | It silently beats every file in the repository, forever | Keep extra-vars for genuine one-offs; put routine settings in files |
+| Expecting `set_fact` to apply everywhere | It is defined only on the host whose task ran | `run_once: true`, or put the value in `group_vars` |
+| Debugging by reading only the variable files | The winning definition may be a role's `vars/`, a `set_fact`, or the command line | Check `ansible-inventory --host`, then `debug` inside the play, then the command line |
+| Reading `ansible-inventory --host` as the final answer | It shows inventory variables only — play vars and role vars do not exist yet | Confirm inside the play with `debug` and `verbosity: 1` |
 
 ## Practice
 
@@ -348,16 +429,29 @@ What happens?
 **Every web server goes back to 8080.** `vars/main.yml` sits near the top of the
 ladder, `group_vars` sits in the middle. The role's new file wins everywhere.
 
-**Why it is hard to find:** `group_vars/web.yml` still says 8081, and is still
-being loaded. Even `ansible-inventory --host web-1` reports 8081 — because that
-command only reads *inventory* variables, and role vars do not exist yet.
-
-So the tool you reach for shows the value you expect, while the playbook uses a
-different one.
+:::warning
+It is hard to find because every tool agrees with you. `group_vars/web.yml` still
+says 8081 and is still being loaded. Even `ansible-inventory --host web-1`
+reports 8081, because that command reads *inventory* variables only and role vars
+do not exist until a play runs. The tool you reach for shows the value you
+expect, while the playbook quietly uses another.
+:::
 
 **The fix is to delete the new file.** Documenting a default is a fine idea.
 `vars/main.yml` is the wrong place for it — the default was already in
 `defaults/main.yml`.
 
-**The rule to adopt:** every variable gets one home, chosen when you create it.
-Override from a layer above, never by adding a second definition.
+:::tip
+Every variable gets one home, chosen the day you create it. Override from a layer
+above when you must, never by adding a second definition somewhere else.
+:::
+
+:::keypoints
+- Ansible never merges variable definitions. The highest rung wins and the rest are discarded, silently.
+- Priority depends on *where* you wrote the value, never on the value itself.
+- Role `defaults/main.yml` is the lowest rung of all and `vars/main.yml` is near the top — tunables go in the first.
+- `--extra-vars` beats everything, which makes it right for a one-off and wrong inside a deploy script.
+- Two sibling groups defining the same variable are resolved alphabetically, so renaming a group can change a value.
+- `register` and `set_fact` are per-host. Neither defines anything on another machine.
+- `ansible-inventory --host` shows inventory variables only, so it can report a value the playbook will not use.
+:::

@@ -34,6 +34,20 @@ console.log([10, 9, 100, 1].sort());
 Nothing failed. The array was sorted — as text. `"100"` comes before `"9"` for
 the same reason `"apple"` comes before `"banana"`: the first character decides.
 
+:::warning
+`sort()` with no comparator converts every element to a **string**, so `[1, 10, 2]`
+is the sorted order. For numbers you must pass `(a, b) => a - b`.
+:::
+
+**Which mistake is yours?**
+
+| What you see | Likely cause | Jump to |
+| --- | --- | --- |
+| The original array changed too | `sort` mutates | [Mistake 1](#mistake-1-sort-mutates) |
+| The order is nearly right | A comparator returning a boolean | [Mistake 2](#mistake-2-a-comparator-that-returns-a-boolean) |
+| Accented or uppercase text sorts oddly | Comparing strings with `<` | [Mistake 3](#mistake-3-comparing-strings-with-or) |
+| Holes at the end, odd placement | `undefined`, `null` or `NaN` in the array | [Mistake 4](#mistake-4-undefined-null-and-nan-in-the-array) |
+
 ## The fix, and what a comparator returns
 
 ```javascript
@@ -250,3 +264,11 @@ sorting twice a valid way to sort by two keys.
 4. Result completely unsorted? Look for `NaN` or `undefined` in the array.
 5. Names or filenames? Use `localeCompare`, with `numeric: true` for anything
    containing digits.
+
+:::keypoints
+- The default sort is **lexicographic**, even for numbers.
+- A comparator must return a negative number, zero or a positive number — not a boolean.
+- `sort` mutates and returns the same array; `toSorted` returns a new one.
+- Use `localeCompare` for text a person will read.
+- Sort is stable, which is how you sort by two keys: least significant first.
+:::

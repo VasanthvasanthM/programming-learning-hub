@@ -29,6 +29,22 @@ a tag never moves. That is what makes tags right for marking released versions:
 
 Every command below has a plain description and a real example.
 
+On this page you will learn how to:
+
+- tell a lightweight tag from an annotated one, and why only one is fit to publish
+- stamp a build with `git describe`, including the `-dirty` marker
+- push and delete tags, which are separate from pushing commits
+- number a release, and sort versions without picking the wrong one
+
+:::syntax
+```bash
+git tag -a v1.0 -m "First public release"
+git push origin v1.0
+```
+
+`-a` makes it annotated. The push is a separate step, every time.
+:::
+
 ## The commands at a glance
 
 | Command | What it does |
@@ -102,12 +118,16 @@ v0.9            Add the opening hours line
 v1.0            First public release
 ```
 
+:::warning
 Look at `v0.9`. It has no message of its own, so Git fell back to showing the
 **commit's** message. Anyone skim-reading that list would think `v0.9` was
 annotated and described as "Add the opening hours line", which is simply the
 commit it happens to sit on.
+:::
 
-**Rule of thumb.** If it leaves your machine, use `-a`.
+:::tip
+Rule of thumb: if it leaves your machine, use `-a`.
+:::
 
 ## git show — read a tag
 
@@ -143,8 +163,10 @@ $ git log --oneline --decorate
 d88add6 Add the home page
 ```
 
+:::note
 Two tags on one commit is perfectly normal. The commit does not know about
 them — tags point at commits, never the other way round.
+:::
 
 ## git tag -a <commit> — tag something older
 
@@ -198,8 +220,10 @@ v1.0-1-g4d724aa
 | `--always` | Fall back to a commit name when there are no tags at all |
 | `--dirty` | Append `-dirty` if the folder has uncommitted changes |
 
+:::tip
 `--dirty` matters more than it looks: it is how you find out that the build
 being debugged was made from code nobody ever committed.
+:::
 
 ## git push — tags are not pushed by default
 
@@ -223,8 +247,10 @@ To github.com:riverside/shop-site.git
  * [new tag]         v0.9 -> v0.9
 ```
 
-**Prefer pushing tags by name.** `--tags` sends every tag you have, including
+:::warning
+Prefer pushing tags by name. `--tags` sends every tag you have, including
 private bookmarks and any mistakes you have not cleaned up yet.
+:::
 
 ## git tag -d — delete a tag
 
@@ -239,10 +265,12 @@ To github.com:riverside/shop-site.git
  - [deleted]         v0.9
 ```
 
-**Think before deleting a published tag.** Anyone who already fetched it still
-has it, and anything that pinned that version — a package manager, a deployment
+:::warning
+Think before deleting a published tag. Anyone who already fetched it still has
+it, and anything that pinned that version — a package manager, a deployment
 script, a container image — may now break. For a release that turned out to be
 wrong, publishing `v0.9.1` is nearly always better than deleting `v0.9`.
+:::
 
 ## Version numbers, and choosing the next one
 
@@ -400,23 +428,14 @@ ones, or `--always` to fall back to a commit name.
 
 ## Common mistakes
 
-**Using a lightweight tag for a release.** No author, no date, no message, no
-signature — and `git describe` ignores it by default. Always `-a` for anything
-public.
-
-**Forgetting that tags are not pushed.** The single most common tag problem.
-`git push origin <tag>` is a separate step, every time.
-
-**Moving a published tag.** Everyone who fetched it keeps the old one. The same
-version name then means two different things, which is the worst possible
-outcome for something whose only job is to be unambiguous.
-
-**Sorting versions as text.** `v1.10.0` sorts before `v1.9.0` alphabetically.
-Use `git tag --sort=version:refname`.
-
-**Tagging a commit that is not on any branch.** Perfectly legal and very
-confusing later. Tag the commit you actually released, and check with
-`git branch --contains <tag>`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A lightweight tag for a release | No author, date, message or signature, and `git describe` ignores it | `git tag -a` for anything public |
+| Forgetting tags are not pushed | The commits arrive, the release marker does not | `git push origin <tag>`, every time |
+| Moving a published tag | One version name means two different things on two machines | Publish `v0.9.1` instead of redefining `v0.9` |
+| Sorting versions as text | A deploy script picks `v1.9.0` over `v1.10.1` the moment you reach 1.10 | `git tag --sort=version:refname` |
+| Tagging a commit on no branch | Legal, and very confusing a year later | Check with `git branch --contains <tag>` |
+| Deleting a published tag | Anything that pinned that version may break | Release a new patch version instead |
 
 ## Practice
 
@@ -434,3 +453,12 @@ If `v1.2.0` is not listed, `git push origin v1.2.0` fixes it. That is also the
 reason release pipelines are usually triggered by the tag being pushed rather
 than by the commit: pushing the tag is a deliberate act, and it is the moment
 you are genuinely saying "this one is the release".
+
+:::keypoints
+- A branch moves with every commit; a tag never moves. That permanence is the point.
+- An annotated tag (`-a`) records who, when and why, and is the only kind that can be signed. If it leaves your machine, use `-a`.
+- `git push` never sends tags. `git push origin <tag>` is a separate step.
+- `git describe --tags --always --dirty` turns the history into a version string a running program can report.
+- `MAJOR.MINOR.PATCH`: break, add, fix. The parts to the right reset to zero.
+- Version numbers are not text — `v1.10.0` is newer than `v1.9.0`. Use `git tag --sort=version:refname`.
+:::

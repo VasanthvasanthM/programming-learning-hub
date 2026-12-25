@@ -21,8 +21,18 @@ faq:
     answer: __new__ creates the object and __init__ configures it. You almost never write __new__ — it matters only for immutable types and for metaclass work.
 ---
 
-`__init__` runs immediately after an object is created, and its job is to give
-that object its starting state.
+`__init__` runs immediately after an object is created. Its job is to give that
+object its starting state.
+
+:::syntax
+```python
+class Thing:
+    def __init__(self, required, optional=None):
+        self.required = required
+```
+
+The arguments you pass to `Thing(...)` go to `__init__`, minus `self`.
+:::
 
 ## The basics
 
@@ -43,8 +53,6 @@ print(b.owner, b.balance)
 ana 0
 ravi 100
 ```
-
-The arguments you pass to `Account(...)` go to `__init__`, minus `self`.
 
 ## Validate here, once
 
@@ -71,14 +79,21 @@ except ValueError as error:
 ValueError: balance must not be negative, got -5
 ```
 
+:::tip
 Checking in `__init__` means no later method has to wonder whether the object is
-in a sane state.
+in a sane state. One check, in one place.
+:::
 
 ## Why it works
 
-`Account("ana")` is really two steps. `__new__` creates an empty instance, and
-`__init__` is then called on it to fill it in. The call expression evaluates to
-the instance either way.
+`Account("ana")` is really **two** steps:
+
+| Step | Method | Job |
+| --- | --- | --- |
+| 1 | `__new__` | Creates the empty instance |
+| 2 | `__init__` | Fills it in |
+
+The call expression evaluates to the instance either way.
 
 ```python
 class Noisy:
@@ -100,9 +115,9 @@ print("3. result:", n.value)
 3. result: 7
 ```
 
-That ordering is why `__init__` cannot return anything. The object already
-exists and is already what the call will produce, so a return value would have
-nowhere to go — and Python refuses rather than ignoring it:
+That ordering is why `__init__` cannot return anything. The object already exists
+and is already what the call will produce, so a return value would have nowhere to
+go — and Python refuses rather than ignoring it:
 
 ```python
 class Wrong:
@@ -119,14 +134,18 @@ except TypeError as error:
 TypeError: __init__() should return None, not 'int'
 ```
 
-This matters in practice: a beginner trying `return self` or
-`return cls(...)` from `__init__` gets a clear error instead of silent
-nonsense.
+:::note
+This matters in practice: trying `return self` or `return cls(...)` from
+`__init__` gets a clear error instead of silent nonsense.
+
+You almost never write `__new__`. It matters only for immutable types and
+metaclass work.
+:::
 
 ## Several ways to build the same thing
 
-Python has no overloading — a second `__init__` simply replaces the first. Use a
-`classmethod` instead:
+Python has no overloading — a second `__init__` simply **replaces** the first.
+Use a `classmethod` instead:
 
 ```python
 class Date:
@@ -150,6 +169,12 @@ Date(2026, 12, 19)
 Date(2026, 12, 19)
 ```
 
+| Variation | Use |
+| --- | --- |
+| A small difference | A default argument |
+| A genuinely different input | A `@classmethod` such as `from_string` |
+| Two unrelated shapes | Two classes |
+
 `cls` is the class itself, so `from_string` keeps working in a subclass.
 
 ## Calling the parent's __init__
@@ -172,21 +197,19 @@ print(d.name, d.breed)
 Rex collie
 ```
 
-Forget the `super().__init__(name)` and `self.name` never exists, producing an
-`AttributeError` later from a method that assumed it.
+:::warning
+Forget `super().__init__(name)` and `self.name` never exists — producing an
+`AttributeError` later, from a method that assumed it was there.
+:::
 
 ## Common mistakes
 
-**Returning a value.** `TypeError: __init__() should return None`.
-
-**Forgetting `super().__init__()` in a subclass.** The parent's attributes are
-never set.
-
-**Heavy work in `__init__`.** Opening a connection there means constructing the
-object can hang or fail; do it in an explicit method.
-
-**A mutable default.** `def __init__(self, items=[])` shares one list across
-every instance — the same trap as in any function.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Returning a value | `TypeError: __init__() should return None` | Assign to `self` instead |
+| No `super().__init__()` in a subclass | `AttributeError` later, far from here | Call it first |
+| Heavy work in `__init__` | Constructing the object can hang or fail | Do it in an explicit method |
+| A mutable default | One list shared by every instance | `=None`, build it inside |
 
 ## Practice
 
@@ -208,3 +231,11 @@ instance its own. With `items=[]` as the default, both boxes would share one
 list and print `['x'] ['x']`.
 
 </details>
+
+:::keypoints
+- `__init__` configures an object that `__new__` has already created.
+- It must return `None` — the call already evaluates to the instance.
+- Validate in `__init__` so later methods can trust the object.
+- No overloading: use default arguments or a `@classmethod` constructor.
+- A subclass must call `super().__init__()` or the parent's attributes never exist.
+:::

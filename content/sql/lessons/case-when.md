@@ -49,6 +49,27 @@ Mouse           | 28.0  | budget
 `CASE` is an **expression**. It produces a value, so it belongs anywhere a
 value belongs — not just in `SELECT`.
 
+:::syntax
+```sql
+CASE WHEN condition THEN result      -- searched form: use this one
+     ELSE fallback END
+
+CASE column WHEN value THEN result   -- simple form: equality only
+     ELSE fallback END
+```
+:::
+
+| | Searched form | Simple form |
+| --- | --- | --- |
+| Compares with | Any condition | `=` only |
+| Can match `NULL` | Yes, via `IS NULL` | **No** — `WHEN NULL` never matches |
+| Use | Almost always | Short value maps |
+
+:::warning
+A missing `ELSE` means unmatched rows get `NULL`, and that null then spreads
+through any arithmetic downstream.
+:::
+
 ## Two forms
 
 The **searched** form takes full conditions:
@@ -344,19 +365,13 @@ branch unreachable.
 
 ## Common mistakes
 
-**Omitting `ELSE` by accident.** Unmatched rows become null and the null
-spreads.
-
-**Using the simple form with nulls.** `CASE col WHEN NULL` never matches.
-
-**Ordering the conditions wrong.** The first true one wins, so a broad
-condition placed first makes narrower ones dead code.
-
-**Mixing return types across branches.** Some databases error, SQLite
-quietly returns mixed types and the column becomes unpredictable.
-
-**Repeating a long `CASE` in `SELECT` and `WHERE`.** Compute it once in a
-subquery or a CTE.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Omitting `ELSE` by accident | Unmatched rows become null, and the null spreads | Always write `ELSE` |
+| The simple form with nulls | `CASE col WHEN NULL` never matches | The searched form plus `IS NULL` |
+| Ordering the conditions wrong | The first true one wins, so a broad condition makes later ones dead code | Narrowest first |
+| Mixing return types across branches | Some databases error; SQLite returns mixed types | One type per `CASE` |
+| Repeating a long `CASE` in `SELECT` and `WHERE` | Two copies to keep in step | Compute it once in a CTE |
 
 ## Practice
 
@@ -390,3 +405,11 @@ some platforms and the percentage would come out as `0` or `100` with nothing
 in between — a classic silently-wrong result.
 
 </details>
+
+:::keypoints
+- The searched form (`CASE WHEN cond`) handles everything; the simple form is equality only.
+- `CASE col WHEN NULL` never matches — nulls need `IS NULL` in the searched form.
+- The first true branch wins, so order narrowest to broadest.
+- Without `ELSE`, unmatched rows become null.
+- `SUM(CASE WHEN ... THEN 1 ELSE 0 END)` is the conditional-count idiom worth memorising.
+:::

@@ -21,8 +21,21 @@ faq:
     answer: Yes. finally runs on the way out whatever happens — normal end, exception, or return — which is why it is the right place for cleanup that must not be skipped.
 ---
 
-`try` runs code that might fail; `except` says what to do when a particular
+`try` runs code that might fail. `except` says what to do when a particular
 failure happens.
+
+:::syntax
+```python
+try:
+    ...                  # the line that might fail
+except SomeError as error:
+    ...                  # what to do about it
+else:
+    ...                  # only if nothing was raised
+finally:
+    ...                  # always, on every way out
+```
+:::
 
 ## The basic shape
 
@@ -59,9 +72,10 @@ print(parse("4x"))
 bad input: invalid literal for int() with base 10: '4x'
 ```
 
+:::tip
 `as error` gives you the exception object, which carries the message. Printing it
-is usually better than inventing your own, because it names the actual value
-that failed.
+usually beats inventing your own, because it names the actual value that failed.
+:::
 
 Several kinds at once:
 
@@ -102,10 +116,13 @@ print(risky([1, 2, 3]))
 0
 ```
 
-The function returns `0` and looks like it worked. There is no typo in the data —
-there is a typo in the code, and the bare `except` swallowed the `NameError`
-that would have pointed straight at it. This bug can live in a codebase for
-years.
+:::warning
+The function returns `0` and looks like it worked. There is no problem with the
+data — there is a **typo in the code**, and the bare `except` swallowed the
+`NameError` that would have pointed straight at it.
+
+This kind of bug lives in a codebase for years.
+:::
 
 Name the exception, and the real problem surfaces:
 
@@ -129,12 +146,11 @@ NameError: name 'totl' is not defined
 
 ## Why it works
 
-When something fails, Python creates an exception object and starts walking back
-up the call stack looking for a handler that matches its **type**. The first
-matching `except` wins; if none matches, the program stops and prints the
-traceback.
+When something fails, Python creates an exception object and walks back up the
+call stack looking for a handler that matches its **type**. The first matching
+`except` wins; if none matches, the program stops and prints the traceback.
 
-That matching is by class, and exceptions form a hierarchy:
+Matching is by class, and exceptions form a hierarchy:
 
 ```python
 print(ValueError.__mro__)
@@ -144,9 +160,14 @@ print(ValueError.__mro__)
 (<class 'ValueError'>, <class 'Exception'>, <class 'BaseException'>, <class 'object'>)
 ```
 
-So `except Exception` catches `ValueError`, and `except BaseException` — which is
-what a bare `except` means — also catches `KeyboardInterrupt` and `SystemExit`.
-That is why Ctrl-C stops working in a loop with a bare `except` in it.
+| You write | You catch |
+| --- | --- |
+| `except ValueError:` | Just that, and its subclasses |
+| `except Exception:` | Every ordinary error |
+| `except BaseException:` | Also `KeyboardInterrupt` and `SystemExit` |
+| `except:` (bare) | The same as `BaseException` |
+
+That is why **Ctrl-C stops working** in a loop with a bare `except` in it.
 
 Order matters, because the first match wins:
 
@@ -163,7 +184,9 @@ except ValueError:
 general handler ran
 ```
 
-Put the specific handlers first.
+:::note
+Put the **specific** handlers first and the general one last.
+:::
 
 ## else and finally
 
@@ -193,25 +216,30 @@ done with b
 None
 ```
 
+| Block | Runs |
+| --- | --- |
+| `try` | Always, first |
+| `except` | Only on a matching failure |
+| `else` | Only when nothing was raised |
+| `finally` | **Always**, including after a `return` |
+
 `finally` ran after the `return` in both paths. That is its purpose: closing a
 file, releasing a lock, restoring a setting.
 
-`else` keeps the `try` block narrow. Without it, the `return value` line would
-sit inside the `try`, and any `KeyError` raised *by the caller's code* further
-down would be caught by this handler by mistake.
+:::tip
+`else` keeps the `try` block narrow. Without it the `return value` line would sit
+inside the `try`, and a `KeyError` raised by code further down would be caught by
+this handler by mistake.
+:::
 
 ## Common mistakes
 
-**Bare `except:`.** Catch `Exception` at minimum, and a named type when you can.
-
-**A `try` block that is too wide.** Guard the one line that can fail, and put the
-rest in `else`.
-
-**Catching and then ignoring.** `except Exception: pass` deletes the evidence.
-Log it, or re-raise with a bare `raise`.
-
-**Using exceptions for ordinary control flow.** `dict.get()` is better than
-`try`/`except KeyError` when the key is routinely absent.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Bare `except:` | Swallows your typos and Ctrl-C | Name the type, or at minimum `except Exception:` |
+| A `try` block that is too wide | Catches failures from lines you never meant to guard | Guard the one risky line; put the rest in `else` |
+| `except Exception: pass` | Deletes the evidence | Log it, or re-raise with a bare `raise` |
+| Exceptions for ordinary control flow | Slow and noisy | `dict.get()` when a key is routinely absent |
 
 ## Practice
 
@@ -235,3 +263,11 @@ before the value is returned in both cases — it runs on the way out of the
 function, including the path that already has a return value.
 
 </details>
+
+:::keypoints
+- Catch the **specific** exception you expect, by name.
+- A bare `except:` also swallows typos and `KeyboardInterrupt` — never use it.
+- Specific handlers go before general ones; the first match wins.
+- `else` runs when nothing failed, and keeps the `try` block narrow.
+- `finally` always runs, even after a `return` — it is for cleanup.
+:::

@@ -39,6 +39,21 @@ The word **setting** tells you it was an assignment. **null** tells you a
 lookup returned nothing. Together they almost always mean a selector that
 matched no element.
 
+**`null` or `undefined`?**
+
+| You see | It means |
+| --- | --- |
+| `of null` | Something returned a deliberate "nothing" — usually `querySelector` |
+| `of undefined` | A name or property was never set |
+
+**Which cause is yours?**
+
+| What you are doing | Likely cause | Jump to |
+| --- | --- | --- |
+| `querySelector` then setting a property | The selector matches nothing | [Cause 1](#cause-1-the-selector-does-not-match) |
+| The element is in the HTML | The script ran too early | [Cause 2](#cause-2-the-script-ran-too-early) |
+| The element is added by other code | It does not exist yet | [Cause 3](#cause-3-the-element-is-created-later) |
+
 ## null and undefined, told apart
 
 ```javascript
@@ -241,3 +256,11 @@ the readable one.
    script tag.
 5. Still nothing → the element is created later. Use event delegation on a
    container that does exist.
+
+:::keypoints
+- `querySelector` returns `null` when nothing matches — it never throws.
+- `of null` almost always means a selector problem; `of undefined` means a missing value.
+- A script without `defer` runs before the elements below it exist.
+- Check the selector in the console first: `document.querySelector("...")`.
+- Fail loudly once at startup rather than guarding every use.
+:::

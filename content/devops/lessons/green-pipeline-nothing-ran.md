@@ -28,6 +28,23 @@ not mean anything was tested. These two sentences differ by more than people
 expect, and the gap between them is where bugs reach production with a tick next
 to them.
 
+On this page you will learn how to:
+
+- name the six things that turn a tick into a lie
+- read how Actions rolls a step conclusion up to a run
+- find a false green in a repository you did not write
+- add the one gate that catches every variant of this at once
+
+:::syntax
+```yaml
+      - shell: bash           # adds -o pipefail
+        run: npm test | tee test.log
+```
+
+Without `shell: bash`, a piped step reports the exit code of the last command in
+the pipe — always `tee`'s, always zero.
+:::
+
 ## The things that produce a false green
 
 | Cause | What the log shows |
@@ -122,14 +139,16 @@ a run where every job was skipped:
   run      success   <- this is what the branch protection rule sees
 ```
 
-**Only one of those five runs proved anything.** Two reported success having
-executed zero assertions, and two reported success while assertions were failing
-inside them. That is not a contrived set — each row is a defect this page has seen
-in a real repository.
+Only one of those five runs proved anything. Two reported success having executed
+zero assertions, and two reported success while assertions were failing inside
+them. That is not a contrived set — each row is a defect this page has seen in a
+real repository.
 
-**The last block is the worst case.** When every job is skipped the run is green,
-and a branch protection rule reading "all checks must pass" is satisfied by a run
-that did nothing at all.
+:::warning
+The last block is the worst case. When every job is skipped the run is green, and
+a branch protection rule reading "all checks must pass" is satisfied by a run that
+did nothing at all.
+:::
 
 ## Each cause, and the fix
 
@@ -152,8 +171,10 @@ success	test
 skipped	deploy
 ```
 
-**Fix:** grep your workflows for branch names and event names after any rename,
+:::tip
+The fix: grep your workflows for branch names and event names after any rename,
 and prefer `github.event.repository.default_branch` over a literal where it fits.
+:::
 
 ### `continue-on-error` left behind after a migration
 
@@ -164,8 +185,10 @@ and prefer `github.event.repository.default_branch` over a literal where it fits
 
 It was never removed. The job is green with three failing tests in the log.
 
-**Fix:** `continue-on-error` belongs on experimental matrix entries, not on the
+:::tip
+The fix: `continue-on-error` belongs on experimental matrix entries, not on the
 test step. If a test is flaky, quarantine that test, not the whole suite.
+:::
 
 ### A test runner that found nothing
 
@@ -179,7 +202,7 @@ $ echo $?
 A refactor moved the tests out of the configured `testMatch` directory. The
 runner found nothing, and `--passWithNoTests` told it that was fine.
 
-**Fix:** make the count a gate.
+The fix is to make the count a gate.
 
 ```yaml
       - name: Tests must actually run
@@ -192,9 +215,10 @@ runner found nothing, and `--passWithNoTests` told it that was fine.
           '
 ```
 
-**A floor on the test count catches every variant of this.** It catches a bad
-glob, a config path that moved, an empty checkout, and a runner that silently
-skipped a suite.
+:::tip
+A floor on the test count catches every variant of this: a bad glob, a config
+path that moved, an empty checkout, and a runner that silently skipped a suite.
+:::
 
 ### Pipes without `pipefail`
 
@@ -210,8 +234,10 @@ zero. Write the shell out explicitly:
         run: npm test | tee test.log
 ```
 
-**This is the quietest one**, because the log contains the failing test output and
+:::warning
+This is the quietest one, because the log contains the failing test output and
 the step is still green. Anyone scrolling the log sees failures and a tick.
+:::
 
 ### A `paths:` filter and a required check
 
@@ -227,9 +253,11 @@ so this one blocks the merge rather than faking a pass. It is the same
 misconfiguration, with the opposite symptom, which is why people fix it by
 removing the filter and lose the speedup.
 
-**Fix:** keep the filter and add a second workflow with the same job name,
+:::tip
+The fix: keep the filter and add a second workflow with the same job name,
 inverted paths, and a step that exits zero. The required check then always
 reports.
+:::
 
 ## Auditing a repository
 
@@ -249,9 +277,11 @@ $ gh run view 12584551770 --json jobs --jq '[.jobs[].steps[].conclusion] | group
 }
 ```
 
-**Twenty green runs and zero failures is a smell, not a trophy.** A suite that
-has never gone red in twenty runs is either covering nothing that changes, or not
+:::warning
+Twenty green runs and zero failures is a smell, not a trophy. A suite that has
+never gone red in twenty runs is either covering nothing that changes, or not
 running.
+:::
 
 ## Real-world scenarios
 
@@ -290,23 +320,15 @@ configs together, and it turns "green" back into a claim about your code.
 
 ## Common mistakes
 
-**Reading `skipped` as `passed`.** It rolls up to success but verifies nothing.
-
-**Leaving `continue-on-error` on a test step.** The failure stays in the log and
-leaves the check.
-
-**Trusting `--passWithNoTests` in CI.** It is for local work, not a gate.
-
-**Piping in a `run:` block without `shell: bash`.** You get the pipe's last exit
-code.
-
-**Hard-coded branch names in `if:`.** They outlive the branch.
-
-**Treating a long green streak as health.** Make the suite fail once on purpose
-and confirm the check goes red.
-
-**No floor on the test count.** It is the only check that catches all of the
-above at once.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reading `skipped` as `passed` | It rolls up to success while verifying nothing | Check the per-job conclusions, not the run's |
+| `continue-on-error` left on a test step | The log shows failures and the check shows a tick | Quarantine the flaky test, not the whole suite |
+| Trusting `--passWithNoTests` in CI | A moved `testMatch` means zero assertions and exit `0` | Keep it local; gate CI on the test count |
+| Piping without `shell: bash` | The step reports `tee`'s exit code, always zero | `shell: bash` adds `-o pipefail` |
+| Hard-coded branch names in `if:` | A branch rename silently skips the deploy for months | Compare against `github.event.repository.default_branch` |
+| Treating a long green streak as health | Twenty green runs with no failures is a smell, not a trophy | Break the suite once on purpose and confirm it goes red |
+| No floor on the test count | A bad glob, a moved config or an empty checkout all pass | Print the number executed and fail below a floor |
 
 ## Practice
 
@@ -328,3 +350,12 @@ the repository became a monorepo.
 reason to fix the gate and not just the glob is that the glob will break again,
 in a way nobody predicts, and next time it should turn the pipeline red within
 seconds instead of shipping quietly for a month.
+
+:::keypoints
+- A green check means no step failed. It does not mean anything was tested.
+- `skipped` is not a failure at any level, so a run where every job is skipped reports success.
+- `continue-on-error` rewrites `failure` to `success` before the roll-up — the failure stays in the log and leaves the check.
+- A pipe in a `run:` block reports the last command's exit code unless you set `shell: bash`.
+- A required check that never triggers sits **pending** rather than passing, which blocks the merge instead of faking it.
+- A floor on the number of assertions executed is the one gate that catches all of these together.
+:::

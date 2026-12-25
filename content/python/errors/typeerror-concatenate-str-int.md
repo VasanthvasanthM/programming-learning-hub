@@ -36,6 +36,16 @@ Traceback (most recent call last):
 TypeError: can only concatenate str (not "int") to str
 ```
 
+**At a glance**
+
+| | |
+| --- | --- |
+| What it means | `+` was given a string on one side and a number on the other |
+| Why not automatic | `"Total: " + 7` could mean text or a mistake, and Python will not guess |
+| The fix | [An f-string, or `str()`](#the-fix) |
+| The mirror image | [`7 + "a"` raises a different message](#the-same-error-the-other-way-round) |
+| Where the number came from | [Usually a lookup or a calculation](#where-the-number-comes-from) |
+
 ## The fix
 
 ```python
@@ -146,3 +156,11 @@ Format specs do the rounding, so there is no need to convert anything by hand.
    `float()`.
 4. If the value came from `input()`, a file or JSON, convert it **once** where
    it arrives rather than at every use.
+
+:::keypoints
+- `+` means "add" for numbers and "join" for strings; it refuses to mix them.
+- `f"Total: {n}"` is the normal fix, and reads better than `str(n)` concatenation.
+- `print("Total:", n)` needs no conversion at all — `print` handles the join.
+- Joining a list of numbers needs `", ".join(str(n) for n in nums)`.
+- The reverse order, `7 + "a"`, gives the message about `int` and `str` instead.
+:::

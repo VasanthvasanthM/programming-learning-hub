@@ -9,22 +9,22 @@ runtime: java
 version: OpenJDK 21
 tested: yes
 reviewed: 2026-12-24
-answer: A nested loop runs its inner loop from the beginning on every pass of the outer one, so the body runs rows times columns. That multiplication is both how a grid is walked and why two nested loops over the same list get slow long before the list looks big.
+answer: A nested loop runs its inner loop from the beginning on every pass of the outer one. So the body runs rows times columns. That multiplication is how a grid is walked, and why two nested loops over one list get slow.
 faq:
   - question: How many times does the body run?
-    answer: The product of the two counts. Three outer passes over four inner passes is twelve, not seven. The inner loop restarts from its first value each time the outer loop advances.
+    answer: The two counts multiplied. Three outer passes over four inner passes is twelve, not seven.
   - question: Why does my inner loop only run once?
-    answer: Usually because its counter was declared outside both loops, so it keeps the value that ended the first pass and the condition is already false. Declare each counter in its own for header.
+    answer: Usually because its counter was declared outside both loops, so it keeps its last value and the condition is already false.
   - question: Can I use the same variable name in both loops?
-    answer: Not nested — the inner declaration would shadow the outer one, and Java rejects that for local variables. Two loops side by side may both use i, because the first one's scope has ended before the second begins.
+    answer: Not when nested — Java rejects it. Two loops side by side may both use i, because the first one's scope has ended.
   - question: Is a nested loop always slow?
-    answer: No. It is slow when both loops grow with the same input, because the work grows with the square. A loop over a fixed seven columns inside a loop over a million rows is linear and perfectly fine.
+    answer: No. It is slow when both loops grow with the same input. A loop over seven days inside a loop over a million rows is fine.
   - question: How do I avoid a nested loop over one list?
-    answer: Usually with a HashSet or a HashMap. Looking for pairs by comparing everything with everything is quadratic; recording what you have seen in a set and asking it once per element is linear.
+    answer: Usually with a HashSet or a HashMap. Record what you have seen and ask the set once per element, instead of comparing everything with everything.
 ---
 
-A loop inside a loop. The inner one runs all the way through, from the top, on
-every single pass of the outer one.
+A loop inside a loop. The inner one runs all the way through on every pass of the
+outer one.
 
 ```java Nested.java
 public class Nested {
@@ -47,14 +47,30 @@ outer 3, inner 1
 outer 3, inner 2
 ```
 
-Six lines: three outer passes multiplied by two inner ones. The inner counter
-went back to 1 each time, because `int inner = 1` is part of the inner loop's
-header and runs whenever that loop starts.
+Six lines: three outer passes times two inner ones.
+
+The inner counter went back to 1 each time, because `int inner = 1` is part of the
+inner loop's header and runs whenever that loop starts.
+
+**The cost**
+
+| Items | Passes (two nested loops) |
+| --- | --- |
+| 100 | 10,000 |
+| 1,000 | 1,000,000 |
+| 100,000 | 10,000,000,000 |
+
+| For a 2D array | Use |
+| --- | --- |
+| Number of rows | `grid.length` |
+| Number of columns in row `r` | `grid[r].length` |
+
+:::tip
+Comparing every element with every other to find duplicates is correct and
+quadratic. A `HashSet` answers it in one pass.
+:::
 
 ## Counting the passes
-
-Worth proving rather than assuming, because this number is what decides whether a
-nested loop is a good idea:
 
 ```java Nested.java
 public class Nested {
@@ -82,8 +98,8 @@ body ran 100 times
 
 ## A two-dimensional array
 
-This is what nested loops are actually for. A `int[][]` is an array whose elements
-are themselves arrays, so it takes two indexes and two loops.
+This is what nested loops are for. An `int[][]` is an array whose elements are
+arrays, so it takes two indexes and two loops.
 
 ```java Grid.java
 public class Grid {
@@ -108,14 +124,15 @@ public class Grid {
 4 5 6 
 ```
 
-Two details carry the whole pattern. `grid.length` is the number of **rows**,
-because the outer array's elements are rows. `grid[row].length` is the width of
-*that* row — asked per row, not once, because Java's rows are independent arrays
-and need not be the same length. And `System.out.println()` sits in the outer
-loop, so the line break happens once per row rather than once per cell.
+Three details carry the whole pattern:
 
-The enhanced for says the same thing with no indexes at all, which is why it is
-the better choice whenever the position does not matter:
+- `grid.length` is the number of **rows**
+- `grid[row].length` is the width of *that* row, asked per row, because rows can
+  have different lengths
+- `System.out.println()` sits in the outer loop, so the line break happens once
+  per row
+
+The enhanced for says the same with no indexes:
 
 ```java Grid.java
 public class Grid {
@@ -142,15 +159,14 @@ public class Grid {
 
 ## Why it works
 
-There is no special "nested loop" construct. The inner loop is simply a statement
-in the outer loop's body, and a loop as a statement does what any loop does:
-initialise, test, run, step, repeat until false. Running it again means
-initialising again.
+There is no special "nested loop" construct. The inner loop is just a statement
+in the outer loop's body. Running it again means starting it again, counter and
+all.
 
-That is why the counts multiply, and the multiplication is the thing to watch.
-Four rows by twenty-five columns is a hundred; a hundred by a hundred is ten
-thousand. When both bounds grow with the same input, the work grows with its
-square:
+So the counts multiply. Four rows by twenty-five columns is a hundred. A hundred
+by a hundred is ten thousand.
+
+When both bounds grow with the same input, the work grows with its square:
 
 ```java Pairs.java
 public class Pairs {
@@ -179,19 +195,18 @@ public class Pairs {
 10000 items needs 49995000 comparisons
 ```
 
-A hundred times more items, ten thousand times more work. Note `j = i + 1`
-rather than `j = 0`: starting the inner loop after the outer one's position is
-the standard way to consider each *pair* once instead of twice, and it halves the
-count without changing its shape.
+A hundred times more items, ten thousand times more work.
 
-A nested loop whose inner bound is a constant — seven days, twelve months, four
-quarters — has no such problem. It is the shared input that makes the difference,
-not the nesting.
+`j = i + 1` rather than `j = 0` considers each pair once instead of twice. That
+halves the count without changing the shape.
 
-## Patterns, and why they are a classic exercise
+A nested loop whose inner bound is a constant — seven days, twelve months — has no
+such problem. It is the shared input that matters, not the nesting.
 
-Printing a triangle is the shortest exercise that forces you to make the inner
-bound depend on the outer counter:
+## Patterns
+
+Printing a triangle is the shortest exercise that ties the inner bound to the
+outer counter.
 
 ```java Triangle.java
 public class Triangle {
@@ -213,32 +228,19 @@ public class Triangle {
 ****
 ```
 
-`star < row` is the only interesting character in it. With the inner bound fixed
-you get a rectangle; with it tied to the outer counter you get a shape, and the
-same trick draws every pattern of this kind.
+`star < row` is the only interesting part. A fixed inner bound gives a rectangle;
+tying it to the outer counter gives a shape.
 
 ## Common mistakes
 
-**Declaring the inner counter outside both loops.** It keeps the value that ended
-the first pass, so the second pass finds the condition already false and the
-inner loop runs once and never again.
-
-**Using `grid.length` for the column count.** That is the number of rows. The
-width of a row is `grid[row].length`, and asking per row is what makes a ragged
-array work.
-
-**Putting the `println` in the inner loop.** Every cell goes on its own line and
-the shape disappears.
-
-**Expecting `break` to leave both loops.** It leaves the inner one; the outer one
-carries on. Lesson 12 covers the label that does what you meant.
-
-**Reusing `i` in both headers.** The inner declaration shadows the outer one and
-Java refuses it: `variable i is already defined in method main`.
-
-**Comparing every element with every other to find duplicates.** It is correct
-and quadratic. A `HashSet` answers the same question in one pass, and lesson 20
-shows how.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Declaring the inner counter outside both loops | It keeps its last value, so the inner loop runs once | Declare it in the inner header |
+| `grid.length` for the column count | That is the number of **rows** | `grid[r].length` |
+| The `println` inside the inner loop | Every cell goes on its own line | Put it in the outer loop |
+| Expecting `break` to leave both loops | It leaves the inner one | A labelled break |
+| Reusing `i` in both headers | `variable i is already defined` | Different names |
+| Comparing every pair to find duplicates | Quadratic | A `HashSet` |
 
 ## Practice
 
@@ -268,12 +270,11 @@ finished with i = 3
 ```
 
 Three, not nine. `i` reached 3 during the first row and was never reset, so rows
-1 and 2 found `i < 3` already false and their inner loops ran zero times.
+1 and 2 found `i < 3` already false.
 
-Nothing is wrong as far as the compiler is concerned — this is a legal loop that
-simply does not do what the shape of the code suggests. It is the reason the
-counter belongs in the header: `for (int i = 0; ...)` cannot carry a value from
-one pass to the next.
+Nothing is wrong as far as the compiler is concerned. This is a legal loop that
+does not do what its shape suggests — which is why the counter belongs in the
+header.
 
 </details>
 
@@ -299,16 +300,20 @@ public class Practice {
 ana! ana? bo! bo? 
 ```
 
-Four — two words multiplied by two marks. The inner loop completes for each
-word, so the marks vary fastest and the words vary slowest.
+Four — two words times two marks.
 
-That ordering is a reliable rule for any nested loop: the innermost loop is the
-one that changes most often, exactly like the last digit of a counter. Swapping
-the two loops would print `ana! bo! ana? bo?` — the same four items in a
-different order.
+The inner loop finishes for each word, so the marks change fastest and the words
+change slowest. That holds for any nested loop: the innermost loop is the one that
+changes most often, like the last digit of a counter.
 
-Note also that `word + mark` concatenates because the left side is a String;
-`mark + word` would too, but `'!' + '?'` on its own would add their numeric codes
-rather than joining them, which is lesson 8's rule showing up again.
+Swapping the loops would print `ana! bo! ana? bo?`.
 
 </details>
+
+:::keypoints
+- The inner loop runs in full for every pass of the outer one, so passes multiply.
+- `grid.length` is rows; `grid[r].length` is that row's columns.
+- Declare each counter in its own loop header.
+- A labelled break is how you leave both loops at once.
+- A nested scan for duplicates should be a `HashSet` lookup.
+:::

@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -46,6 +46,17 @@
 go</pre></div>
 <p>The condition is tested <strong>before</strong> each pass, including the first — set <code>n = 0</code>
 and the body never runs.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">while</span> (condition) { ... }      <span class="hljs-comment">// test, then run</span>
+<span class="hljs-keyword">do</span> { ... } <span class="hljs-keyword">while</span> (condition);  <span class="hljs-comment">// run once, then test</span></code></pre></figure>
+</div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>In a browser your code and the page share <strong>one thread</strong>. An infinite <code>while</code>
+loop does not just hang your function — it freezes the whole tab, including the
+button the user would click to stop it.</p>
+</div>
 <h2 id="draining-a-queue">Draining a queue</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> queue = [<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;c&quot;</span>];
 
@@ -139,12 +150,36 @@ browser offers to kill it.</p>
 <div class="code-output"><span class="code-output__label">Output</span><pre>waited without blocking: true</pre></div>
 <p>The async lessons cover that properly. The rule for now: <strong>never busy-wait</strong>.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>Forgetting to advance.</strong> The loop never ends and the page freezes.</p>
-<p><strong>Changing the wrong variable.</strong> The same bug wearing a disguise.</p>
-<p><strong><code>while (i &lt; items.length)</code> with manual indexing.</strong> More code and more risk
-than <code>for...of</code>.</p>
-<p><strong>Busy-waiting for time to pass.</strong> Blocks everything. Use a timer.</p>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Forgetting to advance</td>
+<td>The loop never ends and the page freezes</td>
+<td>Check the condition's variable changes in the body</td>
+</tr>
+<tr>
+<td>Changing the wrong variable</td>
+<td>The same hang, in disguise</td>
+<td>Read condition and body together</td>
+</tr>
+<tr>
+<td><code>while (i &lt; items.length)</code> with manual indexing</td>
+<td>More code, more risk</td>
+<td><code>for...of</code></td>
+</tr>
+<tr>
+<td>Busy-waiting for time to pass</td>
+<td>Blocks everything, including rendering</td>
+<td><code>setTimeout</code>, or <code>await</code> a promise</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">let</span> total = <span class="hljs-number">0</span>;
 <span class="hljs-keyword">let</span> n = <span class="hljs-number">5</span>;
 <span class="hljs-keyword">while</span> (n) {
@@ -152,12 +187,21 @@ than <code>for...of</code>.</p>
   n -= <span class="hljs-number">1</span>;
 }
 <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(total);</code></pre></figure>
-<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<details><summary>Answer</summary>
 <p><code>15</code> — that is 5+4+3+2+1. <code>while (n)</code> relies on truthiness, so the loop ends
 when <code>n</code> reaches <code>0</code>. Starting from a negative number would never end, because
 <code>-1</code> is truthy.</p>
-<p>&lt;/details&gt;</p>
-</div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>while</code> tests before each pass; <code>do...while</code> runs the body once first.</li>
+<li>Use it when the number of repetitions is unknown, otherwise prefer <code>for...of</code>.</li>
+<li>Nothing advances on its own — the body must change what the condition reads.</li>
+<li>An infinite loop in a browser freezes the entire tab, not just your code.</li>
+<li>Never wait for time by spinning; use a timer or <code>await</code>.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What happens if I write an infinite loop in a browser?</summary><p>The tab freezes — no clicks, no rendering, no scrolling — because JavaScript is single-threaded and your loop never gives the thread back. Eventually the browser offers to kill the page.</p></details><details class="faq__item"><summary>What is do...while for?</summary><p>Running the body at least once before the first test. It is rare; the usual shape for that is while (true) with a break where the exit condition naturally falls.</p></details><details class="faq__item"><summary>Should I use while or for?</summary><p>for when you are walking a collection or counting a known number of times. while when the end depends on something discovered inside the loop, such as a queue emptying.</p></details><details class="faq__item"><summary>How do I loop with a delay?</summary><p>Not with a while loop — blocking the thread freezes everything. Use setInterval, or an async function awaiting a timer, which hands the thread back between steps.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20while%20and%20do...while">Report an error on this page</a></div>
@@ -172,7 +216,7 @@ when <code>n</code> reaches <code>0</code>. Starting from a negative number woul
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"while and do...while"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/while-loops/","name":"while and do...while","description":"When to use while instead of for, how to avoid an infinite loop that freezes the page, and the two patterns that cover almost every real use.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"while and do...while","item":"https://programming-learning-hub.pages.dev/javascript/while-loops/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#faq-1","name":"What happens if I write an infinite loop in a browser?","acceptedAnswer":{"@type":"Answer","text":"The tab freezes — no clicks, no rendering, no scrolling — because JavaScript is single-threaded and your loop never gives the thread back. Eventually the browser offers to kill the page."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#faq-2","name":"What is do...while for?","acceptedAnswer":{"@type":"Answer","text":"Running the body at least once before the first test. It is rare; the usual shape for that is while (true) with a break where the exit condition naturally falls."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#faq-3","name":"Should I use while or for?","acceptedAnswer":{"@type":"Answer","text":"for when you are walking a collection or counting a known number of times. while when the end depends on something discovered inside the loop, such as a queue emptying."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/while-loops/#faq-4","name":"How do I loop with a delay?","acceptedAnswer":{"@type":"Answer","text":"Not with a while loop — blocking the thread freezes everything. Use setInterval, or an async function awaiting a timer, which hands the thread back between steps."}}]}]}</script>
 </body>
 </html>

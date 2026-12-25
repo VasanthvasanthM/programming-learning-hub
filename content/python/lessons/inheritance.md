@@ -24,6 +24,18 @@ faq:
 A subclass starts with everything the parent has, and changes only what it needs
 to.
 
+:::syntax
+```python
+class Child(Parent):
+    def __init__(self, extra):
+        super().__init__()      # run the parent's setup
+        self.extra = extra
+
+    def method(self):           # override
+        return "mine"
+```
+:::
+
 ## Extending and overriding
 
 ```python animals.py
@@ -62,7 +74,7 @@ Thing: Thing makes a sound
 True
 ```
 
-`describe` was written once on `Animal` and calls `self.speak()` — which finds
+`describe` was written **once** on `Animal` and calls `self.speak()` — which finds
 the subclass's version. That is the whole value of inheritance.
 
 ## Why it works — the MRO
@@ -80,9 +92,9 @@ print([c.__name__ for c in Dog.__mro__])
 ['Dog', 'Animal', 'object']
 ```
 
-Python checks `Dog`, then `Animal`, then `object`, and stops at the first match.
-`super()` means "continue from the next class in this list", which is why it is
-better than writing `Animal.__init__(self, ...)` by hand:
+Python checks `Dog`, then `Animal`, then `object`, and stops at the **first
+match**. `super()` means "continue from the next class in this list" — which is
+why it beats writing `Animal.__init__(self, ...)` by hand:
 
 ```python
 class Base:
@@ -111,11 +123,19 @@ both -> left -> right -> base
 ```
 
 `Left.greet`'s `super()` went to `Right`, not to `Base` — because the MRO of
-`Both` puts it there. Hard-coding `Base.greet(self)` would have skipped `Right`
-entirely. This is why `super()` exists and why naming the parent directly is
-discouraged.
+`Both` puts it there.
 
-## isinstance and the point of substitutability
+:::warning
+Hard-coding `Base.greet(self)` would have skipped `Right` entirely. That is why
+`super()` exists, and why naming the parent directly is discouraged.
+:::
+
+:::tip
+When you cannot tell which method ran, print `ClassName.__mro__`. It explains
+every surprise in this area.
+:::
+
+## isinstance and substitutability
 
 ```python
 class Animal: pass
@@ -131,11 +151,14 @@ True True
 True False
 ```
 
-`isinstance` accepts subclasses, which is what you almost always want.
+| Check | Accepts subclasses |
+| --- | --- |
+| `isinstance(x, Animal)` | Yes — almost always what you want |
+| `type(x) is Animal` | No |
 
-The rule worth keeping: a subclass should be usable **anywhere** the parent is.
-If `Square(Rectangle)` makes `set_width` behave surprisingly, the inheritance is
-wrong even though a square is a rectangle in geometry.
+The rule worth keeping: **a subclass should be usable anywhere the parent is.** If
+`Square(Rectangle)` makes `set_width` behave surprisingly, the inheritance is
+wrong — even though a square is a rectangle in geometry.
 
 ## Composition is usually better
 
@@ -158,9 +181,12 @@ print(Car().start())
 car: engine running
 ```
 
-`Car` uses `Engine` without inheriting it. Nothing about `Engine` leaks into
-`Car`'s public surface, and `Engine` can be swapped out for a test double. Prefer
-this unless the subclass really is a kind of the parent.
+| | Inheritance | Composition |
+| --- | --- | --- |
+| Relationship | `Dog` **is an** `Animal` | `Car` **has an** `Engine` |
+| Parent's surface | Leaks into the child | Stays hidden |
+| Swapping it out for a test | Hard | Easy |
+| Use when | The child is substitutable for the parent | You only want the behaviour |
 
 ## Abstract base classes
 
@@ -191,20 +217,17 @@ except TypeError as error:
 TypeError: Can't instantiate abstract class Shape without an implementation for abstract method 'area'
 ```
 
-An abstract base makes the contract explicit and fails at construction time
+An abstract base makes the contract explicit, and fails at **construction** time
 rather than at the first call of a missing method.
 
 ## Common mistakes
 
-**Forgetting `super().__init__()`.** The parent's attributes are never set.
-
-**Calling the parent by name.** Breaks multiple inheritance; use `super()`.
-
-**Deep hierarchies.** Three or four levels and nobody can tell where a method
-comes from. Prefer composition.
-
-**Inheriting for code reuse alone.** If the subclass is not substitutable for
-the parent, hold the object instead of inheriting it.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting `super().__init__()` | The parent's attributes never get set | Call it, first thing |
+| Calling the parent by name | Breaks multiple inheritance | `super()` |
+| Hierarchies three or four deep | Nobody can tell where a method comes from | Flatten, or use composition |
+| Inheriting purely for code reuse | A child that is not substitutable | Hold the object instead |
 
 ## Practice
 
@@ -231,3 +254,11 @@ finds `B.who`, whose `super()` continues to `A`. The MRO is the list being
 walked.
 
 </details>
+
+:::keypoints
+- A subclass inherits everything and can override any part of it.
+- Lookup follows the MRO — the first match wins; print `__mro__` to see it.
+- `super()` continues from the next class in the MRO, which is why it beats naming the parent.
+- Inherit only when the child is usable anywhere the parent is.
+- Otherwise prefer composition: hold the object rather than inheriting it.
+:::

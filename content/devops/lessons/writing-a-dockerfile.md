@@ -26,6 +26,13 @@ faq:
 A Dockerfile is a plain text file of instructions. Docker reads it top to
 bottom, runs each instruction, and saves the result of each one as a layer.
 
+On this page you will learn how to:
+
+- read every instruction in a working Dockerfile, line by line
+- order the `COPY` lines so a one-line edit does not reinstall every dependency
+- choose a base image, and when Alpine will cost you an afternoon
+- avoid the four faults that ship silently in a green build
+
 Here is a complete, working example first. Everything below explains one line
 of it.
 
@@ -62,9 +69,23 @@ $ docker build -t shop-api:1.0 .
  => => naming to docker.io/library/shop-api:1.0                    0.0s
 ```
 
+:::note
 Note the numbered steps — `[4/5]` took 9.8 seconds and everything else took
 almost none. Remember that; it is the whole reason the `COPY` lines are split
 in two.
+:::
+
+:::syntax
+```bash
+FROM <image>:<tag>
+WORKDIR /app
+COPY <src> <dest>
+RUN <command at build time>
+CMD ["<program>", "<arg>"]
+```
+
+One instruction per layer, top to bottom. `CMD` always in bracket form.
+:::
 
 ## The instructions at a glance
 
@@ -96,13 +117,17 @@ FROM node:20-slim
 | `node:20-alpine` | ~135 MB | Smallest, but a different C library — see the warning below |
 | `scratch` | 0 B | Completely empty, for a single static binary |
 
-**The Alpine warning.** Alpine uses musl instead of glibc. Anything with a
-compiled native dependency may fail to load, sometimes only at runtime and
-sometimes only when a particular feature is used. The 60 MB saving is real, and
-so is the afternoon you can lose to it.
+:::warning
+Alpine uses musl instead of glibc. Anything with a compiled native dependency
+may fail to load — sometimes only at runtime, sometimes only when a particular
+feature is used. The 60 MB saving is real, and so is the afternoon you can lose
+to it.
+:::
 
-**Pin the tag.** `FROM node:latest` builds a different image next month. Pin
+:::tip
+Pin the tag. `FROM node:latest` builds a different image next month. Pin
 `node:20-slim`, or pin the digest for complete reproducibility.
+:::
 
 ## WORKDIR — set the working directory
 
@@ -121,7 +146,9 @@ RUN cd /app              # this shell ends here
 RUN npm ci               # runs in / again, not /app
 ```
 
+:::warning
 `WORKDIR` persists; `cd` does not. This is a common first-day bug.
+:::
 
 ## COPY — bring your files in
 
@@ -151,8 +178,10 @@ Now any change to any file invalidates the `COPY`, which invalidates the `RUN`,
 and you reinstall every dependency to fix one typo. The next lesson measures
 exactly what that costs.
 
-**`COPY` vs `ADD`:** use `COPY`. `ADD` also unpacks archives and fetches URLs,
-which is surprising behaviour nobody wants by accident.
+:::tip
+`COPY` or `ADD`? Use `COPY`. `ADD` also unpacks archives and fetches URLs, which
+is surprising behaviour nobody wants by accident.
+:::
 
 ## RUN — do something at build time
 
@@ -173,15 +202,15 @@ RUN apt-get update \
 
 Three reasons that is one instruction rather than three:
 
-- **One layer instead of three.** Each `RUN` is a layer, and layers add up.
-- **`apt-get update` must be in the same layer as `install`.** Separated, a
-  cached `update` layer can be paired with a later `install`, so you install
-  from a stale package index.
-- **The cleanup only saves space in the same layer.** Deleting files in a
-  *later* layer leaves them in the earlier one, and the image keeps both.
+| Reason | What goes wrong otherwise |
+| --- | --- |
+| One layer instead of three | Each `RUN` is a layer, and layers add up |
+| `update` must sit in the same layer as `install` | A cached `update` layer pairs with a later `install`, so you install from a stale package index |
+| Cleanup only saves space in its own layer | Files deleted in a *later* layer remain in the earlier one, and the image keeps both |
 
-That last point surprises people: an image never gets smaller by deleting
-something in a later instruction.
+:::warning
+An image never gets smaller by deleting something in a later instruction.
+:::
 
 ## ENV and ARG — variables
 
@@ -201,9 +230,11 @@ ENV NODE_ENV=production
 | Available in the running container | **No** | Yes |
 | Set from the command line | `--build-arg KEY=value` | `-e KEY=value` on `run` |
 
-**Never put a secret in either.** Both are visible in `docker history`, which
-anyone with the image can read. Build secrets use `RUN --mount=type=secret`;
-runtime secrets come from the environment or a mounted file.
+:::warning
+Never put a secret in either. Both are visible in `docker history`, which anyone
+with the image can read. Build secrets use `RUN --mount=type=secret`; runtime
+secrets come from the environment or a mounted file.
+:::
 
 ## EXPOSE — document the port
 
@@ -213,10 +244,12 @@ runtime secrets come from the environment or a mounted file.
 EXPOSE 8080
 ```
 
-**It does not publish anything.** The container is not reachable on 8080 until
-you run `docker run -p 8080:8080`. `EXPOSE` is documentation for whoever reads
-the Dockerfile, plus a hint to tooling. Leaving it out breaks nothing; including
-it tells the next person which port to map.
+:::warning
+`EXPOSE` publishes nothing. The container is not reachable on 8080 until you run
+`docker run -p 8080:8080`. It is documentation for whoever reads the Dockerfile,
+plus a hint to tooling: leaving it out breaks nothing, including it tells the
+next person which port to map.
+:::
 
 ## USER — stop running as root
 
@@ -226,9 +259,11 @@ it tells the next person which port to map.
 USER node
 ```
 
+:::warning
 Containers run as root unless you say otherwise. If a process is compromised it
 is root inside the container — and root on any host directory you mounted. Put
 `USER` after the instructions that need to install things, and before `CMD`.
+:::
 
 Many official images ship a ready-made unprivileged user (`node`, `nginx`). If
 yours does not, create one:
@@ -281,9 +316,11 @@ $ docker run shop-api:1.0 sh
 # runs: sh   -- your server never starts
 ```
 
-That is useful for debugging and a trap in production. **Rule of thumb:** `CMD`
+:::tip
+That is useful for debugging and a trap in production. Rule of thumb: `CMD`
 alone for an ordinary application; `ENTRYPOINT` plus `CMD` when the image wraps
 one tool that always runs.
+:::
 
 ## .dockerignore — keep junk out
 
@@ -299,9 +336,11 @@ node_modules
 Dockerfile
 ```
 
-This makes builds faster, images smaller, and stops a local `node_modules` built
-for your operating system overwriting the one installed inside the image — a
-genuinely baffling bug when it happens.
+:::note
+This makes builds faster and images smaller, and it stops a local `node_modules`
+built for your operating system overwriting the one installed inside the image —
+a genuinely baffling bug when it happens.
+:::
 
 ## Why it works — Docker checks your Dockerfile, but not for sense
 
@@ -479,26 +518,16 @@ at the bottom.
 
 ## Common mistakes
 
-**`RUN cd /app`.** Each `RUN` is a new shell. Use `WORKDIR`.
-
-**`COPY . .` before installing dependencies.** It throws away the cache on every
-source edit.
-
-**Shell-form `CMD`.** The shell becomes process 1 and your program never sees
-SIGTERM.
-
-**Secrets in `ENV` or `ARG`.** Both are readable in `docker history`.
-
-**Separate `apt-get update` and `apt-get install` layers.** You can end up
-installing from a stale index.
-
-**Deleting files in a later layer to save space.** The bytes remain in the
-earlier layer. Delete in the same `RUN` that created them.
-
-**No `.dockerignore`.** Your `.git`, `node_modules` and `.env` go into the
-image.
-
-**No `USER`.** The container runs as root for no reason.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `RUN cd /app` | Each `RUN` is a new shell, so the directory change is forgotten | `WORKDIR /app` |
+| `COPY . .` before installing dependencies | Every source edit reinstalls everything | Copy the lock file, install, then `COPY . .` |
+| Shell-form `CMD node server.js` | `sh` becomes process 1 and swallows SIGTERM; `docker stop` takes ten seconds and drops requests | `CMD ["node", "server.js"]` |
+| A secret in `ENV` or `ARG` | Readable by anyone via `docker history`, even after you remove the line | Rotate it; pass secrets at run time or with `RUN --mount=type=secret` |
+| `apt-get update` in its own layer | A cached update layer pairs with a later install, so you install from a stale index | Chain them in one `RUN` |
+| Deleting files in a later layer | The bytes stay in the earlier layer and the image keeps both | Delete in the same `RUN` that created them |
+| No `.dockerignore` | `.git`, `node_modules` and `.env` all go into the image | List them; it also stops a host `node_modules` overwriting the container's |
+| No `USER` | The container runs as root for no reason | `USER node`, after anything that needs privileges |
 
 ## Practice
 
@@ -522,3 +551,12 @@ The one you notice first is none of those: it is `CMD python app.py` failing
 with "can't open file '/app.py'", because without `WORKDIR` you are in `/` and
 the file is in `/app`. The slow rebuilds and the broken shutdown you only notice
 later, which is exactly why they survive so long in real projects.
+
+:::keypoints
+- Each instruction is a layer, and Docker reuses a layer whenever its inputs are unchanged.
+- Copy the dependency list and install it **before** `COPY . .`, so source edits keep the slow layer cached.
+- Each `RUN` is a fresh shell: `cd` is forgotten, `WORKDIR` persists.
+- `apt-get update` must be in the same `RUN` as `install`, and cleanup only saves space in the same layer.
+- Bracket-form `CMD` makes your program process 1, so it receives SIGTERM and shuts down cleanly.
+- `EXPOSE` publishes nothing, `ARG` and `ENV` are both readable in `docker history`, and without `USER` you run as root.
+:::

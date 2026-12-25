@@ -31,7 +31,25 @@ Two features, constantly confused, doing opposite jobs.
 A test with a hundred failed checks and no thresholds exits 0 and reports
 success. That is not a bug.
 
+On this page you will learn:
+
+- why a failed check still exits 0
+- how to write a threshold that turns a check rate into a build gate
+- which statistic a threshold may use on which metric
+- when to reach for `fail()` instead
+
 ## A failed check does not fail the test
+
+:::syntax
+```k6
+check(res, {
+  'status is 200': (r) => r.status === 200,
+});
+```
+
+A label and a function returning a boolean. The label is what appears in the
+summary, so write it as the thing that should be true.
+:::
 
 ```k6
 import http from 'k6/http';
@@ -152,6 +170,20 @@ the checks already recorded into a **verdict**.
 
 ## Threshold syntax
 
+:::syntax
+```k6
+export const options = {
+  thresholds: {
+    http_req_failed: ['rate<0.01'],
+    http_req_duration: ['p(95)<200', 'p(99)<500'],
+  },
+};
+```
+
+A metric name, then a list of conditions. Every condition in the list must
+hold.
+:::
+
 ```text
 metric_name: ['aggregation operator value']
 ```
@@ -164,6 +196,19 @@ metric_name: ['aggregation operator value']
 | `avg<100` | Trend — and usually the wrong statistic |
 | `max<1000` | Trend. Harsh, and occasionally what you mean |
 | `count<100` | Counter metrics |
+
+The statistic has to be one the metric type keeps, so the metric decides what
+you may write:
+
+| Metric type | Statistics available | Examples of such metrics |
+| --- | --- | --- |
+| Counter | `count`, `rate` | `http_reqs`, `iterations`, `dropped_iterations` |
+| Rate | `rate` | `http_req_failed`, `checks` |
+| Trend | `avg`, `min`, `med`, `max`, `p(n)` | `http_req_duration`, `iteration_duration`, `group_duration` |
+| Gauge | `value` | `vus`, `vus_max` |
+
+Asking for `p(95)` of a Rate is rejected when the test starts, not at the end
+of the run — which is the one kind of threshold mistake k6 catches for you.
 
 List two conditions and **both** must hold. It is an AND, not a choice.
 
@@ -289,6 +334,12 @@ A threshold could not express any of these. It works on aggregated numbers, and
 So the split is forced. **Checks say what correct means. Thresholds say how much
 incorrectness is acceptable.** Neither replaces the other.
 
+:::tip
+Split checks finely rather than combining them. Three named checks tell you
+*which* property broke; one combined `'response is good'` check reports 75%
+and sends you looking through the code to find out what that meant.
+:::
+
 ## fail, for a broken precondition
 
 ```k6
@@ -348,6 +399,18 @@ Note what it does **not** do: it does not fail the test either. The iteration is
 marked interrupted and the run continues. You still need a threshold if a broken
 login should stop the build.
 
+| Tool | Scope | Stops the iteration? | Changes the exit code? |
+| --- | --- | --- | --- |
+| `check()` | one response | no | no |
+| `fail()` | the current iteration | yes | no |
+| `throw` in `setup()` | the whole test | — the test never starts | yes, 104 |
+| `thresholds` | the whole run | no | **yes, 99** |
+
+:::warning
+Three of those four do not fail the build. If a condition must stop a deploy,
+there is exactly one place to express it — a threshold.
+:::
+
 ## Why it works
 
 k6 separates these because a load test is a **measurement**, and a measurement
@@ -374,14 +437,16 @@ turned into a number for the gate.
 
 ## Common mistakes
 
-- **Checks with no thresholds.** The test reports failures and exits 0.
-- **Expecting `check` to stop the test.** It never does.
-- **Checking only the status code.** A 200 with the wrong body passes.
-- **Using `fail` as an assertion.** It ends the iteration, not the test, and
-  still needs a threshold behind it.
-- **A latency threshold on `avg`.** It hides the tail, which is what users
-  notice.
-- **Putting content assertions in a threshold.** Thresholds cannot see a body.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Checks with no thresholds | the summary shows failures in full and the process exits 0 | add `checks: ['rate>0.95']` so the recorded rate becomes a verdict |
+| Expecting `check()` to stop the test | the iteration carries on and later checks run against a body they cannot handle | checks are counters; use `fail()` for a broken precondition |
+| Checking only the status code | a 200 carrying the wrong body passes every gate | assert the shape and the contents too |
+| One combined "response is good" check | it reports 75% and hides which property broke | split it into named checks, one per property |
+| Using `fail()` as an assertion | the iteration ends but the build still goes green | put a threshold behind it |
+| A latency threshold on `avg` | the tail is hidden, and the tail is what users feel | gate on `p(95)` and `p(99)` |
+| Putting content assertions in a threshold | thresholds run on aggregates after the responses are gone | assert content in a check, gate on the resulting rate |
+| A statistic the metric does not keep | k6 rejects the threshold at startup | match the statistic to the metric type — `rate` for a Rate, `p(n)` for a Trend |
 
 ## Practice
 
@@ -485,3 +550,13 @@ counter, not at random. A genuinely random endpoint would give different output
 every run, and it would not be on this page.
 
 </details>
+
+:::keypoints
+- `check()` records and carries on. It never fails a test, and that is deliberate.
+- `thresholds` are the only thing that changes k6's exit code.
+- Checks see one response and any logic you like; thresholds see an aggregate number and nothing else.
+- Because the check rate is itself a metric, `checks: ['rate>0.95']` is what turns assertions into a gate.
+- Split checks finely — the breakdown tells you which property broke.
+- `fail()` ends the current iteration only. It is for preconditions, not for failing a build.
+- The statistic in a threshold must be one the metric type keeps, or k6 rejects it at startup.
+:::

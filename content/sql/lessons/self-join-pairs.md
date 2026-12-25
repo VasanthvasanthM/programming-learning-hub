@@ -68,6 +68,25 @@ Milan   1 person -> 0 pairs
 **Compute that number before you run the query.** It is the only way to know
 whether the answer is right.
 
+:::syntax
+```sql
+FROM items AS a
+JOIN items AS b ON a.group_id = b.group_id
+                AND a.id < b.id          -- the inequality is the whole trick
+```
+:::
+
+| Condition | Result |
+| --- | --- |
+| Equality alone | Every pair **twice**, plus every row matched to itself |
+| `a.id <> b.id` | Self-matches gone, mirrored duplicates remain |
+| `a.id < b.id` | **Each pair once** |
+
+:::tip
+Predict the count: n rows give n(n−1)/2 pairs. Without the expected number you
+cannot tell a correct answer from a plausible one.
+:::
+
 ## The naive join
 
 ```sql
@@ -319,21 +338,14 @@ join.
 
 ## Common mistakes
 
-**Equality alone.** Every pair twice, plus every row matched to itself.
-
-**`<>` instead of `<`.** Self-matches gone, mirrored duplicates remain.
-
-**`DISTINCT` to remove the mirrors.** They are different rows; `DISTINCT`
-cannot see them as duplicates.
-
-**Comparing on a non-unique column.** `b.name > a.name` loses pairs where two
-rows share a name.
-
-**Forgetting to predict n(n−1)/2.** Without the expected count you cannot tell
-a correct answer from a plausible one.
-
-**Pairing within a low-cardinality group.** One huge group makes the query
-quadratic in the whole table.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Equality alone | Every pair twice, plus every row matched to itself | `a.id < b.id` |
+| `<>` instead of `<` | Self-matches gone, mirrored duplicates remain | `<` |
+| `DISTINCT` to remove the mirrors | They are different rows; `DISTINCT` cannot see them as duplicates | `<` |
+| Comparing on a non-unique column | `b.name > a.name` loses pairs where two rows share a name | Compare the key |
+| Not predicting n(n−1)/2 | You cannot tell correct from plausible | Work out the expected count |
+| Pairing within a low-cardinality group | One huge group makes it quadratic in the whole table | Check the group sizes |
 
 ## Practice
 
@@ -388,3 +400,11 @@ which is the same arithmetic as the
 [percentage of total](/sql/percentage-of-total/) page.
 
 </details>
+
+:::keypoints
+- `a.id < b.id` both excludes self-matches and removes the mirrored duplicate.
+- `<>` only solves half of that, and `DISTINCT` solves neither.
+- Compare a **unique** column, or pairs with equal values are lost.
+- The expected pair count is n(n−1)/2 — check against it.
+- Pair counts grow quadratically, so watch the size of each group.
+:::

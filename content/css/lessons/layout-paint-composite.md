@@ -21,12 +21,44 @@ faq:
     answer: Measure it. If changing it can change where another element sits, it is layout. If it only changes appearance in place, it is paint. transform and opacity are the two that are neither.
 ---
 
-Every frame a browser may do three things: work out where boxes go (**layout**),
-fill in pixels (**paint**), and assemble the layers on the GPU
-(**composite**). Which of the three a change triggers is the difference between
-an animation that is smooth on a cheap phone and one that is not.
+Every frame a browser may do three things:
 
-The clearest evidence is the one this track has already measured several times.
+- **layout** — work out where the boxes go
+- **paint** — fill in the pixels
+- **composite** — assemble the layers on the GPU
+
+Which of the three a change triggers is the difference between a smooth
+animation and a janky one on a cheap phone.
+
+On this page you will learn:
+
+- which of the three pipeline stages each kind of change triggers
+- why `transform` and `opacity` are the only pair that skips both of the first two
+- the measurable difference between moving a box and moving its pixels
+- what `will-change` actually costs
+
+:::syntax
+```css
+/* composite only — the cheap path */
+.thing { transform: translateX(120px); opacity: 0; }
+
+/* layout, then paint, then composite — the expensive path */
+.thing { left: 120px; width: 200px; margin-left: 120px; }
+```
+
+If a change can move another box, it is layout. If it only repaints in place, it
+is paint.
+:::
+
+| Stage | What the browser does | Scope of the work |
+| --- | --- | --- |
+| **Style** | computed values from the cascade | per element |
+| **Layout** | turns computed values into boxes | **global** — one width can move everything below it |
+| **Paint** | turns boxes into drawing commands | proportional to **area** |
+| **Composite** | assembles the layers on the GPU | nearly free — a matrix multiply and an alpha multiply |
+
+Each stage depends on the one before, so changing something early invalidates
+everything after it. That is why the buckets are ordered rather than separate.
 
 ```html index.html
 <style>
@@ -57,33 +89,34 @@ width: 200px                      | rect.width | 200px
 the element after the widened one | rect.top   | 120px
 ```
 
-The scaled element measures 200px across while its `width` is still 100px: its
+The scaled element measures 200px across while its `width` is still 100px. Its
 *box* did not change, only the mapping of its pixels. The widened element has a
 `width` of 200px, because its box really is bigger.
 
 That is the whole distinction. A transform cannot change where any other box
-sits, so the browser does not need to ask. A width can, so it does.
+sits, so the browser never has to ask. A width can, so it does.
 
 ## The three buckets
 
-**Layout, then paint, then composite** — the expensive path. Anything that can
-change the size or position of a box: `width`, `height`, `padding`, `margin`,
-`border-width`, `top`, `left`, `font-size`, `line-height`, `display`,
-`position`, and every flex and grid sizing property. Changing one of these on
-an animated element means the browser recomputes the geometry of everything
-affected on **every frame**.
+Every change lands in one of three buckets, and the bucket is the cost.
 
-**Paint, then composite** — the middle path. Properties that change appearance
-without moving anything: `color`, `background-color`, `background-image`,
-`box-shadow`, `border-radius`, `outline`, `visibility`, `filter` in most cases.
-No geometry is recomputed, but pixels are redrawn, and a large area or a big
-blur radius makes that genuinely slow.
+| Bucket | Properties | Cost per frame |
+| --- | --- | --- |
+| **Layout → paint → composite** | `width`, `height`, `padding`, `margin`, `border-width`, `top`, `left`, `right`, `bottom`, `font-size`, `line-height`, `display`, `position`, `float`, and every flex and grid sizing property | the geometry of everything affected, recomputed |
+| **Paint → composite** | `color`, `background-color`, `background-image`, `box-shadow`, `border-radius`, `outline`, `visibility`, most `filter` use | pixels redrawn, proportional to area — a full-screen 40px blur is genuinely slow |
+| **Composite only** | `transform`, `opacity` — and that is essentially the whole list | a texture operation the GPU does for free |
 
-**Composite only** — the cheap path, and it has essentially two members:
-`transform` and `opacity`. Both can be applied to an already-painted layer by
-the GPU, so neither layout nor paint runs at all. This is why every piece of
-animation advice reduces to "animate transform and opacity", and it is not a
-style preference — it is the only pair that skips both stages.
+Every piece of animation advice reduces to "animate `transform` and `opacity`".
+That is not a style preference. They are the only pair that skips both layout
+and paint.
+
+| Want to animate | Use instead |
+| --- | --- |
+| `width` / `height` | `transform: scaleX()` / `scaleY()` |
+| `top` / `left` | `transform: translate()` |
+| `margin` for a slide | `transform: translate()` |
+| a `box-shadow` or `blur` | cross-fade two pre-rendered states with `opacity` |
+| `height: 0 → auto` for a disclosure | `grid-template-rows: 0fr → 1fr` |
 
 ## The same movement, two ways
 
@@ -128,17 +161,16 @@ Each row is a flex row, so the neighbour sits directly beside the element that
 moved. All three moved elements end up 120px from the left, and they are not
 equivalent.
 
-Read the neighbours. After the transformed element and after the relatively
-positioned one, the neighbour is still at **100px** — immediately after the
-original box, as though nothing had moved, because `transform` and a `relative`
-offset are both applied after layout and the box keeps its place. After the
-margin, the neighbour has been pushed out to **220px**: that one genuinely
-changed the layout, and everything after it moved too.
+Read the neighbours. After the transformed element and the relatively positioned
+one, the neighbour is still at **100px**. Nothing moved as far as layout is
+concerned: both are applied after it, so the box keeps its place.
 
-Between the first two there is still a difference the measurements cannot
-show: animating `left` recomputes the element's position every frame, while
-animating `transform` does not. They look identical in a static reading and
-behave differently at 60 frames a second.
+After the margin, the neighbour has been pushed out to **220px**. That one
+genuinely changed the layout, and everything after it moved too.
+
+One difference the measurements cannot show. Animating `left` recomputes the
+element's position every frame; animating `transform` does not. They read
+identically here and behave differently at 60 frames a second.
 
 ## will-change is a promise, not a fix
 
@@ -163,61 +195,49 @@ transform: translateZ(0) | transform   | matrix(1, 0, 0, 1, 0, 0)
 ```
 
 The hinted element reports `will-change: transform` and a `transform` of
-`none` — it has been promoted to its own layer without being transformed at
-all. The second achieves the same promotion the old way, with an identity
-transform.
+`none`. It has been promoted to its own layer without being transformed at all.
+The second achieves the same promotion the old way, with an identity transform.
 
-Both cost memory for the layer, and both have the side effects measured
-elsewhere on this track: a stacking context, as in
-[stacking contexts](/css/stacking-contexts/), and a containing block for fixed
-descendants, as in [positioning](/css/positioning/). `will-change` left on an
-element permanently is a standing cost for a benefit that only applies while
-something is actually animating, which is why the advice is to add it
-immediately before and remove it after.
+Both cost memory for the layer. Both also bring side effects measured elsewhere
+on this track: a [stacking context](/css/stacking-contexts/), and a containing
+block for [fixed descendants](/css/positioning/).
+
+The benefit only applies while something is actually animating. So add
+`will-change` immediately before and remove it after.
 
 ## Why it works
 
-The pipeline is a sequence, and each stage depends on the one before it. Style
-produces computed values; layout turns those into boxes; paint turns boxes into
-drawing commands; composite assembles the results. Changing something early
-invalidates everything after it, which is why the buckets are ordered rather
-than separate.
+Layout is the expensive stage because it is *global in scope*. One element
+getting wider can move its siblings, change their parent's height, and move
+everything below it.
 
-Layout is the expensive stage because it is *global in scope*. Making one
-element wider can change where its siblings sit, which can change the height of
-their shared parent, which can move everything below it. Browsers work hard to
-limit how much gets recomputed, and the work is still proportional to how much
-of the page is affected rather than to the size of the change.
+Browsers work hard to limit how much gets recomputed. The work is still
+proportional to how much of the page is affected, not to the size of the change.
 
 Paint is cheaper but proportional to **area**. Repainting a 40px button is
 nothing; repainting a full-screen gradient with a 40px blur every frame is not.
 
-Composite is cheap because the pixels already exist. A layer is a texture on
-the GPU, and `transform` and `opacity` are exactly the two operations a GPU can
-apply to a texture essentially for free — a matrix multiply and an alpha
-multiply. That is not a coincidence or an optimisation; it is why those two
-properties are the ones that are cheap, and no amount of future work will add
-`width` to that list.
+Composite is cheap because the pixels already exist. A layer is a texture on the
+GPU. `transform` and `opacity` are exactly the two operations a GPU applies to a
+texture for free: a matrix multiply and an alpha multiply.
 
-The honest limit of this page is that it measures *boxes*, not *frames*. It can
-prove that a transform does not change a box and a width does, which is the
-mechanism behind the advice. It cannot show you a dropped frame — that needs a
-profiler in a real browser, on a real page, ideally on the slowest device your
-readers use.
+That is not a coincidence or an optimisation. It is why those two are the cheap
+ones, and no amount of future work will add `width` to the list.
+
+This page measures *boxes*, not *frames*. It can prove that a transform does not
+change a box and a width does. It cannot show you a dropped frame. That needs a
+profiler on a real page, on the slowest device your readers use.
 
 ## Common mistakes
 
-**Animating `width`, `height`, `top` or `margin`.** Every frame is a layout.
-Use `transform` instead: `scaleX` for width, `translate` for position.
-
-**`will-change` on many elements, permanently.** Each one is a layer in memory,
-and the hint only helps while something is animating.
-
-**Animating a large `box-shadow` or `blur`.** No layout, and a very large
-repaint. Cross-fade two pre-rendered states instead.
-
-**Assuming `transform` is free.** Compositing is cheap, not free: a very large
-layer, or hundreds of them, still costs memory and bandwidth.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Animating `width`, `height`, `top` or `margin` | Every frame is a layout, and the work is proportional to how much of the page is affected rather than to the size of the change | `transform: scaleX()` for width, `transform: translate()` for position |
+| `will-change` on many elements, permanently | Each one is a layer held in memory, plus a stacking context and a containing block for fixed children — a standing cost for a benefit that only applies while something animates | Add it immediately before the animation and remove it after |
+| Animating a large `box-shadow` or `blur` | No layout, and a very large repaint every frame | Cross-fade two pre-rendered states |
+| Assuming `transform` is free | Compositing is cheap, not free: a very large layer, or hundreds of them, still costs memory and bandwidth | Promote deliberately, and measure |
+| Animating `left` because it looks the same as `translate` | Statically identical — both leave the neighbour where it was — and `left` recomputes the element's position every frame | `transform`, which is applied after layout |
+| Treating `transform: translateZ(0)` as a tuning knob | It promotes the element, and it also re-layers the page and re-parents every fixed descendant | Reach for it only when a profiler says the layer is needed |
 
 ## Practice
 
@@ -253,16 +273,28 @@ display: none               | rect.height | 0px
 neighbour of the hidden one | rect.left   | 0px
 ```
 
-No. The `opacity: 0` element still measures 100 × 40 and its neighbour is at
-**100px**, exactly where it would be if the element were fully visible — the
-box is unchanged and only the compositing changed. The `display: none` element
-has no box at all, and its neighbour has moved to **0px**, taking the vacated
-space.
+No. The `opacity: 0` element still measures 100 × 40, and its neighbour is at
+**100px** — exactly where a fully visible element would put it. The box is
+unchanged; only the compositing changed.
 
-That is the difference between fading something out and removing it, stated in
-measurements: one is a composite-only change that costs almost nothing per
-frame, the other is a layout change that moves everything after it. It is also
-why fading an element out and *then* setting `display: none` needs
-`transition-behavior: allow-discrete` — covered in
-[transitions](/css/transitions/) — because the two changes belong to different
-stages of the pipeline.
+The `display: none` element has no box at all. Its neighbour moved to **0px**,
+taking the vacated space.
+
+That is the difference between fading something out and removing it. One is a
+composite-only change costing almost nothing per frame. The other is a layout
+change that moves everything after it.
+
+It is also why fading an element out and *then* setting `display: none` needs
+`transition-behavior: allow-discrete`, covered in
+[transitions](/css/transitions/). The two changes belong to different stages of
+the pipeline.
+
+:::keypoints
+- The pipeline is a sequence — style, layout, paint, composite — and changing something early invalidates every stage after it.
+- Layout is expensive because it is global in scope: one width can move everything below it.
+- Paint is cheaper but proportional to area, so a full-screen blur per frame is slow even though no geometry changed.
+- `transform` and `opacity` are the only properties that skip both layout and paint, because they are the two operations a GPU applies to a texture for free.
+- A transform cannot change where any other box sits, so the browser never asks — that is the whole mechanism behind the advice.
+- `will-change` is a promise, not a fix: it costs a layer in memory and brings a stacking context and a containing block with it.
+- This page measures boxes, not frames. A dropped frame needs a profiler, on a real page, on the slowest device your readers use.
+:::

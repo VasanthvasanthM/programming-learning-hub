@@ -21,6 +21,17 @@ faq:
     answer: Attaching data to objects without stopping them being garbage collected. They are not iterable and have no size. You will mostly meet them in library code.
 ---
 
+**Object, Map or Set?**
+
+| | `Object` | `Map` | `Set` |
+| --- | --- | --- | --- |
+| Keys | Strings only | **Any type** | — (holds values) |
+| Size | `Object.keys(o).length` | `.size` | `.size` |
+| Order | Mostly insertion, integers first | Insertion | Insertion |
+| Frequent add and delete | Slower | Built for it | Built for it |
+| `JSON.stringify` | Works | Gives `{}` | Gives `{}` |
+| Use for | A fixed record | A real dictionary | Unique values, fast membership |
+
 ## Set — unique values, fast membership
 
 ```javascript
@@ -194,14 +205,12 @@ with `Object.fromEntries` before serialising.
 
 ## Common mistakes
 
-**Using an object with user-supplied keys.** A key called `constructor` or
-`__proto__` behaves strangely. A `Map` does not care.
-
-**Expecting a `Set` to deduplicate objects by value.** It compares identity.
-
-**`JSON.stringify` on a `Map`.** Produces `{}`.
-
-**`map.length`.** It is `map.size`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| An object with user-supplied keys | `constructor` and `__proto__` behave strangely | A `Map` does not care |
+| Expecting a `Set` to deduplicate objects by value | It compares **identity** | Key by a string you derive |
+| `JSON.stringify` on a `Map` | Produces `{}` | Spread it to an array first |
+| `map.length` | `undefined` | `map.size` |
 
 ## Practice
 
@@ -220,3 +229,11 @@ from `get`, exactly as a plain object would — use `has` when you need to tell
 "absent" from "present but undefined".
 
 </details>
+
+:::keypoints
+- A `Set` answers "is this in here?" in roughly one step, whatever its size.
+- A `Map` takes keys of any type, keeps insertion order and has a real `.size`.
+- Both compare by **identity**, so two equal-looking objects are two members.
+- Neither survives `JSON.stringify` — spread it to an array first.
+- Use an object for a fixed record, a `Map` for a dictionary that changes.
+:::

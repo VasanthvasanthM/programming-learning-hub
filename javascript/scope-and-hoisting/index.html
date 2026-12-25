@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -34,7 +34,34 @@
 <main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/javascript/">Learn JavaScript, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Scope and hoisting</span></nav><h1>Scope and hoisting</h1>
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Node 24 / ES2024</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Names are looked up outwards through enclosing scopes. Declarations are hoisted, but only var is initialised to undefined — let and const exist unreadable until their line runs, which turns a silent bug into an error.</p></div>
-<div class="prose"><h2 id="scopes-nest-outwards">Scopes nest outwards</h2>
+<div class="prose"><p><strong>What hoisting actually does</strong></p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Declaration</th>
+<th>Hoisted</th>
+<th>Readable before its line</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>function f() {}</code></td>
+<td>Yes, whole body</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td><code>var x</code></td>
+<td>Yes, as <code>undefined</code></td>
+<td>Yes — and that is the bug</td>
+</tr>
+<tr>
+<td><code>let x</code> / <code>const x</code></td>
+<td>Yes, uninitialised</td>
+<td><strong>No</strong> — <code>ReferenceError</code></td>
+</tr>
+</tbody>
+</table></div><p>That gap, where the name exists but cannot be read, is the <strong>temporal dead
+zone</strong>. It turns a silent <code>undefined</code> into an error on the line that is wrong.</p>
+<h2 id="scopes-nest-outwards">Scopes nest outwards</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> outer = <span class="hljs-string">&quot;module level&quot;</span>;
 
 <span class="hljs-keyword">function</span> <span class="hljs-title function_">middle</span>(<span class="hljs-params"></span>) {
@@ -150,12 +177,36 @@ ReferenceError: undeclared is not defined</pre></div>
 <p>Assigning without a keyword used to create a global silently. In a module it
 throws — one more reason modules are the default.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>Reading a <code>let</code> before its line.</strong> <code>ReferenceError</code> — move the declaration up.</p>
-<p><strong><code>var</code> in a loop that creates functions.</strong> All of them share one variable.</p>
-<p><strong>Expecting an inner name to be visible outside.</strong> Scopes look outwards only.</p>
-<p><strong>Assigning without a declaration.</strong> Throws in a module; creates a global in an
-old script.</p>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading a <code>let</code> before its line</td>
+<td><code>ReferenceError</code></td>
+<td>Move the declaration above the use</td>
+</tr>
+<tr>
+<td><code>var</code> in a loop that creates functions</td>
+<td>All of them share <strong>one</strong> variable</td>
+<td><code>let</code></td>
+</tr>
+<tr>
+<td>Expecting an inner name to be visible outside</td>
+<td>Scopes look outwards only</td>
+<td>Return it, or declare it higher</td>
+</tr>
+<tr>
+<td>Assigning with no declaration</td>
+<td>A global in an old script, a throw in a module</td>
+<td>Always declare</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">let</span> value = <span class="hljs-string">&quot;outer&quot;</span>;
 
 <span class="hljs-keyword">function</span> <span class="hljs-title function_">test</span>(<span class="hljs-params"></span>) {
@@ -169,13 +220,22 @@ old script.</p>
 } <span class="hljs-keyword">catch</span> (error) {
   <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(error.<span class="hljs-property">constructor</span>.<span class="hljs-property">name</span> + <span class="hljs-string">&quot;:&quot;</span>, error.<span class="hljs-property">message</span>);
 }</code></pre></figure>
-<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<details><summary>Answer</summary>
 <p>It throws <code>ReferenceError: Cannot access 'value' before initialization</code>. Even
 though an outer <code>value</code> exists, the inner <code>let</code> makes the name local to the
 whole function, so the <code>typeof</code> on the line above hits the dead zone. This is
 the JavaScript version of Python's <code>UnboundLocalError</code>.</p>
-<p>&lt;/details&gt;</p>
-</div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Names are looked up outwards through enclosing scopes, never inwards.</li>
+<li>All declarations are hoisted; only <code>var</code> is pre-filled with <code>undefined</code>.</li>
+<li><code>let</code> and <code>const</code> exist but are unreadable until their line runs.</li>
+<li><code>var</code> ignores blocks, which is why it leaks out of <code>if</code> and <code>for</code>.</li>
+<li><code>let</code> in a loop head gives each pass its own binding.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What exactly is hoisted?</summary><p>The declaration, not the assignment. For var the name exists as undefined from the top of the function. For let and const the name exists but cannot be read until its line. Function declarations are hoisted whole.</p></details><details class="faq__item"><summary>Why do all my loop callbacks see the last value?</summary><p>Because var has one binding for the whole function, so every callback shares it. let creates a fresh binding per iteration, which is why the same loop behaves differently.</p></details><details class="faq__item"><summary>Is there a global scope?</summary><p>Yes, but in a module your top-level names are module-scoped, not global. That is one of the main reasons to use modules — nothing leaks between files.</p></details><details class="faq__item"><summary>What is a block scope?</summary><p>Any pair of braces — an if, a for, or a bare block. let and const are confined to it; var ignores it and belongs to the whole function.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Scope%20and%20hoisting">Report an error on this page</a></div>
@@ -190,7 +250,7 @@ the JavaScript version of Python's <code>UnboundLocalError</code>.</p>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Scope and hoisting"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/","name":"Scope and hoisting","description":"Which names a function can see, what hoisting actually moves, and why var and let behave differently in a loop that creates callbacks.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"Scope and hoisting","item":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#faq-1","name":"What exactly is hoisted?","acceptedAnswer":{"@type":"Answer","text":"The declaration, not the assignment. For var the name exists as undefined from the top of the function. For let and const the name exists but cannot be read until its line. Function declarations are hoisted whole."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#faq-2","name":"Why do all my loop callbacks see the last value?","acceptedAnswer":{"@type":"Answer","text":"Because var has one binding for the whole function, so every callback shares it. let creates a fresh binding per iteration, which is why the same loop behaves differently."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#faq-3","name":"Is there a global scope?","acceptedAnswer":{"@type":"Answer","text":"Yes, but in a module your top-level names are module-scoped, not global. That is one of the main reasons to use modules — nothing leaks between files."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/scope-and-hoisting/#faq-4","name":"What is a block scope?","acceptedAnswer":{"@type":"Answer","text":"Any pair of braces — an if, a for, or a bare block. let and const are confined to it; var ignores it and belongs to the whole function."}}]}]}</script>
 </body>
 </html>

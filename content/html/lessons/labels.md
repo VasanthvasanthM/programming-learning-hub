@@ -24,6 +24,24 @@ faq:
 A `<label>` is not a styling element. It is an association, and if the
 association is missing then the element does nothing at all.
 
+On this page you will learn:
+
+- the two ways to associate a label, and how each one fails
+- why a placeholder is not a label, for three separate reasons
+- that a `<select>` and a `<textarea>` are labelled exactly like an input
+- what names a group of radio buttons
+
+:::syntax
+```html
+<label for="email">Email</label>
+<input id="email" name="email">
+```
+
+The `for` holds the control's `id` — not its `name`, and not its class. Wrapping
+the control in the `<label>` instead works just as well.
+:::
+
+
 ```html index.html
 <label for="email" data-label="label with for" data-measure="prop.control,prop.htmlFor">Email</label>
 <input id="email" data-label="input with id" data-measure="prop.labels">
@@ -56,6 +74,22 @@ a label any more.
 Note the second row: `prop.labels` on the input reports the labels pointing at
 *it*, which is the same relationship read from the other end.
 
+| How you name a control | Works? | Use it when |
+| --- | --- | --- |
+| `<label for="id">` beside the control | Yes | Almost always — the markup stays flat and the association is explicit |
+| `<label>` wrapping the control | Yes | The two belong together visually, such as a checkbox and its text |
+| `<legend>` inside a `<fieldset>` | Yes, for the group | A set of radio buttons or checkboxes answering one question |
+| `aria-label` on the control | Yes, but invisible | The design genuinely has no room for visible text, such as a search icon |
+| `aria-labelledby` pointing at other text | Yes | A heading already on the page names the field |
+| `placeholder` | **No** | Never as the name — only to show the expected format |
+| A `<span>` or a `<div>` next to the control | **No** | Never; it is text that happens to sit nearby |
+
+:::tip
+The association costs nothing to test: click the label text. If the field does
+not take focus, the association is broken — which catches every mistyped `for`
+without any tooling at all.
+:::
+
 ## A placeholder is not a name
 
 ```html index.html
@@ -74,9 +108,19 @@ labelled, with a hint | attr.placeholder | name@example.com
 ```
 
 The first input has no labels at all — `prop.labels` is empty. It looks
-labelled on screen until somebody types, at which point the only description
-of the field disappears. The second input has both: a label that stays, and a
-placeholder doing the job it is for, which is showing the expected *format*.
+labelled until somebody types. At that moment the only description of the
+field disappears. The second input has both: a label that stays, and a
+placeholder doing its real job, which is showing the expected *format*.
+
+| Problem with using a placeholder as the name | Why it matters |
+| --- | --- |
+| It disappears as soon as the field has a value | A reader checking a long form can no longer tell what they answered |
+| Its default contrast is low | It fails contrast requirements in most designs |
+| Several browser and screen-reader combinations do not treat it as a name | The control is announced as unnamed |
+
+Each of those is enough on its own. A placeholder is a hint about the
+*format*: `name@example.com` sitting beneath a label that reads "Email". In a
+design mock-up it looks just like a label, and that resemblance is the trap.
 
 ## Labels work for every control, including the awkward ones
 
@@ -104,45 +148,42 @@ textarea#notes | prop.labels  | textarea label
 ```
 
 `<select>` and `<textarea>` are labelled exactly like an `<input>`. That is
-worth measuring because the markup looks different enough that people reach
+worth measuring, because the markup looks different enough that people reach
 for a `<span>` and a caption instead.
 
 ## Why it works
 
-The association exists to answer one question: **what is this control called?**
-Everything a label does follows from the answer being available.
+The association answers one question: **what is this control called?**
+Everything a label does follows from that answer being available.
 
-A screen reader announces the name when focus arrives, so "Email, edit text"
-instead of "edit text". An automated audit checks that every control has a
-name. And the browser extends the control's **hit area** to cover the label,
-which is why clicking the word "I agree" ticks the checkbox beside it — a real
-usability gain on a phone, where a checkbox is otherwise a very small target.
+A screen reader reads the name when focus arrives. The field is announced as
+"Email, edit text" rather than "edit text". An automated audit checks the same
+thing: a control either has a name or it does not.
 
-That last effect is the one that makes a broken association visible without
-any tooling. If clicking a label does not focus the field, the association is
-wrong. It costs nothing to check and it catches every mistyped `for`.
+The browser also extends the control's **hit area** to cover the label. The
+name belongs to the control, so the words naming it are treated as part of it.
+That is why clicking "I agree" ticks the checkbox beside it. On a phone it is
+a real gain, because a checkbox on its own is a very small target.
 
-A placeholder cannot do this job for three separate reasons, and each is
-enough on its own: it vanishes when the field has a value, so a reader
-reviewing a long form no longer knows what they answered; its default contrast
-is low enough to fail contrast requirements in most designs; and several
-screen-reader and browser combinations do not treat it as a name, so the
-control is announced as unnamed. It is a hint about the format, and the fact
-that it looks like a label in a design mock-up is exactly what makes it a trap.
+It is also why the click test works. The hit area and the name come from the
+same association, so when one is missing the other is missing too.
 
 ## Common mistakes
 
-**A `for` that does not match any `id`.** The label is inert and the control
-is unnamed. Check by clicking the label text.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| A `for` that does not match any `id` | The label is inert and the control is unnamed; the text still renders | Click the label text to test it — focus should move to the field |
+| Pointing `for` at a `name` instead of an `id` | The same silent failure, and the markup looks right | `for` always holds the `id` |
+| Using a placeholder as the label | It vanishes when it is most needed, and may never be announced | Use a real label; keep the placeholder for the format |
+| Wrapping with a label and also setting `for` to something else | The `for` wins, and the wrapped control is left with no name | Use one method or the other, not both |
+| Labelling a group with one `<label>` | `for` holds exactly one `id`, so it names one control and ignores the rest | A `<fieldset>` with a `<legend>` |
+| Using a `<span>` with a caption class | It is text beside a control, not a name for it | A `<label>`; it is the only element with the association |
 
-**Using a placeholder as the label.** It disappears when it is most needed,
-and may not be announced at all.
-
-**Wrapping with a label and also setting `for` to something else.** The `for`
-wins, and the wrapped control is left without a name.
-
-**Labelling a group with one `<label>`.** A set of radio buttons needs a
-`<fieldset>` with a `<legend>`; a label can only point at one control.
+:::warning
+Nothing in the browser reports a broken association. The label text renders
+exactly as before, the layout is unchanged, and the control is simply unnamed
+to everyone who cannot see where the words are sitting.
+:::
 
 ## Practice
 
@@ -169,8 +210,17 @@ label for the first radio  | prop.control         | input#by-email
 label for the second radio | prop.control         | input#by-post
 ```
 
-Each radio has its own label naming that option, and the `<legend>` names the
-question all of them answer. A screen reader announces both together — "How
-should we contact you? Email, radio button, 1 of 2" — which is the only way
-the options make sense. One `<label>` on the group would name nothing, because
-`for` holds exactly one id.
+Each radio has its own label naming that option. The `<legend>` names the
+question all of them answer. A screen reader announces both together: "How
+should we contact you? Email, radio button, 1 of 2". That pairing is the only
+way the options make sense. One `<label>` on the group would name nothing,
+because `for` holds exactly one id.
+
+:::keypoints
+- A `<label>` is an association, not a styling element — without the association it does nothing.
+- `for` holds the control's `id`; wrapping the control works equally well.
+- `prop.labels` and `prop.control` read the same relationship from either end, and `(null)` means it is broken.
+- A placeholder is a format hint, never a name: it disappears, it is low contrast, and it may not be announced.
+- `<select>` and `<textarea>` are labelled exactly like an `<input>`.
+- A group of radio buttons is named by a `<legend>` inside a `<fieldset>`, because `for` points at exactly one control.
+:::

@@ -21,6 +21,33 @@ faq:
     answer: No. Plan the seams, build the thing. Knowing where you would add a second payment provider costs nothing; building the provider registry before the second provider exists costs the build, every future read, and the removal.
 ---
 
+DRY is about knowledge, not about text. KISS and YAGNI are the brakes that stop
+you applying it to text.
+
+On this page you will learn:
+
+- the test that separates duplicated knowledge from duplicated text
+- why a wrong abstraction costs more than the duplication it removed
+- what a boolean flag parameter is telling you
+- the three separate bills a feature you do not need yet is invoiced
+
+:::syntax
+```python
+def total_cents(lines, *, apply_tax=False, free_shipping=False, staff_discount=False):
+    ...
+```
+
+The shape to recognise: one function, three flags, eight possible paths and
+three of them nonsense. Nobody chooses this — it is what a shared function
+becomes when the two things sharing it were never the same thing.
+:::
+
+| Principle | The slogan | The sharper version |
+| --- | --- | --- |
+| DRY | "Don't repeat yourself" | Every piece of *knowledge* has one home |
+| KISS | "Keep it simple" | Count the files a reader must open to answer "what happens when this is called?" |
+| YAGNI | "You aren't gonna need it" | Prepare the seam, not the mechanism |
+
 ## DRY is about knowledge, not about text
 
 Two totals looked identical, so somebody merged them. Here is the result, a
@@ -120,6 +147,22 @@ expensive than the duplication was, because **duplication is a local problem and
 an abstraction is a shared one.** You can delete a duplicate whenever you like.
 You cannot delete an abstraction until you have inlined it at every call site,
 and by then other people have shaped their code to fit it.
+
+The same test, applied to the repetitions people argue about:
+
+| The repetition | One fact? | What to do |
+| --- | --- | --- |
+| The tax rate written in four files | Yes | One home — a change must not be able to miss a copy |
+| An invoice total and a cart total both summing lines | Only the sum is | Extract the sum; leave the two policies apart |
+| Two six-line retry loops tuned by two different teams | No | Leave them; merging produces a configuration language for six lines |
+| `0` appearing in four places | No | `MAX_RETRIES = 0` and an empty-list check are not one concept |
+
+:::warning
+Duplication is a local problem; an abstraction is a shared one. You can delete a
+duplicate whenever you like. You cannot delete an abstraction until you have
+inlined it at every call site — and by then its callers have bent their own code
+to fit it.
+:::
 
 ## KISS: a layer is paid for on every read
 
@@ -274,26 +317,13 @@ reader pays. A design that satisfies all three is usually one where the shared
 
 ## Common mistakes
 
-**Extracting at the second occurrence.** The most common way to get the wrong
-abstraction, because two samples cannot distinguish the essential from the
-incidental.
-
-**Adding a flag instead of admitting the split.** When a shared function needs a
-boolean to serve its second caller, the honest move is to split it back apart,
-not to add the boolean. Each flag you add makes the eventual split harder.
-
-**Treating constants as duplication.** Writing `0` in four places is not a DRY
-violation unless those four zeros are the same fact. `MAX_RETRIES = 0` and an
-empty-list length check are not one concept, and a shared `ZERO` constant is a
-real thing people have written.
-
-**Using KISS to argue against any structure.** "Simple" is not "fewest classes".
-A single 400-line function with nine responsibilities is simple to write and
-impossible to read, which is the wrong half of the trade.
-
-**Applying YAGNI to the seam rather than the mechanism.** Hard-coding one payment
-provider is fine. Hard-coding it *inside the order rules* is not — that is not
-building less, it is building a thing you will have to take apart.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Extracting at the second occurrence | Two samples cannot tell the essential from the incidental, so you guess — and guess wrong | Wait for the third; it shows the actual intersection instead of a guess at it |
+| Adding a flag instead of admitting the split | Eight paths, three of them nonsense, and the next rule makes sixteen | Split the function back apart — every flag you add makes that harder |
+| Treating constants as duplication | A shared `ZERO` constant, because `MAX_RETRIES = 0` and an empty-list check looked alike | Merge facts, not characters |
+| Using KISS to argue against any structure | One 400-line function with nine responsibilities: simple to write, impossible to read | "Simple" is what the reader pays, not what the writer types |
+| Applying YAGNI to the seam rather than the mechanism | One payment provider hard-coded *inside* the order rules | Hard-code the provider, not its place in the design |
 
 ## Practice
 
@@ -310,3 +340,12 @@ configuration language for a six-line loop. If both copies exist only to survive
 a dropped connection and would always be tuned together, that is one fact, and it
 belongs in one place. Same code, opposite answers, and the deciding question is
 never how similar the text is.
+
+:::keypoints
+- DRY is about knowledge. Two blocks that look alike but change for different reasons are not duplication.
+- The test: could one change ever need to edit only one copy? Then they are two facts.
+- A wrong abstraction costs more than the duplication it removed, because removing it is no longer a local edit.
+- A boolean that selects between behaviours means one function is serving two policies.
+- KISS is measured in files a reader must open, not in classes avoided.
+- YAGNI means preparing the seam and not the mechanism: building, reading and removing are three separate bills.
+:::

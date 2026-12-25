@@ -19,7 +19,7 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.b3d7145b.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
@@ -36,6 +36,24 @@
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Stages describe a load profile as a list of targets and durations, and k6 moves smoothly between them. The shape of the increase decides whether you are testing steady capacity or the ability to absorb a sudden surge.</p></div>
 <div class="prose"><p>Stages turn a flat test into a shape. Each entry says <strong>how long</strong> and <strong>how
 many VUs to reach by the end</strong>. k6 moves steadily between them.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>how a stage list describes a load profile</li>
+<li>why a spike and a gradual climb to the same peak are different tests</li>
+<li>which stage your numbers should come from</li>
+<li>what <code>gracefulRampDown</code> protects you from</li>
+</ul>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> options = {
+  <span class="hljs-attr">stages</span>: [
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;30s&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">20</span> },
+    { <span class="hljs-attr">duration</span>: <span class="hljs-string">&#x27;1m&#x27;</span>, <span class="hljs-attr">target</span>: <span class="hljs-number">20</span> },
+  ],
+};</code></pre></figure>
+<p><code>target</code> is a <strong>destination</strong>, not a rate: be at 20 VUs by the end of this
+stage. Two stages with the same target make a hold.</p>
+</div>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
 
@@ -52,8 +70,7 @@ many VUs to reach by the end</strong>. k6 moves steadily between them.</p>
   <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
 }</code></pre></figure>
 <p>That is the standard shape of a load test. The three parts do different jobs:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Part</th>
 <th>Job</th>
@@ -73,8 +90,7 @@ many VUs to reach by the end</strong>. k6 moves steadily between them.</p>
 <td>optional. Shows up connection-cleanup and pool-return bugs</td>
 </tr>
 </tbody>
-</table>
-<h2 id="why-these-pages-show-no-output">Why these pages show no output</h2>
+</table></div><h2 id="why-these-pages-show-no-output">Why these pages show no output</h2>
 <p>Every example here is time-based, and a time-based test does <strong>as many
 iterations as fit in the time</strong>.</p>
 <p>On the machine that built this site, three identical runs of a four-second ramp
@@ -124,8 +140,7 @@ If you need a reproducible number, fix the work rather than the time.</p>
   <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
 }</code></pre></figure>
 <p>Same peak, same endpoint, different questions:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Shape</th>
 <th>Question it answers</th>
@@ -141,11 +156,16 @@ If you need a reproducible number, fix the work rather than the time.</p>
 <td>Where does the service <strong>degrade</strong>? Each step is a steady state you can read a number off.</td>
 </tr>
 </tbody>
-</table>
-<p>A service can pass one and fail the other.</p>
+</table></div><p>A service can pass one and fail the other.</p>
 <p>Autoscaling that takes 90 seconds to add capacity handles the gradual climb
 comfortably and drops requests in the first 30 seconds of the spike. A test
 that only ever ramps gently will never find that.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The profiles are named after what they are for, not after their numbers. The
+same peak with a different approach is a different experiment, so describe a
+test by its shape as well as its VU count.</p>
+</div>
 <h2 id="the-stage-you-should-almost-always-add">The stage you should almost always add</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -178,6 +198,37 @@ by default.</strong> If the last stages deliberately overload the service, a glo
 stage overloaded it.</p>
 <p>Scope the threshold to the stage you are actually promising, using tags. See
 <a href="/k6/groups-and-tags/">groups and tags</a>.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Executor</th>
+<th>Takes <code>stages</code></th>
+<th>Each target is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ramping-vus</code></td>
+<td>yes</td>
+<td>a VU count to reach</td>
+</tr>
+<tr>
+<td><code>ramping-arrival-rate</code></td>
+<td>yes</td>
+<td>an iteration rate to reach</td>
+</tr>
+<tr>
+<td><code>constant-vus</code></td>
+<td>no</td>
+<td>— fixed <code>vus</code> for a fixed <code>duration</code></td>
+</tr>
+<tr>
+<td><code>constant-arrival-rate</code></td>
+<td>no</td>
+<td>— fixed <code>rate</code> for a fixed <code>duration</code></td>
+</tr>
+</tbody>
+</table></div><p>Setting <code>stages</code> at the top level of <code>options</code>, as the examples above do, is
+shorthand: k6 builds a single <code>ramping-vus</code> scenario from it.</p>
 <h2 id="gracefulrampdown">gracefulRampDown</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check, sleep } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -213,7 +264,52 @@ appear in the summary as dropped requests.</p>
 <p>Those are <strong>your test's errors, not the service's</strong> — one of the easiest ways
 to report a fault that does not exist.</p>
 </blockquote>
-<h2 id="why-it-works">Why it works</h2>
+<p>The options a <code>ramping-vus</code> scenario accepts:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stages</code></td>
+<td>the list of <code>{ duration, target }</code> steps</td>
+<td>required</td>
+</tr>
+<tr>
+<td><code>startVUs</code></td>
+<td>VU count at the start of the first stage</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>gracefulRampDown</code></td>
+<td>how long a removed VU may take to finish its iteration</td>
+<td><code>30s</code></td>
+</tr>
+<tr>
+<td><code>gracefulStop</code></td>
+<td>how long the whole scenario may overrun to let iterations finish</td>
+<td><code>30s</code></td>
+</tr>
+<tr>
+<td><code>exec</code></td>
+<td>which exported function this scenario runs</td>
+<td><code>default</code></td>
+</tr>
+<tr>
+<td><code>startTime</code></td>
+<td>how long after the test begins this scenario starts</td>
+<td><code>0s</code></td>
+</tr>
+<tr>
+<td><code>tags</code></td>
+<td>tags added to every metric this scenario emits</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works">Why it works</h2>
 <p>A stage list is a straight line from one VU count to the next, and k6 follows
 it continuously. At any moment it works out how many VUs the shape calls for
 and adds or removes them to match.</p>
@@ -233,20 +329,57 @@ between them.</p>
 <p>That is also why your numbers come from the hold stage. During a ramp, every
 measurement is an average across a changing condition — a percentile taken
 while load tripled describes no particular load at all.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Make every hold stage long enough to read a number off — a minute at least.
+A ten-second hold is still mostly the transition into it.</p>
+</div>
 <h2 id="common-mistakes">Common mistakes</h2>
-<ul>
-<li><strong>No hold stage.</strong> Every measurement is taken during a transition.</li>
-<li><strong>Only ever ramping gently.</strong> Misses surge-absorption failures.</li>
-<li><strong>Stopping at the expected load.</strong> You learn that today is fine and nothing
-about headroom.</li>
-<li><strong>A global threshold over a run with a deliberate overload stage.</strong> It fails
-for the reason you designed in.</li>
-<li><strong><code>gracefulRampDown: 0</code> on slow endpoints.</strong> Interrupted iterations get
-reported as service errors.</li>
-<li><strong>Reading a time-based iteration count as a stable figure.</strong> It varies by
-double digits between identical runs.</li>
-</ul>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No hold stage</td>
+<td>every measurement is taken mid-transition, so it describes no particular load</td>
+<td>give each level you want to report a hold of a minute or more</td>
+</tr>
+<tr>
+<td>Only ever ramping gently</td>
+<td>surge-absorption failures never appear</td>
+<td>add a spike profile as a separate run</td>
+</tr>
+<tr>
+<td>Stopping at the expected load</td>
+<td>you learn today is survivable and nothing about headroom</td>
+<td>add a stage past the capacity you believe in</td>
+</tr>
+<tr>
+<td>A global threshold over a run with a deliberate overload stage</td>
+<td>the build goes red for the reason you designed in</td>
+<td>scope the threshold with tags, or drop latency gates from capacity runs</td>
+</tr>
+<tr>
+<td><code>gracefulRampDown: 0</code> on a slow endpoint</td>
+<td>iterations are cut off mid-request and counted as failures</td>
+<td>leave the 30s default, or set it above the endpoint's response time</td>
+</tr>
+<tr>
+<td>Reading a time-based iteration count as a stable figure</td>
+<td>identical runs differ by double-digit percentages</td>
+<td>fix <code>iterations</code> when you need a reproducible number</td>
+</tr>
+<tr>
+<td>Linear steps up to the peak</td>
+<td>most of the run sits below the interesting region</td>
+<td>double each step, so the knee is bracketed in four stages rather than fifteen</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <details><summary>Design a profile that finds the knee of a service's performance curve, and say what each stage is for.</summary>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">k6 script</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-k6"><span class="hljs-keyword">import</span> http <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6/http&#x27;</span>;
 <span class="hljs-keyword">import</span> { check } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;k6&#x27;</span>;
@@ -289,8 +422,7 @@ double digits between identical runs.</li>
   <span class="hljs-title function_">check</span>(res, { <span class="hljs-string">&#x27;status is 200&#x27;</span>: <span class="hljs-function">(<span class="hljs-params">r</span>) =&gt;</span> r.<span class="hljs-property">status</span> === <span class="hljs-number">200</span> });
 }</code></pre></figure>
 <p>Seven stages, six and a half minutes. Each one has a job:</p>
-<table>
-<thead>
+<div class="table-wrap"><table><thead>
 <tr>
 <th>Stage</th>
 <th>Job</th>
@@ -314,8 +446,7 @@ double digits between identical runs.</li>
 <td>ramp-down, where pool-return and keep-alive bugs live</td>
 </tr>
 </tbody>
-</table>
-<p>The doubling is deliberate. Linear steps — 10, 20, 30, 40 — spend most of the
+</table></div><p>The doubling is deliberate. Linear steps — 10, 20, 30, 40 — spend most of the
 run below the interesting region, because the knee of a performance curve
 usually sits at an order of magnitude rather than a round number. Doubling
 brackets it in four steps instead of fifteen.</p>
@@ -324,7 +455,19 @@ capacity-finding run is <em>supposed</em> to degrade. Asserting <code>p(95)&lt;2
 guarantees a red build that reports the very thing you set out to discover.</p>
 <p>Keep the error-rate threshold, which still catches &quot;it fell over&quot; as distinct
 from &quot;it got slower&quot;, and read the latency from the per-stage numbers instead.</p>
-</details></div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A stage is <code>{ duration, target }</code>, and <code>target</code> is a VU count to arrive at — not a rate.</li>
+<li>Two consecutive stages with the same target produce a hold. There is no separate hold setting.</li>
+<li>Your numbers come from the hold stages; a ramp averages across a condition that is still changing.</li>
+<li>A spike and a gradual climb to the same peak answer different questions, and a service can pass one and fail the other.</li>
+<li>Always include a stage past the load you expect — that is where the headroom answer lives.</li>
+<li><code>gracefulRampDown</code> lets a removed VU finish; set it to zero and you manufacture errors that look like the service's.</li>
+<li>Time-based runs have no reproducible iteration count, so fix the work when you need to compare.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why ramp up instead of starting at full load?</summary><p>They test different things. A ramp finds the point where behaviour changes. Starting cold at full load tests whether the service can absorb a surge, which is a separate question.</p></details><details class="faq__item"><summary>What does target mean in a stage?</summary><p>The number of VUs to reach by the end of that stage. k6 moves steadily from the current count to the target over the stage&#39;s duration.</p></details><details class="faq__item"><summary>Do I need a ramp-down stage?</summary><p>For a capacity test, usually not. For a soak test or to check connection cleanup, yes. How a service behaves as load falls away is where pool and keep-alive bugs appear.</p></details><details class="faq__item"><summary>Why do these examples have no output block?</summary><p>Time-based tests do as many iterations as fit in the time, which varied by 18% between runs on one machine. There is no fixed output to publish honestly.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against k6 2.4.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-23">23 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Stages%20and%20ramping">Report an error on this page</a></div>

@@ -52,6 +52,24 @@ TypeError: Cannot read properties of undefined (reading 'count')
 The method is fine. Line 12 is where it broke: taking the method off the object
 separated the function from the `this` it needed.
 
+**The rules, shortest version**
+
+| Called as | `this` |
+| --- | --- |
+| `obj.method()` | `obj` |
+| `fn()` | `undefined` in strict mode and modules |
+| `new Thing()` | The new object |
+| `fn.call(x)` | `x` |
+| An arrow | From where it was **written** |
+
+**The three fixes**
+
+| Fix | Jump to |
+| --- | --- |
+| A class field with an arrow | [Fix 1](#fix-1-a-class-field-with-an-arrow-function) |
+| `bind` in the constructor | [Fix 2](#fix-2-bind-in-the-constructor) |
+| Wrap the call | [Fix 3](#fix-3-wrap-the-call) |
+
 ## The same function, four call sites
 
 ```javascript
@@ -295,3 +313,11 @@ and arrows for callbacks.
    arrow, or `bind` it.
 5. If the method is an arrow inside an object literal, make it a shorthand
    method instead.
+
+:::keypoints
+- `this` comes from the **call site**, not from where the function was written.
+- Detaching a method — passing `obj.method` as a callback — loses the object.
+- Class bodies are always strict, so the lost `this` is `undefined`, not the global.
+- A class field arrow binds once per instance and is the cleanest fix.
+- The one place an arrow is wrong is a method that needs the object it is on.
+:::

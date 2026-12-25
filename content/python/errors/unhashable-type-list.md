@@ -36,6 +36,15 @@ Traceback (most recent call last):
 TypeError: unhashable type: 'list'
 ```
 
+**Which cause is yours?**
+
+| What you are doing | Likely cause | Jump to |
+| --- | --- | --- |
+| `d[my_list] = x` | A list as a dictionary key | [Cause 1](#cause-1-a-list-as-a-dictionary-key) |
+| `{my_list, other}` or `set_of.add(my_list)` | A list inside a set | [Cause 2](#cause-2-a-list-inside-a-set) |
+| A tuple key that still fails | The tuple contains a list | [Cause 3](#cause-3-a-tuple-that-contains-a-list) |
+| Your own class, which worked before | You defined `__eq__` | [Cause 4](#cause-4-your-own-class-after-defining-eq) |
+
 ## Cause 1 · a list as a dictionary key
 
 ```python
@@ -185,3 +194,11 @@ corruption the ban on list keys prevents.
 | a set as a member of a set | `frozenset(my_set)` |
 | a dict as a key | `tuple(sorted(d.items()))` |
 | your own class | define `__hash__` alongside `__eq__`, or use `@dataclass(frozen=True)` |
+
+:::keypoints
+- Dict keys and set members must be hashable, which means their value cannot change.
+- `tuple(my_list)` is the one-line fix — the same contents, frozen.
+- A tuple is hashable only if everything inside it is: a tuple holding a list is not.
+- Defining `__eq__` removes the inherited `__hash__`; define `__hash__` over the same fields.
+- `frozenset` is the hashable form of a set, for when the key is itself a set of things.
+:::

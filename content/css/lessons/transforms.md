@@ -24,6 +24,33 @@ faq:
 A transform moves, turns or resizes a box after the page is laid out. The box
 keeps its old spot in the flow, so nothing around it moves.
 
+On this page you will learn:
+
+- why a transform moves the pixels and never the layout
+- why the order of the functions changes where the box lands
+- what `transform-origin` does, and why it is not in the matrix
+- the two side effects a transform has that nothing reports
+
+:::syntax
+```css
+.box { transform: translateX(50px) rotate(45deg) scale(1.2); }
+.box { transform-origin: top left; }   /* the pivot — default is the centre */
+
+.box { translate: 50px; rotate: 45deg; scale: 1.2; }  /* as separate properties */
+```
+
+Functions run left to right, each tilting the axes for the next. The separate properties always apply translate, then rotate, then scale.
+:::
+
+| Function | Does | Note |
+| --- | --- | --- |
+| `translateX/Y/Z(len)`, `translate(x, y)` | moves the box | a percentage here is of the **element's own** size |
+| `rotate(deg)` | turns it around the origin | `rotateX`/`rotateY`/`rotateZ` for 3D |
+| `scale(n)`, `scaleX/Y(n)` | resizes the painting | the layout size is unchanged |
+| `skew(deg)`, `skewX/Y(deg)` | shears it | rarely what you want |
+| `matrix(a, b, c, d, e, f)` | all of the above at once | what every transform computes to |
+| `perspective(len)` | sets the depth of field | must come **first** in the list |
+
 ```html index.html
 <style>
   body { margin: 0; font-family: Arial, Helvetica, sans-serif; }
@@ -208,19 +235,29 @@ That is why `transform: translateZ(0)` as a speed trick is a bad habit. It
 does promote the element, and it also re-layers the page and re-parents every
 fixed child, usually from a file nobody opens again.
 
+**What else a transform does.** Neither of these is reported anywhere:
+
+| Side effect | Consequence | Covered in |
+| --- | --- | --- |
+| Starts a **stacking context** | `z-index` inside it is sealed off — a child at 999 can lose to an outside element at 2 | [stacking contexts](/css/stacking-contexts/) |
+| Becomes the **containing block** for `fixed` and `absolute` children | a `position: fixed` header inside it stops sticking to the viewport | [positioning](/css/positioning/) |
+
+:::warning
+This is why `transform: translateZ(0)` as a speed trick is a bad habit. It does
+promote the element to its own layer, and it also re-layers the page and
+re-parents every fixed child — usually from a file nobody opens again.
+:::
+
 ## Common mistakes
 
-**Expecting the neighbours to move.** They never do. If the space has to
-change, change the layout.
-
-**Typing the functions in whatever order.** `rotate` then `translate` moves
-diagonally. Pick the order on purpose.
-
-**Overriding `transform` on hover.** You have to restate the whole list. Use
-the separate `translate` and `rotate` properties instead.
-
-**Adding `translateZ(0)` to force a layer.** It quietly adds a stacking
-context and a containing block too.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting the neighbours to move | They never do: the transform is applied after layout, to the pixels, so the box keeps its old space | If the space has to change, change the layout — a width, a margin, a grid track |
+| Typing the functions in whatever order | `rotate` then `translate` moves the box diagonally, because the rotation tilted the axes first | Pick the order deliberately; left to right is the order they apply |
+| Overriding `transform` on hover | You have to restate the whole list, and forgetting one function silently removes it | Use the separate `translate` and `rotate` properties, which can be changed independently |
+| `transform: translateZ(0)` to force a layer | It quietly adds a stacking context and a containing block for fixed children too | If you want a layer, measure whether you need one; if you want a stacking context, say `isolation: isolate` |
+| Expecting `scale(2)` to change the measured width | `rect.width` doubles; `width` does not — the transform changed the painting | Read `getBoundingClientRect()` for what is on screen and `width` for what was laid out |
+| Assuming `translate` and `transform` are two spellings of one thing | They **add up** — `translate: 100px` plus `transform: translateX(50px)` puts the box 150px across | The order is fixed: translate, rotate, scale, then `transform` last |
 
 ## Practice
 
@@ -260,3 +297,12 @@ The order is fixed: `translate`, then `rotate`, then `scale`, then `transform`
 last. So the separate properties are not another way of writing `transform` —
 they are extra properties applied before it. Useful now and then, and the
 usual reason a box has moved twice as far as anyone meant it to.
+
+:::keypoints
+- A transform is applied after layout, to the pixels, so the box keeps its original space and nothing around it moves.
+- That split is what makes transforms cheap to animate: the browser redraws without measuring the page again.
+- Several functions are multiplied into one `matrix()`, which is also why order matters — each works inside the coordinates the last one left.
+- `transform-origin` is not part of the matrix: the browser shifts to the pivot, applies the matrix, and shifts back.
+- `translate`, `rotate` and `scale` are separate properties that always apply in that order, and they apply *before* `transform` rather than instead of it.
+- A transform starts a stacking context and becomes the containing block for fixed and absolute children. Nothing reports either.
+:::

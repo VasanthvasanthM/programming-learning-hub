@@ -33,6 +33,32 @@ one that separates two declarations:
 Most CSS confusion comes from expecting one of these in the wrong place. Start
 with the one that catches everyone.
 
+On this page you will learn:
+
+- why unlayered CSS beats anything inside an `@layer`
+- how layers are ranked, and where that ranking is declared
+- why `!important` reverses the layer order instead of raising a number
+- what a property is worth when no rule sets it at all
+
+:::syntax
+```css
+@layer base, theme, overrides;   /* the ranking, declared once, first */
+
+@layer base {
+  .box { color: blue; }
+}
+.box { color: green; }           /* unlayered — the strongest layer of all */
+```
+
+The order line sets the ranking. Anything written outside a layer counts as the last one.
+:::
+
+:::note
+Test 3, specificity, is the one everybody reaches for first. It is only ever
+asked **inside** one layer of one origin — so if a layer already separates two
+rules, no selector you write will change the outcome.
+:::
+
 ## Unlayered CSS beats a layer
 
 ```html index.html
@@ -115,6 +141,26 @@ rule.
 it to a separate set of origins whose order runs backwards, so the first layer
 becomes the strongest — the exact opposite of the example above.
 
+**The full origin order, strongest first.** `!important` does not move a
+declaration up this list by one step; it moves it to the other half of it, where
+the order runs backwards.
+
+| Rank | Origin | Note |
+| --- | --- | --- |
+| 1 | Browser `!important` | a handful of rules the browser will not let you break |
+| 2 | Reader `!important` | why someone who needs 24px text beats a designer who wants 12px |
+| 3 | Author `!important` | your `!important`, with the layer order **reversed** |
+| 4 | Author inline `style=""` | above every other normal author rule |
+| 5 | Author normal | your stylesheets, layers ranked in declared order |
+| 6 | Reader normal | the reader's own stylesheet |
+| 7 | Browser default | `p { margin-block: 1em }` and friends |
+
+:::warning
+Inline styles are fourth from the top, not first. One `!important` in an author
+stylesheet beats an inline style — which is the only reason overriding a
+third-party widget is ever possible.
+:::
+
 ## With no rules at all, a property still has a value
 
 ```html index.html
@@ -170,18 +216,13 @@ designer who wants 12px.
 
 ## Common mistakes
 
-**Using specificity to fix a priority problem.** It is the third test. If an
-origin or a layer already separates the rules, raising specificity does
-nothing.
-
-**Writing `@layer` blocks with no order line.** Without `@layer a, b, c;`
-first, the ranking comes from wherever each block happens to appear.
-
-**Putting a reset outside a layer.** Unlayered CSS is the strongest layer, so
-the reset then overrides the components it was supposed to sit under.
-
-**Treating `!important` as a bigger number.** It is a different ranking, and
-in a layered stylesheet it runs backwards.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Using specificity to fix a priority problem | Nothing changes — origin and layer were already decided before specificity was looked at | Move the rule into a later layer, or out of a layer entirely |
+| Writing `@layer` blocks with no order line | The ranking comes from wherever each block happens to appear in the file | Declare `@layer base, theme, overrides;` once, at the top |
+| Putting a reset outside a layer | Unlayered CSS is the strongest layer, so the reset overrides the components it was meant to sit under | `@layer reset { ... }`, with `reset` first in the order line |
+| Treating `!important` as a bigger number | In a layered stylesheet it runs backwards, so the *weakest* layer wins | Fix the layer or the selector; `!important` changes which contest you are in |
+| Assuming an inline style cannot be overridden | An author `!important` beats it every time | Use `!important` sparingly and deliberately, for exactly this |
 
 ## Practice
 
@@ -214,3 +255,12 @@ The full order, strongest first: the browser's `!important`, the reader's
 `!important`, the author's `!important`, normal author rules with inline
 styles at the top of them, normal reader styles, then the browser's defaults.
 Inline is fourth from the top, not first.
+
+:::keypoints
+- The cascade is four comparisons in a fixed order: origin, layer, specificity, then order of appearance.
+- The browser stops at the first test that separates two declarations, so specificity often never gets asked.
+- Unlayered CSS counts as the last and strongest layer — put resets and defaults *inside* a layer.
+- `@layer a, b, c;` declared once at the top is what sets the ranking; block order does not.
+- `!important` moves a declaration to a separate set of origins whose layer order runs backwards.
+- When no rule applies, an inherited property takes the parent value and everything else takes its initial value.
+:::

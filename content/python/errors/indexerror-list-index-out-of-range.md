@@ -38,6 +38,14 @@ IndexError: list index out of range
 
 Three items means positions 0, 1 and 2. There is no position 3.
 
+**Which cause is yours?**
+
+| What you know about the list | Likely cause | Jump to |
+| --- | --- | --- |
+| It has items, and the index is its length | Off by one | [Cause 1](#cause-1-off-by-one) |
+| It may have nothing in it | The list is empty | [Cause 2](#cause-2-the-list-is-empty) |
+| You are removing items as you loop | It changed while you walked it | [Cause 3](#cause-3-the-list-changed-while-you-were-walking-it) |
+
 ## Cause 1 · off by one
 
 ```python
@@ -202,3 +210,11 @@ print(items[0:1])
 
 No errors. A slice asks for a region, and an empty overlap is a valid answer —
 which makes `items[:1]` a neat way to take "the first item if there is one".
+
+:::keypoints
+- Valid indexes run from `0` to `len(x) - 1`, so the length itself is always out of range.
+- Prefer `for item in items:` over indexing — most of these errors cannot happen then.
+- An empty list makes **every** index invalid, including `[0]`.
+- Never remove from the list you are looping over; build a new one.
+- A slice never raises: `items[5:10]` on a short list gives `[]`.
+:::

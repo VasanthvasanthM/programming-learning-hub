@@ -23,6 +23,36 @@ faq:
 
 Four notations and one colour space.
 
+On this page you will learn:
+
+- which notations are four spellings of one space, and which describe a wider one
+- why `oklch` lightness is worth the switch from `hsl`
+- how `currentColor` recolours a whole component from one declaration
+- why fading to `transparent` goes grey in the middle
+
+:::syntax
+```css
+color: #0a7d55;                       /* hex, sRGB          */
+color: rgb(10 125 85 / 40%);          /* modern slash alpha */
+color: hsl(161 85% 26%);              /* hue, sat, light    */
+color: oklch(0.7 0.15 150);           /* perceptual, wider  */
+color: color-mix(in oklch, red 50%, blue);
+```
+
+Everything above the `oklch` line computes to `rgb()`. `oklch` is kept as written.
+:::
+
+| Notation | Colour space | Computes to | Good for |
+| --- | --- | --- | --- |
+| `#rrggbb`, `#rgb` | sRGB | `rgb()` | pasting a value from a design tool |
+| `rgb(r g b / a)` | sRGB | `rgb()` or `rgba()` | when the channels came from somewhere else |
+| `hsl(h s% l% / a)` | sRGB | `rgb()` | nudging a hue by hand, with care |
+| named (`rebeccapurple`) | sRGB | `rgb()` | demos and defaults |
+| `oklch(l c h / a)` | Oklab, **wider than sRGB** | `oklch()` — kept | palettes where equal lightness must look equally light |
+| `color-mix(in <space>, …)` | whichever space you name | depends on the space | hover and active states derived from one colour |
+| `currentColor` | — | the element's computed `color` | borders, icons, SVG fills |
+| `transparent` | sRGB | `rgba(0, 0, 0, 0)` | almost nothing — see the trap below |
+
 ```html index.html
 <style>
   .hex { color: #0a7d55; }
@@ -103,6 +133,14 @@ perceptually uniform space buys you.
 The last row is the same mix carried out `in srgb`, which averages the raw
 channel numbers instead and gives the dark muddy purple everybody recognises.
 Same two colours, same 50%, different space, genuinely different answer.
+
+:::tip
+The practical recipe for a palette in `oklch`: hold the lightness, vary the hue,
+and a row of brand colours comes out looking like a set. For a hover state, hold
+the hue and chroma and move the lightness by a fixed amount — `oklch(from var(--brand) calc(l - 0.08) c h)`
+is reliably "the same colour, slightly darker", which is a sentence `hsl` cannot
+honour.
+:::
 
 ## currentColor follows the text
 
@@ -198,18 +236,14 @@ way to do that, and it is still less code.
 
 ## Common mistakes
 
-**Building a palette on `hsl` lightness.** Equal numbers are not equally
-light. Use `oklch` if the colours are meant to match.
-
-**Fading to `transparent`.** It is transparent black and the midpoint goes
-grey. Fade to the same colour at zero alpha.
-
-**Repeating a colour value on the border and the SVG fill.** Use
-`currentColor` and set it once.
-
-**Writing `hsl(161, 85%, 26%)` and expecting it to be readable later.** It is
-not more legible than hex; the gain only arrives with a space whose numbers
-mean something, which is `oklch`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Building a palette on `hsl` lightness | Equal numbers are not equally light — yellow at 50% is far brighter than blue at 50%, and the palette looks uneven for reasons nobody can name | `oklch`, whose lightness axis models perceived lightness |
+| Fading to `transparent` | It is transparent **black**, so a blue-to-transparent gradient passes through semi-transparent dark grey and looks like dirt | Fade to the same colour at zero alpha: `rgb(0 100 200 / 0)` |
+| Repeating a colour on the border, the icon and the SVG fill | Three places to update, and one of them gets missed on the next variant | `currentColor`, set once via `color` |
+| Expecting `hsl()` and hex of "the same" colour to match exactly | Converting hsl to 8-bit channels rounds, so the round trip can land a digit off | When two values must match exactly, write both in the same notation |
+| Mixing colours `in srgb` by habit | Averaging raw channels gives the dark muddy midpoint everybody recognises | `in oklch` keeps the midpoint between the two endpoints perceptually |
+| Reading a computed `oklch` value and expecting `rgb` | It comes back as `oklch`, because converting would clip colours a modern display can show | Compare colours in the space you wrote them in |
 
 ## Practice
 
@@ -237,3 +271,12 @@ potentially outside what sRGB can show. Mixing the same pair `in srgb`
 converts both inputs into sRGB first — clipping whatever did not fit — and
 returns a `color(srgb ...)` value. The colour space is not a detail of the
 syntax; it is where the arithmetic happens, and the answers genuinely differ.
+
+:::keypoints
+- Hex, `rgb()`, `hsl()` and named colours are four spellings of sRGB and all compute to `rgb()`.
+- `oklch` is kept as written, because it can describe colours no sRGB triple can express.
+- In `oklch`, equal lightness numbers look equally light — which is what makes a consistent palette arithmetic rather than eye-balling.
+- `currentColor` resolves per element to that element's computed `color`, so one declaration recolours a whole component.
+- `transparent` is `rgba(0, 0, 0, 0)` — transparent black. Fade to the same colour at zero alpha instead.
+- The space named in `color-mix()` is where the arithmetic happens, and the answers genuinely differ.
+:::

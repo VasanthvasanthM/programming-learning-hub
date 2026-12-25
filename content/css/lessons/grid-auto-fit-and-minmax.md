@@ -23,6 +23,34 @@ faq:
 
 One declaration does the job of three media queries:
 
+On this page you will learn:
+
+- how one declaration replaces a set of media queries
+- the measured difference between `auto-fit` and `auto-fill`, and when it shows
+- why a `minmax` minimum overflows on the narrowest phones
+- the `min()` wrapper that makes the pattern safe everywhere
+
+:::syntax
+```css
+.grid {
+  display: grid;
+  gap: 20px;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+}
+```
+
+As many columns as will hold 150px, sharing the rest equally — and never wider than the container.
+:::
+
+| | `auto-fill` | `auto-fit` |
+| --- | --- | --- |
+| Tracks created | as many as fit | as many as fit |
+| Tracks **with items** | full size | full size |
+| Tracks with **nothing** in them | kept at their size | **collapsed to 0px** |
+| One item in a 600px grid of `minmax(150px, 1fr)` | `150px 150px 150px 150px` | `600px 0px 0px 0px` |
+| Four items in the same grid | identical | identical |
+| Reach for it when | every card should stay the same size, and a row may end early | a short row should stretch to fill the width |
+
 ```css
 grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 ```
@@ -141,6 +169,13 @@ hurts most: on the narrowest phones.
 more than the container, so it drops to the container's width and nothing
 overflows.
 
+:::note
+Gaps are part of the fitting calculation, not an afterthought. Three 150px tracks
+need two gaps — 3 × 150 + 2 × 20 = 490px, which fits in 500px — while four would
+need 660px. So adding a gap can remove a column, and that is arithmetic rather
+than a rounding artefact.
+:::
+
 ## Why it works
 
 `repeat(auto-fit, ...)` works because the browser does arithmetic the author
@@ -172,18 +207,14 @@ of where it was placed.
 
 ## Common mistakes
 
-**Using `auto-fit` when cards should stay a fixed size.** A lone card on the
-last row stretches across the entire container. `auto-fill` keeps it the size
-of its neighbours.
-
-**A minimum larger than the narrowest container.** `minmax(300px, 1fr)`
-overflows below 300px. Use `minmax(min(300px, 100%), 1fr)`.
-
-**Adding media queries on top of it.** If the grid already responds to its
-container, a breakpoint can only disagree with it.
-
-**Expecting a difference with a full grid.** With no empty tracks, `auto-fit`
-and `auto-fill` produce identical output, as measured above.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `auto-fit` when cards should stay a fixed size | A lone card on the last row stretches across the entire container | `auto-fill` keeps it the size of its neighbours |
+| A minimum larger than the narrowest container | `minmax(300px, 1fr)` produces a 300px track inside a 250px box and overflows — exactly where it hurts most, on the narrowest phones | `minmax(min(300px, 100%), 1fr)` makes the minimum conditional |
+| Adding media queries on top of it | The grid already responds to its container, so a breakpoint can only disagree with it | Delete the breakpoints and trust the track list |
+| Expecting a difference with a full grid | With no empty tracks, `auto-fit` and `auto-fill` produce identical output | The difference only exists when there are fewer items than tracks |
+| Forgetting that gaps are part of the fitting calculation | Three 150px tracks plus two 20px gaps fit in 500px; four would need 660px, so adding a gap can remove a column | Count minimums **and** gaps when predicting the column count |
+| Reading the two names for guidance | Both of them fill, and both of them fit — the names tell you nothing | Remember one number: `auto-fit` collapses empty tracks to 0px |
 
 ## Practice
 
@@ -216,3 +247,12 @@ gaps, so 3 × 150 + 2 × 20 = 490px, which fits inside 500px, while four would
 need 660px. Whatever is left over is then shared by the three `1fr` maximums.
 Gaps are part of the fitting calculation, which is why adding a gap can remove
 a column.
+
+:::keypoints
+- `repeat(auto-fit, minmax(150px, 1fr))` fits as many 150px columns as it can and shares the rest between them.
+- The column count is a *result* of the container's width, not a declaration — which is what a breakpoint was usually approximating.
+- `auto-fill` keeps empty tracks at full size; `auto-fit` collapses them to 0px. That is the entire difference.
+- With no empty tracks the two are identical, so the choice only matters for a short last row.
+- A `minmax` minimum is a hard constraint: it will overflow rather than be ignored.
+- `min(300px, 100%)` as the minimum says "300px, unless that is more than I have" — which is what you meant.
+:::

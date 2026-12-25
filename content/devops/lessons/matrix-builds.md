@@ -27,6 +27,24 @@ One job definition, many runners. A matrix is how you test three Node versions
 on three operating systems without writing nine jobs — and how people
 accidentally start 48 runners for a small change.
 
+On this page you will learn how to:
+
+- turn one job definition into many runners
+- apply `exclude` and `include` in the order Actions actually applies them
+- read a cancelled sibling for what it is, rather than as a pass
+- keep a matrix from quietly becoming expensive
+
+:::syntax
+```yaml
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: [20, 22]
+```
+
+Every list is multiplied together. Two lists of two is four jobs.
+:::
+
 ## The pieces at a glance
 
 | Key | What it does |
@@ -58,8 +76,8 @@ jobs:
       - run: npm test
 ```
 
-**Nine jobs**, named `test (ubuntu-latest, 18)` and so on. Each is a clean
-runner: its own checkout, its own install, its own cache lookup.
+Nine jobs, named `test (ubuntu-latest, 18)` and so on. Each is a clean runner:
+its own checkout, its own install, its own cache lookup.
 
 ```bash
 $ gh run view 12584331902
@@ -78,9 +96,11 @@ JOBS
 ✓ test (macos-latest, 22) in 2m04s (ID 35117742909)
 ```
 
-**Note the Windows and macOS times.** Private repositories are billed at 2× for
+:::warning
+Note the Windows and macOS times. Private repositories are billed at 2× for
 Windows and 10× for macOS, so those six jobs cost far more than the three Linux
 ones. That is the real reason to trim a matrix rather than let it grow.
+:::
 
 ## Trimming it with `exclude` and `include`
 
@@ -201,15 +221,17 @@ the difference is how many broken combinations you learn about
 per push -- one, or all of them.
 ```
 
-**The nine becomes seven becomes eight.** `exclude` took out the two Node 18 jobs
-on Windows and macOS; the first `include` matched the existing Ubuntu/22 job and
+The nine becomes seven becomes eight. `exclude` took out the two Node 18 jobs on
+Windows and macOS; the first `include` matched the existing Ubuntu/22 job and
 added `coverage: true` to it rather than creating a job; the second matched
 nothing, so Ubuntu/23 was appended.
 
-**That asymmetry is the one to remember.** An `include` entry whose matrix keys
-match an existing combination *merges*. An `include` entry whose keys match
-nothing *appends*. The same syntax does two different things depending on data it
-does not mention.
+:::warning
+That asymmetry is the one to remember. An `include` entry whose matrix keys match
+an existing combination *merges*. An `include` entry whose keys match nothing
+*appends*. The same syntax does two different things depending on data it does
+not mention.
+:::
 
 ## `fail-fast` — the default that hides failures
 
@@ -234,8 +256,10 @@ ANNOTATIONS
 X The strategy configuration was canceled because "test.windows-latest_22" failed
 ```
 
-**`-` means cancelled, not passed.** Reading that run as "one failure" is wrong;
-it is "one failure and two unknowns".
+:::warning
+`-` means cancelled, not passed. Reading that run as "one failure" is wrong; it
+is "one failure and two unknowns".
+:::
 
 Set `fail-fast: false` while you are fixing a cross-platform bug, and leave it at
 the default on an expensive matrix where you only need to know *that* something
@@ -272,9 +296,11 @@ The Node 23 job still shows its real result, but it no longer fails the workflow
 This is the standard way to track an unreleased version without blocking merges
 on it.
 
-**`continue-on-error` sits on the job, not inside `strategy`.** Putting it under
-`matrix` makes it a matrix *value* — it will silently become another dimension of
-the product instead of a setting.
+:::warning
+`continue-on-error` sits on the job, not inside `strategy`. Putting it under
+`matrix` makes it a matrix *value* — it silently becomes another dimension of the
+product instead of a setting.
+:::
 
 ## Real-world scenarios
 
@@ -317,20 +343,15 @@ every matrix dimension that changes the dependencies into the cache key.
 
 ## Common mistakes
 
-**Reading cancelled siblings as passes.** `fail-fast` is on by default.
-
-**Letting the product grow unchecked.** Jobs multiply, and Windows and macOS
-minutes are billed at a multiple of Linux.
-
-**Expecting `include` to filter.** It merges or appends; `exclude` removes.
-
-**Type mismatches in `include`/`exclude`.** `"22"` does not match `22`.
-
-**`continue-on-error` inside `matrix`.** It becomes a matrix dimension.
-
-**One cache key for every combination.** Each needs its own.
-
-**Using `matrix` outside the matrix job.** It does not exist until expansion.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reading cancelled siblings as passes | "One failure" is really one failure and several unknowns | `-` is cancelled; re-run with `fail-fast: false` |
+| Letting the product grow unchecked | Twelve full installs per pull request, at Windows and macOS rates | `exclude` down to every version on Linux and the newest elsewhere |
+| Expecting `include` to filter | It merges or appends; it never removes | `exclude` removes |
+| A type mismatch in `include`/`exclude` | `node: "22"` does not match `node: 22`, so the rule silently appends | Match the type exactly |
+| `continue-on-error` inside `matrix` | It becomes another matrix dimension instead of a setting | Put it on the job |
+| One cache key for every combination | Nine jobs compete for one key, or share contents that suit one of them | Put every dimension that changes dependencies into the key |
+| Using `matrix` outside the matrix job | It does not exist until expansion | Compute the value in a prior job and pass it via `outputs` |
 
 ## Practice
 
@@ -354,3 +375,12 @@ what the first removed. If the intent was "do not test Node 18 on Windows", the
 `include` has to go. If the intent was "test Node 18 on Windows differently", the
 `exclude` is redundant — the `include` alone would have added `legacy: true` to
 the existing job.
+
+:::keypoints
+- A matrix is the cartesian product of its lists — each combination is a clean runner with its own checkout and install.
+- The order is expand, then `exclude`, then `include`. The second pass can resurrect what the first removed.
+- An `include` whose keys match an existing combination **merges**; one that matches nothing **appends**.
+- `fail-fast` defaults to `true`, so one failure cancels the siblings and you learn nothing about them. `-` means cancelled.
+- `max-parallel` runs the same jobs fewer at a time — for shared databases, rate limits and licence servers.
+- Windows is billed at 2× and macOS at 10× Linux on private repositories, which is the real reason to trim.
+:::

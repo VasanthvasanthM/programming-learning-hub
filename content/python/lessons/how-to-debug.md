@@ -22,7 +22,11 @@ faq:
 ---
 
 Debugging is not guessing. Three habits find almost every bug faster than
-rereading the code.
+rereading the code:
+
+1. Read the traceback **from the bottom**.
+2. Print `repr`, not `print`.
+3. **Bisect** when there is no error at all.
 
 ## 1. Read the traceback from the bottom
 
@@ -53,17 +57,20 @@ Traceback (most recent call last):
 KeyError: 'price'
 ```
 
-Read it in this order:
+| Read | Which tells you |
+| --- | --- |
+| The **last** line | What went wrong — `KeyError: 'price'` |
+| The line **above** it | Where it went wrong — `price_of`, line 2 |
+| The `^^^` carets | Which **part** of that line failed |
+| Upwards, only if needed | How you got there |
 
-1. **Last line** — `KeyError: 'price'`. A dictionary had no `"price"` key.
-2. **Line above it** — `catalogue[item]["price"]` in `price_of`, line 2. That is
-   where it broke.
-3. **The carets** — `^^^^^^^^^` sits under `["price"]`, not under
-   `catalogue[item]`, so the outer lookup succeeded and the inner one failed.
-4. **Upwards only if needed** — to see which call passed the bad data.
+Here the carets sit under `["price"]`, not under `catalogue[item]` — so the outer
+lookup succeeded and the inner one failed.
 
-The frames above are the route, not the fault. Beginners read from the top and
-end up in library code; the bottom is almost always your line.
+:::warning
+The frames above are the **route**, not the fault. Beginners read from the top
+and end up inside library code. The bottom is almost always your line.
+:::
 
 ## 2. Print repr, not print
 
@@ -83,8 +90,11 @@ print(repr(["a ", "a"]))
 ```
 
 `print` showed `5` for a string with a trailing space. `repr` showed `'5 '`.
+
+:::tip
 When a comparison "should obviously be true" and is not, this is why — a space, a
 newline, or a string where you expected a number.
+:::
 
 A compact way to dump several values:
 
@@ -97,13 +107,13 @@ print(f"{name=} {count=}")
 name='ana' count=3
 ```
 
-The `=` inside an f-string prints the expression and its value, using `repr`.
+The `=` inside an f-string prints the expression **and** its value, using `repr`.
 It is the fastest debugging print there is.
 
 ## 3. Bisect
 
-When there is no exception and the answer is simply wrong, do not reread the
-code — find where the value stops being right.
+When there is no exception and the answer is simply wrong, do not reread the code.
+Find where the value stops being right.
 
 ```python
 def clean(rows):
@@ -126,16 +136,23 @@ step2=['A', 'b']
 clean(rows)=['a', 'b']
 ```
 
-Print once in the middle. If the value is already wrong there, the bug is above;
-if it is still right, the bug is below. Each print halves the search, so ten of
-them locate a bug in a thousand lines.
+Print once in the middle:
+
+| The value there is | The bug is |
+| --- | --- |
+| Already wrong | **Above** that point |
+| Still right | **Below** that point |
+
+Each print halves the search, so ten of them locate a bug in a thousand lines.
 
 ## Why it works
 
 An exception carries a **traceback**: a chain of frames, innermost last, each
-recording the file, line and function. Python prints it in call order, so the
-deepest frame — the one that actually raised — is at the bottom, immediately
-above the error message. That ordering is the whole reason to read upwards.
+recording the file, line and function.
+
+Python prints it in call order, so the deepest frame — the one that actually
+raised — is at the **bottom**, immediately above the error message. That ordering
+is the whole reason to read upwards.
 
 You can inspect the chain yourself, which makes the structure obvious:
 
@@ -179,21 +196,25 @@ print(total([1, 2, 3]))
 ```
 
 Uncomment it and the program stops at that line in an interactive debugger.
-Useful commands: `p name` to print, `n` for the next line, `s` to step into a
-call, `c` to continue, `q` to quit. It is built in — no import, no install.
+
+| Command | Does |
+| --- | --- |
+| `p name` | Print a variable |
+| `n` | Next line |
+| `s` | Step **into** a call |
+| `c` | Continue |
+| `q` | Quit |
+
+It is built in since Python 3.7 — no import, no install.
 
 ## Common mistakes
 
-**Reading the traceback from the top.** You end up inside a library. Start at the
-bottom.
-
-**`print(value)` instead of `print(repr(value))`.** Hides whitespace and type.
-
-**Changing several things at once.** Then you do not know which fixed it, or
-what else broke.
-
-**Deleting the print statements after fixing.** If a value was confusing once, a
-permanent log line there is often worth keeping.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Reading the traceback from the top | You end up inside a library | Start at the bottom |
+| `print(value)` instead of `print(repr(value))` | Whitespace and type are hidden | `repr()`, or `f"{value=}"` |
+| Changing several things at once | You do not know which fixed it | One change, then re-run |
+| Deleting every print after fixing | The next person debugs it again | Keep a permanent log line where a value was confusing |
 
 ## Practice
 
@@ -218,3 +239,11 @@ except ValueError as error:
 message names the offending value, which is why reading it beats guessing.
 
 </details>
+
+:::keypoints
+- The bottom of a traceback names the error; the line above it is where it broke.
+- The `^^^` carets point at the exact part of the line that failed.
+- `repr()` and `f"{value=}"` show the whitespace and type that `print` hides.
+- With no exception, bisect: print in the middle and halve the search each time.
+- `breakpoint()` opens a debugger at that line, with no import.
+:::

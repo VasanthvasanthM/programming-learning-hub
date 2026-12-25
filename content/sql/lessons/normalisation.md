@@ -124,6 +124,20 @@ courses_we_still_know_about
 The course is gone. Deleting an enrolment deleted the fact that the course
 exists, because that fact had nowhere else to live.
 
+Normalisation means **storing each fact once**, so it cannot disagree with
+itself.
+
+| Form | Rule | The bug it prevents |
+| --- | --- | --- |
+| **1NF** | One value per cell, no repeating groups | Comma-separated lists; `phone1`, `phone2`, `phone3` |
+| **2NF** | Non-key columns depend on the **whole** key | A column that belongs to half a composite key |
+| **3NF** | Non-key columns depend on **nothing but** the key | The transitive dependency — "two offices" for one city |
+
+:::tip
+3NF is the one worth getting to. The transitive dependency is the most common
+violation in real schemas, and the one that causes contradictory data.
+:::
+
 ## First normal form — one value per cell
 
 ```sql standalone
@@ -470,21 +484,13 @@ normalised one cannot express its violation.
 
 ## Common mistakes
 
-**Comma-separated lists in a column.** Unindexable, unconstrainable, and
-broken by a value containing the separator.
-
-**A repeated group of columns** — `phone1`, `phone2`, `phone3`. The same 1NF
-violation with extra steps; it wants a table.
-
-**Denormalising before measuring.** Joins on indexed keys are cheap. Find the
-slow query first.
-
-**Normalising reference data that never changes.** A country name stored on a
-historical invoice is a snapshot, not a duplicate — see the denormalisation
-page.
-
-**Stopping at 2NF.** The transitive dependency is the one that causes the
-"two offices" bug, and it is the most common of the three in real schemas.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| Comma-separated lists in a column | Unindexable, unconstrainable, broken by a value containing the separator | A child table |
+| A repeated group — `phone1`, `phone2`, `phone3` | The same 1NF violation with extra steps | A child table |
+| Denormalising before measuring | Joins on indexed keys are cheap | Find the slow query first |
+| Normalising reference data that never changes | A country name on a historical invoice is a **snapshot**, not a duplicate | Leave the snapshot |
+| Stopping at 2NF | The transitive dependency causes the "two offices" bug | Go to 3NF |
 
 ## Practice
 
@@ -598,3 +604,11 @@ the price onto the order line at the time of sale — which is denormalisation,
 done on purpose, for a reason the next page covers.
 
 </details>
+
+:::keypoints
+- One fact, one place — then it cannot contradict itself.
+- 1NF: one value per cell, and no numbered repeating columns.
+- 2NF: every non-key column depends on the whole key, not part of it.
+- 3NF: and on nothing but the key — this is the one that bites in real schemas.
+- A deliberate historical snapshot is not a normalisation violation.
+:::

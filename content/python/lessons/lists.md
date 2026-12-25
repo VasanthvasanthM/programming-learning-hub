@@ -21,7 +21,30 @@ faq:
     answer: Yes, relative to append — every other item shifts up one place. For a queue, use collections.deque, which adds and removes at both ends cheaply.
 ---
 
-A list holds items in order, and you can change it after it is made.
+A list holds items **in order**, and you can change it after it is made.
+
+:::syntax
+```python
+items = ["bread", "milk"]
+items[0]            # read by position
+items.append("eggs")
+```
+:::
+
+## The methods you will use
+
+| Method | Does | Returns |
+| --- | --- | --- |
+| `.append(x)` | Add one item to the end | `None` |
+| `.extend(xs)` | Add each item of another collection | `None` |
+| `.insert(i, x)` | Add at a position | `None` |
+| `.remove(x)` | Remove the **first** matching value | `None` |
+| `.pop()` / `.pop(i)` | Remove and hand back an item | The item |
+| `.sort()` | Sort **in place** | `None` |
+| `.reverse()` | Reverse in place | `None` |
+| `.copy()` | A new list, same contents | The new list |
+| `len(items)` | How many | A number |
+| `x in items` | Is it there? | `True` / `False` |
 
 ## Making and changing
 
@@ -45,6 +68,11 @@ print(len(items), "bread" in items)
 4 True
 ```
 
+:::note
+`append` adds **one** item. `extend` adds each item of another collection.
+`a.append([1,2])` gives `[[1,2]]`; `a.extend([1,2])` gives `[1,2]`.
+:::
+
 ## Sorting — the trap
 
 ```python
@@ -67,10 +95,27 @@ print(broken)
 None
 ```
 
-`sort`, `append`, `reverse`, `extend` and `insert` all change the list and return
-`None`. `sorted` and `reversed` leave it alone and give you something new.
+:::warning
+Methods that **change the list** return `None`, not the list.
+
+| Changes in place, returns `None` | Leaves it alone, returns something new |
+| --- | --- |
+| `.sort()` | `sorted(items)` |
+| `.reverse()` | `reversed(items)` |
+| `.append()`, `.extend()`, `.insert()` | `items + [x]` |
+
+So `names = names.sort()` throws your list away.
+:::
 
 ## Comprehensions
+
+:::syntax
+```python
+[expression for item in iterable if condition]
+```
+
+*What to collect*, *where from*, *which ones* — in that order.
+:::
 
 ```python
 numbers = [1, 2, 3, 4, 5]
@@ -90,19 +135,25 @@ print(labels)
 ['#4', '#5']
 ```
 
-Read it left to right: *what to collect*, *where from*, *which ones*. This is the
-normal way to build a list in Python — an append loop is longer and slower.
+This is the normal way to build a list in Python. An append loop is longer and
+slower.
 
 ## Why it works
 
-A list is a block of slots holding references, with spare room at the end. That
-one implementation detail explains its whole performance character.
+A list is a block of slots holding **references**, with spare room at the end.
+That one implementation detail explains its whole performance character.
 
-**Appending is cheap** — write into the next spare slot. Occasionally the block is
-full and a bigger one is allocated, but averaged out it is constant work.
+| Operation | Cost | Why |
+| --- | --- | --- |
+| `.append(x)` | Cheap | Write into the next spare slot |
+| `.pop()` | Cheap | Take the last one |
+| `items[i]` | Cheap | Jump straight to slot `i` |
+| `.insert(0, x)` | Expensive | Every later item shifts up one place |
+| `.pop(0)` | Expensive | Same shift, downwards |
+| `x in items` | Expensive | Scan until found |
 
-**Inserting or removing at the front is not** — every later item shifts one place.
-On a list of a million, `insert(0, x)` moves a million references.
+On a list of a million, `insert(0, x)` moves a million references. When you need
+cheap adds at **both** ends, use a deque:
 
 ```python
 from collections import deque
@@ -117,23 +168,19 @@ print(list(queue))
 ['start', 'a', 'b', 'end']
 ```
 
-**Searching is a scan.** `x in list` looks at each item until it finds one, so it
-gets slower as the list grows. When you are repeatedly asking "is this in there",
-a `set` answers in one step regardless of size.
+:::tip
+`x in list` gets slower as the list grows. When you are repeatedly asking "is this
+in there", a `set` answers in one step regardless of size.
+:::
 
 ## Common mistakes
 
-**`names = names.sort()`** — now `None`. Call `sort()` as its own statement, or
-use `sorted()`.
-
-**`append` when you meant `extend`.** Appending a list gives you a list inside a
-list.
-
-**Removing while looping.** Items get skipped; build a new list instead.
-
-**`list * n` with a nested list.** `[[0]] * 3` gives three references to the
-*same* inner list, so changing one changes all three. Use a comprehension:
-`[[0] for _ in range(3)]`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `names = names.sort()` | `names` becomes `None` | Call `names.sort()` alone, or use `sorted(names)` |
+| `append` where you meant `extend` | A list nested inside your list | `.extend()`, or `+=` |
+| Removing while looping | Items get skipped | Build a new list with a comprehension |
+| `[[0]] * 3` | Three references to the **same** inner list | `[[0] for _ in range(3)]` |
 
 ## Practice
 
@@ -154,3 +201,11 @@ print(grid2)
 builds a separate inner list each pass.
 
 </details>
+
+:::keypoints
+- A list is ordered and changeable; `append` adds one item, `extend` adds many.
+- In-place methods (`sort`, `append`, `reverse`) return `None` — never assign their result.
+- `sorted()` and `reversed()` leave the original alone.
+- A comprehension is the normal way to build a list from another collection.
+- Appending is cheap; inserting at the front and scanning with `in` are not.
+:::

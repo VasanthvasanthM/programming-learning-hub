@@ -21,6 +21,40 @@ faq:
     answer: Say which caller breaks. "A square violates Liskov" is a label; "any function that sets width and then reads height is wrong for a square, and that function will never be re-read" is the answer that shows you understand it.
 ---
 
+A subclass must keep every promise the base class made **to callers**. Not to
+you, and not to itself.
+
+On this page you will learn:
+
+- the caller test that replaces the English "is a" test
+- the four contract rules, each one something a caller was allowed to assume
+- why neither a type checker nor `@Override` can see a violation
+- how to repair one by weakening the promise in the open
+
+:::syntax
+```python
+def widen_to(shape: Rectangle, width: int) -> int:
+    before = shape.area
+    shape.set_width(width)        # relies on: the height does not move
+    return shape.area - before
+```
+
+The contract is not the signature. It is what the caller was allowed to assume,
+and that line of reliance is nowhere in the type.
+:::
+
+The test, which has nothing to do with taxonomy:
+
+> Could I hand this subclass to every existing caller of the base class, today,
+> without reading any of them?
+
+| Rule | The subclass may not | How it gets broken |
+| --- | --- | --- |
+| Preconditions may not be strengthened | Demand more of the caller than the base did | `BoundedBuffer.append` needs room; `Buffer.append` never did |
+| Postconditions may not be weakened | Deliver less than the base promised | A cached `get` returns a user up to a minute old |
+| Invariants must be preserved | Break something the base guaranteed stays true | `Square` keeps width and height equal; `Rectangle` said they move independently |
+| History must be preserved | Allow a state change the base forbade | A mutable subclass of an immutable base class |
+
 ## A subclass with identical signatures and different behaviour
 
 ```python
@@ -107,6 +141,12 @@ of the object must still be true.
 **History must be preserved.** The subclass may not allow a state change the base
 class forbade. An immutable base class with a mutable subclass breaks this even
 though every signature matches.
+
+:::warning
+Every signature in `Square` matches `Rectangle`, so a type checker passes it and
+so does the Java compiler with `@Override` on both methods. What a subclass
+breaks is **behaviour**, and neither types nor annotations describe behaviour.
+:::
 
 ## A violation you will actually meet: a narrower precondition
 
@@ -312,28 +352,30 @@ defend the principle. The accepted answer is that `List` should have been split
 into a read-only interface and a mutable one, which is interface segregation
 arriving to clean up after Liskov.
 
+The repair depends on which rule was broken:
+
+| The violation | The repair |
+| --- | --- |
+| The subclass refuses a method the base published | Move that method onto a narrower interface — this is interface segregation arriving to clean up |
+| The subclass needs a weaker promise than the base made | Weaken it in the contract where every caller can see it, as `try_append` returning `False` does |
+| The subclass restricts a built-in container | Wrap the container instead of inheriting from it: `copy()` and `update()` bypass your override |
+| The subclass is honestly a different thing | Make the two siblings under one interface, with no inheritance between them |
+
+:::tip
+In an interview, name the caller that breaks. "A square violates Liskov" is a
+label; "any function that sets the width and then reads the height is now wrong,
+and nobody will re-read it" is the answer that shows you understand why.
+:::
+
 ## Common mistakes
 
-**Using the English "is a" test.** A penguin is a bird; `Penguin.fly()` still has
-nowhere to go. The test is about callers, not about taxonomy.
-
-**Overriding a method so it raises.** `def save(self): raise
-NotImplementedError` turns a method the base class published into one no caller
-may use. If some subclasses cannot save, `save` belongs on a separate, narrower
-interface — which is the next principle.
-
-**Returning `None` where the base returns a value.** Callers chain on the result;
-the failure surfaces three frames away as an `AttributeError` on `NoneType`.
-
-**Inheriting from a built-in container to restrict it.** A subclass of `dict`
-that rejects some keys breaks every piece of code that does `dict(other)`,
-`copy()`, or `update()`, because those paths bypass your override. Wrap a `dict`
-instead of inheriting from one.
-
-**Assuming tests catch it.** The subclass has its own test file and passes.
-`widen_to` has its own test file and passes, with a `Rectangle`. Nothing fails
-until production hands the two to each other. Test the contract against every
-implementation, not each implementation against itself.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Using the English "is a" test | A penguin is a bird, and `Penguin.fly()` still has nowhere to go | Ask whether every existing caller still works unread |
+| Overriding a method so it raises `NotImplementedError` | The base published a method the subclass says may not be called | Put that method on a separate, narrower interface |
+| Returning `None` where the base returns a value | Callers chain on the result and fail three frames away with `AttributeError` on `NoneType` | Keep the return type, or widen the base contract honestly |
+| Inheriting from a built-in container to restrict it | `dict(other)`, `copy()` and `update()` all bypass your override | Wrap a `dict` rather than subclass one |
+| Assuming tests catch it | Both classes pass their own test files; nothing fails until production hands the two to each other | Run one contract suite against every implementation |
 
 ## Practice
 
@@ -350,3 +392,12 @@ honestly weakened to "returns the user as of some recent point", so that every
 caller is written to tolerate it, or the cache becomes a separate decorator the
 caller chooses on purpose. What you must not do is weaken the promise silently
 and keep the same name.
+
+:::keypoints
+- Inheritance is a promise to the caller, so the caller decides whether a subclass is valid.
+- The test: could every existing caller be handed this subclass today, without being re-read?
+- Four rules — no stronger preconditions, no weaker postconditions, invariants held, history held.
+- Types and `@Override` cannot see a violation, because what broke is behaviour.
+- The repair is to weaken the promise where every caller can see it, or to stop inheriting.
+- `List.of(...)` throwing on `add` is the same bug, shipped inside the standard library.
+:::

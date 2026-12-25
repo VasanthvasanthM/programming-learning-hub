@@ -78,36 +78,18 @@ typo.ts(10,33): error TS2551: Property 'unit_price' does not exist on type 'Orde
 The checker names the property, the line, the column, and the spelling you
 meant.
 
-In plain JavaScript that same typo is not an error at all. Reading a property
-that is not there gives `undefined`, and `3 * undefined` is `NaN`:
-
-```ts nan.ts
-// Exactly the same mistake, with no types to stop it.
-const order = { id: 'A-1', quantity: 3, unitPrice: 4.5 };
-
-// Two assertions, because tsc refuses the direct one: the shapes do not
-// overlap enough. Going through `unknown` is how you tell it to stop asking —
-// which is exactly the escape hatch this lesson is warning about.
-const loose = order as unknown as Record<string, number>;
-
-const total = order.quantity * loose.unit_price;
-
-console.log('total:', total);
-console.log('is it a number?', typeof total);
-console.log('does it compare?', total > 0, total < 0, total === total);
-```
-
-```output
-total: NaN
-is it a number? number
-does it compare? false false false
-```
-
-So the program finishes and reports a total of `NaN`. Nothing crashed. The
-number is just wrong, and it compares false against everything — including
-itself.
+In plain JavaScript that same typo is not an error at all. A property that is
+not there gives `undefined`, and `3 * undefined` is `NaN`. Nothing crashes —
+the total is just wrong.
 
 That is the bug TypeScript exists to stop.
+
+| | |
+| --- | --- |
+| Adds at runtime | **Nothing** — every type is deleted |
+| Catches | Shapes that do not match, missing cases, typos in property names |
+| Cannot catch | Anything that depends on real data at run time |
+| Costs | A build step, and annotations on your boundaries |
 
 ## What it catches
 
@@ -154,9 +136,8 @@ four.ts(24,33): error TS2366: Function lacks ending return statement and return 
 
 Four real bugs. None of them would stop a JavaScript program from running.
 
-Number 3 is worth a second look. `email` is optional, so its type is
-`string | undefined`, and `send` wants a `string`. The checker is not guessing
-— it can see the `?`.
+Number 3 is the one to notice. `email` is optional, so its type is
+`string | undefined`. The checker is not guessing — it can see the `?`.
 
 ## What it cannot catch
 
@@ -184,12 +165,10 @@ port + 1 = 80801
 `JSON.parse` returns `any`. The `as Config` promised a shape, and the checker
 believed it, because `as` is a promise and not a question.
 
-It never had a chance to check. The value did not exist until the program ran,
-and by then the types were gone.
+The value did not exist until the program ran. By then the types were gone.
 
-This is why every TypeScript project needs **real checks at its edges** — the
-network, files, user input. Inside your own code the checker is reliable. At
-the edges it only knows what you told it.
+So every TypeScript project needs **real checks at its edges** — the network,
+files, user input.
 
 ## Why it works
 
@@ -208,14 +187,13 @@ at runtime. So:
 
 ## Common mistakes
 
-- **Expecting runtime safety.** The checker will not stop a bad API response.
-  Validate at the edge, in real code.
-- **Using `any` to mean "I will fix this later".** It switches checking off for
-  everything it touches. Use `unknown` and narrow.
-- **Using `as` to silence an error.** The error was the useful part.
-- **Expecting types to make code faster.** They are deleted.
-- **Annotating the obvious.** `const n: number = 5` adds nothing. Annotate
-  parameters and return types; let the rest be inferred.
+| Mistake | What it costs | The fix |
+| --- | --- | --- |
+| Expecting runtime safety | A bad API response still reaches you | Validate at the edge, in real code |
+| `any` to mean "I will fix this later" | Checking is off for everything it touches | `unknown`, then narrow |
+| `as` to silence an error | The error was the useful part | Fix the shape instead |
+| Expecting types to make code faster | They are deleted before it runs | Nothing to do — they are free and weightless |
+| Annotating the obvious | `const n: number = 5` adds nothing | Annotate parameters and return types; infer the rest |
 
 ## Practice
 
@@ -250,17 +228,21 @@ three.ts(13,22): error TS2551: Property 'lenght' does not exist on type 'Product
 
 Only the first one.
 
-**Mistake 2 compiles**, and that surprises people. By default `products[99]`
-has type `Product`, not `Product | undefined` — TypeScript assumes an index
-access works. At runtime it is `undefined` and reading `.price` throws. The
-flag that fixes this is `noUncheckedIndexedAccess`, and it is **not** part of
-`strict`.
+**Mistake 2 compiles.** By default `products[99]` has type `Product`, not
+`Product | undefined` — TypeScript assumes an index access works. At runtime
+it is `undefined` and reading `.price` throws. The flag that fixes this is
+`noUncheckedIndexedAccess`, and it is **not** part of `strict`.
 
-**Mistake 3 is not a bug at all** — but notice the checker could not have told
+**Mistake 3 is not a bug at all.** But notice the checker could not have told
 you either way. `sum + p.price` and `sum * p.price` are both perfectly typed.
 Only one is the total you wanted.
 
-So: one caught, one needing a flag most people leave off, and one no type
-system can reach.
-
 </details>
+
+:::keypoints
+- Types are checked before the code runs and then deleted — zero runtime cost, zero runtime safety.
+- The checker catches shape mismatches, missing cases and property typos.
+- It cannot know what an API actually sent; validate at the boundary.
+- `any` switches the checker off; `unknown` makes you prove what the value is.
+- Annotate the edges — parameters and return types — and let inference do the rest.
+:::

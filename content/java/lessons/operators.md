@@ -8,21 +8,34 @@ order: 6
 runtime: java
 version: OpenJDK 21
 tested: yes
-reviewed: 2026-12-23
-answer: Java's operators are mostly the ones you expect, with two traps. Division between two whole numbers throws the remainder away, and a compound assignment such as += contains a hidden cast that can silently truncate a value the equivalent long form would refuse.
+reviewed: 2026-12-24
+answer: Java's operators are mostly the ones you expect, with two traps. Division between two whole numbers throws the remainder away, and a compound assignment such as += hides a cast that can silently truncate a value.
 faq:
   - question: Why is 7 / 2 equal to 3?
-    answer: Because both operands are int, so the division is integer division and the remainder is discarded. Make either side fractional — 7.0 / 2 or (double) a / b — to get 3.5. The % operator gives you the discarded remainder.
+    answer: Because both sides are int, so the remainder is thrown away. Make one side decimal — 7.0 / 2 — to get 3.5. The % operator gives you the remainder.
   - question: What is the difference between i++ and ++i?
-    answer: Both add one. i++ evaluates to the value before the increase, ++i to the value after. On a line of its own they are identical; inside a larger expression they differ, which is why mixing them into one is a reliable source of confusion.
+    answer: Both add one. i++ gives the value before the increase, ++i the value after. On a line of its own they are identical.
   - question: When should I use & instead of &&?
-    answer: Almost never for booleans. && stops as soon as the answer is known, which is what lets you write list != null && !list.isEmpty(). The single & always evaluates both sides, so that same line would throw. Use & and | for bit manipulation on integers.
+    answer: Almost never for booleans. && stops as soon as the answer is known, which is what makes a null guard work. Use & and | for bit work on numbers.
   - question: Does Java have an exponent operator?
-    answer: No. There is no ** and ^ is bitwise exclusive-or, not a power. Use Math.pow(base, exponent), which returns a double, or multiply for small integer powers.
+    answer: No. There is no ** and ^ is bitwise exclusive-or, not a power. Use Math.pow, which returns a double.
 ---
 
-Most of Java's operators behave the way you would guess from any C-like language.
-This page is mostly about the two that do not.
+:::warning
+The two traps worth knowing before anything else:
+
+1. `7 / 2` is **3**. Division between two whole numbers throws the remainder away.
+2. `count += x` contains a **hidden cast**, so it can truncate without a warning.
+:::
+
+| Operator | Note |
+| --- | --- |
+| `/` | Integer division when both sides are whole |
+| `%` | Remainder; keeps the sign of the left side |
+| `&&` / `\|\|` | Short-circuit — the right side may not run |
+| `&` / `\|` | **Always** evaluate both sides |
+| `^` | Exclusive-or, **not** a power |
+| `==` on objects | Compares references, not contents |
 
 ## Arithmetic
 
@@ -52,17 +65,17 @@ public class Operators {
 -1
 ```
 
-**`7 / 2` is 3.** When both sides are whole numbers the division is whole-number
-division, and the remainder is thrown away — not rounded, truncated. `7.0 / 2` is
-3.5 because one side is a `double`, which makes the whole expression a `double`.
+Look at line four. `7 / 2` is **3**, not 3.5.
 
-`%` gives you what the division discarded. In Java it keeps the **sign of the
-left-hand operand**, so `-7 % 2` is `-1`, not `1`. This matters when you use `%`
-to wrap an index round: a negative input produces a negative result, and
-`array[-1]` throws. Use `Math.floorMod(a, b)` when you want a result that is
-never negative.
+Both sides are whole numbers, so Java does whole-number division and throws the
+remainder away. `%` gives you that remainder.
 
-## Comparison, logic and the conditional
+Make one side decimal and you get a decimal: `7.0 / 2` is 3.5.
+
+Negative division rounds **towards zero**, so `-7 / 2` is −3 rather than −4. And
+`-7 % 2` is −1, taking its sign from the left-hand side.
+
+## Comparison and logic
 
 ```java Operators.java
 public class Operators {
@@ -89,20 +102,16 @@ true
 false
 ```
 
-`condition ? x : y` is the one operator in Java that takes three operands. It is
-an *expression*, so it produces a value, which is what makes it useful on the
-right of an assignment where an `if` would need four lines. Nest it more than once
-and it becomes unreadable; that is the only rule about it worth keeping.
+`==` compares numbers by value. On objects it compares references, which is why
+`==` on strings is a bug.
 
-`==` on numbers compares values. `==` on objects compares references, which is why
-it is the wrong way to compare strings and has a page of its own.
+`? :` picks between two values. Condition first, then the value if true, then the
+value if false.
 
 ## Why it works
 
-### Short-circuiting is a feature you depend on
-
-`&&` and `||` evaluate their right-hand side **only if the answer is still in
-doubt**:
+**`&&` and `||` stop early.** As soon as the answer is settled, the other side is
+never evaluated.
 
 ```java Operators.java
 public class Operators {
@@ -132,19 +141,13 @@ a || b, a is true:
   result true
 ```
 
-`b` was never evaluated in either case. Once the left side of `&&` is false the
-answer is false whatever follows, and once the left side of `||` is true the answer
-is true.
+`b` was never evaluated in either case. The output proves it: there is no
+`evaluated b` line.
 
-This is not an optimisation — it is a guarantee you write code against. It is what
-makes `if (name != null && name.length() > 0)` safe: the length is only asked for
-when there is something to ask. Swap the order and that line throws a
-`NullPointerException`.
+This is what makes `if (list != null && !list.isEmpty())` safe. The single `&`
+always evaluates both sides, so the same line would throw.
 
-Java also has `&` and `|`, which do the same logic but always evaluate both sides.
-For booleans that is almost never what you want.
-
-### `i++` and `++i`
+**`i++` and `++i` differ in what the expression gives back.**
 
 ```java Operators.java
 public class Operators {
@@ -167,13 +170,12 @@ public class Operators {
 6
 ```
 
-Both forms add one to the variable. They differ in what the *expression* is worth:
-`i++` is worth the old value, `++i` the new one. As a statement on its own —
-`count++;` — there is no difference, and that is where you should keep them.
+`i++` printed 5 and then `i` was 6. `++j` printed 6.
 
-### The hidden cast in `+=`
+Both added one. The difference is only the value of the expression, so on a line
+of its own they are identical.
 
-This is the trap worth remembering from this page:
+**`+=` hides a cast.**
 
 ```java Operators.java
 public class Operators {
@@ -189,10 +191,10 @@ public class Operators {
 54
 ```
 
-A `byte` holds −128 to 127. Adding 300 to 10 cannot fit, and the result is 54 —
-310 wrapped round into eight bits, silently, with no warning.
+That is not a typo. 310 does not fit in a `byte`, so the value wrapped round to
+54, with no warning.
 
-Write the same thing the long way and the compiler refuses it:
+The long form is refused:
 
 ```java Operators.java
 public class Operators {
@@ -211,14 +213,14 @@ Operators.java:4: error: incompatible types: possible lossy conversion from int 
 1 error
 ```
 
-The two lines are not equivalent. The specification defines `a += b` as
-`a = (T)(a + b)`, where `T` is the type of `a` — there is a **cast built into the
-operator**. That cast is convenient when you write `double total += anInt`, and it
-is a silent truncation when the left-hand side is narrower than the result. The
-same applies to `-=`, `*=`, `/=` and `%=`, and to `char` and `short` as well as
-`byte`.
+The two lines are not equivalent. `count += 300` is defined as
+`count = (byte)(count + 300)`, with the cast built in. The cast is what silenced
+the error.
 
-### Bit operators
+This only matters for `byte`, `short` and `char`. On `int` and `long` you will
+never see it.
+
+## Bitwise operators
 
 ```java Operators.java
 public class Operators {
@@ -245,16 +247,22 @@ public class Operators {
 15
 ```
 
-`&` is bitwise and, `|` bitwise or, `^` exclusive or. `<<` shifts left, which
-doubles; `>>` shifts right **keeping the sign**, which is why `-8 >> 1` is `-4`.
-`>>>` shifts right filling with zeros, so a negative number becomes a large
-positive one — it exists because Java has no unsigned integers.
+| Operator | Means |
+|---|---|
+| `&` | bits set in both |
+| `\|` | bits set in either |
+| `^` | bits set in one but not both |
+| `<<` | shift left, doubling |
+| `>>` | shift right, keeping the sign |
+| `>>>` | shift right, filling with zeros |
 
-You will meet these in permission flags, hash functions and binary formats, and
-rarely anywhere else. `0b1010` is a binary literal, which is the clearest way to
-write a bit pattern.
+Note `^` is exclusive-or, not a power.
 
-### Precedence
+The last two lines show the difference between the two right shifts. `-8 >> 1`
+stays negative; `-8 >>> 28` fills from the left with zeros and gives a large
+positive number.
+
+## Precedence
 
 ```java Operators.java
 public class Operators {
@@ -276,33 +284,23 @@ sum: 23
 3 items
 ```
 
-Multiplication before addition, as in arithmetic. Operators of equal precedence go
-left to right, which is why `10 - 4 - 3` is 3 and not 9.
+The last two lines are the same rule in both directions. `+` runs left to right,
+and as soon as one side is text, everything after it is joined as text.
 
-The last two lines are the same rule applied to strings, and they look
-contradictory until you read them left to right. `"sum: " + 2` makes `"sum: 2"`,
-which then absorbs the `3`. But `1 + 2` is arithmetic, because neither side is a
-string yet, and only the result meets `" items"`.
-
-The full precedence table has fifteen levels and nobody remembers it. The useful
-version: arithmetic beats comparison, comparison beats `&&`, `&&` beats `||`,
-and everything beats assignment. Bracket anything else.
+The full table has fifteen levels and nobody remembers it. The useful version:
+arithmetic beats comparison, comparison beats `&&`, `&&` beats `||`, and
+everything beats assignment. Bracket anything else.
 
 ## Common mistakes
 
-**Integer division where you wanted a fraction.** `(a / b) * 100` for a percentage
-gives 0 whenever `a < b`. Multiply first, or cast one side to `double`.
-
-**Using `%` for a wrapping index with negatives.** Use `Math.floorMod`.
-
-**`&` where `&&` was meant.** It evaluates both sides, so the null check does not
-protect the line after it.
-
-**Expecting `^` to be a power.** It is exclusive-or. `2 ^ 3` is 1, not 8.
-
-**Combining `++` with other uses of the same variable in one expression.**
-`array[i++] = i;` is legal, unreadable, and a different expression from what most
-people think they wrote.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `7 / 2` giving 3 | Both sides are `int` | Make one side decimal: `7 / 2.0` |
+| `count += 300` on a `byte` | The hidden cast truncates | Use a wider type |
+| `&` where you meant `&&` | Both sides always run, so a null guard throws | `&&` |
+| `^` as a power | It is exclusive-or | `Math.pow` |
+| `==` on strings | Compares references | `.equals()` |
+| `i++` inside a larger expression | Hard to read and easy to get wrong | Its own line |
 
 ## Practice
 
@@ -318,7 +316,7 @@ public class Operators {
 }
 ```
 
-<details><summary>Three ways to write a percentage. Which are right?</summary>
+<details><summary>Three ways to compute a percentage. Which are right?</summary>
 
 ```output
 0
@@ -326,16 +324,15 @@ public class Operators {
 70.0
 ```
 
-The first is wrong, and wrong in the quietest way: `7 / 10` is 0 in whole-number
-arithmetic, and 0 times anything is 0. You get a plausible-looking zero per cent
-for every input where the part is smaller than the whole, which is every input
-that matters.
+The first is zero. `7 / 10` is whole-number division, which gives 0, and 0 × 100
+is 0.
 
-The second and third are both correct. Multiplying first keeps the precision
-inside `int`; casting moves the whole calculation into `double`. Prefer the second
-when the answer should be a whole number and the third when it should not — and
-beware that the second overflows if `scored` is large enough that
-`scored * 100` exceeds two thousand million.
+The second works because multiplying first keeps the value above 1 before
+dividing.
+
+The third converts to decimal before dividing, which is what you actually meant.
+
+Multiplying first is the usual fix, but watch for overflow on large numbers.
 
 </details>
 
@@ -349,17 +346,27 @@ public class Operators {
 }
 ```
 
-<details><summary>What is i afterwards?</summary>
+<details><summary>i is incremented and assigned to itself. What is it now?</summary>
 
 ```output
 0
 ```
 
-Still zero. `i++` evaluates to the *old* value, 0, and the increment happens to
-`i` — but then the assignment writes that saved 0 back over it. The increment is
-genuinely lost.
+Still zero.
 
-This is a famous interview question and a terrible line of code. If you ever want
-this, write `i++;` on its own.
+`i++` gives back the value *before* the increase, which is 0. Java evaluates
+that, then increments `i` to 1, then performs the assignment — which writes 0
+back over it.
+
+So the increment happened and was then overwritten. Never assign a variable from
+its own `++`.
 
 </details>
+
+:::keypoints
+- Integer division discards the remainder — make one side a decimal to avoid it.
+- Compound assignment hides a cast, which can silently truncate.
+- `&&` and `||` short-circuit; `&` and `|` always evaluate both sides.
+- `^` is exclusive-or, never exponentiation.
+- `==` compares references for objects; use `.equals()`.
+:::

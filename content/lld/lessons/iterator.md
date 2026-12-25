@@ -21,6 +21,41 @@ faq:
     answer: In Python, a dictionary raises RuntimeError and a list silently skips elements. In Java most collections raise ConcurrentModificationException, though not always — the observer page shows a common case where it does not.
 ---
 
+An iterator lets callers walk a collection without knowing how it stores things,
+and lets one collection offer several traversals.
+
+On this page you will learn:
+
+- the difference between an iterable and an iterator, and why it is the whole page
+- why a generator or a stream is empty the second time you use it
+- why separating the *position* from the collection is what makes nested loops possible
+- when laziness is the point, and when it is a bug waiting to happen
+
+:::syntax
+```python
+class Playlist:
+    def __iter__(self):                 # ITERABLE: a fresh position each call
+        return iter(self._tracks)
+
+def rotated(playlist):
+    yield from ...                      # ITERATOR: it *is* the position, used once
+```
+
+An object with `__iter__` can be walked many times. A function that returns an
+iterator can be walked once.
+:::
+
+| Which have you got? | Iterable | Iterator |
+| --- | --- | --- |
+| What it is | Something that can produce a position | One position, in one traversal |
+| Reusable? | Yes — a new iterator every time it is asked | No: advancing it uses it up |
+| Examples | A list, a `Playlist`, anything with `__iter__` | A generator, a Java `Stream`, `list.__iter__()`'s result |
+| Second pass gives | The full traversal again | Nothing — silently, in Python and with an `Iterator` in Java |
+
+| Problem it solves | When to use it | When not to |
+| --- | --- | --- |
+| Callers that must know how a collection stores its data, and a collection that can only be walked by one caller at a time because it owns the position | You want read access without handing over the data or freezing the representation | You are hand-writing `__next__` when a generator would do — unless the result must be reusable |
+
 ## One collection, two traversals, and a trap
 
 ```python
@@ -108,6 +143,13 @@ The reason generators exist anyway is that laziness is sometimes the whole point
 `starting_at` on a playlist of a million tracks produces values as asked rather
 than building a second million-element list, and a traversal over a file or a
 network cursor could not be materialised at all.
+
+:::warning
+A function that returns an iterator can be used once. If callers will iterate
+more than once, return a list or a tuple, or make the object iterable — do not
+hand back a generator. The failure is silent: a first pass that counts correctly
+and a second that totals zero.
+:::
 
 ## The same two behaviours in Java
 
@@ -198,23 +240,13 @@ makes clear that the position is state living outside the collection.
 
 ## Common mistakes
 
-**Returning a generator where callers iterate twice.** The silent-empty bug. If
-the result will be used more than once, return a list or a tuple.
-
-**Exposing the backing collection.** `return self._tracks` lets a caller append to
-your internals and freezes your representation for ever.
-
-**Modifying the collection while looping over it.** A list silently skips, a
-dictionary raises, and Java sometimes raises and sometimes does not. Iterate a
-copy when the body can change the collection.
-
-**An iterator that holds a resource with no close.** A traversal over a file or a
-cursor needs a defined end. In Python use a context manager; in Java prefer a
-try-with-resources around the stream.
-
-**Writing `__next__` when a generator would do.** In Python, a generator function
-is an iterator already. Hand-writing the protocol is only worth it when you need
-the iterator to be reusable or to expose extra operations.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Returning a generator where callers iterate twice | The silent-empty bug: a correct count on the first pass and a total of zero on the second | Return a list or a tuple, or make the object iterable |
+| Exposing the backing collection | `return self._tracks` lets a caller append to your internals, and freezes your representation for ever | Return an iterator, which gives read access and nothing else |
+| Modifying the collection while looping over it | A list silently skips, a dictionary raises, and Java sometimes raises and sometimes does not | Iterate a copy whenever the loop body can change the collection |
+| An iterator that holds a resource with no close | A traversal over a file or a cursor with no defined end | A context manager in Python; try-with-resources in Java |
+| Writing `__next__` when a generator would do | The protocol by hand, for no benefit | A generator function is already an iterator — hand-write it only when you need extra operations on it |
 
 ## Practice
 
@@ -235,3 +267,12 @@ on each new loop, so the folder stays reusable even though each traversal is
 one-shot. That distinction — a generator *function* behind `__iter__` is
 reusable, a generator *object* handed out directly is not — is the thing worth
 being able to state clearly.
+
+:::keypoints
+- An iterable produces a fresh iterator each time it is asked; an iterator is one position and is used up as it advances.
+- The position lives outside the collection, which is what lets two loops over the same object run at once, nested.
+- A generator or a stream is one-shot. Python goes silently empty; Java's `Stream` at least throws.
+- A generator *function* behind `__iter__` stays reusable, because `__iter__` is called again on each loop. A generator *object* handed out directly is not.
+- Return an iterator rather than the backing collection, or the caller can change your internals and you can never change your representation.
+- Laziness is the point when the collection is huge or is a file or cursor that could not be materialised at all.
+:::

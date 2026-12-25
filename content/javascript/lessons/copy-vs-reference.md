@@ -21,6 +21,15 @@ faq:
     answer: No. const protects the binding, not the contents. A const object can be modified freely; only repointing the name is blocked.
 ---
 
+**What gets copied**
+
+| | Primitives | Objects, arrays, functions |
+| --- | --- | --- |
+| `b = a` | A copy of the value | A second **name** for one object |
+| Changing `b` affects `a` | No | Yes |
+| To get a real copy | Nothing to do | Spread, or `structuredClone(a)` |
+| Compared by | Value | **Identity** |
+
 ## Two names, one object
 
 ```javascript
@@ -183,14 +192,12 @@ comparison.
 
 ## Common mistakes
 
-**`const` expecting immutability.** It protects the name only.
-
-**Spread expecting a deep copy.** One level.
-
-**`JSON.parse(JSON.stringify(x))`.** Loses dates, `undefined`, functions, `Map`
-and `Set`, and throws on cycles.
-
-**Mutating a parameter.** The caller sees it. Return a new value instead.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `const` expecting immutability | It protects the name, not the contents | `Object.freeze`, or do not mutate |
+| Spread expecting a deep copy | One level only | `structuredClone(x)` |
+| Stringify-and-parse as a clone | Loses dates, functions, `Map` and `Set`; throws on cycles | `structuredClone(x)` |
+| Mutating a parameter | The caller sees the change | Return a new value |
 
 ## Practice
 
@@ -209,3 +216,11 @@ the layout change did not, because both objects point at the same `layout`.
 `structuredClone(settings)` would have kept them fully apart.
 
 </details>
+
+:::keypoints
+- Assignment copies the **reference** for objects, and the value for primitives.
+- `const` stops the name moving; it does nothing about the contents.
+- Spread and `Object.assign` are shallow; `structuredClone` is deep.
+- Inside a function, mutating the argument affects the caller; reassigning it does not.
+- Objects compare by identity, so two identical-looking objects are never equal.
+:::

@@ -23,6 +23,15 @@ faq:
 
 Four places, in the order you will meet them.
 
+**Four ways to run it**
+
+| Way | Needs | Best for | Jump to |
+| --- | --- | --- | --- |
+| The browser console | Nothing | Trying one line | [1](#1-the-browser-console) |
+| A `<script>` tag | An HTML file | Code for a page | [2](#2-a-script-tag-in-a-page) |
+| A module | A local server | Code split across files | [3](#3-a-module) |
+| Node | An install | Anything outside a browser | [4](#4-node-outside-the-browser) |
+
 ## 1 · The browser console
 
 The quickest and the one to use while reading this track. Press **F12** (or
@@ -132,18 +141,12 @@ error. Modules each get their own scope and share only what they `export`.
 
 ## Common mistakes
 
-**No `defer`, then `null` from `querySelector`.** The script ran before the
-element existed.
-
-**Opening the file with `file://` and using modules.** Browsers block module
-imports over `file://`. Serve the folder instead — `npx serve` or VS Code's
-Live Server.
-
-**Expecting `console.log` to return a value.** It prints and returns
-`undefined`; it is not a way to pass a value anywhere.
-
-**Two scripts declaring the same `const`.** In plain scripts that is a
-redeclaration error, because they share one scope. Use modules.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| No `defer` on the script tag | `null` from `querySelector` | The script ran before the element existed — add `defer` |
+| Opening with `file://` and using modules | The import is blocked | Serve the folder: `npx serve`, or Live Server |
+| Expecting `console.log` to return a value | `undefined` | It prints; it does not pass a value anywhere |
+| Two plain scripts declaring the same `const` | A redeclaration error | They share one scope — use modules |
 
 ## Practice
 
@@ -159,3 +162,10 @@ console.log(value);
 version of confusing printing with returning.
 
 </details>
+
+:::keypoints
+- The browser console needs nothing installed and is the fastest way to try a line.
+- A `<script>` in a page should carry `defer`, so the elements exist when it runs.
+- `type="module"` gives you `import`/`export`, its own scope, and needs a real server.
+- Node runs JavaScript outside the browser, with files and processes but no `document`.
+:::

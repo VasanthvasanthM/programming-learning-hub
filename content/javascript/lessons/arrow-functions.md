@@ -21,6 +21,22 @@ faq:
     answer: No. Use a rest parameter instead, which is clearer anyway and gives you a real array rather than an array-like object.
 ---
 
+:::syntax
+```javascript
+x => x * 2                 // one parameter, implicit return
+(a, b) => a + b            // several parameters
+() => { return 1; }        // a block body needs an explicit return
+() => ({ a: 1 })           // returning an object needs brackets
+```
+:::
+
+| | Arrow | `function` |
+| --- | --- | --- |
+| Own `this` | **No** — inherits where it was written | Yes — set by the call |
+| `arguments` | No | Yes |
+| Hoisted | No | Yes (declarations) |
+| Right for | Callbacks | Object methods, constructors |
+
 ## The syntax
 
 ```javascript
@@ -186,14 +202,12 @@ console.log(makeMultiplier(3)(4));
 
 ## Common mistakes
 
-**Braces with no `return`.** `undefined`.
-
-**Returning an object without brackets.** `undefined`.
-
-**An arrow as an object method.** `this` is not the object.
-
-**An arrow as a DOM event handler that needs `this`.** Use a normal function,
-or read `event.currentTarget`, which is clearer anyway.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Braces with no `return` | `undefined` | `return`, or drop the braces |
+| Returning an object without brackets | `undefined` — the braces read as a block | Wrap it: `() => ({ a: 1 })` |
+| An arrow as an object method | `this` is not the object | A normal method |
+| An arrow as an event handler needing `this` | `this` is the enclosing scope | `event.currentTarget`, which is clearer anyway |
 
 ## Practice
 
@@ -212,3 +226,11 @@ containing a label and an array expression — valid JavaScript that returns
 nothing. The brackets in the first are what make the braces an object literal.
 
 </details>
+
+:::keypoints
+- An arrow has **no `this` of its own** — it uses the one from where it was written.
+- That makes it right for callbacks and wrong for object methods.
+- A block body needs an explicit `return`; a bare expression returns itself.
+- Returning an object literal needs brackets around it.
+- Arrows have no `arguments` object; use a rest parameter.
+:::

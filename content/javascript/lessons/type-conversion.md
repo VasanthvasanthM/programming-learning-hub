@@ -21,6 +21,16 @@ faq:
     answer: Because + with an object converts both sides to primitives, and an empty array becomes an empty string. It is a curiosity rather than something you will write, but it explains the puzzle screenshots.
 ---
 
+**Converting deliberately**
+
+| Call | Gives | Note |
+| --- | --- | --- |
+| `Number("42")` | `42` | Whole string must be numeric; `""` is `0` |
+| `parseInt("12abc", 10)` | `12` | Stops at the first non-digit — **not** validation |
+| `parseFloat("1.5rem")` | `1.5` | Same leniency |
+| `String(42)` | `"42"` | Works on anything |
+| `Boolean(x)` | `true`/`false` | Falsy: `0`, `""`, `null`, `undefined`, `NaN`, `false` |
+
 ## Converting deliberately
 
 ```javascript
@@ -150,15 +160,12 @@ you want to treat them differently.
 
 ## Common mistakes
 
-**`isNaN` instead of `Number.isNaN`.** The global one converts first, so
-`isNaN("")` is `false`.
-
-**`parseInt` for validation.** It accepts `"12abc"`.
-
-**Forgetting `parseInt`'s radix in old code.** Modern engines default to 10,
-but `parseInt(value, 10)` is still what you will see in older style guides.
-
-**Relying on `+` with mixed types.** Convert, or use a template literal.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `isNaN` instead of `Number.isNaN` | The global converts first, so `isNaN("")` is `false` | `Number.isNaN(value)` |
+| `parseInt` for validation | It accepts `"12abc"` | `Number(value)`, then check `Number.isNaN` |
+| Omitting `parseInt`'s radix in older code | Modern engines default to 10, old ones did not | `parseInt(value, 10)` |
+| Relying on `+` with mixed types | `"5" + 1` is `"51"` | Convert, or use a template literal |
 
 ## Practice
 
@@ -175,3 +182,11 @@ which becomes the string `"NaN"` when joined. Both follow directly from the
 four rules; neither is code you should write.
 
 </details>
+
+:::keypoints
+- Convert on purpose with `Number()`, `String()` and `Boolean()`.
+- `Number("")` is `0`, which is why empty input often looks valid.
+- `parseInt` stops at the first non-digit, so it validates nothing.
+- `+` joins when either side is a string; every other arithmetic operator converts to number.
+- Knowing the coercion rules is what makes the language stop seeming strange.
+:::

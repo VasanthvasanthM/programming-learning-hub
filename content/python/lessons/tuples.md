@@ -21,8 +21,18 @@ faq:
     answer: A tuple whose positions also have names, from collections.namedtuple or typing.NamedTuple. You get point.x as well as point[0], which makes code far easier to read than remembering what position 3 meant.
 ---
 
-A tuple is like a list that cannot be changed. That restriction is the point:
-it says "this group of values belongs together and is complete".
+A tuple is like a list that cannot be changed.
+
+That restriction is the point: it says "this group of values belongs together and
+is complete".
+
+| | Tuple | List |
+| --- | --- | --- |
+| Can be changed | No | Yes |
+| Written | `(3, 4)` | `[3, 4]` |
+| Use for | A fixed group — a coordinate, a row, a pair | Many things of the same kind |
+| Works as a dict key | Yes | No |
+| Length | Fixed, each position means something | Grows and shrinks |
 
 ## Making and using
 
@@ -43,8 +53,11 @@ print(point[0], len(point))
 3 2
 ```
 
-`(5)` is just the number five in brackets. `(5,)` is a tuple. This catches
-everyone once.
+:::warning
+`(5)` is just the number five in brackets. `(5,)` is a tuple.
+
+The **comma** makes a tuple, not the brackets. This catches everyone once.
+:::
 
 ## Unpacking
 
@@ -67,8 +80,8 @@ print(a, b)
 2 1
 ```
 
-Unpacking is why functions returning several values feel natural in Python —
-they return one tuple and you take it apart at the call site.
+Unpacking is why functions returning several values feel natural in Python. They
+return one tuple, and you take it apart at the call site:
 
 ```python
 def min_max(numbers):
@@ -86,7 +99,7 @@ print(low, high)
 
 A tuple is immutable, so its contents are fixed once built. Three things follow.
 
-**It can be a dictionary key**, because its hash cannot change underneath the
+**1. It can be a dictionary key**, because its hash cannot change underneath the
 dictionary:
 
 ```python
@@ -99,10 +112,10 @@ print(seen[(0, 0)])
 origin
 ```
 
-**It signals intent.** A reader seeing `(name, age)` knows the shape is fixed.
+**2. It signals intent.** A reader seeing `(name, age)` knows the shape is fixed.
 Seeing a list, they must assume items may be added anywhere.
 
-**But immutable is not deep.** A tuple holds references, and if one points at a
+**3. But immutable is not deep.** A tuple holds references, and if one points at a
 list, that list can still change:
 
 ```python
@@ -122,8 +135,13 @@ TypeError: 'tuple' object does not support item assignment
 ```
 
 The tuple refused to swap its first slot, and did nothing to protect the list in
-its second. "Immutable" means the tuple's own slots, not everything reachable
-from it.
+its second.
+
+:::note
+"Immutable" means the tuple's own slots — not everything reachable from it. A
+tuple containing a list cannot be used as a dictionary key for exactly this
+reason.
+:::
 
 ## Named tuples
 
@@ -142,21 +160,21 @@ print(p[0], tuple(p))
 3 (3, 4)
 ```
 
-Same tuple behaviour, with names. Worth it the moment you catch yourself writing
-a comment to explain what position 2 holds.
+Same tuple behaviour, with names.
+
+:::tip
+Reach for a named tuple the moment you catch yourself writing a comment to
+explain what position 2 holds.
+:::
 
 ## Common mistakes
 
-**Forgetting the trailing comma.** `(5)` is an int, `(5,)` is a tuple. A function
-returning `(value)` returns the value, not a one-tuple.
-
-**Expecting a tuple to protect a list inside it.** It does not.
-
-**Using a tuple as a growing collection.** Every "addition" builds a whole new
-tuple; use a list.
-
-**Unpacking the wrong number of values.** `a, b = (1, 2, 3)` raises
-`ValueError: too many values to unpack`. Use `a, b, *rest` when the length varies.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Forgetting the trailing comma | `(5)` is an int — a function returning `(value)` returns the value, not a one-tuple | `(5,)` |
+| Expecting a tuple to protect a list inside it | The list is still changeable | Store a tuple inside instead |
+| Using a tuple as a growing collection | Every "addition" builds a whole new tuple | Use a list |
+| `a, b = (1, 2, 3)` | `ValueError: too many values to unpack` | `a, b, *rest` when the length varies |
 
 ## Practice
 
@@ -173,3 +191,11 @@ print(name, other, type(other))
 before it surprises you in a comparison.
 
 </details>
+
+:::keypoints
+- A tuple is an ordered sequence that cannot be changed.
+- The comma makes it, not the brackets: `(5,)` is a tuple, `(5)` is not.
+- Unpacking (`x, y = point`) is how functions return several values.
+- A tuple can be a dict key — unless it contains something changeable.
+- Immutability is shallow: a list inside a tuple can still be modified.
+:::

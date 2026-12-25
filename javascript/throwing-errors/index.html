@@ -19,14 +19,14 @@
     <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
-    <link rel="stylesheet" href="/assets/css/app.8e5c91e3.css" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
     <script src="/assets/js/theme.7c9479cf.js"></script>
 </head>
 <body class="page--lesson">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-head">
   <a class="brand" href="/">learn<span>hub</span></a>
-  <nav class="nav" aria-label="Sections"><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/python/">Python</a></nav>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link is-current" href="/javascript/" aria-current="page">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
   <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
 </header>
 <div class="shell">
@@ -34,7 +34,36 @@
 <main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/javascript/">Learn JavaScript, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Throwing errors</span></nav><h1>Throwing errors</h1>
 <p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Node 24 / ES2024</span><span class="meta__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></span></p>
 <div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Throw an Error object, never a string — only an Error carries a stack trace. Subclass Error when callers need to catch your failures specifically, and use the cause option to keep the original failure attached.</p></div>
-<div class="prose"><h2 id="throw-an-error-not-a-string">Throw an Error, not a string</h2>
+<div class="prose"><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Throw an <code>Error</code> object, <strong>never</strong> a string. Only an <code>Error</code> carries a stack
+trace and a name, and the stack is most of what makes a failure diagnosable.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Need</th>
+<th>Write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A general failure</td>
+<td><code>throw new Error(&quot;message&quot;)</code></td>
+</tr>
+<tr>
+<td>Callers must catch yours specifically</td>
+<td>A subclass of <code>Error</code></td>
+</tr>
+<tr>
+<td>Keep the original failure attached</td>
+<td><code>new Error(&quot;msg&quot;, { cause: error })</code></td>
+</tr>
+<tr>
+<td>Rethrow unchanged</td>
+<td><code>throw error;</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="throw-an-error-not-a-string">Throw an Error, not a string</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">const</span> <span class="hljs-title function_">throwString</span> = (<span class="hljs-params"></span>) =&gt; { <span class="hljs-keyword">throw</span> <span class="hljs-string">&quot;something went wrong&quot;</span>; };
 <span class="hljs-keyword">const</span> <span class="hljs-title function_">throwError</span> = (<span class="hljs-params"></span>) =&gt; { <span class="hljs-keyword">throw</span> <span class="hljs-keyword">new</span> <span class="hljs-title class_">Error</span>(<span class="hljs-string">&quot;something went wrong&quot;</span>); };
 
@@ -170,11 +199,36 @@ caller saw: RangeError</pre></div>
 <p>Rethrowing the same object preserves the original stack. Wrapping it in a new
 <code>Error</code> without <code>cause</code> loses it.</p>
 <h2 id="common-mistakes">Common mistakes</h2>
-<p><strong>Throwing a string.</strong> No stack, no name.</p>
-<p><strong>A message with no values.</strong> &quot;Invalid input&quot; names nothing.</p>
-<p><strong>Forgetting <code>this.name</code> in a subclass.</strong> Logs show <code>Error</code>.</p>
-<p><strong>Returning <code>undefined</code> for a failure.</strong> It travels and fails somewhere else.</p>
-<h2 id="practice">Practice</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Throwing a string</td>
+<td>No stack, no name, nothing to inspect</td>
+<td><code>throw new Error(...)</code></td>
+</tr>
+<tr>
+<td>A message with no values</td>
+<td>&quot;Invalid input&quot; names nothing</td>
+<td>Include the offending value</td>
+</tr>
+<tr>
+<td>Forgetting <code>this.name</code> in a subclass</td>
+<td>Logs show <code>Error</code> instead of your class</td>
+<td>Set it in the constructor</td>
+</tr>
+<tr>
+<td>Returning <code>undefined</code> for a failure</td>
+<td>It travels and fails somewhere else</td>
+<td>Throw at the point of the problem</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
 <figure class="code"><figcaption class="code__bar"><span class="code__name">JavaScript</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-javascript"><span class="hljs-keyword">class</span> <span class="hljs-title class_">NotFound</span> <span class="hljs-keyword">extends</span> <span class="hljs-title class_ inherited__">Error</span> {
   <span class="hljs-title function_">constructor</span>(<span class="hljs-params">what</span>) {
     <span class="hljs-variable language_">super</span>(<span class="hljs-string">`<span class="hljs-subst">${what}</span> not found`</span>);
@@ -193,12 +247,21 @@ caller saw: RangeError</pre></div>
 } <span class="hljs-keyword">catch</span> (error) {
   <span class="hljs-variable language_">console</span>.<span class="hljs-title function_">log</span>(error <span class="hljs-keyword">instanceof</span> <span class="hljs-title class_">NotFound</span>, error <span class="hljs-keyword">instanceof</span> <span class="hljs-title class_">Error</span>, error.<span class="hljs-property">message</span>);
 }</code></pre></figure>
-<p>&lt;details&gt;&lt;summary&gt;Answer&lt;/summary&gt;</p>
+<details><summary>Answer</summary>
 <p><code>true true b not found</code>. The subclass is both its own type and an <code>Error</code>, so
 a caller can handle it specifically while a generic handler still recognises
 it.</p>
-<p>&lt;/details&gt;</p>
-</div>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Only an <code>Error</code> object carries a stack trace — never throw a string.</li>
+<li>Put the offending value in the message; &quot;invalid input&quot; helps nobody.</li>
+<li>Subclass <code>Error</code> when callers need to catch your failures specifically, and set <code>name</code>.</li>
+<li><code>{ cause: error }</code> keeps the original failure attached to the new one.</li>
+<li>A bare <code>throw error;</code> rethrows with the stack intact.</li>
+</ul>
+</div></div>
 <section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why not throw a string?</summary><p>Because a thrown string has no stack trace, no name and no message property, so every handler has to special-case it. Always throw an Error or a subclass.</p></details><details class="faq__item"><summary>How do I make a custom error type?</summary><p>class MyError extends Error, and set this.name in the constructor. Then callers can use instanceof, which is the JavaScript equivalent of catching a specific type.</p></details><details class="faq__item"><summary>What is the cause option for?</summary><p>new Error(&quot;high level&quot;, { cause: original }) keeps the underlying failure attached, so a log can show both your message and the real one underneath.</p></details><details class="faq__item"><summary>Should I return null or throw?</summary><p>Throw when the caller has a bug or cannot continue. Return null for an expected absence, such as a search that found nothing — and document which you chose.</p></details></section>
 
 <div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Node 24 / ES2024</p><p class="trust__date">Last reviewed <time datetime="2026-12-19">19 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Throwing%20errors">Report an error on this page</a></div>
@@ -213,7 +276,7 @@ it.</p>
   <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
 </footer>
 <script src="/assets/js/year.046f87a0.js" defer></script>
-<script src="/assets/js/app.98e3ca1c.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Throwing errors"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#webpage","url":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/","name":"Throwing errors","description":"How to throw something useful in JavaScript, why a custom Error class beats a thrown string, and what the cause option is actually for.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-19","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn JavaScript, in order","item":"https://programming-learning-hub.pages.dev/javascript/"},{"@type":"ListItem","position":3,"name":"Throwing errors","item":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#faq-1","name":"Why not throw a string?","acceptedAnswer":{"@type":"Answer","text":"Because a thrown string has no stack trace, no name and no message property, so every handler has to special-case it. Always throw an Error or a subclass."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#faq-2","name":"How do I make a custom error type?","acceptedAnswer":{"@type":"Answer","text":"class MyError extends Error, and set this.name in the constructor. Then callers can use instanceof, which is the JavaScript equivalent of catching a specific type."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#faq-3","name":"What is the cause option for?","acceptedAnswer":{"@type":"Answer","text":"new Error(\"high level\", { cause: original }) keeps the underlying failure attached, so a log can show both your message and the real one underneath."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/javascript/throwing-errors/#faq-4","name":"Should I return null or throw?","acceptedAnswer":{"@type":"Answer","text":"Throw when the caller has a bug or cannot continue. Return null for an expected absence, such as a search that found nothing — and document which you chose."}}]}]}</script>
 </body>
 </html>

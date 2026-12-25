@@ -51,6 +51,15 @@ static, got nothing
 Three kinds of method, distinguished entirely by what Python passes in front
 of your arguments.
 
+**The short version**
+
+| | `@staticmethod` | `@classmethod` |
+| --- | --- | --- |
+| First argument | None | `cls`, the class it was called on |
+| Can build an instance | No | Yes — `cls(...)` |
+| Respects subclasses | No | **Yes** |
+| Use for | A helper that needs nothing | An alternative constructor, class-level state |
+
 ## What each receives
 
 ```python
@@ -283,3 +292,11 @@ anyone has an instance — see
 
 When undecided between the last two, prefer `classmethod`: it costs one
 unused parameter and keeps the door open for subclasses.
+
+:::keypoints
+- A `classmethod` receives the class, so `cls(...)` builds the **right** subclass.
+- A `staticmethod` receives nothing special — it is a plain function kept next to the class.
+- Alternative constructors (`from_string`, `from_file`) should always be classmethods.
+- Hard-coding the class name inside a staticmethod is the mistake a classmethod prevents.
+- If it uses `self`, it is neither — it is an ordinary method.
+:::

@@ -21,7 +21,14 @@ faq:
     answer: Give it a property with no setter, which raises AttributeError on assignment. Python has no truly private data; the single underscore prefix is a convention, not enforcement.
 ---
 
-An attribute is data on an object. A method is behaviour on its class.
+An **attribute** is data on an object. A **method** is behaviour on its class.
+
+| | Attribute | Method | Property |
+| --- | --- | --- | --- |
+| Written as | `r.width` | `r.area()` | `r.area` |
+| Stored | On the instance | On the class | On the class |
+| Brackets to use it | No | **Yes** | No |
+| Recomputed each access | No | Yes | Yes |
 
 ## Both at once
 
@@ -46,8 +53,8 @@ print(type(r.width).__name__, type(r.area).__name__)
 int method
 ```
 
-Note the brackets: `r.width` is a value, `r.area()` is a call. Leaving the
-brackets off gives you the method object:
+Note the brackets: `r.width` is a value, `r.area()` is a call. Leaving them off
+gives you the method **object**:
 
 ```python
 class Rectangle:
@@ -66,7 +73,10 @@ print(bool(r.area))          # a method object is always truthy
 True
 ```
 
-`if r.area:` is therefore always true and never what you meant.
+:::warning
+`if r.area:` is therefore **always** true, and never what you meant. The same trap
+as forgetting the brackets on a plain function.
+:::
 
 ## property — a method that looks like an attribute
 
@@ -98,17 +108,16 @@ except AttributeError as error:
 AttributeError: property 'area' of 'Rectangle' object has no setter
 ```
 
-`area` is computed on each access and read-only, because no setter was defined.
+`area` is computed on each access, and read-only because no setter was defined.
 
 ## Why it works — and why there are no getters
 
-Attribute access goes through the class. When you write `r.area`, Python looks
-for `area` on the instance, then on the class — and if what it finds on the
-class is a **descriptor** such as a property, it calls it instead of handing it
-back.
+Attribute access goes **through the class**. When you write `r.area`, Python looks
+for `area` on the instance, then on the class — and if what it finds there is a
+**descriptor** such as a property, it calls it instead of handing it back.
 
-That indirection is why Python code does not write getters. You start with a
-plain attribute:
+That indirection is why Python code does not write getters. You start with a plain
+attribute:
 
 ```python
 class Account:
@@ -123,7 +132,7 @@ print(a.balance)
 100
 ```
 
-Later you need validation, and you change the class without touching a single
+Later you need validation — and you change the class without touching a single
 caller:
 
 ```python
@@ -158,9 +167,12 @@ except ValueError as error:
 ValueError: balance must not be negative, got -1
 ```
 
-`a.balance` still reads like an attribute everywhere it is used. In a language
-without properties you would have had to write `get_balance()` from the start,
-just in case — which is exactly the noise Python avoids.
+`a.balance` still reads like an attribute everywhere it is used.
+
+:::note
+In a language without properties you would have had to write `get_balance()` from
+the start, just in case. That is exactly the noise Python avoids.
+:::
 
 ## staticmethod and classmethod
 
@@ -186,21 +198,20 @@ print(Temperature.from_fahrenheit(212).celsius)
 100.0
 ```
 
-`staticmethod` for a helper that needs nothing from the object; `classmethod`
-for an alternative way of building one.
+| Decorator | First argument | Use for |
+| --- | --- | --- |
+| (none) | `self` — the instance | Normal behaviour |
+| `@classmethod` | `cls` — the class | An alternative constructor |
+| `@staticmethod` | Nothing | A helper that needs neither |
 
 ## Common mistakes
 
-**Forgetting the brackets.** `r.area` is the method; `r.area()` is the result.
-
-**Writing `get_x()`/`set_x()`.** Use an attribute, and a property if you later
-need logic.
-
-**Calling a property.** `r.area()` on a property tries to call the computed
-value — usually `TypeError: 'int' object is not callable`.
-
-**Thinking `_name` is private.** It is a convention that says "internal";
-nothing stops access.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Forgetting the brackets on a method | `<bound method ...>`, and always truthy | `r.area()` |
+| `get_x()` / `set_x()` | Noise Python does not need | A plain attribute, plus `@property` later |
+| Calling a property | `TypeError: 'int' object is not callable` | Drop the brackets |
+| Thinking `_name` is private | Nothing stops access | It is a convention meaning "internal" |
 
 ## Practice
 
@@ -226,3 +237,11 @@ read, so it cannot drift out of step with the radius. That is the main reason to
 prefer a property over an attribute set once in `__init__`.
 
 </details>
+
+:::keypoints
+- An attribute holds data; a method is a function on the class, called with brackets.
+- A method object with no brackets is always truthy — a silent bug in an `if`.
+- `@property` turns a method into a read-only attribute, computed on each access.
+- That is why Python needs no getters: a plain attribute can become a property later.
+- `@classmethod` receives the class, `@staticmethod` receives nothing.
+:::

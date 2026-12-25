@@ -23,6 +23,13 @@ faq:
 
 A `for` loop walks a collection, handing you one item per pass.
 
+:::syntax
+```python
+for item in collection:
+    ...
+```
+:::
+
 ## Walking a collection
 
 ```python loops.py
@@ -45,10 +52,16 @@ a 1
 b 2
 ```
 
-Notice there is no index anywhere. The loop asks the collection for its next item
-and that is all.
+Notice there is **no index anywhere**. The loop asks the collection for its next
+item, and that is all.
 
 ## Counting with range
+
+| Call | Produces |
+| --- | --- |
+| `range(3)` | `0 1 2` |
+| `range(2, 5)` | `2 3 4` |
+| `range(10, 0, -3)` | `10 7 4 1` |
 
 ```python
 for i in range(3):
@@ -74,8 +87,10 @@ for i in range(10, 0, -3):
 1
 ```
 
-`range(stop)`, `range(start, stop)` and `range(start, stop, step)`. The stop value
-is never included, which is what makes `range(len(x))` line up with valid indexes.
+:::note
+The **stop** value is never included. That is what makes `range(len(x))` line up
+exactly with the valid indexes of `x`.
+:::
 
 ## The index, when you really need it
 
@@ -98,7 +113,12 @@ for position, item in enumerate(items, start=1):
 3. c
 ```
 
-And two collections at once:
+:::tip
+`enumerate(items, start=1)` numbers from one — use it whenever the position is
+being shown to a person rather than used as an index.
+:::
+
+## Two collections at once
 
 ```python
 names = ["ana", "ravi"]
@@ -113,8 +133,19 @@ ana 31
 ravi 24
 ```
 
-`zip` stops at the shorter one. Pass `strict=True` to raise instead, when lengths
-differing would be a bug.
+`zip` stops at the shorter one. Pass `strict=True` to raise an error instead, when
+differing lengths would be a bug.
+
+Which helper to reach for:
+
+| You need | Use |
+| --- | --- |
+| Just the items | `for item in items:` |
+| Items and their positions | `enumerate(items)` |
+| Two lists side by side | `zip(a, b)` |
+| A count with no collection | `range(n)` |
+| Items in sorted order | `sorted(items)` |
+| Items backwards | `reversed(items)` |
 
 ## Why it works
 
@@ -123,7 +154,9 @@ object with one job, handing back the next item — and keeps calling it until t
 collection says there are no more.
 
 That indirection is why one loop form works on a list, a string, a dictionary, a
-file, a database cursor and a generator. It is also why `range` costs nothing:
+file, a database cursor and a generator.
+
+It is also why `range` costs nothing:
 
 ```python
 r = range(10_000_000)
@@ -136,10 +169,12 @@ print(r[0], r[-1], len(r))
 0 9999999 10000000
 ```
 
-Ten million numbers and no list was built. `range` produces each value when asked.
+Ten million numbers, and no list was built. `range` produces each value when asked.
 
-It also explains the classic bug. The iterator tracks a position; removing items
-moves everything after that position down, and the loop's next step skips one:
+### The classic bug
+
+The iterator tracks a **position**. Removing an item moves everything after it
+down one, so the loop's next step skips an entry:
 
 ```python
 items = ["a", "b", "b", "c"]
@@ -153,7 +188,7 @@ print(items)
 ['a', 'b', 'c']
 ```
 
-One `"b"` survives. Build a new list instead:
+One `"b"` survived. Build a new list instead:
 
 ```python
 items = ["a", "b", "b", "c"]
@@ -181,20 +216,16 @@ no even number found
 ```
 
 The `else` runs when the loop finished **without** hitting `break`. It is rarely
-used and worth recognising rather than reaching for.
+used — worth recognising rather than reaching for.
 
 ## Common mistakes
 
-**`for i in range(len(items)):` then `items[i]`.** Loop over the items directly,
-or use `enumerate` if you genuinely need the position.
-
-**Removing from the list you are looping over.** Items get skipped, as above.
-
-**Expecting the loop variable to disappear.** It survives the loop, which means
-a stale value from a previous loop can be read by accident.
-
-**Using `zip` on different lengths by accident.** It stops silently at the
-shorter. `strict=True` turns that into an error.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `for i in range(len(items)):` then `items[i]` | Works, but it is C written in Python | `for item in items:`, or `enumerate` if you need the position |
+| Removing from the list you are looping over | Items get skipped silently | Build a new list, usually with a comprehension |
+| Expecting the loop variable to disappear | A stale value from an earlier loop gets read | It survives the loop — and survives a loop whose body never ran |
+| `zip` on lists of different lengths | Stops silently at the shorter | `zip(a, b, strict=True)` |
 
 ## Practice
 
@@ -211,3 +242,10 @@ print(total)
 to 10. The most common slip here is expecting 15 by including the 5.
 
 </details>
+
+:::keypoints
+- `for` asks the collection for its next item; it does not count.
+- `range(stop)` excludes the stop value, and builds no list.
+- `enumerate` gives positions, `zip` pairs two collections.
+- Never remove from the collection you are looping over — build a new one.
+:::
