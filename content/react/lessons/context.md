@@ -4,7 +4,7 @@ description: How to pass data to a deep child without threading props through ev
 kind: lesson
 track: react
 block: D · Data and structure
-order: 17
+order: 19
 runtime: react
 version: React 19.3.1
 tested: yes
