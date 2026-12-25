@@ -35,6 +35,21 @@
  * emulated rather than captured. It is documented here because an undocumented
  * emulation is how a runner starts quietly lying about what it ran.
  *
+ * ## A cold cache can exceed the harness timeout
+ *
+ * verify-examples.js gives every example 15 seconds, and that is its budget to
+ * set, not this runner's. A warm cache hit here takes ~0.7s and a new source
+ * with already-compiled imports ~2.6s, both comfortably inside it.
+ *
+ * A COLD GOCACHE is different: the first example needing a given standard
+ * library package pays to compile that package too, which measured ~5.9s for
+ * `errors` alone and can exceed 15s when several arrive at once. So on a fresh
+ * machine, in CI, or after someone deletes the cache, expect a handful of
+ * ETIMEDOUT failures on the first run and a clean second run — the cache
+ * persists between runs by design. If that is ever not acceptable, warm it
+ * with a throwaway build before the verify rather than raising the timeout,
+ * which is shared with every other language.
+ *
  * ## Errors are output, not harness failures
  *
  * A compile error is the entire point of a Go error page: `declared and not
