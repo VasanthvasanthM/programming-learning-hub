@@ -273,9 +273,31 @@ function main() {
 
   let cwd = root;
   const transcript = [];
+
+  /**
+   * Two normalisations, both of which a terminal or a log file would have
+   * applied anyway. Neither is cosmetic.
+   *
+   * 1. A LONE CARRIAGE RETURN becomes a newline. Git draws progress with `\r`
+   *    so each update overwrites the last: `git rebase` emits
+   *    `Rebasing (1/1)\rSuccessfully rebased...`. Captured verbatim that is one
+   *    run-on line, which is not what the reader sees and not what any log of
+   *    the command would contain.
+   *
+   * 2. TRAILING WHITESPACE is stripped per line. `git log --graph` pads its
+   *    drawing, so `|/` arrives as `|/  `. An output fence carrying trailing
+   *    spaces is a claim every editor, formatter and reviewer will silently
+   *    break. go-run.js strips them for the same reason.
+   */
   const say = (text) => {
-    const trimmed = text.replace(/\r\n/g, '\n').replace(/\n+$/, '');
-    if (trimmed !== '') transcript.push(trimmed);
+    const cleaned = text
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .split('\n')
+      .map((line) => line.replace(/\s+$/, ''))
+      .join('\n')
+      .replace(/\n+$/, '');
+    if (cleaned !== '') transcript.push(cleaned);
   };
 
   /** The temporary root never appears in the transcript. */
