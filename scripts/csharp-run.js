@@ -92,14 +92,20 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
-/** Where the dotnet host lives. winget installs it outside a non-login PATH. */
+/**
+ * Where the dotnet host lives. winget installs it outside a non-login PATH.
+ *
+ * Absolute paths come BEFORE the bare command on purpose. Probing `dotnet
+ * --version` to see whether it is on PATH costs ~0.27s, and that is paid on
+ * every one of ~500 examples; an existsSync on the standard install location
+ * costs nothing. The bare name stays as the fallback for unusual installs.
+ */
 const DOTNET_CANDIDATES = [
   process.env.DOTNET_BIN,
-  'dotnet',
   'C:/Program Files/dotnet/dotnet.exe',
   'C:/Program Files (x86)/dotnet/dotnet.exe',
   join(process.env.LOCALAPPDATA || '', 'Microsoft/dotnet/dotnet.exe'),
@@ -108,6 +114,8 @@ const DOTNET_CANDIDATES = [
   '/usr/share/dotnet/dotnet',
   '/usr/local/share/dotnet/dotnet',
   '/usr/bin/dotnet',
+  // Last: this one costs a process spawn to test.
+  'dotnet',
 ];
 
 /**
@@ -194,6 +202,46 @@ function dotnetRoot(dotnet, env) {
   return guess === '.' ? '' : guess;
 }
 
+/**
+ * Resolve csc, the reference pack and the runtime, and REMEMBER the answer.
+ *
+ * Walking the SDK layout means a `--list-sdks` spawn plus several directory
+ * reads, measured at ~0.3s. Paid once that is nothing; paid on each of ~500
+ * examples it is two and a half minutes of pure path-finding.
+ *
+ * So the result is cached in the compile cache directory, keyed on the dotnet
+ * binary's path and modification time — which changes when the SDK is updated
+ * or replaced, so an upgrade re-resolves rather than reusing stale paths.
+ */
+function resolveToolchain(dotnet, env) {
+  let stamp = '';
+  try {
+    stamp = String(statSync(dotnet).mtimeMs);
+  } catch {
+    stamp = 'unknown';
+  }
+  const key = createHash('sha256').update(`${dotnet}|${stamp}`).digest('hex').slice(0, 16);
+  const memo = join(CACHE_ROOT, `toolchain-${key}.json`);
+
+  if (existsSync(memo)) {
+    try {
+      const cached = JSON.parse(readFileSync(memo, 'utf8'));
+      // Confirm the files are still there; an SDK removed by hand must not
+      // leave this script pointing at paths that no longer exist.
+      if (cached.csc && existsSync(cached.csc.path) && existsSync(cached.refs.dir)) return cached;
+    } catch {
+      // A corrupt memo is a cache miss, not a failure.
+    }
+  }
+
+  const resolved = toolchain(dotnet, env);
+  if (resolved.csc && resolved.refs && resolved.runtime) {
+    mkdirSync(CACHE_ROOT, { recursive: true });
+    writeFileSync(memo, JSON.stringify(resolved), 'utf8');
+  }
+  return resolved;
+}
+
 function toolchain(dotnet, env) {
   const root = dotnetRoot(dotnet, env);
 
@@ -235,17 +283,32 @@ function toolchain(dotnet, env) {
  */
 function normalise(text, dir) {
   const BACKSLASH = String.fromCharCode(92);
-  const slashed = dir.split(BACKSLASH).join('/');
 
   let out = text;
-  for (const spelling of [dir, slashed]) {
+
+  // THREE spellings, not two. The directory arrives from verify-examples.js
+  // with whatever separators the caller used, while the PDB records the path
+  // the compiler canonicalised — on Windows, all backslashes. Stripping only
+  // the given and all-forward spellings left `...Temp\cs-probeProgram.cs`,
+  // because the separator matched and the directory name did not.
+  const spellings = [
+    dir,
+    dir.split(BACKSLASH).join('/'),
+    dir.split('/').join(BACKSLASH),
+  ];
+  for (const spelling of spellings) {
     if (spelling) out = out.split(spelling).join('');
   }
 
   return (
     out
-      // What is left of the stripped path is a leading separator.
+      // What is left of the stripped path is a leading separator. The second
+      // rule is a backstop for any absolute prefix the three spellings above
+      // did not match — a drive letter in different case, say. Captured output
+      // only ever names Program.cs as the temporary file, so collapsing any
+      // path in front of it is safe here.
       .replace(/[\\/]+Program\.cs/g, 'Program.cs')
+      .replace(/\S*[\\/]Program\.cs/g, 'Program.cs')
       // Addresses, should a dump ever carry one.
       .replace(/0x[0-9a-fA-F]{6,}/g, '0x...')
       .split('\n')
@@ -292,20 +355,19 @@ function main() {
     DOTNET_CLI_UI_LANGUAGE: 'en',
   };
 
-  const root = dotnetRoot(dotnet, env);
-  const { csc, refs, runtime } = toolchain(dotnet, env);
+  const { csc, refs, runtime } = resolveToolchain(dotnet, env);
   if (!csc) {
-    console.error(`Error: no Roslyn compiler found under ${root}/sdk/*/Roslyn/bincore.`);
+    console.error(`Error: no Roslyn compiler found under the SDK at ${dotnet}.`);
     process.exit(3);
   }
   if (!refs) {
     console.error(
-      `Error: no reference assemblies found under ${root}/packs/Microsoft.NETCore.App.Ref.`,
+      `Error: no reference assemblies found under packs/Microsoft.NETCore.App.Ref.`,
     );
     process.exit(3);
   }
   if (!runtime) {
-    console.error(`Error: no shared runtime found under ${root}/shared/Microsoft.NETCore.App.`);
+    console.error('Error: no shared runtime found under shared/Microsoft.NETCore.App.');
     process.exit(3);
   }
 
