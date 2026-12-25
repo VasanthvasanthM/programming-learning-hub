@@ -25,6 +25,20 @@ Go is a **compiled** language. You write a text file, the compiler turns it into
 **single executable**, and that file runs on its own. No interpreter, no virtual
 machine, nothing to install alongside it.
 
+Go is **compiled** to a single native executable, with no runtime to install
+alongside it.
+
+| Step | What happens | What goes wrong here |
+| --- | --- | --- |
+| `go build` / `go run` | Types checked, one binary produced | A compile error — **nothing** runs |
+| Running it | The binary executes directly | Every runtime panic |
+
+| | |
+| --- | --- |
+| Needs on the target machine | Nothing |
+| Built for | One OS and processor — set `GOOS`/`GOARCH` to cross-compile |
+| Headline feature | Goroutines — but learn slices, maps and errors first |
+
 ## Your first program
 
 ```go main.go
@@ -117,17 +131,12 @@ exactly that. People who dislike Go dislike exactly that.
 
 ## Common mistakes
 
-**Expecting earlier lines to print before an error.** If it does not compile,
-nothing runs.
-
-**Leaving out `package main` or `func main`.** There is then no program to build,
-and the message talks about packages rather than your line.
-
-**Assuming the executable runs anywhere.** It is built for one operating system and
-processor. The same source cross-compiles by setting `GOOS` and `GOARCH`.
-
-**Starting with goroutines.** Concurrency is Go's headline feature and block G
-covers it. Get comfortable with slices, maps and errors first.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting earlier lines to print before an error | If it does not compile, nothing runs | Fix the compile error |
+| Leaving out `package main` or `func main` | There is no program to build, and the message talks about packages | Both are required |
+| Assuming the executable runs anywhere | It is built for one OS and processor | Set `GOOS` and `GOARCH` |
+| Starting with goroutines | Easy to get wrong without the basics | Slices, maps and errors first |
 
 ## Practice
 
@@ -169,3 +178,10 @@ The reverse is also an error: importing `fmt` and never using it fails the build
 too. Lesson 3 covers that rule.
 
 </details>
+
+:::keypoints
+- Go compiles to a single native binary with no runtime dependency.
+- A compile error means nothing runs at all.
+- `package main` plus `func main` is what makes a program rather than a library.
+- The binary targets one OS and architecture; cross-compiling is one environment variable away.
+:::

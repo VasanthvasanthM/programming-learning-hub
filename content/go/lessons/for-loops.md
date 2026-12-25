@@ -32,6 +32,21 @@ covers every case by changing what you put after it.
 | `for condition` | loop while true |
 | `for` | loop until you break |
 
+:::syntax
+```go main.go
+for i := 0; i < n; i++ { }      // counted
+for condition { }                // Go's "while"
+for { }                          // forever
+for i, v := range items { }      // over a collection
+for range 10 { }                 // over a number (Go 1.22+)
+```
+:::
+
+:::note
+Go has **one** loop keyword. There is no `while` and no `do-while` — `for
+condition` is the while loop.
+:::
+
 ## The counted loop
 
 ```go main.go
@@ -181,17 +196,13 @@ not need that any more.
 
 ## Common mistakes
 
-**Looking for `while`.** Use `for condition`.
-
-**Modifying `v` from `range` and expecting the collection to change.** You have a
-copy. Write through `items[i]`.
-
-**Taking both `range` values and using one.** `declared and not used`. Use `_` for
-the one you do not want.
-
-**Expecting `i` to survive the loop.** It is scoped to the loop.
-
-**Copying the `v := v` line from an old article.** Unnecessary since Go 1.22.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Looking for `while` | There is none | `for condition` |
+| Modifying `v` from `range` | You have a **copy** | Write through `items[i]` |
+| Taking both `range` values and using one | `declared and not used` | `_` for the one you do not want |
+| Expecting `i` to survive the loop | It is scoped to the loop | Declare it above |
+| Copying `v := v` from an old article | Unnecessary since Go 1.22 | Each pass has its own variable now |
 
 ## Practice
 
@@ -236,3 +247,10 @@ the index. Either use `w` or write `for i := range words` to ask for the index
 alone.
 
 </details>
+
+:::keypoints
+- `for` is Go's only loop keyword, in four forms.
+- `range` gives an index and a **copy** of the value — write through the index to change it.
+- An unused variable is a compile error, so use `_` for the half you do not want.
+- Since Go 1.22 each pass gets its own loop variable, so the old `v := v` is obsolete.
+:::

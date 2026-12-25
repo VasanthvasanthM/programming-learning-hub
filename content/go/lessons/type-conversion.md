@@ -24,6 +24,18 @@ faq:
 Go never converts a type for you. Not even between two kinds of number. You write
 every conversion out, and the compiler stops you when you forget.
 
+| Conversion | Written |
+| --- | --- |
+| Between numbers | `float64(n)`, `int(f)` — always **explicit** |
+| Number → text | `strconv.Itoa(n)`, `fmt.Sprintf` |
+| Text → number | `strconv.Atoi(s)` — returns a value **and an error** |
+| Rounding | `math.Round(f)` first, then `int(...)` |
+
+:::warning
+`string(65)` gives `"A"`, not `"65"`. It converts a code point to a character.
+For digits use `strconv.Itoa`.
+:::
+
 ## Converting between numbers
 
 Write the target type as though it were a function:
@@ -214,17 +226,13 @@ real conversions, because a string *is* bytes. Block C covers that.
 
 ## Common mistakes
 
-**Converting too late.** `float64(total / count)` truncates first. Convert the
-operands: `float64(total) / float64(count)`.
-
-**Using `string(n)` for digits.** Gives you a character. Use `strconv.Itoa(n)`.
-
-**Ignoring the error from `Atoi`.** You get `0`, which looks like data.
-
-**Expecting `int(f)` to round.** It truncates towards zero. Use `math.Round(f)`
-first.
-
-**Mixing `int` and `int64`.** Different types. Convert one side.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Converting too late | `float64(total / count)` truncates first | `float64(total) / float64(count)` |
+| `string(n)` for digits | Gives a character | `strconv.Itoa(n)` |
+| Ignoring the error from `Atoi` | You get `0`, which looks like data | Check the error |
+| Expecting `int(f)` to round | It truncates towards zero | `math.Round(f)` first |
+| Mixing `int` and `int64` | Different types | Convert one side |
 
 ## Practice
 
@@ -269,3 +277,11 @@ and an error, and the discarded `_` hides it. Adding one gives `1`, which looks
 like a real answer and is not. Check the error.
 
 </details>
+
+:::keypoints
+- Go converts nothing implicitly — every numeric conversion is written out.
+- Untyped constants are the exception, and adapt to the context.
+- `int(f)` truncates; round first with `math.Round`.
+- `string(n)` is a code point, not digits — use `strconv.Itoa`.
+- `strconv.Atoi` returns an error, and ignoring it hands you a plausible-looking `0`.
+:::

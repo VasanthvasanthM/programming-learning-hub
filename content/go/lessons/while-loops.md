@@ -23,6 +23,21 @@ faq:
 
 Go has no `while` keyword. Give `for` a single condition and you have one.
 
+:::syntax
+```go main.go
+for n > 0 { }        // Go's while loop
+for { }              // forever
+for {                // do-while: body first, test at the bottom
+    ...
+    if done { break }
+}
+```
+:::
+
+:::note
+There is no `while` keyword. `for` with only a condition **is** the while loop.
+:::
+
 ## The while loop
 
 ```go main.go
@@ -161,18 +176,13 @@ ends, and Go will not warn you. That is the trade for the flexibility.
 
 ## Common mistakes
 
-**Writing `while`.** It is not a keyword. `syntax error: unexpected while`.
-
-**Forgetting to change the condition's variable.** `for n > 0` with no `n--` runs
-forever. There is no warning.
-
-**Putting semicolons in by habit.** `for ; n > 0 ; {` compiles and `gofmt` will cut
-it back to `for n > 0 {`.
-
-**Expecting a bare `for` to be an error.** It is valid and common.
-
-**Breaking out of a `switch` and expecting to leave the loop.** `break` inside a
-`switch` only leaves the switch. Lesson 12 covers that.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Writing `while` | `syntax error: unexpected while` | `for condition` |
+| Forgetting to change the condition's variable | Runs forever, with no warning | Change it in the body |
+| Semicolons by habit | `for ; n > 0 ; {` compiles, and `gofmt` cuts it back | Write `for n > 0 {` |
+| Expecting a bare `for` to be an error | It is valid and common | Use `break` or `return` to leave |
+| `break` in a switch expecting to leave the loop | It leaves the switch | A labelled break |
 
 ## Practice
 
@@ -219,3 +229,10 @@ it. The compiler is happy — making progress towards the condition is your job.
 This example is deliberately not run on this page, for obvious reasons.
 
 </details>
+
+:::keypoints
+- `for condition` is Go's while loop; `for` alone loops forever.
+- A do-while is `for { ... if done { break } }`.
+- Nothing advances on its own — the body must change what the condition reads.
+- `gofmt` will rewrite the semicolon form, so write the short one.
+:::

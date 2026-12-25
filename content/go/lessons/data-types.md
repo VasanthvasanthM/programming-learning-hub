@@ -31,6 +31,20 @@ size matters.
 | `string` | text | `""` |
 | `bool` | `true` or `false` | `false` |
 
+**The everyday four**
+
+| Type | Holds | Zero value |
+| --- | --- | --- |
+| `int` | Whole numbers | `0` |
+| `float64` | Decimals | `0` |
+| `string` | Text (immutable, UTF-8 bytes) | `""` |
+| `bool` | `true` / `false` | `false` |
+
+:::warning
+Integer division throws the remainder away: `7 / 2` is `3`. Convert **before**
+dividing — `float64(total) / float64(count)`, not `float64(total / count)`.
+:::
+
 ## The everyday four
 
 ```go main.go
@@ -161,19 +175,13 @@ Unicode character.
 
 ## Common mistakes
 
-**Dividing two integers and expecting a decimal.** Convert first:
-`float64(total) / float64(count)`.
-
-**Converting too late.** `float64(total / count)` truncates before it converts, so
-you still get the wrong answer.
-
-**Comparing decimals with `==`.** `a+b == 0.3` is false above. Compare the
-difference against a small tolerance.
-
-**Using a float for money.** The errors add up and the invoice is a penny out.
-
-**Mixing `int` and `int64` in one expression.** Different types, even at the same
-width, so Go wants a conversion. Lesson 8 covers that.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Dividing two integers and expecting a decimal | The remainder is discarded | `float64(total) / float64(count)` |
+| Converting too late | `float64(total / count)` truncates first | Convert each operand |
+| Comparing decimals with `==` | `a + b == 0.3` is false | Compare against a small tolerance |
+| A float for money | The errors add up and the invoice is a penny out | Whole cents in an `int64` |
+| Mixing `int` and `int64` in one expression | Different types, even at the same width | An explicit conversion |
 
 ## Practice
 
@@ -216,3 +224,11 @@ the end. Writing `var x float64 = 0.1` instead gives the other answer, because e
 variable would hold an inexact value before the addition.
 
 </details>
+
+:::keypoints
+- Every type has a **zero value**, and a declared variable always has it.
+- Integer division discards the remainder — convert before you divide.
+- Go never converts between numeric types implicitly, not even same-width ones.
+- Sized integers wrap round silently on overflow.
+- Never use a float for money.
+:::

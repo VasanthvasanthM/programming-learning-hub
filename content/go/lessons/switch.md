@@ -23,6 +23,29 @@ faq:
 
 Go's `switch` does not fall through, so there is no `break` to forget.
 
+:::syntax
+```go main.go
+switch value {
+case a, b:        // several values in one case
+    ...
+default:
+    ...
+}
+
+switch {          // no condition: the first true case wins
+case score >= 80:
+    ...
+}
+```
+:::
+
+| | Go's switch |
+| --- | --- |
+| Falls through by default | **No** — one case runs |
+| `break` needed | No |
+| `fallthrough` | Runs the next body **unconditionally**, one case only |
+| Condition-less form | Replaces a long `if`/`else if` chain |
+
 ## One case runs
 
 ```go main.go
@@ -175,19 +198,13 @@ And the trap from lesson 12 bears repeating, because this is where it bites:
 
 ## Common mistakes
 
-**Adding `break` at the end of every case.** Harmless but pointless — it is what the
-switch already does.
-
-**Using `break` inside a switch to leave a loop.** It only leaves the switch.
-
-**Putting the loosest condition first in a condition-less switch.** `score >= 60`
-before `score >= 80` matches everything from 60 up, and the stricter cases never
-run.
-
-**Expecting `fallthrough` to test the next case's value.** It does not — it runs the
-body unconditionally.
-
-**Expecting `fallthrough` to cascade.** It moves one case only.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| `break` at the end of every case | Harmless and pointless | The switch already stops there |
+| `break` inside a switch to leave a loop | It leaves the switch | A labelled break |
+| The loosest condition first in a condition-less switch | The stricter cases never run | Strictest first |
+| Expecting `fallthrough` to test the next case | It runs the body unconditionally | Check it yourself |
+| Expecting `fallthrough` to cascade | It moves one case only | Repeat it |
 
 ## Practice
 
@@ -240,3 +257,11 @@ It prints `above freezing`. Both conditions are true for 35, and a switch runs t
 practice. Put `temp > 30` first.
 
 </details>
+
+:::keypoints
+- Exactly one case runs — Go does not fall through, so no `break` is needed.
+- A condition-less `switch` is the idiomatic replacement for an `if`/`else if` chain.
+- In that form, order strictest first or the loose case swallows everything.
+- `fallthrough` runs the next body unconditionally, and only one case along.
+- `break` inside a switch leaves the switch, never the loop.
+:::

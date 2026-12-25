@@ -24,6 +24,14 @@ faq:
 Go takes most style decisions away from you on purpose. That sounds restrictive and
 is mostly a relief.
 
+| Rule | Go's answer |
+| --- | --- |
+| Formatting | `gofmt` — not a preference, and not negotiable |
+| Visibility | A **capital** first letter exports it; lower case keeps it package-private |
+| Doc comments | A comment directly above the declaration, with **no blank line** |
+| Unused imports | A **compile error**, not a warning |
+| `snake_case` | Legal, and wrong to every Go reader |
+
 ## Comments
 
 ```go main.go
@@ -150,17 +158,13 @@ fragment, while "Count returns the count" stands on its own.
 
 ## Common mistakes
 
-**`"os" imported and not used`.** Remove the import, or let your editor do it on
-save.
-
-**Writing `snake_case`.** Legal, and it looks wrong to every Go reader.
-
-**Expecting a `private` keyword.** Use a lower-case first letter.
-
-**Putting a blank line between a doc comment and its declaration.** That stops it
-being a doc comment, and the tooling then shows nothing.
-
-**Arguing about formatting.** Run `gofmt` instead.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| An unused import | `"os" imported and not used` — a compile error | Remove it, or let your editor do it on save |
+| Writing `snake_case` | Compiles, reads wrong to everyone | `camelCase`, or `PascalCase` to export |
+| Expecting a `private` keyword | There is none | A lower-case first letter |
+| A blank line between a doc comment and its declaration | It stops being a doc comment, and tooling shows nothing | Put them adjacent |
+| Arguing about formatting | Wasted time | Run `gofmt` |
 
 ## Practice
 
@@ -200,3 +204,10 @@ it is visible inside this package and nowhere else — and note that the type
 `config` itself is private too, so another package could not name the type at all.
 
 </details>
+
+:::keypoints
+- `gofmt` settles every formatting question; there is nothing to configure.
+- Capitalisation **is** the visibility modifier.
+- A doc comment must sit directly above its declaration, with no blank line.
+- An unused import or variable breaks the build, by design.
+:::

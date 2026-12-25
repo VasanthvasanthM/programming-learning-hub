@@ -23,6 +23,22 @@ faq:
 
 Go's operators hold few surprises. What is interesting is the three it leaves out.
 
+**The three Go leaves out**
+
+| Missing | Instead |
+| --- | --- |
+| A ternary (`?:`) | An `if` |
+| `++` as an expression | `i++` is a **statement** of its own |
+| Operator overloading | Methods |
+
+| Operator | Note |
+| --- | --- |
+| `/` | Integer division when both sides are whole |
+| `%` | Remainder; keeps the sign of the left side |
+| `&&` / `\|\|` | Short-circuit |
+| `^` | XOR between two values, **NOT** in front of one |
+| `&^` | And-not — clear bits |
+
 ## Arithmetic
 
 ```go main.go
@@ -182,18 +198,13 @@ does. When in doubt, use brackets; `gofmt` will keep them.
 
 ## Common mistakes
 
-**Looking for a ternary.** It does not exist. Use `if`.
-
-**Writing `x := i++`.** A syntax error, because `++` yields no value.
-
-**Using `^` and expecting XOR in front of one value.** In that position it is NOT.
-Between two values it is XOR.
-
-**Mixing `int` and `float64`.** `invalid operation: mismatched types`. Convert one
-side.
-
-**Assuming `&&` evaluates both sides.** It does not, which is usually what you
-want — but it means a function call on the right may never happen.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Looking for a ternary | It does not exist | An `if` |
+| `x := i++` | Syntax error — `++` yields no value | `i++` on its own line |
+| `^` in front of one value | That is bitwise NOT, not XOR | XOR needs two operands |
+| Mixing `int` and `float64` | `invalid operation: mismatched types` | Convert one side |
+| Assuming `&&` evaluates both sides | It short-circuits | A call on the right may never happen |
 
 ## Practice
 
@@ -232,3 +243,11 @@ Prints `4`. `6` is binary `110` and `2` is `010`, so AND NOT clears the middle b
 and leaves `100`, which is `4`. This is the normal way to turn a specific flag off.
 
 </details>
+
+:::keypoints
+- No ternary, no operator overloading, and `++` is a statement not an expression.
+- Integer division discards the remainder.
+- Go never mixes numeric types — convert explicitly, even between same-width types.
+- `^` is XOR between two values and NOT in front of one.
+- `&&` and `||` short-circuit, so the right side may never run.
+:::

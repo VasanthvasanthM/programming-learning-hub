@@ -24,6 +24,13 @@ faq:
 Go is one download with nothing to configure. No interpreter to put on a path, no
 virtual environment, and no runtime for your users to install.
 
+| Command | Does | Output on success |
+| --- | --- | --- |
+| `go run .` | Compile and run, keeping nothing | Your program's output |
+| `go build` | Produce an executable | **Silence** |
+| `go mod init name` | Start a module | A `go.mod` file |
+| `go vet` | Report likely mistakes the compiler allows | Silence if clean |
+
 ## Installing
 
 **Windows** — the MSI from `go.dev/dl`, or:
@@ -114,19 +121,13 @@ that opens with `go mod init` does not look like a step you missed.
 
 ## Common mistakes
 
-**Running `go run` in the wrong directory.** `go: cannot find` usually means you
-are one level above or below `main.go`.
-
-**Naming the file something other than `.go`.** The compiler will not read it.
-
-**Keeping an old terminal open after installing.** The path is only set for new
-processes.
-
-**Expecting `go build` to say something when it works.** It is silent. No output
-means success.
-
-**Committing the built binary.** It is generated and large. Put it in
-`.gitignore`.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Running `go run` in the wrong directory | `go: cannot find` | You are a level above or below `main.go` |
+| A file not named `.go` | The compiler will not read it | Rename it |
+| Keeping an old terminal open after installing | The path is only set for new processes | Open a new terminal |
+| Expecting `go build` to say something | It is silent | No output means success |
+| Committing the built binary | Generated and large | `.gitignore` it |
 
 ## Practice
 
@@ -164,3 +165,10 @@ compile when you want to check your installation without a typo anywhere else
 getting in the way.
 
 </details>
+
+:::keypoints
+- `go run .` compiles and runs; `go build` leaves an executable and says nothing.
+- Silence from a Go tool means success.
+- A module starts with `go mod init`, and `go.mod` is what makes the folder a module.
+- `go vet` catches real mistakes the compiler deliberately allows.
+:::

@@ -24,6 +24,20 @@ faq:
 Go has two ways to make a variable. Which you use depends on where you are and
 whether you have a value to put in it.
 
+:::syntax
+```go main.go
+var count int = 3     // full form
+var count = 3         // type inferred
+count := 3            // short form — inside a function ONLY
+var count int         // zero value: 0
+```
+:::
+
+:::warning
+An unused variable is a **compile error**, not a warning. It is the most common
+first error in Go.
+:::
+
 ## The short form
 
 Inside a function, `:=` declares and assigns at once, working out the type from the
@@ -171,22 +185,13 @@ fine** — they are often declared as a set where any one path uses only some.
 
 ## Common mistakes
 
-**`declared and not used`.** Delete the variable, or use `_` if discarding is the
-point. This is the most common first error in Go.
-
-**Using `:=` outside a function.** A syntax error. The message says
-`non-declaration statement outside function body`, which does not obviously point
-at the `:=`.
-
-**Expecting `:=` to reassign.** It declares. On an existing name with nothing new
-beside it you get `no new variables on left side of :=`. Plain `=` reassigns.
-
-**Shadowing inside an `if` or a loop.** `x := 1` in a block makes a *new* `x` that
-hides the outer one and disappears at the closing brace. Nothing warns you.
-Lesson 26 covers scope.
-
-**Reading a zero value as "missing".** A zero `int` is `0`, a real quantity. To
-tell "no value" from "zero" you need a pointer or a separate flag.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| An unused variable | `declared and not used` | Delete it, or use `_` |
+| `:=` outside a function | `non-declaration statement outside function body` | Use `var` at package level |
+| Expecting `:=` to reassign | `no new variables on left side of :=` | Plain `=` reassigns |
+| Shadowing inside an `if` or loop | A new variable hides the outer one, silently | Use `=` when you mean to assign |
+| Reading a zero value as "missing" | A zero `int` is a real quantity | A pointer, or a separate flag |
 
 ## Practice
 
@@ -227,3 +232,11 @@ func main() {
 same scope. To change it, write `count = 2` with one equals sign.
 
 </details>
+
+:::keypoints
+- `:=` declares and infers, and works only inside a function.
+- Every declared variable has a zero value — there is no "undefined".
+- An unused variable breaks the build, by design.
+- `:=` in an inner block **shadows** rather than assigns, and nothing warns you.
+- A zero value is indistinguishable from "not set" — use a pointer when that matters.
+:::

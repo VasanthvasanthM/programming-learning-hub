@@ -24,6 +24,24 @@ faq:
 Put a loop inside a loop and the inner one runs completely on every pass of the
 outer one.
 
+:::syntax
+```go main.go
+outer:
+for i := range rows {        // the label sits immediately before the for
+    for j := range cols {
+        break outer          // leaves BOTH loops
+        continue outer       // abandons the inner, advances the outer
+    }
+}
+```
+:::
+
+| Statement | Effect |
+| --- | --- |
+| `break` | The inner loop only |
+| `break outer` | Both loops |
+| `continue outer` | Abandons the inner, moves the outer on |
+
 ## A grid
 
 ```go main.go
@@ -149,18 +167,13 @@ C covers.
 
 ## Common mistakes
 
-**Expecting `break` to leave both loops.** It leaves one. Label the outer loop.
-
-**Reading `continue outer` as "continue the inner loop".** It abandons the inner
-loop and moves the outer one on.
-
-**Putting the label in the wrong place.** It belongs immediately before the `for`,
-with nothing between them.
-
-**Declaring a label and not using it.** That is an error, like an unused variable.
-
-**Reaching for nested loops where a map would do.** Two nested passes over large
-data is slow in a way that is easy to avoid.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `break` to leave both loops | It leaves one | Label the outer loop |
+| Reading `continue outer` as "continue the inner loop" | It abandons the inner and advances the outer | That is the point of it |
+| The label in the wrong place | Does not compile | Immediately before the `for`, nothing between |
+| An unused label | A compile error, like an unused variable | Remove it |
+| Nested loops where a map would do | Quadratic over large data | A map lookup |
 
 ## Practice
 
@@ -216,3 +229,11 @@ labelled break the search stops the moment it succeeds, which is the point of
 searching.
 
 </details>
+
+:::keypoints
+- The inner loop runs in full for every pass of the outer one, so passes multiply.
+- `break` leaves one loop; a label leaves both.
+- `continue outer` abandons the inner loop and advances the outer.
+- A label must sit immediately before its `for`, and an unused one is an error.
+- A nested scan over large data usually wants a map.
+:::

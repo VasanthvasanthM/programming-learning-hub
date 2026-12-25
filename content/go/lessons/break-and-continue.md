@@ -23,6 +23,19 @@ faq:
 
 `break` ends the loop. `continue` skips the rest of this pass and starts the next.
 
+| Statement | Leaves |
+| --- | --- |
+| `break` | The innermost `for` **or `switch` or `select`** |
+| `continue` | The rest of this pass |
+| `break Label` | The labelled loop |
+| `return` | The function |
+
+:::warning
+`break` inside a `switch` inside a `for` leaves the **switch**. Go has no
+fall-through, so the `break` you did not need for the switch is the one that
+betrays you here. Use a labelled break.
+:::
+
 ## break
 
 ```go main.go
@@ -176,16 +189,12 @@ one, which is the same argument as returning early from a function.
 
 ## Common mistakes
 
-**Expecting `break` in a switch to leave the loop.** It leaves the switch. Use a
-labelled break.
-
-**Expecting `break` to leave every nested loop.** Only the innermost. Lesson 13
-covers labels.
-
-**Putting `continue` in a bare `for` with the step inside the body.** The step is
-skipped too, so the loop never progresses and hangs.
-
-**Using `break` to leave a function.** That is `return`.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Expecting `break` in a switch to leave the loop | It leaves the switch | A labelled break |
+| Expecting `break` to leave every nested loop | Only the innermost | A label |
+| `continue` in a bare `for` with the step in the body | The step is skipped, so it hangs | Step before the `continue` |
+| `break` to leave a function | It only leaves the loop | `return` |
 
 ## Practice
 
@@ -239,3 +248,10 @@ In a three-part `for` the step would still run, so this bug only appears in the
 condition-only form, where you own the increment.
 
 </details>
+
+:::keypoints
+- `break` leaves the innermost `for`, `switch` or `select`.
+- Inside a `switch` within a loop, that is the switch — use a labelled break.
+- `continue` skips the rest of the pass, including a step written in the body.
+- `return` is how you leave the function; `break` never does.
+:::

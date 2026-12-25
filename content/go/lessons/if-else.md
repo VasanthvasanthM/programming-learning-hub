@@ -23,6 +23,26 @@ faq:
 
 Go's `if` has no brackets round the condition and always has braces round the body.
 
+:::syntax
+```go main.go
+if condition {
+    ...
+} else if other {     // else MUST be on the same line as the brace
+    ...
+}
+
+if v, err := f(); err != nil {   // init statement, scoped to the if
+    ...
+}
+```
+:::
+
+| Go requires | Unlike |
+| --- | --- |
+| A **boolean** condition — no truthiness | Python, JavaScript, C |
+| Braces, always | C, Java, JavaScript |
+| `else` on the closing brace's line | Almost everything |
+
 ## The basic shape
 
 ```go main.go
@@ -165,19 +185,13 @@ The catch: anything declared in the init statement is **not available after the
 
 ## Common mistakes
 
-**Putting `else` on its own line.** `syntax error: unexpected else`. It must follow
-the closing brace on the same line.
-
-**Omitting the braces.** Not allowed, even for one statement.
-
-**Treating a number as a condition.** `non-boolean condition in if statement`.
-Compare it to something.
-
-**Using a variable from the init statement after the `if`.** It is out of scope
-there. Declare it before the `if` instead.
-
-**Writing `=` instead of `==`.** In Go this is a compile error rather than a silent
-assignment, because an assignment is not an expression.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| `else` on its own line | `syntax error: unexpected else` | It must follow the closing brace |
+| Omitting the braces | Does not compile | Always write them |
+| A number as a condition | `non-boolean condition in if statement` | Compare it to something |
+| Using an init-statement variable after the `if` | Out of scope | Declare it before the `if` |
+| `=` instead of `==` | A compile error, not a silent assignment | `==` |
 
 ## Practice
 
@@ -224,3 +238,10 @@ the `fmt.Println(v)` after the closing brace cannot see it. Declare `v` on its o
 line above the `if` if you need it afterwards.
 
 </details>
+
+:::keypoints
+- The condition must be a `bool` — Go has no truthiness at all.
+- Braces are mandatory, and `else` must sit on the closing brace's line.
+- The init statement (`if v, err := f(); err != nil`) scopes the variables to the `if`.
+- An assignment is not an expression, so `if x = 5` cannot compile.
+:::

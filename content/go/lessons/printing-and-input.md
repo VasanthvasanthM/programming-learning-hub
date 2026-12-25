@@ -29,6 +29,22 @@ Three functions cover almost all printing in Go, and they all live in `fmt`.
 | `fmt.Printf` | exact control over the format |
 | `fmt.Sprintf` | the same, but returns a string instead of printing |
 
+**The verbs worth knowing**
+
+| Verb | Prints |
+| --- | --- |
+| `%v` | The value, default format |
+| `%+v` | A struct **with field names** |
+| `%#v` | Go syntax for the value |
+| `%T` | The type |
+| `%d` / `%s` / `%f` | Number / string / float |
+| `%q` | Quoted — shows whitespace |
+| `%.2f` | Two decimal places |
+
+:::warning
+`Printf` adds **no** newline. End the format with `\n`.
+:::
+
 ## Println and Print
 
 ```go main.go
@@ -211,20 +227,13 @@ Two practical consequences:
 
 ## Common mistakes
 
-**Forgetting `\n` in a `Printf`.** It adds no newline of its own, so the next
-output runs straight on.
-
-**Mismatching verbs and arguments.** `%d` with a string prints
-`%!d(string=hi)` rather than failing. `go vet` catches this and the compiler does
-not.
-
-**Using `Print` and expecting spaces.** It only separates two neighbouring
-non-strings. Use `Println`.
-
-**Expecting `Text` to include the newline.** It strips it.
-
-**Reading a number with `Scan` and using it as a number.** `Text` returns a string.
-Convert it with `strconv.Atoi`, which lesson 8 covers.
+| Mistake | What you see | The fix |
+| --- | --- | --- |
+| Forgetting `\n` in a `Printf` | The next output runs straight on | End the format with `\n` |
+| Mismatching verbs and arguments | `%!d(string=hi)` rather than a failure | `go vet` catches it; the compiler does not |
+| `Print` expecting spaces | It only separates two neighbouring non-strings | `Println` |
+| Expecting `Text` to include the newline | It strips it | Nothing to do |
+| Reading a number with `Scan` and using it as one | `Text` returns a string | `strconv.Atoi` |
 
 ## Practice
 
@@ -263,3 +272,11 @@ The arguments are the wrong way round, so you get
 rather than refusing to run. It compiles fine — `go vet` is what catches this.
 
 </details>
+
+:::keypoints
+- `Println` adds a newline and spaces; `Printf` adds neither.
+- `%v` is the general verb, and `%+v` shows struct field names — the debugging default.
+- A mismatched verb prints an error **into** your output rather than failing.
+- `go vet` catches format mistakes the compiler allows.
+- Input arrives as text; convert it with `strconv`.
+:::

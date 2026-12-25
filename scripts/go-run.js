@@ -125,22 +125,34 @@ function normalise(text, dir) {
 
   return (
     out
-      // What is left of a path is a leading separator before the filename.
-      // `go build` reports diagnostics relative to the package directory, so
-      // the reader sees `./main.go:5:2`; match that spelling exactly.
-      .replace(/^[\\/]+main\.go:/gm, './main.go:')
-      .replace(/[\\/]+main\.go:(\d+)/g, './main.go:$1')
+      // Go reports a COMPILE error by a path relative to the package
+      // directory, and spells that path natively: `.\main.go:6:2` on Windows
+      // against `./main.go:6:2` on Unix. The page shows one spelling, and it
+      // is the forward one every Go document in the world uses.
+      //
+      // This runs before the absolute-path rule below and the two cannot
+      // both fire on one filename: afterwards the character before the
+      // separator is `.`, which that rule does not accept. Getting this wrong
+      // produced `../main.go:6:2` — the second substitution re-matching the
+      // output of the first.
+      .replace(/\.[\\/]main\.go/g, './main.go')
+      // A PANIC frame names the file by absolute path instead, so stripping
+      // the temporary directory above has left a bare separator in front of
+      // the filename.
+      .replace(/(^|\s)[\\/]+main\.go/gm, '$1./main.go')
       // A panic frame carries the program counter offset into the function:
-      // `main.main()\n\t./main.go:7 +0x1d`. It changes with the compiler, the
-      // optimiser and the surrounding code, and it tells a reader nothing.
-      // Two hex digits is common, so the six-digit rule in verify-examples.js
-      // does not reach it.
+      // `main.main()\n\t./main.go:7 +0x1d`. It is stable for a given binary
+      // but moves with the compiler and the optimiser, so a page quoting it
+      // would go stale on a Go point release rather than on a mistake —
+      // exactly the reasoning verify-examples.js already applies to Node's
+      // own stack frames and version footer. Two hex digits is the usual
+      // width, so the six-digit address rule below does not reach it.
       .replace(/ \+0x[0-9a-f]+$/gm, '')
-      // Goroutine ids are assigned in scheduling order, so even a
-      // single-goroutine program can report a number other than 1 once the
-      // runtime has started background goroutines. The state in brackets is
-      // the useful part and is stable.
-      .replace(/^goroutine \d+ \[/gm, 'goroutine N [')
+      // The goroutine id is deliberately NOT masked. `main.main()` panicking
+      // is always `goroutine 1 [running]:`, which is what the reader sees, and
+      // it does not move between Go releases. An example where the number
+      // genuinely varies is a concurrent one whose whole dump varies, and
+      // those carry no output block at all.
       // Addresses in a dump (receiver pointers, argument words).
       .replace(/0x[0-9a-f]{6,}/g, '0x...')
       .split('\n')
@@ -187,8 +199,27 @@ function main() {
 
   mkdirSync(GOCACHE, { recursive: true });
 
+  /**
+   * `-trimpath` is load-bearing, not a tidy-up.
+   *
+   * Go records the source file's ABSOLUTE path in the binary, and a panic prints
+   * it. Since the compile is cached and each verify run uses a fresh temporary
+   * directory, a cache hit would replay the path of the directory that compiled
+   * it — which no longer exists, so no amount of normalising the CURRENT
+   * directory can strip it. The symptom was a panic claiming
+   * `C:/Users/.../verify-WPWIBb/main.go` on a page that says `./main.go`.
+   *
+   * With -trimpath the binary records `./main.go` instead, so the output is the
+   * same whichever directory built it and whichever machine ran it.
+   */
+  const BUILD_FLAGS = ['-trimpath'];
+
   const key = createHash('sha256')
     .update(version.stdout.trim())
+    .update(String.fromCharCode(0))
+    // The flags are part of the key: a binary cached before -trimpath was added
+    // still carries a baked-in path, so it must not be reused.
+    .update(BUILD_FLAGS.join(' '))
     .update(String.fromCharCode(0))
     .update(code)
     .digest('hex')
@@ -211,7 +242,7 @@ function main() {
   };
 
   if (!existsSync(binary)) {
-    const build = spawnSync(go, ['build', '-o', binary, 'main.go'], {
+    const build = spawnSync(go, ['build', ...BUILD_FLAGS, '-o', binary, 'main.go'], {
       encoding: 'utf8',
       cwd: dir,
       env,
