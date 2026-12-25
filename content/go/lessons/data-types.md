@@ -25,15 +25,6 @@ Go has four types you will use constantly, and a longer list for when the exact
 size matters.
 
 | Type | Holds | Zero value |
-|---|---|---|
-| `int` | whole numbers | `0` |
-| `float64` | decimals | `0` |
-| `string` | text | `""` |
-| `bool` | `true` or `false` | `false` |
-
-**The everyday four**
-
-| Type | Holds | Zero value |
 | --- | --- | --- |
 | `int` | Whole numbers | `0` |
 | `float64` | Decimals | `0` |

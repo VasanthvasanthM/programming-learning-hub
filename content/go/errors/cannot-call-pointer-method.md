@@ -1,6 +1,6 @@
 ---
 title: "Go error: cannot call pointer method on a map element"
-description: Why a map element has no address, why that blocks pointer-receiver methods, and the three ways round it.
+description: Why a map element has no address, why that blocks pointer-receiver methods, and the two ways round it — pointer values, or read, modify and write back.
 kind: error
 track: go
 slug: cannot-call-pointer-method

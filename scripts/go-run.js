@@ -67,7 +67,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -256,35 +256,72 @@ function main() {
     GOTOOLCHAIN: 'local',
   };
 
-  if (!existsSync(binary)) {
-    const build = spawnSync(go, ['build', ...BUILD_FLAGS, '-o', binary, 'main.go'], {
+  /**
+   * Build to a temporary name and RENAME into place.
+   *
+   * verify-examples.js kills a runner at 15 seconds. `go build -o <cache>` writes
+   * the executable directly, so a build killed mid-write left a TRUNCATED .exe
+   * sitting in the cache — and every later run saw the file exists, skipped the
+   * build, and failed with EFTYPE trying to execute it. The cache poisoned
+   * itself permanently, and only for the examples unlucky enough to be
+   * interrupted.
+   *
+   * A rename is atomic, so the cache only ever contains a binary that a build
+   * finished writing.
+   */
+  function build() {
+    const partial = `${binary}.${process.pid}.partial`;
+
+    const result = spawnSync(go, ['build', ...BUILD_FLAGS, '-o', partial, 'main.go'], {
       encoding: 'utf8',
       cwd: dir,
       env,
       timeout: 60_000,
     });
 
-    if (build.error) {
-      console.error(`Error: go build could not start: ${build.error.message}`);
+    if (result.error) {
+      rmSync(partial, { force: true });
+      console.error(`Error: go build could not start: ${result.error.message}`);
       process.exit(1);
     }
 
     // A compile error IS the output for an error page. Print the diagnostics
     // and exit 0; the comparison decides whether the page was right.
-    if (build.status !== 0) {
-      const diagnostics = `${build.stdout || ''}${build.stderr || ''}`;
+    if (result.status !== 0) {
+      rmSync(partial, { force: true });
+      const diagnostics = `${result.stdout || ''}${result.stderr || ''}`;
       process.stdout.write(`${normalise(diagnostics, dir)}\n`);
-      return;
+      return false;
     }
+
+    renameSync(partial, binary);
+    return true;
   }
 
-  const run = spawnSync(binary, [], {
+  if (!existsSync(binary) && !build()) return;
+
+  let run = spawnSync(binary, [], {
     encoding: 'utf8',
     cwd: dir,
     env,
     timeout: 15_000,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+
+  // A cache entry written before the atomic rename above may still be corrupt,
+  // and a truncated binary fails to exec rather than failing to compile. Treat
+  // that as a cache miss once rather than reporting it as the example's fault.
+  if (run.error && ['EFTYPE', 'ENOEXEC', 'EACCES'].includes(run.error.code)) {
+    rmSync(binary, { force: true });
+    if (!build()) return;
+    run = spawnSync(binary, [], {
+      encoding: 'utf8',
+      cwd: dir,
+      env,
+      timeout: 15_000,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  }
 
   if (run.error) {
     console.error(`Error: the compiled example could not run: ${run.error.message}`);

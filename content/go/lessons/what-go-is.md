@@ -25,9 +25,6 @@ Go is a **compiled** language. You write a text file, the compiler turns it into
 **single executable**, and that file runs on its own. No interpreter, no virtual
 machine, nothing to install alongside it.
 
-Go is **compiled** to a single native executable, with no runtime to install
-alongside it.
-
 | Step | What happens | What goes wrong here |
 | --- | --- | --- |
 | `go build` / `go run` | Types checked, one binary produced | A compile error — **nothing** runs |

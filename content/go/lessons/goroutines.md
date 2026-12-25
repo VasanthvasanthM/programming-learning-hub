@@ -40,10 +40,17 @@ wg.Wait()                    // block until the counter is zero
 ```go main.go
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 func main() {
-	go fmt.Println("from the goroutine")
+	go func() {
+		time.Sleep(2 * time.Second)
+		fmt.Println("from the goroutine")
+	}()
+
 	fmt.Println("from main")
 }
 ```
@@ -54,6 +61,16 @@ from main
 
 The goroutine never printed. `main` reached its end, and **when `main` returns the
 program exits immediately**, killing every goroutine still running.
+
+:::note
+The `time.Sleep` is there to make this example **reproducible**, not because sleeping
+is part of the lesson. Without it the goroutine and `main` genuinely race, and which
+one wins varies between runs — the first draft of this page claimed only `from main`
+and was later caught printing both. A two-second sleep against a `main` that returns
+in microseconds is a race only in principle.
+
+Never use a sleep to coordinate real goroutines. The next section is how.
+:::
 
 :::warning
 Goroutines are not waited for. When `main` returns the process ends, and anything
