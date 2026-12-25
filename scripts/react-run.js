@@ -393,17 +393,51 @@ window.addEventListener('error', function (event) {
     flushSync(function () { root.render(wrapped); });
     lines.push(describe('mount'));
 
-    var clicks = example.clicks || [];
-    for (var i = 0; i < clicks.length; i++) {
-      var target = document.querySelector(clicks[i]);
+    // Two ways for an example to declare what the harness should do:
+    //
+    //   export const clicks = ['#inc', '#inc'];
+    //   export const steps  = [{ click: '#inc' }, { type: ['#name', 'Ada'] }];
+    //
+    // clicks stays because most pages only click. steps exists because a form
+    // page cannot be demonstrated without typing, and a controlled input needs
+    // a real input EVENT rather than an assignment: React listens for the
+    // event, so setting .value alone updates the DOM and never the state,
+    // which is the exact bug those pages are about.
+    var steps = example.steps || (example.clicks || []).map(function (selector) {
+      return { click: selector };
+    });
+
+    for (var i = 0; i < steps.length; i++) {
+      var step = steps[i];
+      var selector = step.click || (step.type && step.type[0]);
+      var target = document.querySelector(selector);
       if (!target) {
-        __say('react-run: Error: no element matches ' + clicks[i]);
+        __say('react-run: Error: no element matches ' + selector);
         return;
       }
-      (function (el) {
-        flushSync(function () { el.click(); });
-      })(target);
-      lines.push(describe('click ' + clicks[i]));
+
+      if (step.click) {
+        (function (el) {
+          flushSync(function () { el.click(); });
+        })(target);
+        lines.push(describe('click ' + selector));
+      } else {
+        // Set the value through the native setter, then dispatch the event
+        // React is actually listening for. Assigning to .value on a React
+        // controlled input is swallowed, because React overrides the property
+        // on the element instance.
+        (function (el, text) {
+          var proto = el instanceof HTMLTextAreaElement
+            ? HTMLTextAreaElement.prototype
+            : HTMLInputElement.prototype;
+          var setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+          flushSync(function () {
+            setter.call(el, text);
+            el.dispatchEvent(new Event('input', { bubbles: true }));
+          });
+        })(target, step.type[1]);
+        lines.push(describe('type "' + step.type[1] + '" into ' + selector));
+      }
     }
 
     if (__log.length) {
