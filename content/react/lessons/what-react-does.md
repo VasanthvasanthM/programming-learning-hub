@@ -28,6 +28,25 @@ what the screen should look like.
 
 It does not touch the page. It does not return HTML.
 
+On this page you will learn:
+
+- what a component actually returns
+- why JSX is a function call rather than a template language
+- which values render as nothing, and the two that do not
+- what React compares, and what it changes
+
+:::syntax
+```javascript
+function Greeting({ name }) {      // a component: data in, description out
+  return <p>Hello, {name}.</p>;    // JSX, not HTML and not a DOM node
+}
+
+<Greeting name="Ada" />            // { type: Greeting, props: { name: "Ada" } }
+```
+
+A component is a plain function. JSX is a call that builds a plain object.
+:::
+
 ```react element.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -60,6 +79,21 @@ So the thing JSX gives you is a plain object. Its `type` is the function. Its
 `props` are the data. It is not a DOM node.
 
 Turning it into markup is a separate step. That happened on the last line.
+
+Four words get used loosely for four different things. They are worth keeping
+apart.
+
+| The thing | What it actually is |
+| --- | --- |
+| A component | A function — props in, a description out |
+| JSX | Syntax for a call that builds that description |
+| An element | A plain object: `type`, `props`, `children` |
+| A DOM node | What React creates later, from the element |
+
+:::note
+Nothing has been drawn while an element exists. You can print one, store one,
+or throw one away, and the page never notices.
+:::
 
 ## JSX is a function call
 
@@ -97,13 +131,22 @@ by hand: <ul class="list"><li>one</li><li>two</li></ul>
 identical: true
 ```
 
-This is why there is no template syntax to learn. JSX is an expression, so you
-can do anything with it that you can do with a value:
+This is why there is no template syntax to learn. JSX is an **expression**, so
+you can do anything with it that you can do with a value:
 
 - put one in a variable
 - return one from a function
 - pass one as a prop
 - keep an array of them
+
+Which means there is nothing new to learn for branching or looping either.
+
+| You want | In a template language | In JSX |
+| --- | --- | --- |
+| A choice | `{% if %}` | `cond ? <A /> : <B />` |
+| This or nothing | `{% if %}` | `cond && <A />` |
+| A list | `{% for %}` | `items.map(...)` |
+| A fragment of markup in a variable | Not possible | `const row = <li />` |
 
 Conditionals and loops are just JavaScript:
 
@@ -141,6 +184,18 @@ console.log(renderToStaticMarkup(page));
 
 Some values disappear. Some do not. This one catches everybody.
 
+| Value | Renders as |
+| --- | --- |
+| `false` | nothing |
+| `null` | nothing |
+| `undefined` | nothing |
+| `''` | nothing |
+| `[]` | nothing |
+| `0` | `0` |
+| `NaN` | `NaN` |
+
+Here is that table being produced, rather than asserted.
+
 ```react falsy.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -172,12 +227,16 @@ Received NaN for the `children` attribute. If this is expected, cast the value t
 
 `false`, `null`, `undefined` and an empty array render as nothing.
 
+:::warning
 **`0` and `NaN` render as themselves.** That is the bug behind every page
-showing a mystery `0`.
+showing a mystery `0` where a count should be.
+:::
 
-(The last line of that output is React complaining about `NaN` through
-`console.error`. It says nothing about `0`, which is the far commoner
-mistake.)
+:::note
+The last line of that output is React complaining about `NaN` through
+`console.error`. It says nothing at all about `0`, which is the far commoner
+mistake — so the louder problem is the one React does not warn you about.
+:::
 
 Here is the bug:
 
@@ -214,14 +273,16 @@ Fix it by comparing, so the left side is a real `false`:
 
 ## Why it works
 
-React's job is: describe, compare, change.
+React's job is three steps: **describe, compare, change.**
 
-When data changes, React calls your component again and gets a new
-description. It compares that with the old one. Then it changes only the DOM
-nodes that actually differ.
+| Step | What React does | What it costs |
+| --- | --- | --- |
+| Describe | Calls your component to get a new element tree | Cheap — so React does it freely |
+| Compare | Checks the new description against the previous one | Cheap |
+| Change | Touches only the DOM nodes that actually differ | Expensive — so React does as little as it can |
 
-Touching the DOM is the slow part, so React avoids it. Calling your function
-is cheap, so React does it freely.
+Touching the DOM is the slow part, so React avoids it. Calling your function is
+cheap, so React does it whenever it likes.
 
 Two things follow from that.
 
@@ -233,16 +294,25 @@ that changes something outside itself gives a different answer each time.
 rebuilt. If the new description matches the old one, React changes nothing at
 all.
 
+### What actually starts a render
+
+| A render happens when | It does not happen when |
+| --- | --- |
+| State changed | A plain variable changed |
+| Props changed | A value outside the component changed |
+| The parent re-rendered | You edited an object in place |
+
+Nothing on the right-hand side is a signal React can see.
+
 ## Common mistakes
 
-- **Thinking JSX is HTML.** It is `className`, not `class`. It is `htmlFor`,
-  not `for`. `style` takes an object.
-- **Using `&&` with a number on the left.** `items.length && <X/>` prints `0`.
-  Write `items.length > 0 && <X/>`.
-- **Expecting a changed variable to update the screen.** Only state and props
-  cause a re-render.
-- **Doing work in the component body.** It runs on every render, twice in
-  development. Fetching belongs in an effect or an event handler.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Writing `class` or `for` in JSX | React warns, the attribute is ignored | `className` and `htmlFor`; `style` takes an object |
+| `{items.length && <X />}` | A bare `0` appears on the page | `{items.length > 0 && <X />}` |
+| Expecting a changed variable to update the screen | Nothing moves | Only state and props start a render |
+| Doing work in the component body | It runs on every render, twice in development | Put it in an effect or an event handler |
+| Treating the returned element as a DOM node | It has no `nodeType` and no parent | It is a description; React builds the node later |
 
 ## Practice
 
@@ -296,3 +366,12 @@ The rule: make the left side of `&&` a boolean, always. "Watch out for
 an id.
 
 </details>
+
+:::keypoints
+- A component is a function: props in, a description of the screen out.
+- JSX is a function call that builds a plain object — not HTML, not a DOM node.
+- React describes, compares, then changes only the DOM nodes that differ.
+- "Re-render" means your function ran again, not that the page was rebuilt.
+- `false`, `null`, `undefined` and `[]` render as nothing; `0` and `NaN` render themselves.
+- Make the left side of `&&` a real boolean, always.
+:::

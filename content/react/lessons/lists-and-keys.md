@@ -25,6 +25,25 @@ faq:
 
 A list is just `.map` returning an array of elements.
 
+On this page you will learn:
+
+- how to render a list, and where the `key` goes
+- what React does when there is no key
+- which values make a good key, and which only look like one
+- the bug an index key causes, shown with real state in a real browser
+
+:::syntax
+```javascript
+<ul>
+  {items.map((item) => (
+    <li key={item.id}>{item.name}</li>    // key on the OUTERMOST element
+  ))}
+</ul>
+```
+
+The key identifies the row. It is read by React and never reaches the component.
+:::
+
 ```react basic.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -47,6 +66,12 @@ console.log(renderToStaticMarkup(list));
 
 No loop syntax, no template directive. It is an array of elements, and React
 renders arrays.
+
+:::note
+`key` is not a prop. React reads it to match rows between renders and then
+removes it, so the component never sees it. If the row itself needs the value,
+pass it a second time under another name.
+:::
 
 ## What happens without a key
 
@@ -73,7 +98,8 @@ error: Each child in a list should have a unique "key" prop.
 Check the render method of `List`. See https://react.dev/link/warning-keys for more information.
 ```
 
-The markup came out fine. The warning is the point.
+The markup came out fine. The warning is the point: React is telling you it had
+to guess, not that it failed.
 
 ## Why React wants one
 
@@ -84,6 +110,38 @@ That is fine while the list never changes shape. The moment something is
 inserted, removed or reordered, position is the wrong thing to match on.
 
 Keys give React an identity to match on instead.
+
+### What makes a good key
+
+| Key | Safe? | Why |
+| --- | --- | --- |
+| A database id | Yes | It identifies the row and never changes |
+| A unique field, such as a slug | Yes | As long as it really is unique |
+| An id generated when the row was created | Yes | Created once, not on every render |
+| The array index | Only in a list that never changes | It names a position, not a row |
+| `Math.random()` or `Date.now()` | No | A new key every render rebuilds every row |
+| Nothing | No | React falls back to position, and warns |
+
+:::note
+A key only has to be unique **among its siblings**, not across the page. Two
+separate lists can both use the key `1` without any trouble.
+:::
+
+### When an index key is safe
+
+| The list | An index key is |
+| --- | --- |
+| Fixed, and never changes | Fine |
+| Only ever appended to at the end | Fine |
+| Sorted or filtered | Broken |
+| Open to insertion or removal in the middle | Broken |
+| Made of rows holding state, input text or focus | Broken, and silently |
+
+:::warning
+The last row is the dangerous one. A wrong key does not throw and does not warn
+— it quietly hands one row's state to another row. The next section is that
+happening.
+:::
 
 ## The bug
 
@@ -140,6 +198,12 @@ count of 2 is now on **gamma**.
 The counter stayed with slot 1. `beta` moved out of slot 1, and `gamma` moved
 into it, so `gamma` inherited a count it never earned.
 
+| After dropping `alpha` | Slot 0 | Slot 1 |
+| --- | --- | --- |
+| The row React draws | `beta` | `gamma` |
+| The count that slot kept | 0 | 2 |
+| The count the row earned | 2 | 0 |
+
 Now the same component with a key that identifies the item:
 
 ```react-dom stable-key.tsx
@@ -189,6 +253,11 @@ React matched it by name rather than by position.
 
 Compare the two final lines. That difference is the whole lesson.
 
+| `key={index}` | `key={label}` |
+| --- | --- |
+| "Slot 1 holds the same row as last time" | "This is the row for beta" |
+| False as soon as the list reorders | True wherever beta moves to |
+
 ## Why it works
 
 React needs to answer one question on every re-render: **is this element the
@@ -197,6 +266,11 @@ same one as before, or a different one?**
 The answer decides everything. Same element means update it in place and keep
 its state. Different element means throw the old one away, including its state,
 and build a new one.
+
+| React decides | So it | And the row's state |
+| --- | --- | --- |
+| Same element as before | Updates it in place | survives |
+| A different element | Discards the old one and builds a new one | is gone |
 
 Without a key, React answers by position. With a key, it answers by key.
 
@@ -210,16 +284,22 @@ beta moves to.
 This is also why the key goes on the outermost element from the map. React
 compares siblings, and the key has to be on the thing being compared.
 
+:::tip
+If your data has no id, add one when the row is **created** — not when it is
+rendered. An id made during render is new on every render, which is the
+`Math.random()` mistake wearing a different hat.
+:::
+
 ## Common mistakes
 
-- **Using the index when the list can change.** Fine for a static list.
-  Wrong the moment anything is inserted, removed or sorted.
-- **Using `Math.random()` as a key.** A new key every render means React throws
-  away and rebuilds every row, every time. State never survives.
-- **Putting the key on a child.** It belongs on the element the map returns.
-- **Expecting the key to arrive as a prop.** It does not. React consumes it. If
-  the component needs the value, pass it again under another name.
-- **Ignoring the warning.** It only ever appears when React had to guess.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| An index key on a list that can change | State, input text and focus stay with the slot, not the row | Key by something that identifies the row |
+| `key={Math.random()}` | Every row is destroyed and rebuilt on every render | Generate the id when the row is created |
+| The key on a child inside the map | React still matches by position, and still warns | Put it on the element the map returns |
+| Expecting `key` to arrive as a prop | It is `undefined` inside the component | Pass the value again under another name |
+| Ignoring the key warning | Nothing breaks today; a reorder breaks it silently later | Fix it — the warning only appears when React had to guess |
+| Keys unique across the whole page | Needless work | They only have to be unique among siblings |
 
 ## Practice
 
@@ -276,3 +356,12 @@ The fix is the same: key by something that identifies the row. If your data has
 no id, add one when you create the row — not when you render it.
 
 </details>
+
+:::keypoints
+- A list is `.map` returning an array of elements — there is no loop syntax.
+- The key answers one question: is this the same row as last time?
+- Key by something that identifies the row, not by where it currently sits.
+- An index key is fine for a fixed list and wrong the moment anything moves.
+- Same key means the state survives; a changed key throws it away.
+- `key` is read by React and never reaches your component as a prop.
+:::

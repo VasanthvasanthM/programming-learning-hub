@@ -4,7 +4,7 @@ description: What a controlled input is, why typing stops working when you forge
 kind: lesson
 track: react
 block: B · Lists and state
-order: 7
+order: 5
 runtime: react
 version: React 19.3.1
 tested: yes

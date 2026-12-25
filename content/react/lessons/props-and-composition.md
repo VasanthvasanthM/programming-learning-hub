@@ -28,6 +28,25 @@ Props are how you pass data into a component.
 You write them like HTML attributes. React collects them into one object and
 calls your function with it.
 
+On this page you will learn:
+
+- how props arrive, and why there is only ever one argument
+- what `children` really is
+- why passing an element beats adding another flag
+- why editing a prop breaks the component and the caller at once
+
+:::syntax
+```javascript
+function Card({ title, children }) {   // one object, destructured
+  return <section>{title}{children}</section>;
+}
+
+<Card title="Summary">body</Card>      // { title: "Summary", children: "body" }
+```
+
+Every attribute becomes a key on one object. What you nest becomes `children`.
+:::
+
 ```react props.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -60,14 +79,33 @@ one argument, an object: {"title":"Orders","count":3}
 <p>Orders: 3</p>
 ```
 
-So `title="Orders"` sets a string. `count={3}` sets a number. The curly
-braces just mean "this is JavaScript".
+So `title="Orders"` sets a string. `count={3}` sets a number. The curly braces
+just mean "this is JavaScript".
+
+| You write | The prop is | Note |
+| --- | --- | --- |
+| `title="Orders"` | the string `Orders` | Quotes are for strings only |
+| `count={3}` | the number `3` | Braces mean "JavaScript goes here" |
+| `tags={[1, 2]}` | an array | A fresh one on every render |
+| `onSave={save}` | a function | Passing behaviour down is normal |
+| `danger` | `true` | Shorthand for `danger={true}` |
+| nothing at all | `undefined` | So a default in the signature applies |
 
 Props are the component's input. Same props in, same output out.
 
 ## children
 
 Anything you put between the tags arrives as a prop called `children`.
+
+:::syntax
+```javascript
+<Card>                 // everything between the tags
+  <p>Two items.</p>    // arrives as props.children
+</Card>
+```
+
+`children` is an ordinary prop. The tags are just a nicer way to set it.
+:::
 
 ```react children.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -104,10 +142,31 @@ identical: true
 That is all `children` is — a normal prop with a normal name. `ReactNode` is
 the type for "anything you can render".
 
+:::note
+Because it is an ordinary prop, `children` can be anything a prop can be: a
+string, one element, an array of them, or `null`. A component that renders
+`{children}` already accepts all of those, without a single change.
+:::
+
+There are four ways to get something into a component, and they are not
+interchangeable.
+
+| Shape | Looks like | Use it for |
+| --- | --- | --- |
+| A value prop | `<Card title="Summary" />` | Data — strings, numbers, objects, callbacks |
+| `children` | `<Card>body</Card>` | The one main hole, in the middle |
+| A named slot | `<Page header={<h1 />} />` | A second, third or optional hole |
+| A flag | `<Button danger />` | A genuine two-state choice, and little else |
+
 ## Pass elements, not flags
 
 A component with lots of on/off props gets hard to use. Pass an element
 instead.
+
+:::tip
+Count the boolean props. Three of them is already eight combinations you have
+promised to support, and nobody has tested more than two.
+:::
 
 ```react composition.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -159,12 +218,29 @@ console.log(
 
 Both print the same markup. The difference shows up later.
 
+| Compared on | Configuration props | Composition |
+| --- | --- | --- |
+| Adding a spinner | A new prop, and a new branch in the body | Put the spinner inside it |
+| Three on/off props | Eight combinations to support | No combinations at all |
+| Who decides the markup | The component | The caller |
+| Where it stops working | The first unforeseen request | It does not |
+
 Need a spinner in the button? `ConfigButton` needs a new prop and a new
 branch. `Button` needs nothing — you just put the spinner inside it.
 
 ## Named slots
 
 You can have more than one hole. This is how layouts are built.
+
+:::syntax
+```javascript
+<Page header={<h1>Orders</h1>} sidebar={<nav />}>
+  <p>Three orders.</p>
+</Page>
+```
+
+A slot is a prop whose value is an element. `children` is the unnamed one.
+:::
 
 ```react slots.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -213,9 +289,21 @@ console.log(
 
 The second render leaves out `sidebar`, so the `<aside>` is gone.
 
+:::tip
+Render an optional slot with a ternary, as that example does, rather than with
+`&&`. The wrapper then disappears along with the content instead of leaving an
+empty element behind — and a ternary cannot print a stray `0`.
+:::
+
 ## Never change a prop
 
 A component must not edit what it was given.
+
+:::warning
+This is the one rule on the page with no exceptions. A prop belongs to whoever
+passed it. Editing one re-renders nothing and corrupts the caller's data at the
+same time.
+:::
 
 ```react mutate.tsx
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -249,6 +337,13 @@ caller's array grew too.
 React may call your component at any time, and twice in development. This one
 gives a different answer each time.
 
+| Instead of | Write | Because |
+| --- | --- | --- |
+| `order.items.push(x)` | `[...order.items, x]` | A new array is a visible change |
+| `order.total = 0` | `{ ...order, total: 0 }` | A new object is a visible change |
+| `items.sort()` | `[...items].sort()` | `sort` rearranges the caller's array |
+| `rows.reverse()` | `[...rows].reverse()` | So does `reverse` |
+
 TypeScript can stop it:
 
 ```react-errors readonly.tsx
@@ -280,16 +375,28 @@ looks different, so nothing re-renders.
 
 Make a new object instead. A new object is a visible change.
 
+### Props or state?
+
+Both feed a render. Only one of them is yours to change.
+
+| Compared on | Props | State |
+| --- | --- | --- |
+| Who owns the value | The caller | The component itself |
+| Can the component change it | Never | Yes, through its setter |
+| How it changes | The caller re-renders and passes a new one | You call the setter |
+
+If a value arrives from outside, it is a prop, and it stays read-only.
+
 ## Common mistakes
 
-- **Editing a prop.** Nothing re-renders, and you have corrupted the caller's
-  data.
-- **Adding more boolean flags.** Three flags means eight combinations. Pass an
-  element instead.
-- **Spreading everything.** `<div {...props} />` passes your own props down to
-  the DOM, and React warns about them.
-- **A new object every render.** `style={{ margin: 0 }}` is a fresh object
-  each time. Fine until you start memoising.
+| Mistake | What happens | The fix |
+| --- | --- | --- |
+| Editing a prop | Nothing re-renders, and the caller's data is corrupted | Build a new object or array instead |
+| Adding another boolean flag | Three flags is eight combinations to support | Pass an element, or `children` |
+| `<div {...props} />` | Your own props reach the DOM, and React warns | Spread only what the element understands |
+| Expecting `key` to arrive as a prop | It is `undefined` — React consumes it | Pass the value again under another name |
+| A new object every render, such as `style={{ margin: 0 }}` | Fine until you memoise, then nothing is ever equal | Hoist it, or memoise it, once that matters |
+| Reading `children` as a string | It can be an element, an array or `null` | Render it, do not inspect it |
 
 ## Practice
 
@@ -362,3 +469,12 @@ render 2: <p>total 15</p>
 Same answer every time. That is what React needs.
 
 </details>
+
+:::keypoints
+- Props are function arguments: React passes them all as one object.
+- `children` is an ordinary prop holding whatever you nested between the tags.
+- A named slot is a prop whose value is an element — that is how layouts are built.
+- Passing an element scales; adding boolean flags multiplies.
+- Never edit a prop. It re-renders nothing and changes the caller's data behind its back.
+- Same props in, same output out — React may call your component at any time.
+:::
