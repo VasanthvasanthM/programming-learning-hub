@@ -1,6 +1,6 @@
 ---
 title: Median without a median function
-description: Computing a median in plain SQL, why the even-count case needs the average of two rows, and the symmetric-rank trick that handles both.
+description: Reporting a median first-response time when the database has no MEDIAN, why the mean fails an SLA that the median passes, and the even-count case.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,450 +8,532 @@ order: 69
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Rank the rows ascending and descending, then average the values whose two ranks are within one of each other. That returns the middle value for an odd count and the average of the two middle values for an even one, with no branching.
+reviewed: 2026-12-25
+answer: Number the rows within each group by the value, count the group, then average the one or two rows at the middle positions. The positions are (n+1)/2 and (n+2)/2 with integer division, which collapses to a single row for odd counts and two for even.
 faq:
-  - question: Why does SQL not have a MEDIAN function?
-    answer: PostgreSQL, Oracle and SQL Server have PERCENTILE_CONT, which gives it. MySQL and SQLite do not, which is why the manual version is an interview question.
-  - question: What makes the even case tricky?
-    answer: There is no single middle row, so the median is the average of the two middle values. Any solution that returns one row is wrong half the time.
-  - question: Is AVG of the middle rows always right?
-    answer: For a continuous median, yes. A discrete median returns an actual data value instead, which is PERCENTILE_DISC — decide which one the question wants.
-  - question: How do I compute a median per group?
-    answer: Add PARTITION BY to both ranking windows and the count. The symmetric-rank condition then applies within each group unchanged.
+  - question: Why is there no MEDIAN function?
+    answer: It is not in the SQL standard as an aggregate. PostgreSQL and Oracle offer PERCENTILE_CONT as an ordered-set aggregate instead; SQLite, MySQL and SQL Server have neither.
+  - question: Why average two values for an even count?
+    answer: Because the middle falls between two rows. That definition is the continuous median; taking the lower of the two is the discrete median, and both are defensible if you say which.
+  - question: Why not use LIMIT with OFFSET?
+    answer: It works for one group and cannot do several in one query. It also needs the row count up front, which means two round trips, and gets the even case wrong unless you ask for two rows.
+  - question: Is the average not good enough?
+    answer: Not when the distribution has a tail. One ticket left over a weekend moved a queue's mean from well inside a 60-minute target to eight hours outside it, while the median never moved.
 ---
 
-An interview favourite precisely because SQLite and MySQL have no `MEDIAN`,
-so you have to show you know what a median *is*.
+**Difficulty: Hard** · Needs: `ROW_NUMBER`, a window `COUNT`, integer division
+
+The support SLA is a 60-minute first response. The monthly report says one
+queue is eight hours over. The queue lead says that is not what happened.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| Report the median, not the mean | One abandoned ticket must not speak for a month |
+| Per queue, in one query | Four queues today, forty next year |
+| Even counts average the two middle rows | The middle of an even list falls between rows |
+| A queue with one ticket still reports | A new queue is not an error |
+
+## The data
 
 ```sql setup
-CREATE TABLE salaries (
-    id     INTEGER PRIMARY KEY,
-    team   TEXT    NOT NULL,
-    amount INTEGER NOT NULL
+CREATE TABLE first_response (
+    ticket  INTEGER PRIMARY KEY,
+    queue   TEXT    NOT NULL,
+    minutes INTEGER NOT NULL
 ) STRICT;
 
-INSERT INTO salaries (id, team, amount) VALUES
-    -- Alpha: 5 values, odd count
-    (1, 'Alpha', 40000), (2, 'Alpha', 52000), (3, 'Alpha', 61000),
-    (4, 'Alpha', 75000), (5, 'Alpha', 90000),
-    -- Beta: 4 values, even count
-    (6, 'Beta', 30000), (7, 'Beta', 44000), (8, 'Beta', 56000), (9, 'Beta', 70000),
-    -- Gamma: 1 value
-    (10, 'Gamma', 48000),
-    -- Delta: 2 values, both the same
-    (11, 'Delta', 55000), (12, 'Delta', 55000);
+INSERT INTO first_response (ticket, queue, minutes) VALUES
+    -- Billing: five tickets, one of them opened on a Friday night
+    (101, 'Billing',     12),
+    (102, 'Billing',     18),
+    (103, 'Billing',     31),
+    (104, 'Billing',     46),
+    (105, 'Billing',   2440),
+    -- Technical: four tickets, an even count
+    (201, 'Technical',   22),
+    (202, 'Technical',   35),
+    (203, 'Technical',   58),
+    (204, 'Technical',   97),
+    -- Onboarding: opened this month
+    (301, 'Onboarding',  40),
+    -- Security: two tickets, both answered in the same minute
+    (401, 'Security',    15),
+    (402, 'Security',    15);
 ```
 
 ```sql
-SELECT team, COUNT(*) AS n, GROUP_CONCAT(amount, ', ') AS values_sorted
-FROM (SELECT team, amount FROM salaries ORDER BY team, amount)
-GROUP BY team
-ORDER BY team;
+SELECT queue, COUNT(*) AS tickets,
+       MIN(minutes) AS fastest, MAX(minutes) AS slowest,
+       ROUND(AVG(minutes), 1) AS mean
+FROM first_response
+GROUP BY queue
+ORDER BY queue;
 ```
 
 ```output
-team  | n | values_sorted
-------+---+----------------------------------
-Alpha | 5 | 40000, 52000, 61000, 75000, 90000
-Beta  | 4 | 30000, 44000, 56000, 70000
-Delta | 2 | 55000, 55000
-Gamma | 1 | 48000
+queue      | tickets | fastest | slowest | mean
+-----------+---------+---------+---------+------
+Billing    | 5       | 12      | 2440    | 509.4
+Onboarding | 1       | 40      | 40      | 40.0
+Security   | 2       | 15      | 15      | 15.0
+Technical  | 4       | 22      | 97      | 53.0
 (4 rows)
 ```
 
-Four shapes on purpose: odd, even, single, and a tie. The expected answers
-are 61000, 50000, 48000 and 55000.
-
-```text
-Alpha  40 52 [61] 75 90        odd  -> the middle value
-Beta   30 [44 56] 70           even -> the average of the two middle values
-Gamma  [48]                    n=1  -> itself
-Delta  [55 55]                 even -> 55, the average of two equal values
-```
+That `mean` column is the monthly report. Billing is reported at over eight
+hours against a sixty-minute target.
 
 :::syntax
 ```sql
-WITH ranked AS (
-    SELECT value,
-           ROW_NUMBER() OVER (ORDER BY value)      AS asc_rn,
-           ROW_NUMBER() OVER (ORDER BY value DESC) AS desc_rn
-    FROM t
+SELECT queue, AVG(minutes) AS median FROM (
+    SELECT queue, minutes,
+           ROW_NUMBER() OVER (PARTITION BY queue ORDER BY minutes) AS pos,
+           COUNT(*)     OVER (PARTITION BY queue)                  AS n
+    FROM first_response
 )
-SELECT AVG(value) FROM ranked
-WHERE ABS(asc_rn - desc_rn) <= 1;
+WHERE pos IN ((n + 1) / 2, (n + 2) / 2)
+GROUP BY queue;
 ```
 
-Rank both ways; the middle row(s) are where the two ranks nearly meet.
+"Number the rows, count them, keep the middle one or two, average those."
 :::
 
-| Count | Median is |
-| --- | --- |
-| Odd | The middle value — one row |
-| Even | The **average** of the two middle values |
-
-| Database | Built-in |
-| --- | --- |
-| PostgreSQL, SQL Server, Oracle | `PERCENTILE_CONT(0.5)` |
-| MySQL, SQLite | **None** — use this pattern |
-
-## The symmetric-rank trick
+## Why the mean is the wrong statistic here
 
 ```sql
-SELECT team, amount,
-       ROW_NUMBER() OVER (PARTITION BY team ORDER BY amount ASC)  AS rank_asc,
-       ROW_NUMBER() OVER (PARTITION BY team ORDER BY amount DESC) AS rank_desc
-FROM salaries
-ORDER BY team, amount;
+SELECT ticket, minutes
+FROM first_response
+WHERE queue = 'Billing'
+ORDER BY minutes;
 ```
 
 ```output
-team  | amount | rank_asc | rank_desc
-------+--------+----------+----------
-Alpha | 40000  | 1        | 5
-Alpha | 52000  | 2        | 4
-Alpha | 61000  | 3        | 3
-Alpha | 75000  | 4        | 2
-Alpha | 90000  | 5        | 1
-Beta  | 30000  | 1        | 4
-Beta  | 44000  | 2        | 3
-Beta  | 56000  | 3        | 2
-Beta  | 70000  | 4        | 1
-Delta | 55000  | 1        | 1
-Delta | 55000  | 2        | 2
-Gamma | 48000  | 1        | 1
+ticket | minutes
+-------+--------
+101    | 12
+102    | 18
+103    | 31
+104    | 46
+105    | 2440
+(5 rows)
+```
+
+Four tickets answered inside an hour, and one that sat for nearly two days.
+The mean is not describing the queue. It is describing ticket 105, with four
+other numbers attached.
+
+```sql
+SELECT ROUND(AVG(minutes), 1) AS mean_all,
+       ROUND(AVG(minutes) FILTER (WHERE ticket <> 105), 1) AS mean_without_105
+FROM first_response
+WHERE queue = 'Billing';
+```
+
+```output
+mean_all | mean_without_105
+---------+-----------------
+509.4    | 26.8
+(1 row)
+```
+
+One row out of five moves the mean by a factor of twenty. A median cannot do
+that, because it is a position rather than a total — moving one value only
+moves the answer if it crosses the middle.
+
+## The positions
+
+```sql
+SELECT queue, minutes,
+       ROW_NUMBER() OVER (PARTITION BY queue ORDER BY minutes, ticket) AS pos,
+       COUNT(*)     OVER (PARTITION BY queue) AS n,
+       (COUNT(*) OVER (PARTITION BY queue) + 1) / 2 AS lower_middle,
+       (COUNT(*) OVER (PARTITION BY queue) + 2) / 2 AS upper_middle
+FROM first_response
+ORDER BY queue, pos;
+```
+
+```output
+queue      | minutes | pos | n | lower_middle | upper_middle
+-----------+---------+-----+---+--------------+-------------
+Billing    | 12      | 1   | 5 | 3            | 3
+Billing    | 18      | 2   | 5 | 3            | 3
+Billing    | 31      | 3   | 5 | 3            | 3
+Billing    | 46      | 4   | 5 | 3            | 3
+Billing    | 2440    | 5   | 5 | 3            | 3
+Onboarding | 40      | 1   | 1 | 1            | 1
+Security   | 15      | 1   | 2 | 1            | 2
+Security   | 15      | 2   | 2 | 1            | 2
+Technical  | 22      | 1   | 4 | 2            | 3
+Technical  | 35      | 2   | 4 | 2            | 3
+Technical  | 58      | 3   | 4 | 2            | 3
+Technical  | 97      | 4   | 4 | 2            | 3
 (12 rows)
 ```
 
-Read the two rank columns together. **The middle rows are the ones where the
-two ranks are within one of each other**, and that holds for both odd and
-even counts:
+Those two expressions do the whole job, and they rely on integer division.
 
-```text
-odd  (n=5)   the middle row has rank_asc = rank_desc = 3        difference 0
-even (n=4)   the two middle rows have (2,3) and (3,2)           difference 1
-```
+| `n` | `(n+1)/2` | `(n+2)/2` | Rows kept |
+| --- | --- | --- | --- |
+| 1 | 1 | 1 | one |
+| 2 | 1 | 2 | two |
+| 4 | 2 | 3 | two |
+| 5 | 3 | 3 | one |
 
-So one condition selects the middle in both cases:
+For an odd count both expressions land on the same row, so the `IN` matches
+once. For an even count they straddle the middle and match twice. No `CASE`
+is needed anywhere.
+
+This depends on `/` truncating. In SQLite, PostgreSQL and MySQL, integer
+divided by integer is integer division. Write `2.0` instead of `2` and the
+query still runs:
 
 ```sql
-SELECT team, ROUND(AVG(amount), 2) AS median
+SELECT queue, ROUND(AVG(minutes), 1) AS median_minutes,
+       COUNT(*) AS rows_matched
 FROM (
-    SELECT team, amount,
-           ROW_NUMBER() OVER (PARTITION BY team ORDER BY amount ASC)  AS ra,
-           ROW_NUMBER() OVER (PARTITION BY team ORDER BY amount DESC) AS rd
-    FROM salaries
+    SELECT queue, minutes,
+           ROW_NUMBER() OVER (PARTITION BY queue ORDER BY minutes, ticket) AS pos,
+           COUNT(*)     OVER (PARTITION BY queue) AS n
+    FROM first_response
 )
-WHERE ABS(ra - rd) <= 1
-GROUP BY team
-ORDER BY team;
+WHERE pos IN ((n + 1) / 2.0, (n + 2) / 2.0)
+GROUP BY queue
+ORDER BY queue;
 ```
 
 ```output
-team  | median
-------+--------
-Alpha | 61000.0
-Beta  | 50000.0
-Delta | 55000.0
-Gamma | 48000.0
+queue      | median_minutes | rows_matched
+-----------+----------------+-------------
+Billing    | 31.0           | 1
+Onboarding | 40.0           | 1
+Security   | 15.0           | 1
+Technical  | 58.0           | 1
 (4 rows)
 ```
 
-All four correct, with no `CASE` on whether the count is odd. The `AVG`
-handles both: it averages one row for an odd count and two for an even one.
+Every queue matched one row instead of one or two, and Technical now reports
+58 rather than 46.5. For four rows the positions become 2.5 and 3.0; nothing
+sits at 2.5, so only the upper middle survives.
 
-**This is the answer to give.** It is short, it has no branching, and the
-reason it works is explainable in one sentence — which is what the question is
-testing.
+:::warning
+The odd-count groups are unaffected, which is what makes this dangerous. The
+query looks right, three of the four answers are right, and the even-sized
+groups are quietly reporting their upper middle as the median.
+:::
 
-## The explicit version
-
-If the symmetry trick feels like sleight of hand, the arithmetic version makes
-the logic visible:
+## The answer
 
 ```sql
-WITH ranked AS (
-    SELECT team, amount,
-           ROW_NUMBER() OVER (PARTITION BY team ORDER BY amount) AS rn,
-           COUNT(*)     OVER (PARTITION BY team)                 AS n
-    FROM salaries
+SELECT queue,
+       ROUND(AVG(minutes), 1) AS median_minutes
+FROM (
+    SELECT queue, minutes,
+           ROW_NUMBER() OVER (PARTITION BY queue ORDER BY minutes, ticket) AS pos,
+           COUNT(*)     OVER (PARTITION BY queue) AS n
+    FROM first_response
 )
-SELECT team, n,
-       ROUND(AVG(amount), 2) AS median
-FROM ranked
-WHERE rn IN ((n + 1) / 2, (n + 2) / 2)
-GROUP BY team, n
-ORDER BY team;
+WHERE pos IN ((n + 1) / 2, (n + 2) / 2)
+GROUP BY queue
+ORDER BY queue;
 ```
 
 ```output
-team  | n | median
-------+---+--------
-Alpha | 5 | 61000.0
-Beta  | 4 | 50000.0
-Delta | 2 | 55000.0
-Gamma | 1 | 48000.0
+queue      | median_minutes
+-----------+---------------
+Billing    | 31.0
+Onboarding | 40.0
+Security   | 15.0
+Technical  | 46.5
 (4 rows)
 ```
 
-`(n+1)/2` and `(n+2)/2` use **integer division**, which is the whole point.
-For n = 5 they are 3 and 3, so one row is selected. For n = 4 they are 2 and
-3, so two rows are. The two expressions collapse to the same value exactly
-when n is odd.
+Billing's median first response is 31 minutes, against a mean of 509.4. The
+queue was inside the SLA all month and the report said otherwise.
 
-```text
-n=5   (5+1)/2 = 3   (5+2)/2 = 3   -> {3}      one middle row
-n=4   (4+1)/2 = 2   (4+2)/2 = 3   -> {2, 3}   two middle rows
-n=1   (1+1)/2 = 1   (1+2)/2 = 1   -> {1}      itself
-n=2   (2+1)/2 = 1   (2+2)/2 = 2   -> {1, 2}   both
+Technical's 46.5 is the average of 35 and 58 — a value no ticket actually
+took, which is what a continuous median is.
+
+## The symmetric version
+
+The same idea written without arithmetic on the count. Number the rows twice,
+once from each end, and keep the rows where the two numberings nearly meet:
+
+```sql
+SELECT queue, ROUND(AVG(minutes), 1) AS median_minutes
+FROM (
+    SELECT queue, minutes,
+           ROW_NUMBER() OVER (PARTITION BY queue ORDER BY minutes, ticket) AS from_low,
+           ROW_NUMBER() OVER (PARTITION BY queue ORDER BY minutes DESC, ticket DESC) AS from_high
+    FROM first_response
+)
+WHERE from_low IN (from_high - 1, from_high, from_high + 1)
+GROUP BY queue
+ORDER BY queue;
 ```
 
-A caveat that bites on other engines: this relies on `/` truncating. It does
-in SQLite, PostgreSQL and SQL Server for integers, and MySQL's `/` returns a
-decimal — so MySQL needs `DIV` or `FLOOR`. Check before porting.
-
-## PERCENTILE_CONT, where you have it
-
-```text
-PostgreSQL   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY amount)
-Oracle       PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY amount)
-SQL Server   PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY amount) OVER ()
-MySQL        none — use the manual version
-SQLite       none — use the manual version
+```output
+queue      | median_minutes
+-----------+---------------
+Billing    | 31.0
+Onboarding | 40.0
+Security   | 15.0
+Technical  | 46.5
+(4 rows)
 ```
 
-Worth naming in an interview even when you then write the manual version,
-because it shows you know the question is only hard on some engines.
+Same answers. A row is in the middle exactly when it sits the same distance
+from both ends. The `- 1` and `+ 1` admit the two rows that straddle the
+middle in an even-sized group.
 
-There are two of them, and the difference is the one to mention:
-
-```text
-PERCENTILE_CONT   interpolates between rows — can return a value not in the data
-PERCENTILE_DISC   returns an actual value from the data
-```
-
-For Beta, `PERCENTILE_CONT` gives 50000 and `PERCENTILE_DISC` gives 44000.
-"The median salary" usually means the continuous one; "a median employee"
-means the discrete one.
+Both tie-break terms have to point the same way round. `ORDER BY minutes DESC,
+ticket DESC` is the exact reverse of `ORDER BY minutes, ticket`, so Security's
+two identical values keep consistent positions. Reverse only the first term
+and a group of tied values can match zero rows or four.
 
 ## The discrete median
 
+Sometimes the answer has to be a value that really occurred — a response time
+you can point at a ticket for. That is the lower of the two middles:
+
 ```sql
-SELECT team, amount AS discrete_median
+SELECT queue, minutes AS discrete_median, ticket
 FROM (
-    SELECT team, amount,
-           ROW_NUMBER() OVER (PARTITION BY team ORDER BY amount) AS rn,
-           COUNT(*)     OVER (PARTITION BY team)                 AS n
-    FROM salaries
+    SELECT queue, minutes, ticket,
+           ROW_NUMBER() OVER (PARTITION BY queue ORDER BY minutes, ticket) AS pos,
+           COUNT(*)     OVER (PARTITION BY queue) AS n
+    FROM first_response
 )
-WHERE rn = (n + 1) / 2
-ORDER BY team;
+WHERE pos = (n + 1) / 2
+ORDER BY queue;
 ```
 
 ```output
-team  | discrete_median
-------+----------------
-Alpha | 61000
-Beta  | 44000
-Delta | 55000
-Gamma | 48000
+queue      | discrete_median | ticket
+-----------+-----------------+-------
+Billing    | 31              | 103
+Onboarding | 40              | 301
+Security   | 15              | 401
+Technical  | 35              | 202
 (4 rows)
 ```
 
-One row per team, always an actual salary somebody earns. Beta returns 44000
-rather than 50000 — the lower of the two middle values, which is what
-`PERCENTILE_DISC` does.
+One row per queue, always, and each one names a real ticket. Technical
+reports 35 rather than 46.5.
 
-Use this when the answer must be a real data point: a representative row, a
-value to look up, anything where an interpolated number would be nonsense.
+| | Even count gives | Value exists in the data |
+| --- | --- | --- |
+| Continuous median | The average of two rows | Not necessarily |
+| Discrete median | The lower middle row | Always |
 
-## The whole table, not per group
+Neither is more correct. A latency report usually wants the continuous one; a
+report that has to link to the example ticket wants the discrete one.
+
+## Across the whole table
+
+Drop the `PARTITION BY` and the same query answers for the table as a whole.
+Not per queue — one median over all twelve tickets:
 
 ```sql
-SELECT ROUND(AVG(amount), 2) AS overall_median
+SELECT ROUND(AVG(minutes), 1) AS overall_median
 FROM (
-    SELECT amount,
-           ROW_NUMBER() OVER (ORDER BY amount ASC)  AS ra,
-           ROW_NUMBER() OVER (ORDER BY amount DESC) AS rd
-    FROM salaries
+    SELECT minutes,
+           ROW_NUMBER() OVER (ORDER BY minutes, ticket) AS pos,
+           COUNT(*)     OVER () AS n
+    FROM first_response
 )
-WHERE ABS(ra - rd) <= 1;
+WHERE pos IN ((n + 1) / 2, (n + 2) / 2);
 ```
 
 ```output
 overall_median
 --------------
-55000.0
+33.0
 (1 row)
 ```
 
-Twelve salaries, so the median is the average of the 6th and 7th. Dropping
-`PARTITION BY` is the only change — the condition is unchanged, which is the
-sign of a technique that composes rather than a trick that happens to work.
+`COUNT(*) OVER ()` with an empty `OVER` counts every row: no partition, no
+frame. This query is the previous one with two clauses deleted, which is why
+the same machinery serves both scopes.
 
-## Why the average is wrong
+## Where a real percentile function exists
 
-```sql
-SELECT team,
-       ROUND(AVG(amount), 2) AS mean,
-       (SELECT ROUND(AVG(amount), 2) FROM (
-            SELECT amount,
-                   ROW_NUMBER() OVER (ORDER BY amount ASC)  AS ra,
-                   ROW_NUMBER() OVER (ORDER BY amount DESC) AS rd
-            FROM salaries AS s2 WHERE s2.team = s.team
-        ) WHERE ABS(ra - rd) <= 1) AS median
-FROM salaries AS s
-GROUP BY team
-ORDER BY team;
+PostgreSQL and Oracle have an ordered-set aggregate:
+
+```text
+SELECT queue,
+       percentile_cont(0.5) WITHIN GROUP (ORDER BY minutes) AS median
+FROM first_response
+GROUP BY queue;
 ```
 
-```output
-team  | mean    | median
-------+---------+--------
-Alpha | 63600.0 | 61000.0
-Beta  | 50000.0 | 50000.0
-Delta | 55000.0 | 55000.0
-Gamma | 48000.0 | 48000.0
-(4 rows)
-```
-
-For these teams the two agree closely, because the data is symmetric. Add one
-outlier and they separate — which is the reason anybody asks for a median
-instead of a mean, and worth saying when the interviewer asks why not just
-use `AVG`.
-
-```sql
-WITH skewed(amount) AS (
-    VALUES (30000), (32000), (35000), (36000), (4000000)
-)
-SELECT ROUND(AVG(amount), 2) AS mean,
-       (SELECT ROUND(AVG(amount), 2) FROM (
-            SELECT amount,
-                   ROW_NUMBER() OVER (ORDER BY amount ASC)  AS ra,
-                   ROW_NUMBER() OVER (ORDER BY amount DESC) AS rd
-            FROM skewed
-        ) WHERE ABS(ra - rd) <= 1) AS median
-FROM skewed;
-```
-
-```output
-mean     | median
----------+--------
-826600.0 | 35000.0
-(1 row)
-```
-
-One executive salary drags the mean above every ordinary salary in the set,
-while the median sits where it should. **The median is the statistic that
-survives an outlier**, and that property is the whole reason the question
-exists.
+`percentile_cont(0.5)` is the continuous median and `percentile_disc(0.5)`
+the discrete one. SQLite, MySQL and SQL Server have neither, which is why the
+window-function form above is the portable answer and the one asked for in
+interviews.
 
 ## Why it works
 
-A median is defined by **position in a sorted order**, not by arithmetic on
-values. So any SQL median has two parts: establish the order, then pick the
-middle position.
+A median is defined by **position**, and SQL has no position until you create
+one. `ROW_NUMBER` is that creation step, and everything else follows.
 
-`ROW_NUMBER` establishes the order. The interesting half is picking the
-middle, and the symmetric-rank condition does it by exploiting a property of
-ranking from both ends: for any row, `rank_asc + rank_desc = n + 1`. A row is
-central exactly when those two ranks are nearly equal, and "nearly" means
-*equal* for an odd count and *one apart* for an even one — because n + 1 is
-even in the first case and odd in the second.
+```text
+Billing, ordered          pos   n=5    (n+1)/2=3  (n+2)/2=3
+   12                      1
+   18                      2
+   31   ← the middle       3           ✓          ✓
+   46                      4
+ 2440                      5
 
-That single arithmetic fact is what removes the branching. The condition
-`ABS(ra - rd) <= 1` does not test for odd or even; it tests for centrality,
-and centrality happens to resolve to one row or two depending on the parity
-all by itself.
+Technical, ordered        pos   n=4    (n+1)/2=2  (n+2)/2=3
+   22                      1
+   35   ← straddles        2           ✓
+   58   ← straddles        3                      ✓
+   97                      4
+```
 
-The `AVG` over those rows is then the definition of a continuous median
-applied literally: the midpoint of the middle values. For one row the midpoint
-is the row. Nothing special-cases anything, which is why the same query works
-on a table of one row and a table of a million.
+The window `COUNT` is the other half, and it is why this needs windows rather
+than a plain `GROUP BY`. Each row has to know two things at once: its own
+position in the group, and how large the group is. `GROUP BY` can give the
+second but destroys the first, because aggregating collapses the rows whose
+positions you are trying to read.
+
+That is the general shape of this whole family of problems. A window function
+lets a row see a property of its group without giving up being a row.
+
+The mean and the median differ in what they are made of. A mean is a sum, so
+every value contributes its magnitude and one extreme value can dominate. A
+median is an index, so every value contributes only its rank. Which to report
+is a question about the distribution, and a tail is exactly when the two
+disagree.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| Assuming `MEDIAN` exists | Not in MySQL or SQLite | `PERCENTILE_CONT(0.5)` where available, else this pattern |
-| Returning one row for an even count | The median of four values lies between two | `AVG` of the middle two |
-| `LIMIT 1 OFFSET n/2` | Off by one half the time, and cannot average two rows | Rank both ways |
-| Using `AVG` as a median | They differ exactly where it matters — on skewed data | Compute the median |
-| `DENSE_RANK` instead of `ROW_NUMBER` | Ties share a position and the middle is miscounted | `ROW_NUMBER` |
-| Relying on integer division when porting to MySQL | `/` returns a decimal there | `DIV` |
+| `AVG` reported as the typical value | One outlier moves it by a factor of twenty | Median, or publish both |
+| `(n + 1) / 2.0` | Float positions match no integer `pos` | Keep the division integral |
+| `LIMIT 1 OFFSET n/2` | One group per query, and the even case needs two rows | `ROW_NUMBER` with `PARTITION BY` |
+| `GROUP BY` instead of a window `COUNT` | The row positions are gone by the time the count exists | `COUNT(*) OVER (PARTITION BY …)` |
+| `ORDER BY minutes` with no tie-break | Tied rows numbered arbitrarily; harmless for the value, not for the ticket | Add the key |
+| Reversing only the value in the symmetric form | Tied groups match the wrong number of rows | Reverse every term |
+| Forgetting the even case entirely | The median of four values is reported as one of them | Average the two middles |
 
 ## Practice
 
-<details><summary>Report each team's median, mean, and the gap between them, flagging the teams where the mean is misleading.</summary>
+<details><summary><strong>Medium.</strong> Publish the report the SLA review actually needs: per queue, the median, the mean, and how far apart they are.</summary>
+
+The median needs a filtered sub-select and the mean does not, so the two are
+computed separately and joined on the queue.
 
 ```sql
-WITH ranked AS (
-    SELECT team, amount,
-           ROW_NUMBER() OVER (PARTITION BY team ORDER BY amount ASC)  AS ra,
-           ROW_NUMBER() OVER (PARTITION BY team ORDER BY amount DESC) AS rd
-    FROM salaries
+WITH positioned AS (
+    SELECT queue, minutes,
+           ROW_NUMBER() OVER (PARTITION BY queue ORDER BY minutes, ticket) AS pos,
+           COUNT(*)     OVER (PARTITION BY queue) AS n
+    FROM first_response
 ),
 medians AS (
-    SELECT team, AVG(amount) AS median
-    FROM ranked WHERE ABS(ra - rd) <= 1
-    GROUP BY team
+    SELECT queue, AVG(minutes) AS median
+    FROM positioned
+    WHERE pos IN ((n + 1) / 2, (n + 2) / 2)
+    GROUP BY queue
 ),
 means AS (
-    SELECT team, COUNT(*) AS n, AVG(amount) AS mean,
-           MIN(amount) AS lowest, MAX(amount) AS highest
-    FROM salaries GROUP BY team
+    SELECT queue, COUNT(*) AS tickets, AVG(minutes) AS mean
+    FROM first_response
+    GROUP BY queue
 )
-SELECT m.team, m.n,
-       ROUND(d.median, 2) AS median,
-       ROUND(m.mean, 2)   AS mean,
-       ROUND(m.mean - d.median, 2) AS mean_minus_median,
-       m.lowest, m.highest,
-       CASE
-           WHEN d.median = 0 THEN NULL
-           WHEN ABS(m.mean - d.median) / d.median > 0.10 THEN 'mean is skewed'
-       END AS warning
-FROM means      AS m
-JOIN medians    AS d ON d.team = m.team
-ORDER BY ABS(m.mean - d.median) DESC, m.team;
+SELECT m.queue, m.tickets,
+       ROUND(d.median, 1) AS median,
+       ROUND(m.mean, 1)   AS mean,
+       ROUND(m.mean - d.median, 1) AS mean_minus_median,
+       CASE WHEN d.median <= 60 AND m.mean > 60 THEN 'tail, not a trend' ELSE '' END AS note
+FROM means AS m
+JOIN medians AS d ON d.queue = m.queue
+ORDER BY m.mean - d.median DESC;
 ```
 
 ```output
-team  | n | median  | mean    | mean_minus_median | lowest | highest | warning
-------+---+---------+---------+-------------------+--------+---------+--------
-Alpha | 5 | 61000.0 | 63600.0 | 2600.0            | 40000  | 90000   | NULL
-Beta  | 4 | 50000.0 | 50000.0 | 0.0               | 30000  | 70000   | NULL
-Delta | 2 | 55000.0 | 55000.0 | 0.0               | 55000  | 55000   | NULL
-Gamma | 1 | 48000.0 | 48000.0 | 0.0               | 48000  | 48000   | NULL
+queue      | tickets | median | mean  | mean_minus_median | note
+-----------+---------+--------+-------+-------------------+------------------
+Billing    | 5       | 31.0   | 509.4 | 478.4             | tail, not a trend
+Technical  | 4       | 46.5   | 53.0  | 6.5               |
+Onboarding | 1       | 40.0   | 40.0  | 0.0               |
+Security   | 2       | 15.0   | 15.0  | 0.0               |
 (4 rows)
 ```
 
-Every team's mean sits within 10% of its median, so no warnings fire — which
-is the correct result for data this well behaved, and a useful thing to see
-before trusting the check.
+Billing is the only queue where the two statistics disagree about the SLA,
+and the gap column says by how much. Security's mean and median are identical
+because both its values are.
 
-Three details worth noting:
+A positive `mean_minus_median` means the distribution leans long — a few slow
+tickets pulling the average up. Technical's small positive gap is an ordinary
+tail. Billing's is a single ticket.
 
-```text
-median computed in its own CTE    so it can be joined, not recomputed per row
-guard on d.median = 0             a zero median would divide by zero
-ORDER BY ABS(difference) DESC     the most suspicious team first
+The two CTEs read the same table twice, which is the honest cost of needing
+one statistic computed by position and one by sum. Trying to fold them into a
+single pass is possible and much harder to read.
+
+</details>
+
+<details><summary><strong>Hard.</strong> The review wants the 90th percentile too, by the same method, and the ticket that sits at it.</summary>
+
+A median is the 50th percentile, so the position arithmetic generalises. For
+a percentile `p` over `n` rows, the nearest-rank position is the smallest
+integer at or above `p × n`.
+
+```sql
+WITH positioned AS (
+    SELECT queue, ticket, minutes,
+           ROW_NUMBER() OVER (PARTITION BY queue ORDER BY minutes, ticket) AS pos,
+           COUNT(*)     OVER (PARTITION BY queue) AS n
+    FROM first_response
+)
+SELECT queue, n AS tickets,
+       MAX(CASE WHEN pos = (n + 1) / 2 THEN minutes END) AS p50,
+       MAX(CASE WHEN pos = CAST((n * 9 + 9) / 10 AS INTEGER) THEN minutes END) AS p90,
+       MAX(CASE WHEN pos = CAST((n * 9 + 9) / 10 AS INTEGER) THEN ticket END) AS p90_ticket
+FROM positioned
+GROUP BY queue, n
+ORDER BY queue;
 ```
 
-Alpha leads the ordering with a mean 2600 above its median, because its two
-highest salaries are further from the centre than its two lowest — a mild
-right skew, visible in the number without being large enough to flag.
+```output
+queue      | tickets | p50 | p90  | p90_ticket
+-----------+---------+-----+------+-----------
+Billing    | 5       | 31  | 2440 | 105
+Onboarding | 1       | 40  | 40   | 301
+Security   | 2       | 15  | 15   | 402
+Technical  | 4       | 35  | 97   | 204
+(4 rows)
+```
 
-The threshold of 10% is arbitrary and should be. There is no principled cutoff
-for "the mean is misleading"; what matters is that the comparison exists at
-all, so a reader can see when the two statistics disagree rather than being
-shown only one of them.
+`(n * 9 + 9) / 10` is ceiling division. Adding nine before truncating gives
+the smallest integer at or above `0.9 × n`, with no `CEIL` call. Five rows
+give position 5, four rows position 4, one row position 1.
+
+Billing's p90 is 2440 and names ticket 105. That is the right answer, and the
+reason a p90 is published beside a p50 rather than instead of it. The median
+says the queue is healthy. The p90 says one customer had a terrible month.
+Both are true, and no single number carries them both.
+
+For a small group the 90th percentile is barely meaningful: with four tickets
+it is simply the slowest one. That is a property of the data, not the query,
+and a report with a ticket count beside each percentile lets the reader see it.
+
+`MAX(CASE WHEN … END)` is the collapse pattern again. It is not computing a
+maximum — exactly one row per group satisfies each condition, and `MAX`
+reduces the group to that row's value, giving `NULL` if none matched.
 
 </details>
 
 :::keypoints
-- Rank ascending and descending; the middle is where the two ranks are within one.
-- That single expression handles odd and even counts correctly.
-- An even count means **averaging** the two middle values, not picking one.
-- Use `ROW_NUMBER`, not `DENSE_RANK` — ties must occupy separate positions.
-- `PERCENTILE_CONT(0.5)` is the standard spelling where your database has it.
+- A median is a position, and `ROW_NUMBER` is how SQL gets one.
+- `COUNT(*) OVER (PARTITION BY …)` lets a row know its group size without being collapsed.
+- `(n+1)/2` and `(n+2)/2` under integer division handle odd and even counts with no `CASE`.
+- The continuous median averages the two middle rows; the discrete one takes the lower.
+- A mean is a sum and a median is an index — in a tailed distribution they tell different stories.
 :::

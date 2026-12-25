@@ -1,6 +1,6 @@
 ---
-title: Self-join pairs without duplicates
-description: Pairing rows from one table, why an equality join gives you every pair twice plus self-matches, and the one condition that fixes both.
+title: Pairing rows with a self join
+description: Building a review rota where everyone is paired once, why not-equals gives you each pair twice, and the comparison that halves the result correctly.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,403 +8,553 @@ order: 72
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Join the table to itself and require a.id < b.id. The inequality excludes a row pairing with itself and keeps only one of each mirrored pair, which is what turns a cross product into a set of combinations.
+reviewed: 2026-12-25
+answer: Join the table to itself and compare the keys with a strict inequality such as a.id < b.id. Using not-equals returns each pair twice in both orders, and omitting the comparison also pairs every row with itself.
 faq:
-  - question: Why use < rather than <>?
-    answer: <> removes only the self-matches and still gives you both (A,B) and (B,A). The strict inequality imposes an order on the pair, so each unordered pair appears exactly once.
-  - question: How many pairs should I expect?
-    answer: n(n-1)/2 for n rows in a group. That formula is the check worth running against your row count before trusting the result.
-  - question: What if I want ordered pairs?
-    answer: Then <> is correct, and you get n(n-1). Ask whether (A,B) and (B,A) are the same finding — for "pairs of colleagues" they are, for "A referred B" they are not.
-  - question: Does this scale?
-    answer: Quadratically within each join key. Partition as tightly as possible and expect trouble when a single group holds thousands of rows.
+  - question: Why does my self join return each pair twice?
+    answer: Because <> admits both (A, B) and (B, A). A strict inequality such as a.id < b.id admits only one of the two, which is what an unordered pair means.
+  - question: Why do I get rows where both sides are the same person?
+    answer: A join with no comparison matches every row against every row in its group, including itself. Any of <, > or <> removes those.
+  - question: Should I compare ids or names?
+    answer: Ids. Names are not unique, so two people with the same name would be dropped by a name comparison and kept by an id comparison.
+  - question: How expensive is this?
+    answer: Quadratic in the size of each group. Ten people in a group is 45 pairs; a thousand is close to half a million, so pair-building needs a bound on group size.
 ---
 
-"Find pairs of X that share Y" — colleagues in the same department, products
-bought together, duplicate accounts. The join is obvious and the
-de-duplication is the question.
+**Difficulty: Medium** · Tables: `employees` · Needs: a self join
 
-```sql setup
-CREATE TABLE attendees (
-    id      INTEGER PRIMARY KEY,
-    name    TEXT    NOT NULL,
-    city    TEXT    NOT NULL
-) STRICT;
+Engineering wants a code-review rota: every pair of engineers reviews each
+other at least once a quarter. Build the pair list.
 
-INSERT INTO attendees (id, name, city) VALUES
-    (1, 'Ada',   'Lagos'),
-    (2, 'Bruno', 'Lagos'),
-    (3, 'Chen',  'Lagos'),
-    (4, 'Dalia', 'Osaka'),
-    (5, 'Emeka', 'Osaka'),
-    (6, 'Fatima','Milan');
-```
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| Pair people within a department | A reviewer needs context on the code |
+| Each pair once, not twice | The rota is a list of sessions, not of directions |
+| Nobody paired with themselves | Self-review is not review |
+| Pairs stay stable between runs | A rota that reshuffles is not a rota |
+
+Rule 2 is where the query goes wrong. "A reviews B" and "B reviews A" are
+the same session, so a pair list that contains both is twice the work.
+
+## The data
+
+This page uses the [sample database](/sql/the-sample-database/).
 
 ```sql
-SELECT city, COUNT(*) AS people, GROUP_CONCAT(name, ', ') AS who
-FROM attendees GROUP BY city ORDER BY city;
+SELECT id, name, department FROM employees ORDER BY department, id;
 ```
 
 ```output
-city  | people | who
-------+--------+-----------------
-Lagos | 3      | Ada, Bruno, Chen
-Milan | 1      | Fatima
-Osaka | 2      | Dalia, Emeka
-(3 rows)
+id | name           | department
+---+----------------+------------
+5  | Mei Chen       | Engineering
+6  | Arjun Nair     | Engineering
+7  | Sara Lindqvist | Engineering
+8  | Tariq Aziz     | Engineering
+1  | Dana Reed      | Executive
+2  | Paul Mensah    | Sales
+3  | Ines Costa     | Sales
+4  | Jon Alvarez    | Sales
+9  | Nia Mwangi     | Support
+10 | Leo Fischer    | Support
+(10 rows)
 ```
 
-Three in Lagos, two in Osaka, one in Milan. The expected pair counts follow
-from n(n−1)/2:
-
-```text
-Lagos   3 people -> 3 pairs
-Osaka   2 people -> 1 pair
-Milan   1 person -> 0 pairs
-                    4 pairs in total
-```
-
-**Compute that number before you run the query.** It is the only way to know
-whether the answer is right.
+Four engineers, three in Sales, two in Support and one in Executive. That
+last one matters: a correct query returns no rows for a department of one,
+rather than erroring or inventing a partner.
 
 :::syntax
 ```sql
-FROM items AS a
-JOIN items AS b ON a.group_id = b.group_id
-                AND a.id < b.id          -- the inequality is the whole trick
+SELECT a.name, b.name
+FROM employees AS a
+JOIN employees AS b
+  ON b.department = a.department
+ AND b.id > a.id;
 ```
-:::
 
-| Condition | Result |
-| --- | --- |
-| Equality alone | Every pair **twice**, plus every row matched to itself |
-| `a.id <> b.id` | Self-matches gone, mirrored duplicates remain |
-| `a.id < b.id` | **Each pair once** |
-
-:::tip
-Predict the count: n rows give n(n−1)/2 pairs. Without the expected number you
-cannot tell a correct answer from a plausible one.
+"Two names for one table, joined on the group, with a strict inequality to
+keep one of each pair."
 :::
 
 ## The naive join
 
 ```sql
-SELECT a.name AS person_a, b.name AS person_b, a.city
-FROM attendees AS a
-JOIN attendees AS b ON b.city = a.city
-ORDER BY a.city, a.id, b.id;
-```
-
-```output
-person_a | person_b | city
----------+----------+------
-Ada      | Ada      | Lagos
-Ada      | Bruno    | Lagos
-Ada      | Chen     | Lagos
-Bruno    | Ada      | Lagos
-Bruno    | Bruno    | Lagos
-Bruno    | Chen     | Lagos
-Chen     | Ada      | Lagos
-Chen     | Bruno    | Lagos
-Chen     | Chen     | Lagos
-Fatima   | Fatima   | Milan
-Dalia    | Dalia    | Osaka
-Dalia    | Emeka    | Osaka
-Emeka    | Dalia    | Osaka
-Emeka    | Emeka    | Osaka
-(14 rows)
-```
-
-Fourteen rows instead of four. Two separate problems:
-
-```text
-self-matches   Ada paired with Ada — the join condition is true of a row
-               against itself, since a row trivially shares its own city
-
-mirrored pairs (Ada, Bruno) and (Bruno, Ada) are both present, because
-               the condition is symmetric and says nothing about order
-```
-
-Milan contributes one row — Fatima with herself — which is the clearest view
-of the first problem: a city with one person should produce no pairs at all.
-
-## The <> attempt
-
-```sql
-SELECT a.name AS person_a, b.name AS person_b, a.city
-FROM attendees AS a
-JOIN attendees AS b ON b.city = a.city AND b.id <> a.id
-ORDER BY a.city, a.id, b.id;
-```
-
-```output
-person_a | person_b | city
----------+----------+------
-Ada      | Bruno    | Lagos
-Ada      | Chen     | Lagos
-Bruno    | Ada      | Lagos
-Bruno    | Chen     | Lagos
-Chen     | Ada      | Lagos
-Chen     | Bruno    | Lagos
-Dalia    | Emeka    | Osaka
-Emeka    | Dalia    | Osaka
-(8 rows)
-```
-
-Eight rows. The self-matches are gone and **every pair is still there
-twice** — (Ada, Bruno) and (Bruno, Ada).
-
-`<>` fixes half the problem, which is why it is the most common wrong answer:
-it visibly improves the output without being correct.
-
-## The answer
-
-```sql
-SELECT a.name AS person_a, b.name AS person_b, a.city
-FROM attendees AS a
-JOIN attendees AS b ON b.city = a.city AND b.id > a.id
-ORDER BY a.city, a.id, b.id;
-```
-
-```output
-person_a | person_b | city
----------+----------+------
-Ada      | Bruno    | Lagos
-Ada      | Chen     | Lagos
-Bruno    | Chen     | Lagos
-Dalia    | Emeka    | Osaka
-(4 rows)
-```
-
-Four rows, matching the n(n−1)/2 calculation exactly.
-
-The strict inequality does both jobs at once:
-
-```text
-b.id > a.id   excludes a.id = b.id      -> no self-matches
-              admits only one direction -> no mirrored duplicates
-```
-
-It works by **imposing an order on the pair**. Of the two rows (Ada, Bruno)
-and (Bruno, Ada), exactly one satisfies `b.id > a.id` — so the condition picks
-a canonical representative of each unordered pair rather than filtering
-duplicates after the fact.
-
-Any column with a total order works. The primary key is the usual choice
-because it is guaranteed unique; `b.name > a.name` would also work here and
-would break the moment two people share a name.
-
-## Ordered pairs, when you want them
-
-```sql
-WITH referrals(referrer, referred) AS (
-    VALUES ('Ada', 'Bruno'), ('Bruno', 'Chen'), ('Chen', 'Ada')
-)
-SELECT r1.referrer, r1.referred, r2.referred AS referred_in_turn
-FROM referrals AS r1
-JOIN referrals AS r2 ON r2.referrer = r1.referred
-ORDER BY r1.referrer;
-```
-
-```output
-referrer | referred | referred_in_turn
----------+----------+-----------------
-Ada      | Bruno    | Chen
-Bruno    | Chen     | Ada
-Chen     | Ada      | Bruno
-(3 rows)
-```
-
-Here the direction is the data. "Ada referred Bruno" and "Bruno referred Ada"
-are different facts, so no inequality belongs in the join — and the question
-to ask before writing one is always the same:
-
-```text
-Is (A, B) the same finding as (B, A)?
-
-  yes -> a.id < b.id, and expect n(n-1)/2
-  no  -> a.id <> b.id, and expect n(n-1)
-```
-
-## The cost
-
-```sql
-SELECT a.city, COUNT(*) AS pairs,
-       (SELECT COUNT(*) FROM attendees AS x WHERE x.city = a.city) AS people
-FROM attendees AS a
-JOIN attendees AS b ON b.city = a.city AND b.id > a.id
-GROUP BY a.city
-ORDER BY a.city;
-```
-
-```output
-city  | pairs | people
-------+-------+-------
-Lagos | 3     | 3
-Osaka | 1     | 2
-(2 rows)
-```
-
-Three people give three pairs; two give one. The growth is quadratic, which
-is fine at this size and is the thing that bites in production:
-
-```text
-people in a group    pairs
-            10          45
-           100       4,950
-         1,000     499,500
-        10,000  49,995,000
-```
-
-A single over-large group is what turns this query from instant to impossible.
-**Partition as tightly as the question allows** — pairs within a city and a
-year is far cheaper than pairs within a city — and be suspicious of any
-grouping column with low cardinality.
-
-```sql
-EXPLAIN QUERY PLAN
-SELECT a.name, b.name
-FROM attendees AS a
-JOIN attendees AS b ON b.city = a.city AND b.id > a.id;
-```
-
-```output
-id | parent | notused | detail
----+--------+---------+-------------------------------------------------
-3  | 0      | 0       | SCAN a
-14 | 0      | 0       | SEARCH b USING AUTOMATIC COVERING INDEX (city=?)
-(2 rows)
-```
-
-No index on `city`, so the inner side is scanned for every outer row. An index
-on `(city, id)` is what makes this a search instead, and it is the first thing
-to add when a pairing query is slow.
-
-## A genuine use: finding duplicate records
-
-```sql
-WITH people(id, email, name) AS (
-    VALUES (1, 'ada@example.com',   'Ada Okoye'),
-           (2, 'ADA@example.com',   'A. Okoye'),
-           (3, 'bruno@example.com', 'Bruno Sato'),
-           (4, 'ada@Example.com',   'Ada O.')
-)
-SELECT a.id AS id_a, b.id AS id_b, a.email AS email_a, b.email AS email_b
-FROM people AS a
-JOIN people AS b
-  ON lower(b.email) = lower(a.email)
- AND b.id > a.id
+SELECT a.name AS reviewer, b.name AS author
+FROM employees AS a
+JOIN employees AS b ON b.department = a.department
+WHERE a.department = 'Engineering'
 ORDER BY a.id, b.id;
 ```
 
 ```output
-id_a | id_b | email_a         | email_b
------+------+-----------------+----------------
-1    | 2    | ada@example.com | ADA@example.com
-1    | 4    | ada@example.com | ada@Example.com
-2    | 4    | ADA@example.com | ada@Example.com
+reviewer       | author
+---------------+---------------
+Mei Chen       | Mei Chen
+Mei Chen       | Arjun Nair
+Mei Chen       | Sara Lindqvist
+Mei Chen       | Tariq Aziz
+Arjun Nair     | Mei Chen
+Arjun Nair     | Arjun Nair
+Arjun Nair     | Sara Lindqvist
+Arjun Nair     | Tariq Aziz
+Sara Lindqvist | Mei Chen
+Sara Lindqvist | Arjun Nair
+Sara Lindqvist | Sara Lindqvist
+Sara Lindqvist | Tariq Aziz
+Tariq Aziz     | Mei Chen
+Tariq Aziz     | Arjun Nair
+Tariq Aziz     | Sara Lindqvist
+Tariq Aziz     | Tariq Aziz
+(16 rows)
+```
+
+Sixteen rows for four people — four squared. Every engineer is paired with
+every engineer including themselves, and every real pair appears twice.
+
+```sql
+SELECT COUNT(*) AS rows_returned,
+       (SELECT COUNT(*) FROM employees WHERE department = 'Engineering') AS engineers
+FROM employees AS a
+JOIN employees AS b ON b.department = a.department
+WHERE a.department = 'Engineering';
+```
+
+```output
+rows_returned | engineers
+--------------+----------
+16            | 4
+(1 row)
+```
+
+A join with no comparison between the two sides is a Cartesian product inside
+each group. That is the default, and every version below is a way of cutting
+it down.
+
+## The not-equals attempt
+
+```sql
+SELECT a.name AS reviewer, b.name AS author
+FROM employees AS a
+JOIN employees AS b
+  ON b.department = a.department
+ AND b.id <> a.id
+WHERE a.department = 'Engineering'
+ORDER BY a.id, b.id;
+```
+
+```output
+reviewer       | author
+---------------+---------------
+Mei Chen       | Arjun Nair
+Mei Chen       | Sara Lindqvist
+Mei Chen       | Tariq Aziz
+Arjun Nair     | Mei Chen
+Arjun Nair     | Sara Lindqvist
+Arjun Nair     | Tariq Aziz
+Sara Lindqvist | Mei Chen
+Sara Lindqvist | Arjun Nair
+Sara Lindqvist | Tariq Aziz
+Tariq Aziz     | Mei Chen
+Tariq Aziz     | Arjun Nair
+Tariq Aziz     | Sara Lindqvist
+(12 rows)
+```
+
+Twelve rows. The self-pairs are gone, and each real pair is still there
+twice: Mei with Arjun, and Arjun with Mei.
+
+For a rota that is six sessions reported as twelve. `<>` removes the
+diagonal and keeps both triangles.
+
+```text
+         Mei  Arjun  Sara  Tariq
+  Mei     ·     B      B     B      <>  keeps both triangles  (12)
+  Arjun   A     ·      B     B      <   keeps only B          (6)
+  Sara    A     A      ·     B      ·   is the diagonal, removed by both
+  Tariq   A     A      A     ·
+```
+
+## The answer
+
+```sql
+SELECT a.department,
+       a.name AS first_reviewer,
+       b.name AS second_reviewer
+FROM employees AS a
+JOIN employees AS b
+  ON b.department = a.department
+ AND b.id > a.id
+ORDER BY a.department, a.id, b.id;
+```
+
+```output
+department  | first_reviewer | second_reviewer
+------------+----------------+----------------
+Engineering | Mei Chen       | Arjun Nair
+Engineering | Mei Chen       | Sara Lindqvist
+Engineering | Mei Chen       | Tariq Aziz
+Engineering | Arjun Nair     | Sara Lindqvist
+Engineering | Arjun Nair     | Tariq Aziz
+Engineering | Sara Lindqvist | Tariq Aziz
+Sales       | Paul Mensah    | Ines Costa
+Sales       | Paul Mensah    | Jon Alvarez
+Sales       | Ines Costa     | Jon Alvarez
+Support     | Nia Mwangi     | Leo Fischer
+(10 rows)
+```
+
+Ten sessions for the whole company: six in Engineering, three in Sales, one
+in Support. Executive contributes nothing, because Dana has nobody to be
+paired with. No error and no placeholder row — just absence.
+
+`b.id > a.id` does two jobs with one operator. Rejecting `b.id = a.id` removes
+the self-pairs. Rejecting one direction of every pair removes the
+duplication. A single strict inequality is the whole fix.
+
+| Condition | Self-pairs | Each pair | Rows for 4 people |
+| --- | --- | --- | --- |
+| none | kept | twice | 16 |
+| `b.id <> a.id` | removed | twice | 12 |
+| `b.id > a.id` | removed | once | 6 |
+
+:::tip
+`<` and `>` both work and give the same pairs in the opposite column order.
+Pick one and use it consistently, so the first column always means the same
+thing.
+:::
+
+## Compare the key, not the name
+
+```sql
+SELECT a.name AS first_reviewer, b.name AS second_reviewer
+FROM employees AS a
+JOIN employees AS b
+  ON b.department = a.department
+ AND b.name > a.name
+WHERE a.department = 'Engineering'
+ORDER BY a.name, b.name;
+```
+
+```output
+first_reviewer | second_reviewer
+---------------+----------------
+Arjun Nair     | Mei Chen
+Arjun Nair     | Sara Lindqvist
+Arjun Nair     | Tariq Aziz
+Mei Chen       | Sara Lindqvist
+Mei Chen       | Tariq Aziz
+Sara Lindqvist | Tariq Aziz
+(6 rows)
+```
+
+Six rows, the right answer, and the wrong method. `name` is not unique. Two
+engineers called Mei Chen would compare equal, so `b.name > a.name` would be
+false both ways round and the pair would silently vanish.
+
+```sql setup
+CREATE TABLE reviewers (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL,
+    department TEXT NOT NULL
+) STRICT;
+
+INSERT INTO reviewers (id, name, department) VALUES
+    (1, 'Mei Chen',   'Engineering'),
+    (2, 'Mei Chen',   'Engineering'),
+    (3, 'Arjun Nair', 'Engineering');
+```
+
+Two different people, same name — an everyday situation in any company past a
+few hundred staff.
+
+```sql
+SELECT a.name AS first_reviewer, b.name AS second_reviewer
+FROM reviewers AS a
+JOIN reviewers AS b
+  ON b.department = a.department AND b.name > a.name
+ORDER BY a.name, b.name;
+```
+
+```output
+first_reviewer | second_reviewer
+---------------+----------------
+Arjun Nair     | Mei Chen
+Arjun Nair     | Mei Chen
+(2 rows)
+```
+
+Two rows, and they are the same session printed twice: Arjun against each Mei
+Chen, indistinguishable in the output. The pair that is missing is the two Mei
+Chens with each other, because `'Mei Chen' > 'Mei Chen'` is false in both
+directions.
+
+```sql
+SELECT a.id, a.name AS first_reviewer, b.id, b.name AS second_reviewer
+FROM reviewers AS a
+JOIN reviewers AS b
+  ON b.department = a.department AND b.id > a.id
+ORDER BY a.id, b.id;
+```
+
+```output
+id | first_reviewer | id | second_reviewer
+---+----------------+----+----------------
+1  | Mei Chen       | 2  | Mei Chen
+1  | Mei Chen       | 3  | Arjun Nair
+2  | Mei Chen       | 3  | Arjun Nair
 (3 rows)
 ```
 
-Three pairs from three variants of one address — and this is where the
-canonical-order trick earns its place. Reporting (1,2), (1,4) and (2,4) once
-each is a review list; reporting all six directions is noise.
+Three sessions. The comparison has to be on something unique, and the
+primary key is the thing that is guaranteed to be.
+
+## When you do want both directions
+
+Not every pairing question is symmetric. "Who could review whom" is. "Who
+mentors whom" is not, and a rota with a designated lead has a first and a
+second:
+
+```sql
+SELECT a.name AS lead, b.name AS partner
+FROM employees AS a
+JOIN employees AS b
+  ON b.department = a.department AND b.id <> a.id
+WHERE a.department = 'Support'
+ORDER BY a.id, b.id;
+```
+
+```output
+lead        | partner
+------------+------------
+Nia Mwangi  | Leo Fischer
+Leo Fischer | Nia Mwangi
+(2 rows)
+```
+
+Two rows for two people, which is correct when the roles differ. `<>` is not
+a mistake — it is the right operator for ordered pairs and the wrong one for
+unordered pairs.
+
+| You want | Operator | Rows for n people in a group |
+| --- | --- | --- |
+| Unordered pairs | `b.id > a.id` | n(n−1)/2 |
+| Ordered pairs | `b.id <> a.id` | n(n−1) |
+| Every combination including self | no condition | n² |
+
+## The cost
+
+```sql
+SELECT department,
+       COUNT(*) AS people,
+       COUNT(*) * (COUNT(*) - 1) / 2 AS pairs
+FROM employees
+GROUP BY department
+ORDER BY pairs DESC;
+```
+
+```output
+department  | people | pairs
+------------+--------+------
+Engineering | 4      | 6
+Sales       | 3      | 3
+Support     | 2      | 1
+Executive   | 1      | 0
+(4 rows)
+```
+
+Ten pairs across the company, matching the rota above. The arithmetic is the
+part to remember: pairs grow with the square of the group.
+
+| People in a group | Unordered pairs |
+| --- | --- |
+| 4 | 6 |
+| 10 | 45 |
+| 100 | 4,950 |
+| 1,000 | 499,500 |
+
+A self join that pairs rows is quadratic in each group, and the partitioning
+column is the only thing keeping it small. Pair the whole company instead of
+each department and the same query produces 45 rows here and 500,000 at a
+thousand staff.
 
 ## Why it works
 
-A self join is a cross product filtered by a condition, and the condition is
-doing two things people usually think of as one.
+A table cannot see its own other rows. A join is how a row reaches another
+row, and a self join is a join where both sides happen to be the same table.
 
-The first is **matching**: `b.city = a.city` decides which rows belong
-together. The second is **canonicalisation**: `b.id > a.id` decides which of
-the several equivalent output rows to keep. Equality alone gives you the
-matching and leaves the canonicalisation undone, which is why the naive query
-returns n² rows per group rather than n(n−1)/2.
+```text
+employees AS a            employees AS b
+   id 5  Mei      ──┬──▶    id 6  Arjun      b.id > a.id  ✓
+                    ├──▶    id 7  Sara       ✓
+                    └──▶    id 8  Tariq      ✓
+   id 6  Arjun     ─┬──▶    id 7  Sara       ✓
+                    └──▶    id 8  Tariq      ✓
+   id 7  Sara      ────▶    id 8  Tariq      ✓
+   id 8  Tariq     ────▶    (nothing above it)
+```
 
-The reason an inequality is the right tool is that an unordered pair has no
-natural representative — {Ada, Bruno} is one thing and the join produces two
-rows for it. Imposing *any* total order on the rows picks one of those two
-mechanically, with no comparison of the output to itself. That is why
-`DISTINCT` is not the fix: the two rows are genuinely different rows,
-differing in which name is in which column, so nothing about them is
-duplicated as far as SQL is concerned.
+Nothing about the second reference makes it a different table. `AS a` and
+`AS b` are two cursors over the same rows, and the `ON` clause decides which
+pairings survive.
 
-And the quadratic cost is intrinsic rather than an implementation detail. The
-number of pairs in a group of n *is* n(n−1)/2, so a query that returns them
-must do that much work. The only lever is making the groups smaller, which is
-why the practical advice is about the partitioning column and not about the
-join.
+The deduplication is the part worth internalising, and it is not a SQL trick.
+An unordered pair `{A, B}` has two ordered representations, `(A, B)` and
+`(B, A)`. A relational result is a set of ordered rows, so it cannot hold an unordered
+pair directly. It can only hold one *chosen* representative of each. A strict
+inequality on a totally ordered key is a rule for choosing exactly one, which
+is why it works for ids, dates, or anything else with a total order.
+
+Put differently: `<>` says "different". `<` says "different, and I have
+picked which one goes first". The second is strictly more information, and it
+is the information the duplicate row was missing.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| Equality alone | Every pair twice, plus every row matched to itself | `a.id < b.id` |
-| `<>` instead of `<` | Self-matches gone, mirrored duplicates remain | `<` |
-| `DISTINCT` to remove the mirrors | They are different rows; `DISTINCT` cannot see them as duplicates | `<` |
-| Comparing on a non-unique column | `b.name > a.name` loses pairs where two rows share a name | Compare the key |
-| Not predicting n(n−1)/2 | You cannot tell correct from plausible | Work out the expected count |
-| Pairing within a low-cardinality group | One huge group makes it quadratic in the whole table | Check the group sizes |
+| No condition between the two sides | Every row paired with itself and everything else, n² rows | Add a comparison |
+| `b.id <> a.id` for unordered pairs | Every pair twice, in both orders | `b.id > a.id` |
+| Comparing a non-unique column | Equal values are dropped from both directions, so pairs vanish | Compare the key |
+| Forgetting the grouping condition | Pairs across every department, quadratic in the whole table | Join on the group too |
+| `WHERE` instead of `ON` for the group filter | Works for inner joins, breaks the moment it becomes a `LEFT JOIN` | Keep join logic in `ON` |
+| Expecting a row for a one-person group | Executive has nobody to pair with and returns nothing | That is correct |
 
 ## Practice
 
-<details><summary>Find every pair of products bought in the same order, with how many orders each pair appeared in.</summary>
+<details><summary><strong>Medium.</strong> The rota needs a schedule. Number the sessions within each department and show the salary gap in each pair, so Engineering can avoid pairing the two most senior people first.</summary>
+
+The pairs come from the self join; the numbering is a window over that
+result, which means the join has to finish first.
 
 ```sql
-SELECT pa.name AS product_a,
-       pb.name AS product_b,
-       COUNT(DISTINCT a.order_id) AS orders_together,
-       GROUP_CONCAT(DISTINCT a.order_id) AS order_ids
-FROM order_items AS a
-JOIN order_items AS b
-  ON b.order_id = a.order_id
- AND b.product_id > a.product_id
-JOIN products AS pa ON pa.id = a.product_id
-JOIN products AS pb ON pb.id = b.product_id
-GROUP BY pa.name, pb.name
-ORDER BY orders_together DESC, product_a, product_b;
+WITH pairs AS (
+    SELECT a.department,
+           a.id AS a_id, a.name AS first_reviewer, a.salary AS a_salary,
+           b.id AS b_id, b.name AS second_reviewer, b.salary AS b_salary
+    FROM employees AS a
+    JOIN employees AS b
+      ON b.department = a.department AND b.id > a.id
+)
+SELECT department,
+       ROW_NUMBER() OVER (
+           PARTITION BY department ORDER BY ABS(a_salary - b_salary), a_id, b_id
+       ) AS session,
+       first_reviewer, second_reviewer,
+       ABS(a_salary - b_salary) AS salary_gap
+FROM pairs
+ORDER BY department, session;
 ```
 
 ```output
-product_a       | product_b   | orders_together | order_ids
-----------------+-------------+-----------------+----------
-Mechanical keys | Mouse       | 2               | 104,112
-Monitor 27in    | Monitor arm | 1               | 109
-Standing desk   | Desk lamp   | 1               | 101
-Standing desk   | Monitor arm | 1               | 106
+department  | session | first_reviewer | second_reviewer | salary_gap
+------------+---------+----------------+-----------------+-----------
+Engineering | 1       | Mei Chen       | Sara Lindqvist  | 12000
+Engineering | 2       | Arjun Nair     | Sara Lindqvist  | 13000
+Engineering | 3       | Arjun Nair     | Tariq Aziz      | 17000
+Engineering | 4       | Mei Chen       | Arjun Nair      | 25000
+Engineering | 5       | Sara Lindqvist | Tariq Aziz      | 30000
+Engineering | 6       | Mei Chen       | Tariq Aziz      | 42000
+Sales       | 1       | Ines Costa     | Jon Alvarez     | 0
+Sales       | 2       | Paul Mensah    | Ines Costa      | 28000
+Sales       | 3       | Paul Mensah    | Jon Alvarez     | 28000
+Support     | 1       | Nia Mwangi     | Leo Fischer     | 0
+(10 rows)
+```
+
+Engineering's first session pairs the two closest in salary and its last pairs
+the widest gap. Sales has a zero-gap pair, because Ines and Jon are on the
+same figure.
+
+`ABS` is needed because `b.id > a.id` says nothing about which salary is
+larger — the ordering is by id, so the difference can come out either sign.
+Sorting on the raw difference would put the most senior-heavy pair first,
+which is the opposite of what was asked.
+
+The `ROW_NUMBER` tie-break ends in `a_id, b_id`, which is unique for a pair.
+Without it, Sales' three pairs could be numbered differently between runs,
+and a rota that renumbers is not a schedule.
+
+</details>
+
+<details><summary><strong>Hard.</strong> Pair across departments instead: every engineer with every salesperson, but only where the salary gap is under 10,000, and report who ends up with nobody.</summary>
+
+Cross-department pairing drops the shared-group condition, so the inequality
+no longer protects anything — the two sides are different populations and
+there is no duplication to remove. What replaces it is a filter on each side.
+
+```sql
+WITH eng AS (SELECT id, name, salary FROM employees WHERE department = 'Engineering'),
+     sal AS (SELECT id, name, salary FROM employees WHERE department = 'Sales')
+SELECT eng.name AS engineer, sal.name AS salesperson,
+       ABS(eng.salary - sal.salary) AS gap
+FROM eng
+JOIN sal ON ABS(eng.salary - sal.salary) < 10000
+ORDER BY gap, eng.id, sal.id;
+```
+
+```output
+engineer       | salesperson | gap
+---------------+-------------+-----
+Arjun Nair     | Paul Mensah | 5000
+Tariq Aziz     | Ines Costa  | 6000
+Tariq Aziz     | Jon Alvarez | 6000
+Sara Lindqvist | Paul Mensah | 8000
 (4 rows)
 ```
 
-This is market-basket analysis in eleven lines, and the `b.product_id >
-a.product_id` condition is the whole reason it is readable: each pair of
-products appears once, named in a consistent order, so the counts are
-countable.
+Four pairs out of the twelve combinations. Note that `b.id > a.id` would be
+wrong here. Mei is id 5 and Paul is id 2, so it would drop a legitimate pair
+for a reason unrelated to the question.
 
-Two things to notice.
+Finding who was left out needs the pairing `LEFT JOIN`ed back onto the people:
 
-`COUNT(DISTINCT a.order_id)` rather than `COUNT(*)`: an order containing the
-same product twice on separate lines would otherwise inflate the pair count.
-The sample data has one line per product per order, so both give the same
-answer here — the `DISTINCT` is protecting against a schema change, not a
-current bug.
+```sql
+WITH eng AS (SELECT id, name, salary FROM employees WHERE department = 'Engineering'),
+     sal AS (SELECT id, name, salary FROM employees WHERE department = 'Sales')
+SELECT eng.name AS engineer,
+       COUNT(sal.id) AS possible_partners,
+       group_concat(sal.name, ', ') AS partners
+FROM eng
+LEFT JOIN sal ON ABS(eng.salary - sal.salary) < 10000
+GROUP BY eng.id, eng.name
+ORDER BY possible_partners, eng.id;
+```
 
-And the join to `products` happens **after** the pairing, twice, once per
-side. Joining first would work and would double the width of the quadratic
-step; pairing on the narrow `order_items` table and decorating afterwards is
-the cheaper order, which is the general shape for this kind of query.
+```output
+engineer       | possible_partners | partners
+---------------+-------------------+------------------------
+Mei Chen       | 0                 | NULL
+Arjun Nair     | 1                 | Paul Mensah
+Sara Lindqvist | 1                 | Paul Mensah
+Tariq Aziz     | 2                 | Ines Costa, Jon Alvarez
+(4 rows)
+```
 
-To extend it into a recommendation query, the next step is a confidence
-measure — pairs together divided by the orders containing `product_a` alone —
-which is the same arithmetic as the
-[percentage of total](/sql/percentage-of-total/) page.
+Mei Chen has nobody. The nearest salesperson is Paul, 20,000 below her, which
+is outside the limit. She appears in the result with a zero and a blank rather
+than vanishing from it.
+
+`COUNT(sal.id)` rather than `COUNT(*)` is what makes that zero a zero. After a
+`LEFT JOIN`, Mei still produces one row, and `COUNT(*)` would count it and
+report that she has one partner.
+
+A join condition that is an expression rather than an equality cannot use an
+index on either side. The database evaluates `ABS(...)` for every
+combination, so this is a nested loop over the full product of the two
+groups. For four engineers and three salespeople that is twelve evaluations.
+For two populations of ten thousand it is a hundred million, and the fix is
+to range-join on a bucketed column rather than on a function of both sides.
 
 </details>
 
 :::keypoints
-- `a.id < b.id` both excludes self-matches and removes the mirrored duplicate.
-- `<>` only solves half of that, and `DISTINCT` solves neither.
-- Compare a **unique** column, or pairs with equal values are lost.
-- The expected pair count is n(n−1)/2 — check against it.
-- Pair counts grow quadratically, so watch the size of each group.
+- A self join is one table under two names; the `ON` clause decides the pairing.
+- No comparison gives n² rows, including every row paired with itself.
+- `<>` gives ordered pairs — each unordered pair twice.
+- A strict inequality on a unique key gives each unordered pair exactly once.
+- Compare the primary key, not a name: equal non-key values drop pairs silently.
+- Pairing is quadratic per group, so the grouping column is a cost control.
 :::

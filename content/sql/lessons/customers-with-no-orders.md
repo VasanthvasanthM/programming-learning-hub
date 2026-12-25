@@ -1,6 +1,6 @@
 ---
 title: Customers with no orders
-description: The anti-join, four ways to write it, and the NOT IN trap that returns zero rows the moment a NULL appears in the subquery.
+description: Building a win-back list of customers who never ordered, the four ways to write it, and the one that silently returns nothing when a null appears.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,103 +8,171 @@ order: 71
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Use NOT EXISTS, or a LEFT JOIN with IS NULL on the right side. Avoid NOT IN unless the subquery column is NOT NULL — a single NULL there makes the whole condition unknown and returns nothing.
+reviewed: 2026-12-25
+answer: Use NOT EXISTS with a correlated subquery, or a LEFT JOIN filtered to IS NULL on the right-hand key. Avoid NOT IN against a subquery that can return a null, because one null makes the whole condition unknown and the result empty.
 faq:
+  - question: Which is fastest, NOT EXISTS or LEFT JOIN?
+    answer: On a modern planner they usually compile to the same anti-join. NOT EXISTS stops at the first match per row, which helps when a customer has thousands of orders.
   - question: Why does NOT IN return no rows at all?
-    answer: Because comparing against NULL is unknown rather than false. If the subquery yields a NULL, every row's NOT IN evaluates to unknown and nothing is kept.
-  - question: Is NOT EXISTS or LEFT JOIN faster?
-    answer: Usually identical — most planners compile both to the same anti-join. Write whichever reads better and check the plan if it matters.
+    answer: Because one null in the subquery makes every comparison unknown. "id NOT IN (1, 2, NULL)" is never true, so every row is filtered out and you get an empty result.
+  - question: Why must I check the right-hand key for IS NULL?
+    answer: Because an unmatched LEFT JOIN row fills every right-hand column with nulls. Testing the join key is the test for "no match", and the key is the column guaranteed to be non-null when there is one.
   - question: Does EXCEPT work for this?
-    answer: Yes when you only need the key column, and it deduplicates. It cannot bring along the customer's other columns without a join back.
-  - question: What about customers whose only orders are cancelled?
-    answer: A different question. Put the status test inside the NOT EXISTS so it means "no non-cancelled order", not "no order, and separately not cancelled".
+    answer: Yes, and it handles nulls correctly, but it can only return the columns being compared. A win-back list needs the email and the signup date, so it needs a second join.
 ---
 
-The anti-join question. It is asked because three of the four natural answers
-are correct and the fourth fails silently.
+**Difficulty: Easy** · Tables: `customers`, `orders` · Needs: an anti-join
+
+Marketing wants a win-back campaign: everybody who signed up and never
+ordered anything. It is one query, and one way of writing it returns nothing
+at all.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| Customers with zero orders | Not customers with small orders |
+| Return the customer details | A campaign needs a name, not an id |
+| Must not silently return nothing | An empty win-back list reads as "no opportunity" |
+
+Rule 3 is not paranoia. One of the four solutions below returns an empty result
+when the data grows a null, and nothing about it looks wrong.
+
+## The data
 
 This page uses the [sample database](/sql/the-sample-database/).
 
 ```sql
-SELECT c.id, c.name,
-       (SELECT COUNT(*) FROM orders AS o WHERE o.customer_id = c.id) AS orders
+SELECT c.id, c.name, c.country, COUNT(o.id) AS orders
 FROM customers AS c
-ORDER BY c.id;
+LEFT JOIN orders AS o ON o.customer_id = c.id
+GROUP BY c.id, c.name, c.country
+ORDER BY orders, c.id;
 ```
 
 ```output
-id | name          | orders
----+---------------+-------
-1  | Ana Silva     | 3
-2  | Ravi Kumar    | 2
-3  | Lin Wei       | 3
-4  | Sam Okafor    | 1
-5  | Mia Johansson | 1
-6  | Tom Becker    | 0
-7  | Yuki Tanaka   | 2
-8  | Omar Haddad   | 0
+id | name          | country   | orders
+---+---------------+-----------+-------
+6  | Tom Becker    | NULL      | 0
+8  | Omar Haddad   | Egypt     | 0
+4  | Sam Okafor    | Nigeria   | 1
+5  | Mia Johansson | Sweden    | 1
+2  | Ravi Kumar    | India     | 2
+7  | Yuki Tanaka   | Japan     | 2
+1  | Ana Silva     | Portugal  | 3
+3  | Lin Wei       | Singapore | 3
 (8 rows)
 ```
 
-Two customers have never ordered. That is the answer every version below
-should produce.
+Two customers have never ordered: Tom Becker and Omar Haddad. Tom also has no
+country, which will matter later.
 
 :::syntax
 ```sql
-SELECT * FROM customers c
+SELECT c.name
+FROM customers AS c
 WHERE NOT EXISTS (
-    SELECT 1 FROM orders o WHERE o.customer_id = c.id
+    SELECT 1 FROM orders AS o WHERE o.customer_id = c.id
 );
 ```
+
+"Keep the customer when no matching order can be found."
 :::
 
-| Approach | Safe with nulls | Note |
-| --- | --- | --- |
-| `NOT EXISTS` | **Yes** | The default choice |
-| `LEFT JOIN ... WHERE o.id IS NULL` | Yes, if you test the **primary key** | Needs `DISTINCT` if the right side can match many times |
-| `NOT IN (SELECT ...)` | **No** | One null and it returns nothing, always |
-
-:::warning
-With a `LEFT JOIN`, the filter goes in `WHERE`. Put it in `ON` and the outer
-join keeps everything, so the filter does nothing.
-:::
+| Approach | Null-safe | Returns extra columns | Jump to |
+| --- | --- | --- | --- |
+| `NOT EXISTS` | Yes | Yes | [Solution 1](#solution-1-not-exists) |
+| `LEFT JOIN … IS NULL` | Yes | Yes | [Solution 2](#solution-2-left-join-with-is-null) |
+| `EXCEPT` | Yes | Compared columns only | [Solution 3](#solution-3-except) |
+| `NOT IN` | **No** | Yes | [Solution 4](#solution-4-not-in-and-the-trap) |
 
 ## Solution 1: NOT EXISTS
 
 ```sql
-SELECT c.id, c.name
+SELECT c.id, c.name, c.country, c.signed_up
 FROM customers AS c
-WHERE NOT EXISTS (SELECT 1 FROM orders AS o WHERE o.customer_id = c.id)
+WHERE NOT EXISTS (
+    SELECT 1 FROM orders AS o WHERE o.customer_id = c.id
+)
 ORDER BY c.id;
 ```
 
 ```output
-id | name
----+------------
-6  | Tom Becker
-8  | Omar Haddad
+id | name        | country | signed_up
+---+-------------+---------+-----------
+6  | Tom Becker  | NULL    | 2024-06-19
+8  | Omar Haddad | Egypt   | 2024-11-23
 (2 rows)
 ```
 
-The clearest statement of the requirement: keep the customer when no matching
-order exists. **This is the answer to give first** — it is null-safe, it reads
-as the English sentence, and every engine optimises it well.
+The two customers, with every column the campaign needs. `SELECT 1` inside
+the subquery is a convention: `EXISTS` only asks whether a row came back, so
+the column list is never read.
 
-`SELECT 1` inside `EXISTS` is conventional; `SELECT *` compiles identically,
-because `EXISTS` never reads a column.
+This is the version to reach for. It says what it means, it is null-safe, and
+it can stop scanning a customer's orders at the first one it finds.
 
 ## Solution 2: LEFT JOIN with IS NULL
 
 ```sql
-SELECT c.id, c.name
-FROM customers  AS c
+SELECT c.id, c.name, c.country, c.signed_up
+FROM customers AS c
 LEFT JOIN orders AS o ON o.customer_id = c.id
 WHERE o.id IS NULL
 ORDER BY c.id;
 ```
 
 ```output
+id | name        | country | signed_up
+---+-------------+---------+-----------
+6  | Tom Becker  | NULL    | 2024-06-19
+8  | Omar Haddad | Egypt   | 2024-11-23
+(2 rows)
+```
+
+Same two rows, by a different route. The `LEFT JOIN` keeps every customer and
+fills the order columns with nulls where there was no match, so testing an
+order column for `NULL` is testing for "no match".
+
+Seeing it before the filter makes it obvious:
+
+```sql
+SELECT c.id, c.name, o.id AS order_id, o.status
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+WHERE c.id IN (5, 6, 7, 8)
+ORDER BY c.id, o.id;
+```
+
+```output
+id | name          | order_id | status
+---+---------------+----------+----------
+5  | Mia Johansson | 108      | pending
+6  | Tom Becker    | NULL     | NULL
+7  | Yuki Tanaka   | 110      | shipped
+7  | Yuki Tanaka   | 111      | cancelled
+8  | Omar Haddad   | NULL     | NULL
+(5 rows)
+```
+
+Mia and Yuki have orders. Tom and Omar have one row each with every order
+column null — the shape a `LEFT JOIN` invents for an unmatched row.
+
+:::warning
+Test the **join key**, not any convenient column. `WHERE o.status IS NULL`
+happens to work here only because no real order has a null status. The moment
+one does, that customer is reported as having never ordered.
+:::
+
+```sql
+SELECT c.id, c.name
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+WHERE o.customer_id IS NULL
+ORDER BY c.id;
+```
+
+```output
 id | name
 ---+------------
 6  | Tom Becker
@@ -112,37 +180,9 @@ id | name
 (2 rows)
 ```
 
-The `LEFT JOIN` keeps every customer and fills the order columns with `NULL`
-where there is no match; `WHERE o.id IS NULL` then keeps exactly those rows.
-
-Two details that matter:
-
-```text
-test a NOT NULL column of the right table — o.id, the primary key.
-Testing a nullable column cannot distinguish "no match" from "matched a
-row whose value is NULL".
-
-the condition must be in WHERE, not in ON. In ON it becomes part of the
-join and every customer comes back.
-```
-
-```sql
-SELECT COUNT(*) AS rows_when_condition_is_in_on
-FROM customers  AS c
-LEFT JOIN orders AS o ON o.customer_id = c.id AND o.id IS NULL;
-```
-
-```output
-rows_when_condition_is_in_on
-----------------------------
-8
-(1 row)
-```
-
-Eight rows — every customer — because a `LEFT JOIN` preserves the left side
-regardless of what the `ON` clause says. Moving a filter from `WHERE` to `ON`
-turns it from "keep these rows" into "match on this", and on an outer join
-those are very different.
+`o.customer_id` works too, and reads better: it is the column the join was
+made on. Either the key or the primary key is safe, because both are
+guaranteed non-null in a real order row.
 
 ## Solution 3: EXCEPT
 
@@ -160,30 +200,34 @@ id
 (2 rows)
 ```
 
-Set difference, and the most direct expression of the idea. It is null-safe
-and deduplicates automatically.
+Set subtraction, and it treats nulls the way you would want — `EXCEPT`
+compares with `IS NOT DISTINCT FROM` semantics rather than `=`, so a null on
+either side does not poison the result.
 
-Its limit is that it returns only the columns being compared — to get the
-name you have to join back:
+The limitation is in the shape. `EXCEPT` compares whole rows, so it can only
+return the columns being compared. The campaign needs names:
 
 ```sql
-SELECT c.id, c.name
+SELECT c.id, c.name, c.country, c.signed_up
 FROM customers AS c
-WHERE c.id IN (SELECT id FROM customers EXCEPT SELECT customer_id FROM orders)
+WHERE c.id IN (
+    SELECT id FROM customers
+    EXCEPT
+    SELECT customer_id FROM orders
+)
 ORDER BY c.id;
 ```
 
 ```output
-id | name
----+------------
-6  | Tom Becker
-8  | Omar Haddad
+id | name        | country | signed_up
+---+-------------+---------+-----------
+6  | Tom Becker  | NULL    | 2024-06-19
+8  | Omar Haddad | Egypt   | 2024-11-23
 (2 rows)
 ```
 
-Correct, and more machinery than `NOT EXISTS` for the same answer. `EXCEPT` is
-the right tool when the question really is about sets of keys — comparing two
-tables for differences, for instance.
+A second lookup to get back the rows the set operation discarded. Correct, and
+two steps where `NOT EXISTS` took one.
 
 ## Solution 4: NOT IN, and the trap
 
@@ -202,16 +246,33 @@ id | name
 (2 rows)
 ```
 
-Correct — because `orders.customer_id` is `NOT NULL`. Remove that guarantee
-and the query collapses:
+Right answer today. `orders.customer_id` is declared `NOT NULL`, so the
+subquery cannot produce a null and `NOT IN` behaves.
+
+Now suppose the schema changes. A new feature lets an order be created before
+it is attached to an account — a guest checkout, say:
+
+```sql setup
+CREATE TABLE orders_v2 (
+    id          INTEGER PRIMARY KEY,
+    customer_id INTEGER,
+    ordered_on  TEXT NOT NULL,
+    status      TEXT NOT NULL
+);
+
+INSERT INTO orders_v2 (id, customer_id, ordered_on, status)
+SELECT id, customer_id, ordered_on, status FROM orders;
+
+INSERT INTO orders_v2 (id, customer_id, ordered_on, status) VALUES
+    (113, NULL, '2024-12-20', 'shipped');
+```
+
+One guest order. Every other row is identical to `orders`.
 
 ```sql
-WITH orders_with_a_null(customer_id) AS (
-    VALUES (1), (2), (3), (NULL)
-)
 SELECT c.id, c.name
 FROM customers AS c
-WHERE c.id NOT IN (SELECT customer_id FROM orders_with_a_null)
+WHERE c.id NOT IN (SELECT customer_id FROM orders_v2)
 ORDER BY c.id;
 ```
 
@@ -221,239 +282,269 @@ id | name
 (0 rows)
 ```
 
-**Zero rows.** Not "the wrong rows" — none at all, with no error and no
-warning.
+**Zero rows.** Not "fewer rows" — none. The win-back campaign ships to an
+empty list and the report says there is nobody to win back.
 
-The reason is three-valued logic. `x NOT IN (1, 2, 3, NULL)` expands to:
-
-```text
-x <> 1 AND x <> 2 AND x <> 3 AND x <> NULL
-
-That last term is UNKNOWN for every x — even x = 7, because SQL cannot
-say whether 7 differs from an unknown value. And:
-
-    TRUE AND UNKNOWN  =  UNKNOWN
-
-so the whole condition is never TRUE, and WHERE keeps only TRUE.
-```
-
-`NOT EXISTS` is immune because it asks whether a row exists, which is a
-question with a yes-or-no answer regardless of what the row contains:
+Here is why, in one query:
 
 ```sql
-WITH orders_with_a_null(customer_id) AS (
-    VALUES (1), (2), (3), (NULL)
-)
-SELECT c.id, c.name
-FROM customers AS c
-WHERE NOT EXISTS (
-    SELECT 1 FROM orders_with_a_null AS o WHERE o.customer_id = c.id
-)
-ORDER BY c.id;
+SELECT 6 NOT IN (1, 2, 3)          AS no_null,
+       6 NOT IN (1, 2, NULL)       AS with_null,
+       6 IN     (1, 2, NULL)       AS in_with_null;
 ```
 
 ```output
-id | name
----+--------------
-4  | Sam Okafor
-5  | Mia Johansson
-6  | Tom Becker
-7  | Yuki Tanaka
-8  | Omar Haddad
-(5 rows)
+no_null | with_null | in_with_null
+--------+-----------+-------------
+1       | NULL      | NULL
+(1 row)
 ```
 
-Five customers, correctly. Same data, same intent, and only one of the two
-forms survives a nullable column.
+`6 NOT IN (1, 2, NULL)` is `NULL`, not `1`. `NOT IN` is shorthand for
+"not equal to this one AND not equal to that one", and `6 <> NULL` is
+unknown. An `AND` chain with an unknown in it can never be true, so `WHERE`
+rejects every row.
 
-```text
-             null-safe   brings other columns   deduplicates
-NOT EXISTS      yes            yes                  n/a
-LEFT JOIN       yes            yes                  no (needs DISTINCT)
-EXCEPT          yes            no                   yes
-NOT IN          NO             yes                  n/a
-```
-
-## The variant that is actually asked
-
-"Customers with no *completed* orders" is the follow-up, and it is where
-people put the condition in the wrong place.
+`NOT EXISTS` on the same table is unaffected:
 
 ```sql
 SELECT c.id, c.name
 FROM customers AS c
 WHERE NOT EXISTS (
-    SELECT 1 FROM orders AS o
-    WHERE o.customer_id = c.id AND o.status = 'shipped'
+    SELECT 1 FROM orders_v2 AS o WHERE o.customer_id = c.id
 )
 ORDER BY c.id;
 ```
 
 ```output
 id | name
----+--------------
-5  | Mia Johansson
+---+------------
 6  | Tom Becker
 8  | Omar Haddad
-(3 rows)
+(2 rows)
 ```
 
-Three customers have no shipped order: the two with no orders at all, plus
-Mia Johansson, whose single order is still pending. The status test belongs
-**inside** the `NOT EXISTS`, where it narrows what counts as a match.
+Both customers, correctly. `NOT EXISTS` asks whether a matching row exists,
+and the guest order does not match anybody, so it changes nothing.
 
-Put it outside and the meaning changes completely:
+:::tip
+If you must use `NOT IN`, add `WHERE customer_id IS NOT NULL` to the
+subquery. It is a guard you have to remember on every such query, which is
+the argument for not using `NOT IN` here at all.
+:::
 
 ```sql
-SELECT DISTINCT c.id, c.name
-FROM customers   AS c
-LEFT JOIN orders AS o ON o.customer_id = c.id
-WHERE o.id IS NULL OR o.status <> 'shipped'
+SELECT c.id, c.name
+FROM customers AS c
+WHERE c.id NOT IN (
+    SELECT customer_id FROM orders_v2 WHERE customer_id IS NOT NULL
+)
 ORDER BY c.id;
 ```
 
 ```output
 id | name
----+--------------
-2  | Ravi Kumar
-3  | Lin Wei
-5  | Mia Johansson
+---+------------
 6  | Tom Becker
-7  | Yuki Tanaka
 8  | Omar Haddad
-(6 rows)
+(2 rows)
 ```
-
-Six customers, which answers a different question: "customers who have at
-least one non-shipped order, or none at all". Ravi Kumar appears despite having a
-shipped order, because he also has one that is not — and Ana Silva, whose
-orders are all shipped, is correctly absent.
-
-**"No matching row" and "some non-matching row" are different predicates**,
-and the `LEFT JOIN` form makes it easy to write the second while meaning the
-first.
 
 ## Why it works
 
-An anti-join asks for rows on the left with **no** partner on the right, and
-SQL has no `ANTI JOIN` keyword — so every solution encodes it in some other
-construct.
+All four are the same operation: an **anti-join**. Keep the rows on the left
+for which no row on the right matches.
 
-`NOT EXISTS` encodes it as a per-row existence test, which is exactly what an
-anti-join is. That is why it is both the clearest to read and the easiest for
-a planner to recognise: there is nothing to infer.
+```text
+customers          orders
+  1 Ana      ──▶   101, 102, 109     matched   → dropped
+  6 Tom      ──▶   (nothing)         unmatched → kept
+  8 Omar     ──▶   (nothing)         unmatched → kept
+```
 
-`LEFT JOIN … IS NULL` encodes it as "do the join, then find the rows the join
-failed on". It works because an outer join leaves a trace of its failures —
-all-`NULL` columns — and that trace is testable. The requirement to test a
-`NOT NULL` column follows immediately: on a nullable column the trace is
-indistinguishable from real data.
+They differ only in how they express "no row matches", and that is where the
+nulls get in.
 
-`NOT IN` is the one that differs in kind, and its failure is not a quirk. It
-is a value comparison, and SQL's comparison logic has three outcomes rather
-than two. Against an unknown value, "is it different?" is honestly
-unanswerable — and `AND` propagates that unanswerability through the whole
-condition. `WHERE` keeps only rows that are definitely true, so unanswerable
-means excluded.
+| Form | Asks | A null on the right |
+| --- | --- | --- |
+| `NOT EXISTS` | Does a matching row exist? | No match, so no effect |
+| `LEFT JOIN … IS NULL` | Did the join fill this in? | Is a non-matching row |
+| `EXCEPT` | Is this row in that set? | Compared as a value |
+| `NOT IN` | Is this unequal to all of them? | Makes the answer unknown |
 
-That is worth holding on to beyond this question: **`NOT IN` over a nullable
-column is one of the few SQL constructs that is silently, totally wrong rather
-than noisily broken.** It returns a well-formed empty result, which looks
-exactly like a correct answer to "find the exceptions" when there happen to be
-none.
+The first three ask a question about **rows**. `NOT IN` asks a question about
+**values**, through a chain of inequalities, and SQL's three-valued logic
+means a single unknown in that chain poisons it. `NOT EXISTS` has no chain to
+poison — a null `customer_id` simply fails to equal `c.id`, which is exactly
+what "this order is not theirs" should mean.
+
+The `LEFT JOIN` form rests on a different fact: an unmatched row gets nulls
+in every right-hand column. That is why the test must be on the join key or
+the primary key. Testing a nullable column conflates "there was no row" with
+"there was a row and that field was empty", and those are different findings.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| `NOT IN` over a nullable column | Zero rows, always, with no error | `NOT EXISTS` |
-| Testing a nullable column for `IS NULL` after a `LEFT JOIN` | Cannot tell "no match" from "matched a NULL" | Test the **primary key** |
-| The filter in `ON` instead of `WHERE` | The outer join keeps everything and the filter does nothing | `WHERE` |
-| Forgetting `DISTINCT` on the `LEFT JOIN` form | Duplicates when the right table matches several times | `DISTINCT`, or `NOT EXISTS` |
-| A status test outside the `NOT EXISTS` | Turns "no shipped order" into "some unshipped order" | Put it **inside** the subquery |
-| `COUNT(*) = 0` in `HAVING` after an inner join | The inner join already removed those customers | A `LEFT JOIN`, or `NOT EXISTS` |
+| `NOT IN` against a nullable column | Zero rows, silently | `NOT EXISTS`, or filter the nulls |
+| `LEFT JOIN` with the filter in `ON` | Every customer comes back; the filter never excludes anyone | Put "no match" tests in `WHERE` |
+| `WHERE o.status IS NULL` | Breaks the day a real order has a null status | Test the join key |
+| `JOIN` instead of `LEFT JOIN` | Returns nothing — the rows you want are the unmatched ones | `LEFT JOIN` |
+| `COUNT(*) = 0` in `HAVING` after a `LEFT JOIN` | Unmatched rows count as one, so nothing has a count of zero | `COUNT(o.id) = 0` |
+| `EXCEPT` expected to return other columns | Only the compared columns come back | Join the ids back |
 
 ## Practice
 
-<details><summary>List every customer with no shipped order, showing what they do have, and prove the NOT IN version agrees only because of a NOT NULL column.</summary>
+<details><summary><strong>Medium.</strong> Marketing wants it segmented: never ordered, ordered but everything was cancelled, and ordered successfully. One row per customer.</summary>
+
+Three states, so the query cannot be a filter — it has to classify. Count the
+orders by kind and read the counts.
+
+The sample data has nobody in the middle state, so there would be nothing to
+see. Omar Haddad ordering twice in January and cancelling both gives the
+report something to find:
+
+```sql setup
+CREATE TABLE orders_jan AS
+SELECT id, customer_id, ordered_on, status FROM orders;
+
+INSERT INTO orders_jan (id, customer_id, ordered_on, status) VALUES
+    (114, 8, '2025-01-12', 'cancelled'),
+    (115, 8, '2025-01-20', 'cancelled');
+```
 
 ```sql
 SELECT c.id, c.name,
-       COUNT(o.id)                                          AS total_orders,
-       COALESCE(SUM(o.status = 'shipped'), 0)               AS shipped,
-       COALESCE(GROUP_CONCAT(DISTINCT o.status), '(none)')  AS statuses
-FROM customers   AS c
-LEFT JOIN orders AS o ON o.customer_id = c.id
+       COUNT(o.id) AS orders,
+       COUNT(o.id) FILTER (WHERE o.status <> 'cancelled') AS live_orders,
+       CASE
+           WHEN COUNT(o.id) = 0 THEN 'never ordered'
+           WHEN COUNT(o.id) FILTER (WHERE o.status <> 'cancelled') = 0
+               THEN 'all cancelled'
+           ELSE 'active'
+       END AS segment
+FROM customers AS c
+LEFT JOIN orders_jan AS o ON o.customer_id = c.id
 GROUP BY c.id, c.name
-HAVING COUNT(CASE WHEN o.status = 'shipped' THEN 1 END) = 0
-ORDER BY c.id;
+ORDER BY segment, c.id;
 ```
 
 ```output
-id | name          | total_orders | shipped | statuses
----+---------------+--------------+---------+---------
-5  | Mia Johansson | 1            | 0       | pending
-6  | Tom Becker    | 0            | 0       | (none)
-8  | Omar Haddad   | 0            | 0       | (none)
-(3 rows)
+id | name          | orders | live_orders | segment
+---+---------------+--------+-------------+--------------
+1  | Ana Silva     | 3      | 3           | active
+2  | Ravi Kumar    | 2      | 1           | active
+3  | Lin Wei       | 3      | 3           | active
+4  | Sam Okafor    | 1      | 1           | active
+5  | Mia Johansson | 1      | 1           | active
+7  | Yuki Tanaka   | 2      | 1           | active
+8  | Omar Haddad   | 2      | 0           | all cancelled
+6  | Tom Becker    | 0      | 0           | never ordered
+(8 rows)
 ```
 
-Three customers, each shown with what they actually have. This is the
-`GROUP BY` form of an anti-join: keep every customer with the `LEFT JOIN`,
-then use `HAVING` to require that the count of matching rows is zero.
+Three segments. The middle one is the find: Omar has two orders and nothing
+to show for them. A naive report counts him as somebody who ordered. He is a
+lost customer with a story attached, and needs a different campaign from the
+one Tom needs.
 
-Note `COUNT(CASE WHEN … END) = 0` rather than `SUM(…) = 0` in the `HAVING`.
-Both work here, and the `COUNT` form is immune to the all-`NULL` group that
-`SUM` would return `NULL` for — a customer with no orders at all. `NULL = 0`
-is unknown, so a `SUM`-based `HAVING` would silently drop exactly the
-customers the question is about.
+`COUNT(o.id)` rather than `COUNT(*)` matters here. After the `LEFT JOIN`, Tom
+has one row with nulls in it, so `COUNT(*)` would say he ordered once and the
+first `WHEN` would never fire for anybody.
 
-The advantage of this shape over `NOT EXISTS` is the `statuses` column: it
-answers "why" as well as "who", which is usually the next question.
+`FILTER (WHERE …)` restricts one aggregate without restricting the query.
+Putting `o.status <> 'cancelled'` in the `WHERE` instead would discard the
+cancelled rows entirely, and the `all cancelled` segment would be
+indistinguishable from `never ordered`. MySQL has no `FILTER`; write
+`COUNT(CASE WHEN o.status <> 'cancelled' THEN o.id END)` there.
 
-Now the comparison the page is really about:
+</details>
+
+<details><summary><strong>Hard.</strong> Extend the campaign to dormancy: customers whose last order is older than the median gap between orders across the whole company. Keep the never-ordered.</summary>
+
+Two different scopes on one row — each customer's own last order, and a
+statistic computed over everybody. The statistic has to be built first.
 
 ```sql
-SELECT 'NOT EXISTS' AS method, COUNT(*) AS customers
-FROM customers AS c
-WHERE NOT EXISTS (SELECT 1 FROM orders AS o
-                  WHERE o.customer_id = c.id AND o.status = 'shipped')
-UNION ALL
-SELECT 'NOT IN', COUNT(*)
-FROM customers AS c
-WHERE c.id NOT IN (SELECT customer_id FROM orders WHERE status = 'shipped')
-UNION ALL
-SELECT 'NOT IN, nullable source', COUNT(*)
-FROM customers AS c
-WHERE c.id NOT IN (
-    SELECT CASE WHEN status = 'shipped' THEN customer_id END FROM orders
-);
+WITH gaps AS (
+    SELECT customer_id,
+           julianday(ordered_on)
+             - julianday(LAG(ordered_on) OVER (
+                   PARTITION BY customer_id ORDER BY ordered_on, id
+               )) AS days_since_previous
+    FROM orders
+),
+median_gap AS (
+    SELECT AVG(days_since_previous) AS days
+    FROM (
+        SELECT days_since_previous,
+               ROW_NUMBER() OVER (ORDER BY days_since_previous) AS pos,
+               COUNT(*)     OVER ()                             AS n
+        FROM gaps
+        WHERE days_since_previous IS NOT NULL
+    )
+    WHERE pos IN ((n + 1) / 2, (n + 2) / 2)
+),
+last_order AS (
+    SELECT c.id, c.name, MAX(o.ordered_on) AS last_ordered
+    FROM customers AS c
+    LEFT JOIN orders AS o ON o.customer_id = c.id
+    GROUP BY c.id, c.name
+)
+SELECT l.name,
+       COALESCE(l.last_ordered, 'never') AS last_ordered,
+       CAST(ROUND((SELECT days FROM median_gap)) AS INTEGER) AS median_gap_days,
+       CASE
+           WHEN l.last_ordered IS NULL THEN 'never ordered'
+           WHEN julianday('2025-01-31') - julianday(l.last_ordered)
+                > (SELECT days FROM median_gap) THEN 'dormant'
+           ELSE 'recent'
+       END AS status
+FROM last_order AS l
+ORDER BY status, l.id;
 ```
 
 ```output
-method                  | customers
-------------------------+----------
-NOT EXISTS              | 3
-NOT IN                  | 3
-NOT IN, nullable source | 0
-(3 rows)
+name          | last_ordered | median_gap_days | status
+--------------+--------------+-----------------+--------------
+Ana Silva     | 2024-09-28   | 60              | dormant
+Lin Wei       | 2024-07-14   | 60              | dormant
+Sam Okafor    | 2024-07-30   | 60              | dormant
+Mia Johansson | 2024-09-02   | 60              | dormant
+Yuki Tanaka   | 2024-12-01   | 60              | dormant
+Tom Becker    | never        | 60              | never ordered
+Omar Haddad   | never        | 60              | never ordered
+Ravi Kumar    | 2024-12-15   | 60              | recent
+(8 rows)
 ```
 
-The first two agree at three. The third asks the same question with a
-`CASE` that yields `NULL` for non-shipped orders — a shape that appears
-constantly in real queries — and returns **zero**.
+The never-ordered customers survive because the `CASE` tests for them first.
+A date comparison against `NULL` is unknown, so without that branch they would
+fall to `ELSE 'recent'` and be reported as healthy.
 
-Nothing about that third query looks dangerous. There is no outer join, no
-obvious null handling, and the `CASE` is doing something entirely reasonable.
-It is wrong because `NOT IN` met one `NULL`, and that is the entire failure
-mode worth carrying away from this page.
+`julianday()` converts a date to a number so it can be subtracted. SQLite has
+no date type, so date arithmetic goes through either `julianday` or
+`strftime`; PostgreSQL would subtract the dates directly and MySQL would use
+`DATEDIFF`.
+
+The reference date is written into the query rather than taken from
+`date('now')`. A report whose output changes every time it runs cannot be
+checked against yesterday's, and a published example that moves is worse
+still. In production this is a parameter, not a literal.
+
+`MAX(o.ordered_on)` on a text column works because the dates are stored in
+`YYYY-MM-DD`, where lexical order and chronological order agree. That is the
+whole reason for that format, and it stops being true the moment somebody
+stores a date as a day and month first.
 
 </details>
 
 :::keypoints
-- `NOT EXISTS` is the anti-join that is always null-safe.
-- The `LEFT JOIN ... IS NULL` form works, but only when you test the right table's key.
-- `NOT IN` over anything nullable returns nothing at all — never use it here.
-- A condition about the related rows belongs **inside** the `NOT EXISTS`.
-- A group with no rows cannot be returned by `HAVING`; that is why this needs an outer join.
+- All four forms are the same anti-join; they differ in how nulls reach the logic.
+- `NOT IN` with a nullable subquery returns **zero rows**, not fewer rows.
+- `NOT EXISTS` asks about rows, so a null cannot poison it.
+- In the `LEFT JOIN` form, test the join key or primary key, never a nullable column.
+- `COUNT(child.id)` after a `LEFT JOIN`; `COUNT(*)` counts the invented row.
+- `EXCEPT` is null-safe and can only return the columns it compared.
 :::
