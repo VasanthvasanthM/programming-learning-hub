@@ -182,13 +182,13 @@ export default function Counter() {
   );
 }
 
-export const steps = [{ click: '#inc' }, { wait: 40 }];
+export const steps = [{ click: '#inc' }, { wait: 150 }];
 ```
 
 ```output
 mount: count 0
 click #inc: count 1
-after waiting 40ms: count 1
+after waiting 150ms: count 1
 --- console ---
 after awaiting, count is still 0
 ```
@@ -268,7 +268,7 @@ export default function App() {
   );
 }
 
-export const steps = [{ click: '#go' }, { wait: 40 }];
+export const steps = [{ click: '#go' }, { wait: 150 }];
 
 // StrictMode is off for this one, so the count below is renders, not
 // renders doubled. See the note underneath.
@@ -278,7 +278,7 @@ export const strictMode = false;
 ```output
 mount: a 0 b 0
 click #go: a 0 b 0
-after waiting 40ms: a 1 b 1
+after waiting 150ms: a 1 b 1
 --- console ---
 render 1 - a 0 b 0
 render 2 - a 1 b 1

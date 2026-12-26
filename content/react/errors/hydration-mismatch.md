@@ -114,12 +114,12 @@ export default function Stamp() {
   return <span>{shown}</span>;
 }
 
-export const steps = [{ wait: 30 }];
+export const steps = [{ wait: 150 }];
 ```
 
 ```output
 mount: loading the time
-after waiting 30ms: the browser time, set after hydration
+after waiting 150ms: the browser time, set after hydration
 ```
 
 The first render is the server's answer, so hydration matches. The effect then
