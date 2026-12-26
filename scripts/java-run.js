@@ -217,9 +217,14 @@ try {
   // -encoding so a source file with an em dash in a string literal compiles
   // the same way on a machine whose default charset is not UTF-8.
   // Relative filename, cwd set: see "byte stability" above.
+  // -proc:none skips annotation-processor discovery, which is a measurable
+  // slice of javac's startup and does nothing for these examples: @Override and
+  // @FunctionalInterface are checked by the compiler itself, not by a processor.
+  // Worth having because this track spends a whole javac start per example, and
+  // the harness kills a runner that takes longer than 15s.
   const compiled = runStep(
     JAVAC,
-    ['-encoding', 'UTF-8', '-d', '.', ...flagsFor(source), filename],
+    ['-encoding', 'UTF-8', '-proc:none', '-d', '.', ...flagsFor(source), filename],
     work,
   );
 
