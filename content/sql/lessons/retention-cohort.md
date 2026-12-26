@@ -1,6 +1,6 @@
 ---
 title: Retention cohorts
-description: Grouping users by when they joined and measuring how many come back in each later period, with the triangle shape that shows which cells are not yet knowable.
+description: Building a monthly retention table from signups and activity, why an empty cell and a zero mean different things, and the denominator that makes rates comparable.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,21 +8,37 @@ order: 81
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Assign each user a cohort from their first activity month, then count distinct users per cohort per month offset. The result is a triangle — recent cohorts have no data for later offsets, and those cells must be NULL rather than zero.
+reviewed: 2026-12-26
+answer: Assign each user a cohort from their first activity month, then count distinct active users per cohort per month offset. Divide by the cohort's own size, not by the previous month, and distinguish a true zero from a month that has not happened yet.
 faq:
-  - question: Why is a retention table triangular?
-    answer: Because a cohort that joined last month cannot have month-3 data yet. Those cells are unknown, not zero, and filling them with zero makes retention look worse than it is.
-  - question: Should month 0 always be 100%?
-    answer: Yes, by construction — every user is active in the month they first became active. A month-0 figure below 100% means the cohort size and the activity count disagree.
-  - question: Do I count distinct users or events?
-    answer: Distinct users. Counting events lets one heavy user look like retention, which is the opposite of what the metric is for.
-  - question: How do I handle users active before their cohort month?
-    answer: You cannot have any — the cohort is defined as their first month, so no activity can precede it. If some appears, the cohort assignment is wrong.
+  - question: Should I divide by the cohort size or by the previous month?
+    answer: By the cohort size. Dividing by the previous month gives month-on-month survival, which compounds and cannot be compared across cohorts at a glance.
+  - question: Why do later cohorts have blank cells?
+    answer: Because those months have not happened yet. A blank means no data and a zero means nobody came back, and a report that prints 0 for both is lying about the newest cohort.
+  - question: Should the cohort come from the signup date or the first activity?
+    answer: Whichever the question is about. They differ for anyone who signed up and did not use the product, and that difference is itself worth reporting.
+  - question: Why is month 0 not always 100%?
+    answer: It is 100% by construction when the cohort is defined by first activity. If the cohort comes from the signup date, month 0 is the share who ever used the product at all.
 ---
 
-The standard growth-analytics question. The SQL is a `GROUP BY` with a derived
-column; the difficulty is what the empty cells mean.
+**Difficulty: Hard** · Needs: cohort assignment, month arithmetic, a pivot
+
+Growth wants the triangle. Of the people who started in January, how many were
+still here in February, March and April? Then the same for February's intake,
+and so on.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| Each user belongs to exactly one cohort | Their first month, fixed forever |
+| Count users, not actions | Somebody active twice in March is one retained user |
+| Divide by the cohort's own size | Rates are only comparable against a fixed base |
+| A future month is blank, not zero | The newest cohort has not had its month 3 yet |
+
+Rule 4 is the one that turns a correct query into a misleading report.
+
+## The data
 
 ```sql setup
 CREATE TABLE activity (
@@ -32,416 +48,549 @@ CREATE TABLE activity (
 ) STRICT;
 
 INSERT INTO activity (id, user_id, day) VALUES
-    -- January cohort: users 1, 2, 3
-    (1,  1, '2026-01-05'), (2,  1, '2026-02-11'), (3,  1, '2026-03-20'), (4, 1, '2026-04-02'),
-    (5,  2, '2026-01-12'), (6,  2, '2026-02-03'),
-    (7,  3, '2026-01-28'),
-    -- February cohort: users 4, 5
-    (8,  4, '2026-02-07'), (9,  4, '2026-03-15'), (10, 4, '2026-04-19'),
-    (11, 5, '2026-02-22'),
-    -- March cohort: user 6
-    (12, 6, '2026-03-09'), (13, 6, '2026-04-01'),
-    -- April cohort: user 7
-    (14, 7, '2026-04-14');
+    -- January cohort: 4 users
+    (1,  1, '2026-01-05'), (2,  1, '2026-01-19'), (3,  1, '2026-02-08'),
+    (4,  1, '2026-03-14'), (5,  1, '2026-04-02'),
+    (6,  2, '2026-01-11'), (7,  2, '2026-02-20'),
+    (8,  3, '2026-01-22'),
+    (9,  4, '2026-01-28'), (10, 4, '2026-03-03'),
+    -- February cohort: 3 users
+    (11, 5, '2026-02-02'), (12, 5, '2026-03-09'), (13, 5, '2026-04-17'),
+    (14, 6, '2026-02-14'),
+    (15, 7, '2026-02-26'), (16, 7, '2026-04-21'),
+    -- March cohort: 2 users
+    (17, 8, '2026-03-06'), (18, 8, '2026-04-11'),
+    (19, 9, '2026-03-30'),
+    -- April cohort: 1 user
+    (20, 10, '2026-04-08');
 ```
 
 ```sql
 SELECT user_id,
-       MIN(day)                        AS first_seen,
+       MIN(day)                        AS first_day,
        strftime('%Y-%m', MIN(day))     AS cohort,
-       COUNT(*)                        AS active_days
+       COUNT(DISTINCT strftime('%Y-%m', day)) AS active_months
 FROM activity
 GROUP BY user_id
 ORDER BY user_id;
 ```
 
 ```output
-user_id | first_seen | cohort  | active_days
---------+------------+---------+------------
+user_id | first_day  | cohort  | active_months
+--------+------------+---------+--------------
 1       | 2026-01-05 | 2026-01 | 4
-2       | 2026-01-12 | 2026-01 | 2
-3       | 2026-01-28 | 2026-01 | 1
-4       | 2026-02-07 | 2026-02 | 3
-5       | 2026-02-22 | 2026-02 | 1
-6       | 2026-03-09 | 2026-03 | 2
-7       | 2026-04-14 | 2026-04 | 1
-(7 rows)
+2       | 2026-01-11 | 2026-01 | 2
+3       | 2026-01-22 | 2026-01 | 1
+4       | 2026-01-28 | 2026-01 | 2
+5       | 2026-02-02 | 2026-02 | 3
+6       | 2026-02-14 | 2026-02 | 1
+7       | 2026-02-26 | 2026-02 | 2
+8       | 2026-03-06 | 2026-03 | 2
+9       | 2026-03-30 | 2026-03 | 1
+10      | 2026-04-08 | 2026-04 | 1
+(10 rows)
 ```
 
-Seven users across four monthly cohorts. A user's cohort is **the month of
-their first activity**, and it never changes afterwards — that permanence is
-what makes cohort comparison meaningful.
+Ten users across four monthly cohorts. User 4 is the interesting one: active
+in January and March, and not February — a gap in the middle of a retention
+curve.
 
-A cohort table is a **triangle**: recent cohorts have not existed long enough to
-fill the later columns.
+:::syntax
+```sql
+SELECT cohort, month_offset, COUNT(DISTINCT user_id) AS retained
+FROM (
+    SELECT a.user_id,
+           strftime('%Y-%m', c.first_day) AS cohort,
+           (strftime('%Y', a.day) - strftime('%Y', c.first_day)) * 12
+             + (strftime('%m', a.day) - strftime('%m', c.first_day)) AS month_offset
+    FROM activity AS a
+    JOIN (SELECT user_id, MIN(day) AS first_day FROM activity GROUP BY user_id) AS c
+      ON c.user_id = a.user_id
+)
+GROUP BY cohort, month_offset;
+```
 
-| Rule | Why |
-| --- | --- |
-| Cohort = the user's **first** activity month | It must never change, or nothing is comparable |
-| `COUNT(DISTINCT user_id)` | `COUNT(*)` measures activity, not retention |
-| Month offset by calendar months | Months are not a fixed number of days |
-| Unobservable cells stay **empty** | A zero there reads as a failure |
-| Month 0 is always 100% | Anything else means a join dropped rows |
-
-:::warning
-A cohort table with no empty bottom-right corner is hiding something.
+"Cohort from the first month, offset from the difference, count distinct users."
 :::
 
-## Assigning the cohort and the offset
+## Step 1: assign the cohort
 
 ```sql
-WITH cohorts AS (
-    SELECT user_id, strftime('%Y-%m', MIN(day)) AS cohort
+WITH cohort AS (
+    SELECT user_id,
+           MIN(day) AS first_day,
+           strftime('%Y-%m', MIN(day)) AS cohort_month
     FROM activity GROUP BY user_id
 )
-SELECT a.user_id, c.cohort,
-       strftime('%Y-%m', a.day) AS active_month,
-       (CAST(strftime('%Y', a.day) AS INTEGER) * 12 + CAST(strftime('%m', a.day) AS INTEGER))
-     - (CAST(substr(c.cohort, 1, 4) AS INTEGER) * 12 + CAST(substr(c.cohort, 6, 2) AS INTEGER))
-           AS month_offset
+SELECT cohort_month, COUNT(*) AS cohort_size,
+       group_concat(user_id, ', ') AS users
+FROM cohort
+GROUP BY cohort_month
+ORDER BY cohort_month;
+```
+
+```output
+cohort_month | cohort_size | users
+-------------+-------------+-----------
+2026-01      | 4           | 1, 2, 3, 4
+2026-02      | 3           | 5, 6, 7
+2026-03      | 2           | 8, 9
+2026-04      | 1           | 10
+(4 rows)
+```
+
+Four cohorts of 4, 3, 2 and 1. That falling size is normal for a short
+measurement window, and it is why the denominators have to be per cohort.
+
+## Step 2: the month offset
+
+```sql
+WITH cohort AS (
+    SELECT user_id, MIN(day) AS first_day FROM activity GROUP BY user_id
+)
+SELECT a.user_id,
+       strftime('%Y-%m', c.first_day) AS cohort_month,
+       strftime('%Y-%m', a.day)       AS active_month,
+       (strftime('%Y', a.day) - strftime('%Y', c.first_day)) * 12
+         + (strftime('%m', a.day) - strftime('%m', c.first_day)) AS month_offset
 FROM activity AS a
-JOIN cohorts  AS c ON c.user_id = a.user_id
-ORDER BY c.cohort, a.user_id, a.day;
+JOIN cohort AS c ON c.user_id = a.user_id
+ORDER BY a.user_id, a.day;
 ```
 
 ```output
-user_id | cohort  | active_month | month_offset
---------+---------+--------------+-------------
-1       | 2026-01 | 2026-01      | 0
-1       | 2026-01 | 2026-02      | 1
-1       | 2026-01 | 2026-03      | 2
-1       | 2026-01 | 2026-04      | 3
-2       | 2026-01 | 2026-01      | 0
-2       | 2026-01 | 2026-02      | 1
-3       | 2026-01 | 2026-01      | 0
-4       | 2026-02 | 2026-02      | 0
-4       | 2026-02 | 2026-03      | 1
-4       | 2026-02 | 2026-04      | 2
-5       | 2026-02 | 2026-02      | 0
-6       | 2026-03 | 2026-03      | 0
-6       | 2026-03 | 2026-04      | 1
-7       | 2026-04 | 2026-04      | 0
-(14 rows)
+user_id | cohort_month | active_month | month_offset
+--------+--------------+--------------+-------------
+1       | 2026-01      | 2026-01      | 0
+1       | 2026-01      | 2026-01      | 0
+1       | 2026-01      | 2026-02      | 1
+1       | 2026-01      | 2026-03      | 2
+1       | 2026-01      | 2026-04      | 3
+2       | 2026-01      | 2026-01      | 0
+2       | 2026-01      | 2026-02      | 1
+3       | 2026-01      | 2026-01      | 0
+4       | 2026-01      | 2026-01      | 0
+4       | 2026-01      | 2026-03      | 2
+5       | 2026-02      | 2026-02      | 0
+5       | 2026-02      | 2026-03      | 1
+5       | 2026-02      | 2026-04      | 2
+6       | 2026-02      | 2026-02      | 0
+7       | 2026-02      | 2026-02      | 0
+7       | 2026-02      | 2026-04      | 2
+8       | 2026-03      | 2026-03      | 0
+8       | 2026-03      | 2026-04      | 1
+9       | 2026-03      | 2026-03      | 0
+10      | 2026-04      | 2026-04      | 0
+(20 rows)
 ```
 
-`month_offset` is months since the cohort month: 0 for the joining month, 1
-for the next, and so on. Computing it as `year * 12 + month` on both sides
-avoids date arithmetic entirely — **the difference of two month numbers is the
-number of months between them**, with no calendar edge cases.
-
-Every user has offset 0 somewhere, by construction. A user cannot be active
-before their own first activity.
-
-## The retention table
+The offset is months elapsed, computed as `years * 12 + months`. That
+arithmetic is the part worth copying. Subtracting the month numbers alone
+gives −11 across a year boundary; the `* 12` term fixes it.
 
 ```sql
-WITH cohorts AS (
-    SELECT user_id, strftime('%Y-%m', MIN(day)) AS cohort
-    FROM activity GROUP BY user_id
+SELECT (strftime('%m', '2026-01-15') - strftime('%m', '2025-12-20')) AS months_only,
+       (strftime('%Y', '2026-01-15') - strftime('%Y', '2025-12-20')) * 12
+         + (strftime('%m', '2026-01-15') - strftime('%m', '2025-12-20')) AS correct;
+```
+
+```output
+months_only | correct
+------------+--------
+-11         | 1
+(1 row)
+```
+
+December to January is one month and the naive subtraction says minus eleven.
+
+## The answer
+
+```sql
+WITH cohort AS (
+    SELECT user_id, MIN(day) AS first_day FROM activity GROUP BY user_id
+),
+sized AS (
+    SELECT strftime('%Y-%m', first_day) AS cohort_month, COUNT(*) AS cohort_size
+    FROM cohort GROUP BY strftime('%Y-%m', first_day)
 ),
 offsets AS (
-    SELECT c.cohort, a.user_id,
-           (CAST(strftime('%Y', a.day) AS INTEGER) * 12 + CAST(strftime('%m', a.day) AS INTEGER))
-         - (CAST(substr(c.cohort, 1, 4) AS INTEGER) * 12 + CAST(substr(c.cohort, 6, 2) AS INTEGER))
-               AS month_offset
-    FROM activity AS a JOIN cohorts AS c ON c.user_id = a.user_id
-),
-sizes AS (
-    SELECT cohort, COUNT(DISTINCT user_id) AS cohort_size FROM cohorts GROUP BY cohort
+    SELECT strftime('%Y-%m', c.first_day) AS cohort_month,
+           (strftime('%Y', a.day) - strftime('%Y', c.first_day)) * 12
+             + (strftime('%m', a.day) - strftime('%m', c.first_day)) AS month_offset,
+           a.user_id
+    FROM activity AS a
+    JOIN cohort AS c ON c.user_id = a.user_id
 )
-SELECT s.cohort, s.cohort_size,
-       COUNT(DISTINCT CASE WHEN o.month_offset = 0 THEN o.user_id END) AS m0,
-       COUNT(DISTINCT CASE WHEN o.month_offset = 1 THEN o.user_id END) AS m1,
-       COUNT(DISTINCT CASE WHEN o.month_offset = 2 THEN o.user_id END) AS m2,
-       COUNT(DISTINCT CASE WHEN o.month_offset = 3 THEN o.user_id END) AS m3
-FROM sizes     AS s
-JOIN offsets   AS o ON o.cohort = s.cohort
-GROUP BY s.cohort, s.cohort_size
-ORDER BY s.cohort;
+SELECT o.cohort_month, s.cohort_size, o.month_offset,
+       COUNT(DISTINCT o.user_id) AS retained,
+       ROUND(100.0 * COUNT(DISTINCT o.user_id) / s.cohort_size, 1) AS pct
+FROM offsets AS o
+JOIN sized AS s ON s.cohort_month = o.cohort_month
+GROUP BY o.cohort_month, s.cohort_size, o.month_offset
+ORDER BY o.cohort_month, o.month_offset;
 ```
 
 ```output
-cohort  | cohort_size | m0 | m1 | m2 | m3
---------+-------------+----+----+----+---
-2026-01 | 3           | 3  | 2  | 1  | 1
-2026-02 | 2           | 2  | 1  | 1  | 0
-2026-03 | 1           | 1  | 1  | 0  | 0
-2026-04 | 1           | 1  | 0  | 0  | 0
-(4 rows)
+cohort_month | cohort_size | month_offset | retained | pct
+-------------+-------------+--------------+----------+------
+2026-01      | 4           | 0            | 4        | 100.0
+2026-01      | 4           | 1            | 2        | 50.0
+2026-01      | 4           | 2            | 2        | 50.0
+2026-01      | 4           | 3            | 1        | 25.0
+2026-02      | 3           | 0            | 3        | 100.0
+2026-02      | 3           | 1            | 1        | 33.3
+2026-02      | 3           | 2            | 2        | 66.7
+2026-03      | 2           | 0            | 2        | 100.0
+2026-03      | 2           | 1            | 1        | 50.0
+2026-04      | 1           | 0            | 1        | 100.0
+(10 rows)
 ```
 
-A cohort table, and **every zero in it is a lie**. The April cohort shows 0
-for months 1, 2 and 3 — but April is the last month in the data, so those
-months have not happened yet. Zero means "nobody came back"; the truth is "we
-cannot know".
+Month 0 is 100% for every cohort, and true by construction. The cohort is
+defined by the user's first active month, so everybody is active in it.
 
-## The triangle
+User 4's gap shows as a missing row rather than a zero. January has no row at
+offset 1 for it, and a row at offset 2.
+
+## Reading it as a triangle
 
 ```sql
-WITH cohorts AS (
-    SELECT user_id, strftime('%Y-%m', MIN(day)) AS cohort FROM activity GROUP BY user_id
+WITH cohort AS (
+    SELECT user_id, MIN(day) AS first_day FROM activity GROUP BY user_id
 ),
-bounds AS (
-    SELECT CAST(strftime('%Y', MAX(day)) AS INTEGER) * 12
-         + CAST(strftime('%m', MAX(day)) AS INTEGER) AS last_month FROM activity
-),
-offsets AS (
-    SELECT c.cohort,
-           CAST(substr(c.cohort, 1, 4) AS INTEGER) * 12
-         + CAST(substr(c.cohort, 6, 2) AS INTEGER) AS cohort_month,
-           a.user_id,
-           (CAST(strftime('%Y', a.day) AS INTEGER) * 12 + CAST(strftime('%m', a.day) AS INTEGER))
-         - (CAST(substr(c.cohort, 1, 4) AS INTEGER) * 12 + CAST(substr(c.cohort, 6, 2) AS INTEGER))
-               AS month_offset
-    FROM activity AS a JOIN cohorts AS c ON c.user_id = a.user_id
-),
-sizes AS (
-    SELECT o.cohort, o.cohort_month, COUNT(DISTINCT o.user_id) AS cohort_size
-    FROM offsets AS o WHERE o.month_offset = 0 GROUP BY o.cohort, o.cohort_month
-)
-SELECT s.cohort, s.cohort_size,
-       CASE WHEN s.cohort_month + 0 <= b.last_month
-            THEN COUNT(DISTINCT CASE WHEN o.month_offset = 0 THEN o.user_id END) END AS m0,
-       CASE WHEN s.cohort_month + 1 <= b.last_month
-            THEN COUNT(DISTINCT CASE WHEN o.month_offset = 1 THEN o.user_id END) END AS m1,
-       CASE WHEN s.cohort_month + 2 <= b.last_month
-            THEN COUNT(DISTINCT CASE WHEN o.month_offset = 2 THEN o.user_id END) END AS m2,
-       CASE WHEN s.cohort_month + 3 <= b.last_month
-            THEN COUNT(DISTINCT CASE WHEN o.month_offset = 3 THEN o.user_id END) END AS m3
-FROM sizes   AS s
-JOIN offsets AS o ON o.cohort = s.cohort
-CROSS JOIN bounds AS b
-GROUP BY s.cohort, s.cohort_size, s.cohort_month, b.last_month
-ORDER BY s.cohort;
-```
-
-```output
-cohort  | cohort_size | m0 | m1   | m2   | m3
---------+-------------+----+------+------+-----
-2026-01 | 3           | 3  | 2    | 1    | 1
-2026-02 | 2           | 2  | 1    | 1    | NULL
-2026-03 | 1           | 1  | 1    | NULL | NULL
-2026-04 | 1           | 1  | NULL | NULL | NULL
-(4 rows)
-```
-
-Now it is a triangle. The February cohort has no month-3 figure because month
-3 for February is May, which has not happened; April has only month 0.
-
-**The guard is the whole difference between a retention table and a
-misleading one.** A dashboard that shows 0% for an unobservable cell makes
-every recent cohort look like a disaster.
-
-## As percentages
-
-```sql
-WITH cohorts AS (
-    SELECT user_id, strftime('%Y-%m', MIN(day)) AS cohort FROM activity GROUP BY user_id
-),
-bounds AS (
-    SELECT CAST(strftime('%Y', MAX(day)) AS INTEGER) * 12
-         + CAST(strftime('%m', MAX(day)) AS INTEGER) AS last_month FROM activity
+sized AS (
+    SELECT strftime('%Y-%m', first_day) AS cohort_month, COUNT(*) AS cohort_size
+    FROM cohort GROUP BY strftime('%Y-%m', first_day)
 ),
 offsets AS (
-    SELECT c.cohort,
-           CAST(substr(c.cohort, 1, 4) AS INTEGER) * 12
-         + CAST(substr(c.cohort, 6, 2) AS INTEGER) AS cohort_month,
-           a.user_id,
-           (CAST(strftime('%Y', a.day) AS INTEGER) * 12 + CAST(strftime('%m', a.day) AS INTEGER))
-         - (CAST(substr(c.cohort, 1, 4) AS INTEGER) * 12 + CAST(substr(c.cohort, 6, 2) AS INTEGER))
-               AS month_offset
-    FROM activity AS a JOIN cohorts AS c ON c.user_id = a.user_id
+    SELECT strftime('%Y-%m', c.first_day) AS cohort_month,
+           (strftime('%Y', a.day) - strftime('%Y', c.first_day)) * 12
+             + (strftime('%m', a.day) - strftime('%m', c.first_day)) AS month_offset,
+           a.user_id
+    FROM activity AS a
+    JOIN cohort AS c ON c.user_id = a.user_id
 ),
 grid AS (
-    SELECT o.cohort, o.cohort_month,
-           COUNT(DISTINCT CASE WHEN o.month_offset = 0 THEN o.user_id END) AS n0,
-           COUNT(DISTINCT CASE WHEN o.month_offset = 1 THEN o.user_id END) AS n1,
-           COUNT(DISTINCT CASE WHEN o.month_offset = 2 THEN o.user_id END) AS n2,
-           COUNT(DISTINCT CASE WHEN o.month_offset = 3 THEN o.user_id END) AS n3
-    FROM offsets AS o GROUP BY o.cohort, o.cohort_month
+    SELECT cohort_month, month_offset, COUNT(DISTINCT user_id) AS retained
+    FROM offsets GROUP BY cohort_month, month_offset
 )
-SELECT g.cohort, g.n0 AS users,
-       ROUND(100.0 * g.n0 / g.n0, 0) AS m0_pct,
-       CASE WHEN g.cohort_month + 1 <= b.last_month
-            THEN ROUND(100.0 * g.n1 / g.n0, 0) END AS m1_pct,
-       CASE WHEN g.cohort_month + 2 <= b.last_month
-            THEN ROUND(100.0 * g.n2 / g.n0, 0) END AS m2_pct,
-       CASE WHEN g.cohort_month + 3 <= b.last_month
-            THEN ROUND(100.0 * g.n3 / g.n0, 0) END AS m3_pct
-FROM grid AS g CROSS JOIN bounds AS b
-ORDER BY g.cohort;
+SELECT s.cohort_month, s.cohort_size AS size,
+       MAX(CASE WHEN g.month_offset = 0 THEN g.retained END) AS m0,
+       MAX(CASE WHEN g.month_offset = 1 THEN g.retained END) AS m1,
+       MAX(CASE WHEN g.month_offset = 2 THEN g.retained END) AS m2,
+       MAX(CASE WHEN g.month_offset = 3 THEN g.retained END) AS m3
+FROM sized AS s
+LEFT JOIN grid AS g ON g.cohort_month = s.cohort_month
+GROUP BY s.cohort_month, s.cohort_size
+ORDER BY s.cohort_month;
 ```
 
 ```output
-cohort  | users | m0_pct | m1_pct | m2_pct | m3_pct
---------+-------+--------+--------+--------+-------
-2026-01 | 3     | 100.0  | 67.0   | 33.0   | 33.0
-2026-02 | 2     | 100.0  | 50.0   | 50.0   | NULL
-2026-03 | 1     | 100.0  | 100.0  | NULL   | NULL
-2026-04 | 1     | 100.0  | NULL   | NULL   | NULL
+cohort_month | size | m0 | m1   | m2   | m3
+-------------+------+----+------+------+-----
+2026-01      | 4    | 4  | 2    | 2    | 1
+2026-02      | 3    | 3  | 1    | 2    | NULL
+2026-03      | 2    | 2  | 1    | NULL | NULL
+2026-04      | 1    | 1  | NULL | NULL | NULL
 (4 rows)
 ```
 
-Month 0 is 100% for every cohort, which is the check worth running — it is
-true by construction, so anything else means the cohort size and the
-activity count were computed from different sets.
+The triangle shape is visible: the newest cohort has one cell and the oldest
+has four. Every `NULL` below the diagonal is a month that has not happened.
 
-## Counting users, not events
+| Cell | Meaning |
+| --- | --- |
+| A number | That many users were active |
+| `NULL` above the diagonal | Nobody came back that month |
+| `NULL` below the diagonal | The month has not happened yet |
+
+Both blanks print identically, and they mean opposite things. January's
+`m1 = 3` and April's `m1 = NULL` are a measurement and an absence of one.
+
+:::warning
+`COALESCE(retained, 0)` on a cohort table is the standard mistake. It turns
+"we have not measured this yet" into "nobody retained", and the newest cohorts
+are exactly the ones a growth report is looking at.
+:::
+
+## Separating the two blanks
 
 ```sql
-WITH cohorts AS (
-    SELECT user_id, strftime('%Y-%m', MIN(day)) AS cohort FROM activity GROUP BY user_id
-)
-SELECT c.cohort,
-       COUNT(DISTINCT a.user_id) AS distinct_users,
-       COUNT(*)                  AS activity_rows
-FROM activity AS a JOIN cohorts AS c ON c.user_id = a.user_id
-GROUP BY c.cohort
-ORDER BY c.cohort;
+WITH cohort AS (
+    SELECT user_id, MIN(day) AS first_day FROM activity GROUP BY user_id
+),
+sized AS (
+    SELECT strftime('%Y-%m', first_day) AS cohort_month, COUNT(*) AS cohort_size
+    FROM cohort GROUP BY strftime('%Y-%m', first_day)
+),
+offsets AS (
+    SELECT strftime('%Y-%m', c.first_day) AS cohort_month,
+           (strftime('%Y', a.day) - strftime('%Y', c.first_day)) * 12
+             + (strftime('%m', a.day) - strftime('%m', c.first_day)) AS month_offset,
+           a.user_id
+    FROM activity AS a
+    JOIN cohort AS c ON c.user_id = a.user_id
+),
+grid AS (
+    SELECT cohort_month, month_offset, COUNT(DISTINCT user_id) AS retained
+    FROM offsets GROUP BY cohort_month, month_offset
+),
+spine(month_offset) AS (VALUES (0), (1), (2), (3)),
+latest AS (SELECT strftime('%Y-%m', MAX(day)) AS last_month FROM activity)
+SELECT s.cohort_month, p.month_offset,
+       CASE
+           WHEN (CAST(substr(s.cohort_month, 1, 4) AS INTEGER) * 12
+                 + CAST(substr(s.cohort_month, 6, 2) AS INTEGER) + p.month_offset)
+                >
+                (CAST(substr(l.last_month, 1, 4) AS INTEGER) * 12
+                 + CAST(substr(l.last_month, 6, 2) AS INTEGER))
+           THEN 'not yet'
+           ELSE CAST(COALESCE(g.retained, 0) AS TEXT)
+       END AS cell
+FROM sized AS s
+CROSS JOIN spine AS p
+CROSS JOIN latest AS l
+LEFT JOIN grid AS g
+  ON g.cohort_month = s.cohort_month AND g.month_offset = p.month_offset
+ORDER BY s.cohort_month, p.month_offset;
 ```
 
 ```output
-cohort  | distinct_users | activity_rows
---------+----------------+--------------
-2026-01 | 3              | 7
-2026-02 | 2              | 4
-2026-03 | 1              | 2
-2026-04 | 1              | 1
-(4 rows)
+cohort_month | month_offset | cell
+-------------+--------------+--------
+2026-01      | 0            | 4
+2026-01      | 1            | 2
+2026-01      | 2            | 2
+2026-01      | 3            | 1
+2026-02      | 0            | 3
+2026-02      | 1            | 1
+2026-02      | 2            | 2
+2026-02      | 3            | not yet
+2026-03      | 0            | 2
+2026-03      | 1            | 1
+2026-03      | 2            | not yet
+2026-03      | 3            | not yet
+2026-04      | 0            | 1
+2026-04      | 1            | not yet
+2026-04      | 2            | not yet
+2026-04      | 3            | not yet
+(16 rows)
 ```
 
-The January cohort has 3 users and 7 activity rows. Counting rows instead of
-users would make one enthusiastic user look like retention — which is exactly
-the thing a retention metric exists to avoid measuring.
+Now every cell says what it is. A `0` means measured and nobody returned; a
+`not yet` means the month is in the future.
 
-**`COUNT(DISTINCT user_id)`, always.** It is the difference between "how many
-people came back" and "how much did the people who came back do".
+The `CROSS JOIN` against a spine of offsets is what creates the cells that
+have no data. A `GROUP BY` can only produce rows for data that exists, so the
+empty cells have to be generated and then filled.
+
+Converting `'2026-01'` back into a comparable number is the clumsy part, and
+it is clumsy because the month was stored as text. A schema with a real date
+type, or an integer month number, makes this a subtraction.
 
 ## Why it works
 
-A cohort analysis is a two-dimensional `GROUP BY`: one axis is *when the user
-started*, the other is *how long after starting*. Everything else is
-bookkeeping.
+A cohort table is a two-dimensional grouping where one dimension is derived
+from the data and the other is a difference.
 
-The first axis has to be computed, because the raw data has no cohort column
-— it is derived from each user's `MIN(day)`, and the derivation is what makes
-the cohort stable. A user's first month never changes, so a cohort is a fixed
-population you can track, which is the entire premise of the technique. Define
-the cohort from anything mutable — their current plan, say — and users move
-between cohorts and the comparison becomes meaningless.
+```text
+cohort     ← the user's FIRST month           (one per user, fixed)
+offset     ← this month minus the first month (many per user)
+cell       ← distinct users at that (cohort, offset)
+```
 
-The second axis is a difference of month numbers rather than a date
-subtraction, and the `year * 12 + month` trick is why. Months have different
-lengths, so "three months later" is not a fixed number of days; converting
-both dates to an integer count of months makes the offset exact arithmetic
-with no calendar logic at all.
+The cohort has to be computed before anything else can use it. That is why
+every version above starts with the same `MIN(day) GROUP BY user_id`. The
+value is then joined back onto every activity row, so each row knows when it
+happened and when its user started.
 
-The triangle is the part that separates a correct analysis from a plausible
-one, and it comes from a simple observation: **a cell is observable only if
-its month has already happened.** The January cohort can have a month-3
-figure because April exists in the data; the February cohort cannot, because
-May does not. Reporting zero for those cells confuses "no users returned"
-with "we have not looked yet" — and since recent cohorts are the ones a
-business most wants to judge, that confusion lands exactly where it does the
-most damage.
+Three things make the result correct rather than merely plausible.
+
+**One cohort per user, forever.** The cohort comes from an aggregate over the
+user's whole history, not from the row being counted. Taking it from the row
+would put a user in a new cohort every month, collapsing the triangle into a
+diagonal.
+
+**Distinct users in the cell.** The unit is people. A user active ten times in
+March is one retained user, and `COUNT(DISTINCT user_id)` is the only part of
+the query enforcing that.
+
+**The cohort's own size as the denominator.** Dividing by the previous month
+gives survival between months, and survival compounds. Three consecutive 80%
+months is 51% retention, and the eye reads three 80%s as healthy. Dividing by
+the cohort size makes each column comparable across rows, which is the point
+of drawing a triangle.
+
+The missing cells are not a presentation detail. A `GROUP BY` emits rows only
+for combinations that occur, and both kinds of absence occur as no row at all.
+Only the query can tell them apart, because only the query knows where the
+data ends.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| Zeros in unobservable cells | Recent cohorts look like failures | Leave them empty |
-| `COUNT(*)` instead of `COUNT(DISTINCT user_id)` | Measures activity, not retention | Count users |
-| A cohort derived from something mutable | Users migrate between cohorts and nothing is comparable | Use first activity |
-| Date subtraction for the month offset | Months are not a fixed number of days | Calendar-month arithmetic |
-| Month 0 below 100% | The cohort size and the activity set disagree | Find the join that dropped rows |
-| Reading the table without the triangle | The bottom-right is always empty | Expect it |
+| Cohort taken from the activity row | Users move cohort every month; the triangle flattens | Cohort from `MIN(day)` per user |
+| `COUNT(*)` in the cell | Counts actions; a heavy user inflates their cohort | `COUNT(DISTINCT user_id)` |
+| Dividing by the previous month | Compounding survival, not comparable retention | Divide by cohort size |
+| `COALESCE(retained, 0)` everywhere | Future months report as total churn | Compare against the data's last month |
+| Subtracting month numbers only | Minus eleven across a year boundary | `years * 12 + months` |
+| No spine of offsets | Empty cells vanish and the row shortens | `CROSS JOIN` a generated list |
+| Mixing signup-date and first-activity cohorts | Month 0 is sometimes 100% and sometimes not | Pick one and say which |
 
 ## Practice
 
-<details><summary>Produce the retention triangle with both counts and percentages, and flag cohorts whose month-1 retention beat the average.</summary>
+<details><summary><strong>Medium.</strong> Report the curve rather than the triangle: average retention at each offset across all cohorts that have reached it.</summary>
+
+Averaging down a column is only honest over the cohorts old enough to have
+that column. A cohort with no month 3 must not be averaged in as a zero.
 
 ```sql
-WITH cohorts AS (
-    SELECT user_id, strftime('%Y-%m', MIN(day)) AS cohort FROM activity GROUP BY user_id
+WITH cohort AS (
+    SELECT user_id, MIN(day) AS first_day FROM activity GROUP BY user_id
 ),
-bounds AS (
-    SELECT CAST(strftime('%Y', MAX(day)) AS INTEGER) * 12
-         + CAST(strftime('%m', MAX(day)) AS INTEGER) AS last_month FROM activity
+sized AS (
+    SELECT strftime('%Y-%m', first_day) AS cohort_month, COUNT(*) AS cohort_size
+    FROM cohort GROUP BY strftime('%Y-%m', first_day)
 ),
 offsets AS (
-    SELECT c.cohort,
-           CAST(substr(c.cohort, 1, 4) AS INTEGER) * 12
-         + CAST(substr(c.cohort, 6, 2) AS INTEGER) AS cohort_month,
-           a.user_id,
-           (CAST(strftime('%Y', a.day) AS INTEGER) * 12 + CAST(strftime('%m', a.day) AS INTEGER))
-         - (CAST(substr(c.cohort, 1, 4) AS INTEGER) * 12 + CAST(substr(c.cohort, 6, 2) AS INTEGER))
-               AS month_offset
-    FROM activity AS a JOIN cohorts AS c ON c.user_id = a.user_id
+    SELECT strftime('%Y-%m', c.first_day) AS cohort_month,
+           (strftime('%Y', a.day) - strftime('%Y', c.first_day)) * 12
+             + (strftime('%m', a.day) - strftime('%m', c.first_day)) AS month_offset,
+           a.user_id
+    FROM activity AS a
+    JOIN cohort AS c ON c.user_id = a.user_id
 ),
 grid AS (
-    SELECT cohort, cohort_month,
-           COUNT(DISTINCT CASE WHEN month_offset = 0 THEN user_id END) AS n0,
-           COUNT(DISTINCT CASE WHEN month_offset = 1 THEN user_id END) AS n1,
-           COUNT(DISTINCT CASE WHEN month_offset = 2 THEN user_id END) AS n2
-    FROM offsets GROUP BY cohort, cohort_month
+    SELECT cohort_month, month_offset, COUNT(DISTINCT user_id) AS retained
+    FROM offsets GROUP BY cohort_month, month_offset
 ),
-observable AS (
-    SELECT g.cohort, g.n0,
-           CASE WHEN g.cohort_month + 1 <= b.last_month THEN g.n1 END AS n1,
-           CASE WHEN g.cohort_month + 2 <= b.last_month THEN g.n2 END AS n2
-    FROM grid AS g CROSS JOIN bounds AS b
+spine(month_offset) AS (VALUES (0), (1), (2), (3)),
+eligible AS (
+    SELECT s.cohort_month, s.cohort_size, p.month_offset,
+           COALESCE(g.retained, 0) AS retained
+    FROM sized AS s
+    CROSS JOIN spine AS p
+    LEFT JOIN grid AS g
+      ON g.cohort_month = s.cohort_month AND g.month_offset = p.month_offset
+    WHERE (CAST(substr(s.cohort_month, 1, 4) AS INTEGER) * 12
+           + CAST(substr(s.cohort_month, 6, 2) AS INTEGER) + p.month_offset) <= 2026 * 12 + 4
 )
-SELECT cohort,
-       n0 AS cohort_size,
-       n1 AS returned_m1,
-       n2 AS returned_m2,
-       ROUND(100.0 * n1 / n0) AS m1_pct,
-       ROUND(100.0 * n2 / n0) AS m2_pct,
-       ROUND(AVG(100.0 * n1 / n0) OVER ()) AS avg_m1_pct,
-       CASE WHEN 100.0 * n1 / n0 > AVG(100.0 * n1 / n0) OVER ()
-            THEN 'above average' END AS note
-FROM observable
-ORDER BY cohort;
+SELECT month_offset,
+       COUNT(*)                                         AS cohorts_measured,
+       SUM(cohort_size)                                 AS users_in_base,
+       SUM(retained)                                    AS users_retained,
+       ROUND(100.0 * SUM(retained) / SUM(cohort_size), 1) AS pct
+FROM eligible
+GROUP BY month_offset
+ORDER BY month_offset;
 ```
 
 ```output
-cohort  | cohort_size | returned_m1 | returned_m2 | m1_pct | m2_pct | avg_m1_pct | note
---------+-------------+-------------+-------------+--------+--------+------------+--------------
-2026-01 | 3           | 2           | 1           | 67.0   | 33.0   | 72.0       | NULL
-2026-02 | 2           | 1           | 1           | 50.0   | 50.0   | 72.0       | NULL
-2026-03 | 1           | 1           | NULL        | 100.0  | NULL   | 72.0       | above average
-2026-04 | 1           | NULL        | NULL        | NULL   | NULL   | 72.0       | NULL
+month_offset | cohorts_measured | users_in_base | users_retained | pct
+-------------+------------------+---------------+----------------+------
+0            | 4                | 10            | 10             | 100.0
+1            | 3                | 9             | 4              | 44.4
+2            | 2                | 7             | 4              | 57.1
+3            | 1                | 4             | 1              | 25.0
 (4 rows)
 ```
 
-Four cohorts, with the triangle intact and a comparison against the average.
+The curve does not fall smoothly: 100, 44.4, 57.1, 25.0. Month 2 is higher
+than month 1.
 
-The `AVG(...) OVER ()` is computed over the **observable** cells only, because
-the unobservable ones are `NULL` and `AVG` skips `NULL`s. That is the right
-behaviour and it is worth noticing it happens automatically: April contributes
-nothing to the month-1 average, which is correct, since April has no month-1
-figure to contribute.
+That is not a data error, and it is the reason to print `cohorts_measured`.
+Each row averages a different set of cohorts, so the curve is comparing
+populations rather than tracking one. Month 1 includes the February cohort,
+whose month 1 was poor; month 2 does not include it at all.
 
-Had those cells been zeros, April would have dragged the average down and the
-`above average` flags would be wrong — the same error as before, now
-propagating into a derived statistic rather than just a displayed cell.
+A retention curve built this way is only honest where the cohort set is
+stable. Restricting it to cohorts old enough to have reached the deepest
+offset fixes that, at the cost of discarding most of the data.
 
-```text
-n1 = NULL for April      month 1 has not happened
-AVG OVER () skips NULL   so the benchmark uses only real data
-ROUND(100.0 * n1 / n0)   NULL propagates, so m1_pct is NULL too
+`SUM(retained) / SUM(cohort_size)` is a weighted average, not the average of
+the percentages. The two differ whenever the cohorts are different sizes, and
+they are always different sizes. Averaging percentages gives a four-user
+cohort and a one-user cohort equal say, which is almost never what is wanted.
+
+`cohorts_measured` is in the output for a reason. A 50% figure from four
+cohorts and a 50% figure from one are different claims. A curve that does not
+carry its base invites the reader to trust the thin end.
+
+</details>
+
+<details><summary><strong>Hard.</strong> Distinguish returning from continuous. Report, for each cohort, how many users were active every month since joining, against how many came back after a gap.</summary>
+
+Two different shapes of loyalty hide behind the same retention number. A user
+active in months 0, 1, 2 and 3 and one active in 0 and 3 both count as
+retained at month 3.
+
+```sql
+WITH cohort AS (
+    SELECT user_id, MIN(day) AS first_day FROM activity GROUP BY user_id
+),
+months AS (
+    SELECT DISTINCT a.user_id,
+           strftime('%Y-%m', c.first_day) AS cohort_month,
+           (strftime('%Y', a.day) - strftime('%Y', c.first_day)) * 12
+             + (strftime('%m', a.day) - strftime('%m', c.first_day)) AS month_offset
+    FROM activity AS a
+    JOIN cohort AS c ON c.user_id = a.user_id
+),
+shape AS (
+    SELECT user_id, cohort_month,
+           COUNT(*)        AS months_active,
+           MAX(month_offset) AS last_offset
+    FROM months
+    GROUP BY user_id, cohort_month
+)
+SELECT cohort_month,
+       COUNT(*) AS users,
+       SUM(CASE WHEN months_active = last_offset + 1 THEN 1 ELSE 0 END) AS continuous,
+       SUM(CASE WHEN months_active < last_offset + 1 THEN 1 ELSE 0 END) AS returned_after_gap,
+       group_concat(
+           CASE WHEN months_active < last_offset + 1 THEN user_id END, ', '
+       ) AS gap_users
+FROM shape
+GROUP BY cohort_month
+ORDER BY cohort_month;
 ```
 
-That last line is the useful property: because `NULL` propagates through
-arithmetic, guarding the count once at the `observable` step is enough — every
-percentage and comparison derived from it stays honest without a second guard.
+```output
+cohort_month | users | continuous | returned_after_gap | gap_users
+-------------+-------+------------+--------------------+----------
+2026-01      | 4     | 3          | 1                  | 4
+2026-02      | 3     | 2          | 1                  | 7
+2026-03      | 2     | 2          | 0                  | NULL
+2026-04      | 1     | 1          | 0                  | NULL
+(4 rows)
+```
+
+Two users came back after a gap. User 4 was active in January and March, and
+user 7 in February and April — both skipped the month in between. Everybody
+else who stayed, stayed continuously.
+
+The test is `months_active = last_offset + 1`. A user whose last offset is 3
+has spanned four months, so four active months means no gap and fewer means a
+gap. The `+ 1` is the fencepost, and getting it wrong reports every continuous
+user as having a gap.
+
+`SELECT DISTINCT` in the `months` CTE does the work that `COUNT(DISTINCT …)`
+did in the main query. Without it, user 1's two January rows would count as
+two active months and the gap test would misfire. It is the same discipline,
+applied a step earlier.
+
+What this shows is that "retained at month 3" is not one population. A product
+with many gap-returners has a different problem from one with few, and the
+retention triangle on its own cannot tell them apart.
 
 </details>
 
 :::keypoints
-- The cohort is the user's first activity month, and it must never change.
-- Retention counts **distinct users**, never events.
-- The month offset is calendar months, not a day count divided by 30.
-- Leave unobservable cells empty — a zero there is a lie about the data.
-- Month 0 is 100% by construction; if it is not, a join lost rows.
+- The cohort comes from an aggregate over the user's history, never from the row being counted.
+- The cell counts **distinct users**; `COUNT(*)` counts actions.
+- Divide by the cohort's own size, so columns are comparable across rows.
+- `years * 12 + months`, or the offset goes negative across a year boundary.
+- An empty cell is either "nobody returned" or "not yet measured" — print them differently.
+- `CROSS JOIN` a spine of offsets to create the cells that have no data.
 :::

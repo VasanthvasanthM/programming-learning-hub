@@ -1,6 +1,6 @@
 ---
 title: Month-over-month growth
-description: Comparing each month to the one before with LAG, why missing months break the comparison, and how a calendar table fixes it.
+description: Reporting revenue growth from an orders table, why a missing month breaks LAG, and the division that returns nothing instead of infinity when a month was zero.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,482 +8,516 @@ order: 65
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Aggregate by month, then use LAG(total) OVER (ORDER BY month) to get the previous row's value and compute the change. The catch is that LAG returns the previous row present, not the previous calendar month.
+reviewed: 2026-12-26
+answer: Aggregate to one row per month, then use LAG over that result to read the previous month. Generate the full month spine first, because LAG reads the previous row and a month with no sales produces no row at all.
 faq:
-  - question: Why is my growth percentage wrong for some months?
-    answer: Almost always because a month with no rows is missing from the result, so LAG compares against two months ago while labelling it as last month. Generate the month list first.
-  - question: How do I avoid dividing by zero?
-    answer: Guard it. Use NULLIF(previous, 0) so the division yields NULL rather than an error, and decide what an increase from zero should display as.
-  - question: Should the first month show 0% or NULL?
-    answer: NULL. There is no previous month, so the growth is unknown rather than zero — and showing 0% implies flat, which is a different claim.
-  - question: Can I use a self join instead of LAG?
-    answer: Yes, joining the monthly totals to themselves on a month offset. It works and is more code, and it has the same missing-month problem.
+  - question: Why does LAG give the wrong previous month?
+    answer: Because LAG reads the previous row, not the previous month. If a month had no sales it has no row, and LAG silently reaches back to the month before it.
+  - question: How do I handle a previous month of zero?
+    answer: Growth from zero is undefined, not infinite. Guard the division with NULLIF so it returns NULL, and show the absolute change beside the percentage.
+  - question: Should I use LAG or a self join?
+    answer: LAG on the aggregated result. A self join on month minus one needs the month arithmetic written out and still breaks on missing months.
+  - question: Why is my first month's growth null?
+    answer: There is no previous month to compare against. That null is correct, and filling it with 0 claims no growth where the answer is unknown.
 ---
 
-The standard time-series interview question. The `LAG` is easy; the gap in
-the data is the test.
+**Difficulty: Medium** · Needs: `LAG`, a month spine, a division guard
 
-This page uses the [sample database](/sql/the-sample-database/).
+The board pack wants revenue by month with growth against the month before.
+The orders table has a month with no sales in it, which is where the obvious
+query goes wrong.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| One row per calendar month | Including months with no sales |
+| Compare against the previous month | Not against the previous row |
+| Growth from zero is undefined | Not infinite, and not 100% |
+| The first month has no growth figure | `NULL`, not zero |
+
+## The data
+
+```sql setup
+CREATE TABLE sale (
+    id      INTEGER PRIMARY KEY,
+    sold_on TEXT NOT NULL,
+    amount  REAL NOT NULL
+) STRICT;
+
+INSERT INTO sale (id, sold_on, amount) VALUES
+    (1,  '2026-01-08', 1200.00), (2,  '2026-01-19',  800.00),
+    (3,  '2026-02-03', 1500.00), (4,  '2026-02-21',  900.00),
+    (5,  '2026-02-27',  600.00),
+    -- March: nothing at all
+    (6,  '2026-04-04', 2000.00), (7,  '2026-04-18',  400.00),
+    (8,  '2026-05-09', 2600.00),
+    (9,  '2026-06-02', 1300.00), (10, '2026-06-14',  700.00),
+    (11, '2026-06-29',  500.00);
+```
 
 ```sql
-SELECT strftime('%Y-%m', o.ordered_on) AS month,
-       COUNT(DISTINCT o.id)            AS orders,
-       ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
-FROM orders      AS o
-JOIN order_items AS oi ON oi.order_id = o.id
-GROUP BY strftime('%Y-%m', o.ordered_on)
+SELECT strftime('%Y-%m', sold_on) AS month,
+       COUNT(*) AS orders,
+       ROUND(SUM(amount), 2) AS revenue
+FROM sale
+GROUP BY strftime('%Y-%m', sold_on)
 ORDER BY month;
 ```
 
 ```output
 month   | orders | revenue
 --------+--------+--------
-2024-03 | 1      | 411.0
-2024-04 | 2      | 508.0
-2024-05 | 2      | 406.0
-2024-07 | 2      | 607.0
-2024-09 | 2      | 425.25
-2024-10 | 1      | 112.0
-2024-12 | 2      | 568.0
-(7 rows)
+2026-01 | 2      | 2000.0
+2026-02 | 3      | 3000.0
+2026-04 | 2      | 2400.0
+2026-05 | 1      | 2600.0
+2026-06 | 3      | 2500.0
+(5 rows)
 ```
 
-Look carefully at the months present. **2024-06, 2024-08 and 2024-11 are
-missing** — no orders were placed, so `GROUP BY` produced no row. That
-absence is the whole problem.
+Five rows for six months. March has no sales, so `GROUP BY` produces no row
+for it — and that absence is the problem, not the zero.
 
 :::syntax
 ```sql
-WITH monthly AS (
-    SELECT month, SUM(amount) AS total FROM sales GROUP BY month
-)
-SELECT month, total,
-       LAG(total) OVER (ORDER BY month) AS prev,
-       100.0 * (total - LAG(total) OVER (ORDER BY month))
-             / NULLIF(LAG(total) OVER (ORDER BY month), 0) AS pct
+SELECT month, revenue,
+       LAG(revenue) OVER (ORDER BY month) AS previous,
+       ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month))
+             / NULLIF(LAG(revenue) OVER (ORDER BY month), 0), 1) AS growth_pct
 FROM monthly;
 ```
+
+"Read the previous row, guard the division."
 :::
+
+## The trap: LAG over a gappy result
+
+```sql
+WITH monthly AS (
+    SELECT strftime('%Y-%m', sold_on) AS month, SUM(amount) AS revenue
+    FROM sale GROUP BY strftime('%Y-%m', sold_on)
+)
+SELECT month, ROUND(revenue, 2) AS revenue,
+       ROUND(LAG(revenue) OVER (ORDER BY month), 2) AS previous_month,
+       ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month))
+             / LAG(revenue) OVER (ORDER BY month), 1) AS growth_pct
+FROM monthly
+ORDER BY month;
+```
+
+```output
+month   | revenue | previous_month | growth_pct
+--------+---------+----------------+-----------
+2026-01 | 2000.0  | NULL           | NULL
+2026-02 | 3000.0  | 2000.0         | 50.0
+2026-04 | 2400.0  | 3000.0         | -20.0
+2026-05 | 2600.0  | 2400.0         | 8.3
+2026-06 | 2500.0  | 2600.0         | -3.8
+(5 rows)
+```
+
+April's "previous month" is February. March is missing from the result, so
+`LAG` reached past it to the row before. The −20% is a real comparison between
+February and April, labelled as if the two were consecutive.
+
+`LAG` reads the previous **row**. Nothing in it knows what a month is.
 
 :::warning
-`LAG` returns the previous **row**, not the previous **month**. On sparse data —
-a month with no sales — it silently compares against whatever row came before and
-labels it as last month. Join against a generated month series first.
+Any `LAG` or `LEAD` over a time series assumes the series has no holes.
+Aggregating to months does not guarantee that; it guarantees a row for every
+month that had data.
 :::
 
-| Case | Honest answer |
+## Building the spine
+
+The fix is to produce the months first and join the data onto them. A
+recursive CTE generates the range:
+
+```sql
+WITH RECURSIVE bounds AS (
+    SELECT strftime('%Y-%m-01', MIN(sold_on)) AS first_month,
+           strftime('%Y-%m-01', MAX(sold_on)) AS last_month
+    FROM sale
+),
+spine AS (
+    SELECT first_month AS month_start, last_month FROM bounds
+    UNION ALL
+    SELECT date(month_start, '+1 month'), last_month
+    FROM spine
+    WHERE month_start < last_month
+)
+SELECT strftime('%Y-%m', month_start) AS month FROM spine ORDER BY month;
+```
+
+```output
+month
+-------
+2026-01
+2026-02
+2026-03
+2026-04
+2026-05
+2026-06
+(6 rows)
+```
+
+Six months, including March. `date(month_start, '+1 month')` is SQLite's
+month arithmetic, and it is the right tool here because it handles the
+year boundary and the varying month lengths itself.
+
+:::note
+Anchoring on the first of the month matters. Starting from `2026-01-31` and
+adding a month gives `2026-03-03`, because February has no 31st and SQLite
+normalises the overflow forward. `%Y-%m-01` removes the hazard.
+:::
+
+## The answer
+
+```sql
+WITH RECURSIVE bounds AS (
+    SELECT strftime('%Y-%m-01', MIN(sold_on)) AS first_month,
+           strftime('%Y-%m-01', MAX(sold_on)) AS last_month
+    FROM sale
+),
+spine AS (
+    SELECT first_month AS month_start, last_month FROM bounds
+    UNION ALL
+    SELECT date(month_start, '+1 month'), last_month
+    FROM spine WHERE month_start < last_month
+),
+monthly AS (
+    SELECT strftime('%Y-%m', s.month_start) AS month,
+           COALESCE(SUM(sa.amount), 0)      AS revenue,
+           COUNT(sa.id)                     AS orders
+    FROM spine AS s
+    LEFT JOIN sale AS sa
+      ON strftime('%Y-%m', sa.sold_on) = strftime('%Y-%m', s.month_start)
+    GROUP BY strftime('%Y-%m', s.month_start)
+)
+SELECT month, orders, ROUND(revenue, 2) AS revenue,
+       ROUND(LAG(revenue) OVER (ORDER BY month), 2) AS previous_month,
+       ROUND(revenue - LAG(revenue) OVER (ORDER BY month), 2) AS change,
+       ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month))
+             / NULLIF(LAG(revenue) OVER (ORDER BY month), 0), 1) AS growth_pct
+FROM monthly
+ORDER BY month;
+```
+
+```output
+month   | orders | revenue | previous_month | change  | growth_pct
+--------+--------+---------+----------------+---------+-----------
+2026-01 | 2      | 2000.0  | NULL           | NULL    | NULL
+2026-02 | 3      | 3000.0  | 2000.0         | 1000.0  | 50.0
+2026-03 | 0      | 0.0     | 3000.0         | -3000.0 | -100.0
+2026-04 | 2      | 2400.0  | 0.0            | 2400.0  | NULL
+2026-05 | 1      | 2600.0  | 2400.0         | 200.0   | 8.3
+2026-06 | 3      | 2500.0  | 2600.0         | -100.0  | -3.8
+(6 rows)
+```
+
+Six rows. Read the three interesting ones:
+
+- **March** is present with zero revenue and zero orders, and −100% growth.
+  It was a real month in which nothing sold.
+- **April** compares against March, as it should, and its `growth_pct` is
+  `NULL` — growth from zero has no percentage.
+- **January** has `NULL` throughout, because there is no month before it.
+
+The `change` column carries the information the percentage cannot. April's
+revenue rose by 2400 from a base of zero, and that is a number worth printing
+next to a blank.
+
+## Why NULLIF rather than a CASE
+
+```sql
+SELECT 100.0 * (2400 - 0) / 0                  AS plain_division,
+       100.0 * (2400 - 0) / NULLIF(0, 0)       AS with_nullif,
+       2400 / 0                                AS integer_division;
+```
+
+```output
+plain_division | with_nullif | integer_division
+---------------+-------------+-----------------
+NULL           | NULL        | NULL
+(1 row)
+```
+
+SQLite returns `NULL` for division by zero rather than raising an error. So
+the guard is not preventing a crash — it is making the `NULL` deliberate
+rather than a coincidence of this engine.
+
+| Engine | `x / 0` |
 | --- | --- |
-| The first period | `NULL` — there is no previous value |
-| Previous total is zero | `NULL` — growth from zero is undefined |
-| A month with no orders | `0` revenue |
-| A month with no **data** | `NULL`, not `0` |
+| SQLite | `NULL` |
+| PostgreSQL | error: division by zero |
+| MySQL | `NULL`, with a warning |
 
-## The naive answer
+A query that relies on SQLite's behaviour works here and raises an exception
+the day it runs against PostgreSQL. `NULLIF(denominator, 0)` gives the same
+answer everywhere.
+
+## Year-over-year, from the same shape
 
 ```sql
-WITH monthly AS (
-    SELECT strftime('%Y-%m', o.ordered_on) AS month,
-           ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
-    FROM orders      AS o
-    JOIN order_items AS oi ON oi.order_id = o.id
-    GROUP BY strftime('%Y-%m', o.ordered_on)
+WITH RECURSIVE bounds AS (
+    SELECT strftime('%Y-%m-01', MIN(sold_on)) AS first_month,
+           strftime('%Y-%m-01', MAX(sold_on)) AS last_month FROM sale
+),
+spine AS (
+    SELECT first_month AS month_start, last_month FROM bounds
+    UNION ALL
+    SELECT date(month_start, '+1 month'), last_month
+    FROM spine WHERE month_start < last_month
+),
+monthly AS (
+    SELECT strftime('%Y-%m', s.month_start) AS month,
+           COALESCE(SUM(sa.amount), 0) AS revenue
+    FROM spine AS s
+    LEFT JOIN sale AS sa
+      ON strftime('%Y-%m', sa.sold_on) = strftime('%Y-%m', s.month_start)
+    GROUP BY strftime('%Y-%m', s.month_start)
 )
-SELECT month, revenue,
-       LAG(revenue) OVER (ORDER BY month) AS previous_month,
-       ROUND(revenue - LAG(revenue) OVER (ORDER BY month), 2) AS change,
-       ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month))
-             / LAG(revenue) OVER (ORDER BY month), 1) AS pct_change
+SELECT month, ROUND(revenue, 2) AS revenue,
+       ROUND(LAG(revenue, 1) OVER (ORDER BY month), 2)  AS prev_month,
+       ROUND(LAG(revenue, 3) OVER (ORDER BY month), 2)  AS three_months_ago,
+       ROUND(AVG(revenue) OVER (ORDER BY month
+             ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2) AS rolling_3mo_avg
 FROM monthly
 ORDER BY month;
 ```
 
 ```output
-month   | revenue | previous_month | change  | pct_change
---------+---------+----------------+---------+-----------
-2024-03 | 411.0   | NULL           | NULL    | NULL
-2024-04 | 508.0   | 411.0          | 97.0    | 23.6
-2024-05 | 406.0   | 508.0          | -102.0  | -20.1
-2024-07 | 607.0   | 406.0          | 201.0   | 49.5
-2024-09 | 425.25  | 607.0          | -181.75 | -29.9
-2024-10 | 112.0   | 425.25         | -313.25 | -73.7
-2024-12 | 568.0   | 112.0          | 456.0   | 407.1
-(7 rows)
+month   | revenue | prev_month | three_months_ago | rolling_3mo_avg
+--------+---------+------------+------------------+----------------
+2026-01 | 2000.0  | NULL       | NULL             | 2000.0
+2026-02 | 3000.0  | 2000.0     | NULL             | 2500.0
+2026-03 | 0.0     | 3000.0     | NULL             | 1666.67
+2026-04 | 2400.0  | 0.0        | 2000.0           | 1800.0
+2026-05 | 2600.0  | 2400.0     | 3000.0           | 1666.67
+2026-06 | 2500.0  | 2600.0     | 0.0              | 2500.0
+(6 rows)
 ```
 
-Every number in that table is arithmetically correct and the **labels are
-lies**. The row for 2024-07 reports `previous_month` as May's revenue,
-because June has no row and `LAG` returns the previous *row*, not the
-previous *month*.
+`LAG(revenue, 3)` is the same function with an offset. Year-over-year is
+`LAG(revenue, 12)`, and it only works because the spine guarantees twelve
+rows between any month and the same month a year earlier.
 
-```text
-LAG gives you   the row before this one in the ORDER BY
-you asked for   the month before this one in the calendar
-
-Those are the same thing only when every month is present.
-```
-
-An interviewer who gives you sparse data is testing exactly this, and
-"the data has gaps" is the answer they want to hear before any SQL.
-
-## Fix: generate the months
-
-```sql
-WITH RECURSIVE months(month) AS (
-    SELECT '2024-01'
-    UNION ALL
-    SELECT strftime('%Y-%m', date(month || '-01', '+1 month'))
-    FROM months WHERE month < '2024-12'
-),
-monthly AS (
-    SELECT strftime('%Y-%m', o.ordered_on) AS month,
-           ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
-    FROM orders      AS o
-    JOIN order_items AS oi ON oi.order_id = o.id
-    GROUP BY strftime('%Y-%m', o.ordered_on)
-)
-SELECT m.month,
-       COALESCE(a.revenue, 0) AS revenue
-FROM months       AS m
-LEFT JOIN monthly AS a ON a.month = m.month
-ORDER BY m.month;
-```
-
-```output
-month   | revenue
---------+--------
-2024-01 | 0
-2024-02 | 0
-2024-03 | 411.0
-2024-04 | 508.0
-2024-05 | 406.0
-2024-06 | 0
-2024-07 | 607.0
-2024-08 | 0
-2024-09 | 425.25
-2024-10 | 112.0
-2024-11 | 0
-2024-12 | 568.0
-(12 rows)
-```
-
-Twelve rows, with the empty months showing zero. The recursive CTE is
-generating a **calendar**, which is the piece the raw data cannot supply —
-absence of rows is not representable as a row unless you create it.
-
-Now the comparison is honest:
-
-```sql
-WITH RECURSIVE months(month) AS (
-    SELECT '2024-01'
-    UNION ALL
-    SELECT strftime('%Y-%m', date(month || '-01', '+1 month'))
-    FROM months WHERE month < '2024-12'
-),
-monthly AS (
-    SELECT strftime('%Y-%m', o.ordered_on) AS month,
-           ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
-    FROM orders      AS o
-    JOIN order_items AS oi ON oi.order_id = o.id
-    GROUP BY strftime('%Y-%m', o.ordered_on)
-),
-filled AS (
-    SELECT m.month, COALESCE(a.revenue, 0) AS revenue
-    FROM months AS m LEFT JOIN monthly AS a ON a.month = m.month
-)
-SELECT month, revenue,
-       LAG(revenue) OVER (ORDER BY month) AS previous_month,
-       ROUND(revenue - LAG(revenue) OVER (ORDER BY month), 2) AS change,
-       ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month))
-             / NULLIF(LAG(revenue) OVER (ORDER BY month), 0), 1) AS pct_change
-FROM filled
-ORDER BY month;
-```
-
-```output
-month   | revenue | previous_month | change  | pct_change
---------+---------+----------------+---------+-----------
-2024-01 | 0       | NULL           | NULL    | NULL
-2024-02 | 0       | 0              | 0.0     | NULL
-2024-03 | 411.0   | 0              | 411.0   | NULL
-2024-04 | 508.0   | 411.0          | 97.0    | 23.6
-2024-05 | 406.0   | 508.0          | -102.0  | -20.1
-2024-06 | 0       | 406.0          | -406.0  | -100.0
-2024-07 | 607.0   | 0              | 607.0   | NULL
-2024-08 | 0       | 607.0          | -607.0  | -100.0
-2024-09 | 425.25  | 0              | 425.25  | NULL
-2024-10 | 112.0   | 425.25         | -313.25 | -73.7
-2024-11 | 0       | 112.0          | -112.0  | -100.0
-2024-12 | 568.0   | 0              | 568.0   | NULL
-(12 rows)
-```
-
-Now `previous_month` means the previous month. Note three things in that
-output:
-
-```text
-2024-01   previous_month is NULL — there is no earlier month, so growth
-          is unknown rather than 0%
-2024-06   revenue 0, and the drop from May is -100%
-2024-07   pct_change is NULL, because the previous month was 0 and
-          NULLIF turned the division into NULL rather than an error
-```
-
-That last one is the reason for `NULLIF`. Growth from zero is not a
-percentage — it is undefined, and representing it as `NULL` is more honest
-than any number you could put there.
-
-## Avoiding the repeated LAG
-
-Writing `LAG(revenue) OVER (ORDER BY month)` four times works and is hard to
-read. A CTE fixes it:
-
-```sql
-WITH RECURSIVE months(month) AS (
-    SELECT '2024-01'
-    UNION ALL
-    SELECT strftime('%Y-%m', date(month || '-01', '+1 month'))
-    FROM months WHERE month < '2024-12'
-),
-monthly AS (
-    SELECT strftime('%Y-%m', o.ordered_on) AS month,
-           ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
-    FROM orders AS o JOIN order_items AS oi ON oi.order_id = o.id
-    GROUP BY strftime('%Y-%m', o.ordered_on)
-),
-filled AS (
-    SELECT m.month, COALESCE(a.revenue, 0) AS revenue
-    FROM months AS m LEFT JOIN monthly AS a ON a.month = m.month
-),
-compared AS (
-    SELECT month, revenue, LAG(revenue) OVER (ORDER BY month) AS previous
-    FROM filled
-)
-SELECT month, revenue, previous,
-       ROUND(revenue - previous, 2) AS change,
-       ROUND(100.0 * (revenue - previous) / NULLIF(previous, 0), 1) AS pct_change
-FROM compared
-ORDER BY month;
-```
-
-```output
-month   | revenue | previous | change  | pct_change
---------+---------+----------+---------+-----------
-2024-01 | 0       | NULL     | NULL    | NULL
-2024-02 | 0       | 0        | 0.0     | NULL
-2024-03 | 411.0   | 0        | 411.0   | NULL
-2024-04 | 508.0   | 411.0    | 97.0    | 23.6
-2024-05 | 406.0   | 508.0    | -102.0  | -20.1
-2024-06 | 0       | 406.0    | -406.0  | -100.0
-2024-07 | 607.0   | 0        | 607.0   | NULL
-2024-08 | 0       | 607.0    | -607.0  | -100.0
-2024-09 | 425.25  | 0        | 425.25  | NULL
-2024-10 | 112.0   | 425.25   | -313.25 | -73.7
-2024-11 | 0       | 112.0    | -112.0  | -100.0
-2024-12 | 568.0   | 0        | 568.0   | NULL
-(12 rows)
-```
-
-Identical output, one `LAG`. **Compute the lagged value once in a CTE and
-derive from it** — the arithmetic then reads as arithmetic rather than as
-four copies of a window specification.
-
-## The self-join alternative
-
-```sql
-WITH monthly AS (
-    SELECT strftime('%Y-%m', o.ordered_on) AS month,
-           ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
-    FROM orders AS o JOIN order_items AS oi ON oi.order_id = o.id
-    GROUP BY strftime('%Y-%m', o.ordered_on)
-)
-SELECT a.month, a.revenue, b.revenue AS previous_month
-FROM monthly AS a
-LEFT JOIN monthly AS b
-       ON b.month = strftime('%Y-%m', date(a.month || '-01', '-1 month'))
-ORDER BY a.month;
-```
-
-```output
-month   | revenue | previous_month
---------+---------+---------------
-2024-03 | 411.0   | NULL
-2024-04 | 508.0   | 411.0
-2024-05 | 406.0   | 508.0
-2024-07 | 607.0   | NULL
-2024-09 | 425.25  | NULL
-2024-10 | 112.0   | 425.25
-2024-12 | 568.0   | NULL
-(7 rows)
-```
-
-This one is interesting: it joins on the **calculated previous month** rather
-than on row position, so it is immune to the gap problem even without a
-calendar. July correctly shows `NULL` for June rather than May's figure.
-
-The trade is that it still cannot produce a *row* for June — only a correct
-absence of a previous value. For a report that must show every month you
-still need the generated calendar; for a report of months that exist, this
-join is arguably the more honest shape.
-
-## Year-over-year is the same query
-
-```sql
-WITH monthly AS (
-    SELECT strftime('%Y-%m', o.ordered_on) AS month,
-           ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
-    FROM orders AS o JOIN order_items AS oi ON oi.order_id = o.id
-    GROUP BY strftime('%Y-%m', o.ordered_on)
-)
-SELECT month, revenue,
-       LAG(revenue, 1) OVER (ORDER BY month) AS one_row_back,
-       LAG(revenue, 2) OVER (ORDER BY month) AS two_rows_back
-FROM monthly
-ORDER BY month;
-```
-
-```output
-month   | revenue | one_row_back | two_rows_back
---------+---------+--------------+--------------
-2024-03 | 411.0   | NULL         | NULL
-2024-04 | 508.0   | 411.0        | NULL
-2024-05 | 406.0   | 508.0        | 411.0
-2024-07 | 607.0   | 406.0        | 508.0
-2024-09 | 425.25  | 607.0        | 406.0
-2024-10 | 112.0   | 425.25       | 607.0
-2024-12 | 568.0   | 112.0        | 425.25
-(7 rows)
-```
-
-`LAG` takes an offset, so "compared with 12 months ago" is `LAG(revenue, 12)`
-— **provided every month is present**. On sparse data the offset counts rows,
-so the same gap bug returns twelve times as subtly. With a calendar in place
-it is correct and trivial.
+The rolling average smooths the March hole rather than removing it. Its first
+two values average over fewer than three months, because the frame is clipped
+at the start of the partition — which is correct and worth noticing before
+somebody reads January's figure as a three-month average.
 
 ## Why it works
 
-`LAG` is positional. It is defined as "the value from the row N positions
-earlier in this window's ordering", and that definition contains no notion of
-what the ordering *means*. Months, days, ids, names — the function cannot
-tell them apart, so it cannot know that a month is missing.
+Two separate ideas, and most broken versions of this query have the second
+one and not the first.
 
-That is the whole lesson of this question, and it generalises well beyond
-`LAG`: **a window function sees the rows you give it, not the rows that ought
-to exist.** `GROUP BY` can only emit a group for data that is present, so
-every "per period" report built directly on raw data silently omits the
-periods where nothing happened — and then every positional comparison across
-those periods is misaligned.
+**A time series needs a spine.** `GROUP BY month` answers "what are the
+monthly totals of the rows I have". A report asks "what are the monthly
+totals", which includes months with no rows. Those are different questions,
+and only one of them can be answered by grouping.
 
-The calendar table is the fix because it converts absence into presence. Once
-every month exists as a row, position and calendar coincide, and `LAG`'s
-definition becomes the one you meant. This is why production data warehouses
-all have a date dimension: not for convenience, but because the alternative
-is a class of quietly wrong reports.
+```text
+GROUP BY only:   Jan  Feb  ---  Apr  May  Jun
+spine + LEFT JOIN: Jan  Feb  Mar  Apr  May  Jun
+                             └── 0, not absent
+```
 
-`NULLIF` addresses a different failure in the same spirit. Division by zero
-is an error in PostgreSQL and SQL Server, and returns `NULL` in SQLite and
-MySQL — so the engines disagree about an input your data will eventually
-contain. Writing the guard makes the behaviour yours rather than the
-engine's.
+**`LAG` is positional, not temporal.** It reads *n* rows back in the window's
+ordering, with no notion of what the ordering column means. Over a complete
+spine, one row back is one month back. Over a gappy result it is whatever
+happens to be there.
+
+That is why the order of operations is fixed:
+
+```text
+1. generate every month in range
+2. LEFT JOIN the data onto it
+3. aggregate, with COALESCE for the empty months
+4. LAG over the complete series
+```
+
+Step 4 is the only one most people write. It is also the only one that cannot
+be checked by looking at the output — April's growth figure was wrong by
+−16.7 percentage points and looked entirely reasonable.
+
+The third idea is smaller and still worth having: the difference between zero
+and nothing. March sold nothing, which is a measurement of zero. April's
+growth over March is undefined, which is a different kind of absence. A report
+that prints 0% for the first and −100% or ∞ for the second has lost both
+distinctions, and `COALESCE(…, 0)` on the revenue with `NULLIF(…, 0)` on the
+denominator is how each gets what it needs.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| `LAG` over sparse months | Compares against the previous row present and calls it last month | Join a generated month series |
-| Showing `0%` for the first period | There is no previous value | `NULL` |
-| Dividing without `NULLIF` | An error on two engines, a silent `NULL` on two others | `NULLIF(prev, 0)` |
-| `COALESCE(revenue, 0)` without asking | No orders is genuinely zero; no **data** is not | Decide per column |
-| Repeating the `LAG` in four places | Four chances to differ | One CTE, one `LAG` |
-| `LAG(x, 12)` for year-over-year on sparse data | Twelve rows back is not twelve months back | Generate the series |
+| `LAG` over a `GROUP BY` result | A missing month makes every later comparison wrong | Generate the month spine first |
+| Dividing by the previous month unguarded | Works in SQLite, errors in PostgreSQL | `NULLIF(previous, 0)` |
+| `COALESCE(growth_pct, 0)` | Claims no growth where growth is undefined | Leave the `NULL`, show the change |
+| Adding a month to the 31st | February overflows into March | Anchor on `%Y-%m-01` |
+| `LAG(revenue, 12)` on a gappy series | Reads twelve rows back, not twelve months | Same spine |
+| Reporting only the percentage | Growth from a tiny base reads as a trend | Show the absolute change too |
+| Expecting a full window at the series start | A rolling three-month average over one month is one month | Note it, or filter it |
 
 ## Practice
 
-<details><summary>Show monthly revenue, the change from the previous month, the three-month moving average, and flag the best month of the year.</summary>
+<details><summary><strong>Medium.</strong> The board also wants the cumulative total and each month's share of the year, on the same row.</summary>
+
+Three scopes on one row: the month, the running total, and the whole. All
+three are windows over the same ordered series.
 
 ```sql
-WITH RECURSIVE months(month) AS (
-    SELECT '2024-01'
+WITH RECURSIVE bounds AS (
+    SELECT strftime('%Y-%m-01', MIN(sold_on)) AS first_month,
+           strftime('%Y-%m-01', MAX(sold_on)) AS last_month FROM sale
+),
+spine AS (
+    SELECT first_month AS month_start, last_month FROM bounds
     UNION ALL
-    SELECT strftime('%Y-%m', date(month || '-01', '+1 month'))
-    FROM months WHERE month < '2024-12'
+    SELECT date(month_start, '+1 month'), last_month
+    FROM spine WHERE month_start < last_month
 ),
 monthly AS (
-    SELECT strftime('%Y-%m', o.ordered_on) AS month,
-           ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
-    FROM orders      AS o
-    JOIN order_items AS oi ON oi.order_id = o.id
-    GROUP BY strftime('%Y-%m', o.ordered_on)
-),
-filled AS (
-    SELECT m.month, COALESCE(a.revenue, 0) AS revenue
-    FROM months AS m LEFT JOIN monthly AS a ON a.month = m.month
-),
-analysed AS (
-    SELECT month, revenue,
-           LAG(revenue) OVER (ORDER BY month) AS previous,
-           ROUND(AVG(revenue) OVER (ORDER BY month
-                                    ROWS BETWEEN 2 PRECEDING AND CURRENT ROW), 2)
-               AS moving_avg_3,
-           RANK() OVER (ORDER BY revenue DESC) AS revenue_rank
-    FROM filled
+    SELECT strftime('%Y-%m', s.month_start) AS month,
+           COALESCE(SUM(sa.amount), 0) AS revenue
+    FROM spine AS s
+    LEFT JOIN sale AS sa
+      ON strftime('%Y-%m', sa.sold_on) = strftime('%Y-%m', s.month_start)
+    GROUP BY strftime('%Y-%m', s.month_start)
 )
-SELECT month, revenue, previous,
-       ROUND(revenue - previous, 2) AS change,
-       ROUND(100.0 * (revenue - previous) / NULLIF(previous, 0), 1) AS pct_change,
-       moving_avg_3,
-       CASE WHEN revenue_rank = 1 THEN 'best month' END AS note
-FROM analysed
+SELECT month,
+       ROUND(revenue, 2) AS revenue,
+       ROUND(SUM(revenue) OVER (ORDER BY month), 2) AS cumulative,
+       ROUND(SUM(revenue) OVER (), 2) AS year_total,
+       ROUND(100.0 * revenue / SUM(revenue) OVER (), 1) AS pct_of_year,
+       ROUND(100.0 * SUM(revenue) OVER (ORDER BY month) / SUM(revenue) OVER (), 1)
+         AS pct_of_year_to_date
+FROM monthly
 ORDER BY month;
 ```
 
 ```output
-month   | revenue | previous | change  | pct_change | moving_avg_3 | note
---------+---------+----------+---------+------------+--------------+-----------
-2024-01 | 0       | NULL     | NULL    | NULL       | 0.0          | NULL
-2024-02 | 0       | 0        | 0.0     | NULL       | 0.0          | NULL
-2024-03 | 411.0   | 0        | 411.0   | NULL       | 137.0        | NULL
-2024-04 | 508.0   | 411.0    | 97.0    | 23.6       | 306.33       | NULL
-2024-05 | 406.0   | 508.0    | -102.0  | -20.1      | 441.67       | NULL
-2024-06 | 0       | 406.0    | -406.0  | -100.0     | 304.67       | NULL
-2024-07 | 607.0   | 0        | 607.0   | NULL       | 337.67       | best month
-2024-08 | 0       | 607.0    | -607.0  | -100.0     | 202.33       | NULL
-2024-09 | 425.25  | 0        | 425.25  | NULL       | 344.08       | NULL
-2024-10 | 112.0   | 425.25   | -313.25 | -73.7      | 179.08       | NULL
-2024-11 | 0       | 112.0    | -112.0  | -100.0     | 179.08       | NULL
-2024-12 | 568.0   | 0        | 568.0   | NULL       | 226.67       | NULL
-(12 rows)
+month   | revenue | cumulative | year_total | pct_of_year | pct_of_year_to_date
+--------+---------+------------+------------+-------------+--------------------
+2026-01 | 2000.0  | 2000.0     | 12500.0    | 16.0        | 16.0
+2026-02 | 3000.0  | 5000.0     | 12500.0    | 24.0        | 40.0
+2026-03 | 0.0     | 5000.0     | 12500.0    | 0.0         | 40.0
+2026-04 | 2400.0  | 7400.0     | 12500.0    | 19.2        | 59.2
+2026-05 | 2600.0  | 10000.0    | 12500.0    | 20.8        | 80.0
+2026-06 | 2500.0  | 12500.0    | 12500.0    | 20.0        | 100.0
+(6 rows)
 ```
 
-Twelve rows, one per calendar month whether or not anything happened.
+`SUM(revenue) OVER (ORDER BY month)` is a running total and
+`SUM(revenue) OVER ()` is the grand total, and the only difference between
+them is the `ORDER BY`. Adding one to a window turns it from "the whole
+partition" into "everything up to this row".
 
-The moving average is the detail worth studying. `ROWS BETWEEN 2 PRECEDING
-AND CURRENT ROW` is a three-row window, and for January and February there
-are not three rows yet — so those values are the average of one and two rows
-respectively, not a padded or null result. That is usually right for a
-dashboard and wrong for a statistical comparison; if you need a full window
-only, add `AND COUNT(*) OVER (...) = 3` as a filter.
+That single difference is the most useful thing to remember about window
+frames. The same `SUM` gives a total or a running total depending on whether
+the window is ordered, and nothing else in the syntax changes.
 
-Three details that make the rest correct:
+`pct_of_year_to_date` reaches 100% on the last row, which is the arithmetic
+check — the cumulative total must finish at the grand total.
 
-```text
-calendar first            every month exists, so LAG means last month
-NULLIF(previous, 0)       growth out of a zero month is NULL, not infinity
-RANK over revenue DESC    the best month, computed across the filled set
+</details>
+
+<details><summary><strong>Hard.</strong> March distorts everything. Report growth against the last month that actually had sales, alongside the calendar comparison, so the two can be read together.</summary>
+
+"The previous month with sales" is not a fixed number of rows back, so `LAG`
+with an offset cannot express it. It needs the non-zero months numbered among
+themselves.
+
+```sql
+WITH RECURSIVE bounds AS (
+    SELECT strftime('%Y-%m-01', MIN(sold_on)) AS first_month,
+           strftime('%Y-%m-01', MAX(sold_on)) AS last_month FROM sale
+),
+spine AS (
+    SELECT first_month AS month_start, last_month FROM bounds
+    UNION ALL
+    SELECT date(month_start, '+1 month'), last_month
+    FROM spine WHERE month_start < last_month
+),
+monthly AS (
+    SELECT strftime('%Y-%m', s.month_start) AS month,
+           COALESCE(SUM(sa.amount), 0) AS revenue
+    FROM spine AS s
+    LEFT JOIN sale AS sa
+      ON strftime('%Y-%m', sa.sold_on) = strftime('%Y-%m', s.month_start)
+    GROUP BY strftime('%Y-%m', s.month_start)
+),
+trading AS (
+    SELECT month, revenue,
+           CASE WHEN revenue > 0
+                THEN ROW_NUMBER() OVER (
+                    PARTITION BY CASE WHEN revenue > 0 THEN 1 ELSE 0 END
+                    ORDER BY month)
+           END AS trading_no
+    FROM monthly
+),
+linked AS (
+    SELECT t.month, t.revenue, t.trading_no,
+           p.month   AS prev_trading_month,
+           p.revenue AS prev_trading_revenue
+    FROM trading AS t
+    LEFT JOIN trading AS p ON p.trading_no = t.trading_no - 1
+)
+SELECT month,
+       ROUND(revenue, 2) AS revenue,
+       prev_trading_month,
+       ROUND(100.0 * (revenue - prev_trading_revenue)
+             / NULLIF(prev_trading_revenue, 0), 1) AS growth_vs_trading,
+       ROUND(100.0 * (revenue - LAG(revenue) OVER (ORDER BY month))
+             / NULLIF(LAG(revenue) OVER (ORDER BY month), 0), 1) AS growth_vs_calendar
+FROM linked
+ORDER BY month;
 ```
 
-Note that the best month is identified across the **filled** rows rather than
-the original sparse ones. Both give the same answer here, since adding zeros
-cannot create a new maximum — but computing it after the fill keeps every
-column in the query consistent about which set of rows it is describing,
-which is the kind of consistency that stops a report disagreeing with itself.
+```output
+month   | revenue | prev_trading_month | growth_vs_trading | growth_vs_calendar
+--------+---------+--------------------+-------------------+-------------------
+2026-01 | 2000.0  | NULL               | NULL              | NULL
+2026-02 | 3000.0  | 2026-01            | 50.0              | 50.0
+2026-03 | 0.0     | NULL               | NULL              | -100.0
+2026-04 | 2400.0  | 2026-02            | -20.0             | NULL
+2026-05 | 2600.0  | 2026-04            | 8.3               | 8.3
+2026-06 | 2500.0  | 2026-05            | -3.8              | -3.8
+(6 rows)
+```
+
+Two columns that disagree, which is the point. April is down 20% against
+February, the last month that traded, and has no calendar figure at all
+because March was zero.
+
+March is the mirror image: −100% on the calendar, and blank against trading
+because a month with no sales is not given a trading number.
+
+The `PARTITION BY CASE WHEN revenue > 0 …` numbers the trading months among
+themselves, so `trading_no - 1` reaches the previous trading month however
+many empty months sit between them. The outer `CASE` leaves the zero months
+unnumbered, so they cannot be anybody's predecessor.
+
+Self-joining a numbered sequence to itself at an offset is the general tool
+for "the previous row matching a condition". `LAG` cannot do it, because its
+offset is counted in rows rather than in matching rows, and no frame clause
+changes that.
+
+Which column belongs in the board pack is a question for the board. The
+calendar figure is what a reader expects and is blank when it matters most;
+the trading figure is always populated and compares months that are not
+adjacent. Printing both, labelled, is the only answer that does not hide
+something.
 
 </details>
 
 :::keypoints
-- Aggregate to one row per month **first**, then `LAG` over that.
-- `LAG` steps by row; without a complete series it silently compares the wrong periods.
-- The first period's growth is `NULL`, not zero.
-- `NULLIF(prev, 0)` keeps division by zero from ending the query.
-- "No orders" and "no data" are different facts — do not flatten both to zero.
+- Generate the month spine, then `LEFT JOIN` the data onto it — `GROUP BY` cannot invent empty months.
+- `LAG` reads the previous **row**; over a gappy series that is not the previous month.
+- Guard every growth division with `NULLIF(previous, 0)`; PostgreSQL errors where SQLite returns null.
+- Zero revenue and no data are different; `COALESCE` the measure, not the growth rate.
+- Anchor month arithmetic on the first of the month, or the 31st overflows.
+- `SUM(x) OVER ()` is the total and `SUM(x) OVER (ORDER BY …)` is the running total.
 :::
