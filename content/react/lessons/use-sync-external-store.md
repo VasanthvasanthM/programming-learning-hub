@@ -4,7 +4,7 @@ description: How to subscribe to something outside React without tearing. The th
 kind: lesson
 track: react
 block: E · Performance
-order: 27
+order: 28
 runtime: react
 version: React 19.3.1
 tested: yes

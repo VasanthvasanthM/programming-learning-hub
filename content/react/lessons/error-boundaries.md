@@ -4,7 +4,7 @@ description: What happens when a component throws, why the whole tree disappears
 kind: lesson
 track: react
 block: D · Data and structure
-order: 22
+order: 23
 runtime: react
 version: React 19.3.1
 tested: yes

@@ -103,8 +103,12 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const TSC = join(ROOT, 'node_modules', 'typescript', 'lib', 'tsc.js');
 const MODULES = join(ROOT, 'node_modules');
 
-const TIMEOUT_MS = 25_000;
-const CHROME_TIMEOUT = 20_000;
+// Generous on purpose. Four windows build this repo at once, and a tsc
+// invocation that normally takes two seconds can take ten times that under
+// contention. A timeout here surfaces as "node could not be started", which
+// reads as a broken example rather than a busy machine.
+const TIMEOUT_MS = 90_000;
+const CHROME_TIMEOUT = 60_000;
 
 /** Same search order as html-run.js, which already drives Chrome here. */
 const CHROME_CANDIDATES = [

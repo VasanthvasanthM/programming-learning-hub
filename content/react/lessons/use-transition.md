@@ -4,7 +4,7 @@ description: Two ways to keep the interface responsive while something slow upda
 kind: lesson
 track: react
 block: E · Performance
-order: 26
+order: 27
 runtime: react
 version: React 19.3.1
 tested: yes
