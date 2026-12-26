@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: F · Helm
 order: 52
-runtime: python
-version: Python 3.13
+runtime: helm
+version: Helm 4.1
 tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-26
 answer: A hook is an ordinary manifest with a helm.sh/hook annotation, run at a point in the release lifecycle rather than as part of it. Order them with hook-weight and clean them up with hook-delete-policy. Debug with helm lint, helm template and helm install --dry-run, in that order.
 faq:
   - question: How is a hook different from a normal manifest?
@@ -23,8 +23,8 @@ faq:
     answer: No. It renders locally and never contacts the API server, so it cannot see quotas, admission webhooks, missing CRDs or whether a resource kind exists. Use --dry-run for that.
 ---
 
-Two separate subjects, joined because they meet in practice: **hooks** run work
-at points in the release lifecycle, and they are among the hardest parts of a
+Two separate subjects, joined because they meet in practice. **Hooks** run work
+at points in the release lifecycle. They are also among the hardest parts of a
 chart to debug.
 
 On this page you will learn how to:
@@ -53,39 +53,14 @@ it is removed.
 | --- | --- |
 | `helm lint <chart>` | Static checks — syntax, required fields, conventions |
 | `helm template <chart>` | Render locally. **No cluster, no validation.** |
-| `helm template --debug` | Render even when the result is invalid YAML |
-| `helm template --show-only <file>` | Just one template |
+| `helm template --no-hooks` | Render only what the release itself contains |
 | `helm install --dry-run --debug` | Render **and** validate against the API server |
 | `helm get manifest <release>` | What a release actually applied |
 | `helm get hooks <release>` | Its hook manifests |
 | `helm diff upgrade` | Line-by-line diff against the live release (plugin) |
 | `helm test <release>` | Run the chart's test pods |
 
-## Hooks
-
-**What they do.** An ordinary manifest with an annotation that moves it out of
-the release and into a lifecycle point.
-
-```yaml
-apiVersion: batch/v1
-kind: Job
-metadata:
-  name: {{ .Release.Name }}-migrate
-  annotations:
-    "helm.sh/hook": pre-upgrade
-    "helm.sh/hook-weight": "-5"
-    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
-spec:
-  template:
-    spec:
-      restartPolicy: Never
-      containers:
-        - name: migrate
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          command: ["npm", "run", "migrate"]
-```
-
-The hook points, in the order they occur:
+## The hook points
 
 | Hook | When it runs |
 | --- | --- |
@@ -112,10 +87,270 @@ kind and then by name.
 | `hook-failed` | Delete it after it fails |
 
 :::tip
-The combination in the example — `before-hook-creation,hook-succeeded` — is the
-one worth copying. It tidies up after a success, and still clears a stale object
-if the previous run failed and was left behind for inspection.
+The combination `before-hook-creation,hook-succeeded` is the one worth copying.
+It tidies up after a success. It also clears a stale object left behind by a
+previous failure.
 :::
+
+## Hooks, rendered
+
+**What they do.** An annotation moves an ordinary manifest out of the release and
+into a lifecycle point. Here is a chart with three of them — snapshot, migrate,
+warm — rendered with and without hooks:
+
+```helm
+mkdir -p shop/templates
+cat > shop/Chart.yaml <<'YAML'
+apiVersion: v2
+name: shop
+version: 0.1.0
+YAML
+cat > shop/values.yaml <<'YAML'
+image:
+  repository: shop-api
+  tag: "1.0"
+YAML
+cat > shop/templates/cm.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  tag: {{ .Values.image.tag | quote }}
+YAML
+cat > shop/templates/backup.yaml <<'YAML'
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-backup
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-10"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: backup
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["npm", "run", "backup"]
+YAML
+cat > shop/templates/migrate.yaml <<'YAML'
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["npm", "run", "migrate"]
+YAML
+cat > shop/templates/warm-cache.yaml <<'YAML'
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-warm-cache
+  annotations:
+    "helm.sh/hook": post-upgrade
+    "helm.sh/hook-weight": "10"
+    "helm.sh/hook-delete-policy": hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: warm
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["npm", "run", "warm-cache"]
+YAML
+helm lint shop
+helm template shop shop
+helm template shop shop --no-hooks
+```
+
+```output
+$ mkdir -p shop/templates
+$ cat > shop/Chart.yaml <<'YAML'
+apiVersion: v2
+name: shop
+version: 0.1.0
+YAML
+$ cat > shop/values.yaml <<'YAML'
+image:
+  repository: shop-api
+  tag: "1.0"
+YAML
+$ cat > shop/templates/cm.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  tag: {{ .Values.image.tag | quote }}
+YAML
+$ cat > shop/templates/backup.yaml <<'YAML'
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-backup
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-10"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: backup
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["npm", "run", "backup"]
+YAML
+$ cat > shop/templates/migrate.yaml <<'YAML'
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-migrate
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["npm", "run", "migrate"]
+YAML
+$ cat > shop/templates/warm-cache.yaml <<'YAML'
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Release.Name }}-warm-cache
+  annotations:
+    "helm.sh/hook": post-upgrade
+    "helm.sh/hook-weight": "10"
+    "helm.sh/hook-delete-policy": hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: warm
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command: ["npm", "run", "warm-cache"]
+YAML
+$ helm lint shop
+==> Linting shop
+[INFO] Chart.yaml: icon is recommended
+
+1 chart(s) linted, 0 chart(s) failed
+$ helm template shop shop
+---
+# Source: shop/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-config
+data:
+  tag: "1.0"
+---
+# Source: shop/templates/backup.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shop-backup
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-10"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: backup
+          image: "shop-api:1.0"
+          command: ["npm", "run", "backup"]
+---
+# Source: shop/templates/migrate.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shop-migrate
+  annotations:
+    "helm.sh/hook": pre-upgrade
+    "helm.sh/hook-weight": "-5"
+    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: "shop-api:1.0"
+          command: ["npm", "run", "migrate"]
+---
+# Source: shop/templates/warm-cache.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: shop-warm-cache
+  annotations:
+    "helm.sh/hook": post-upgrade
+    "helm.sh/hook-weight": "10"
+    "helm.sh/hook-delete-policy": hook-succeeded
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: warm
+          image: "shop-api:1.0"
+          command: ["npm", "run", "warm-cache"]
+$ helm template shop shop --no-hooks
+---
+# Source: shop/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-config
+data:
+  tag: "1.0"
+```
+
+Two things that output settles.
+
+**`helm template` renders hooks alongside normal manifests**, so you can read
+them without a cluster. The annotations survive into the rendered object, which
+is where Helm reads them from.
+
+**`--no-hooks` leaves only the ConfigMap.** That is how you see what the release
+itself will contain. The two renders together tell you which objects belong to
+the release and which do not.
+
+The weights decide the sequence. `backup` at `-10` runs before `migrate` at `-5`.
+Both run before the release manifests, and `warm-cache` at `10` runs after:
+
+```text
+   pre-upgrade    weight -10   shop-backup
+   pre-upgrade    weight  -5   shop-migrate
+   ...the release manifests are applied...
+   post-upgrade   weight  10   shop-warm-cache
+```
+
+That is how you sequence "snapshot, then migrate, then deploy, then warm".
 
 ## A hook is not part of the release
 
@@ -126,7 +361,7 @@ are not in the release manifest:
 $ helm get manifest shop -n shop | grep -c "kind: Job"
 0
 $ helm get hooks shop -n shop | grep -c "kind: Job"
-1
+3
 ```
 
 Three consequences, all of which surprise people:
@@ -141,22 +376,15 @@ Three consequences, all of which surprise people:
   work.
 
 :::warning
-The first consequence is the expensive one. A migration run by a `pre-upgrade`
-hook stays applied after a rollback, because the rollback restores the release
-manifest and the hook was never in it. Helm cannot give you transactionality
-across the database and the cluster, and no annotation changes that.
+The first consequence is the expensive one. Helm cannot give you
+transactionality across the database and the cluster, and no annotation changes
+that.
 :::
 
-:::note
-`helm template` does render hooks, which is how you inspect them without a
-cluster. `--no-hooks` leaves them out, so the two together tell you what belongs
-to the release and what does not. The example below shows both.
-:::
+## Why it works — render, then validate
 
-## Why it works — render, then validate, then order
-
-The three debugging commands answer three different questions, and reaching for
-them in the wrong order wastes time.
+The three debugging commands answer three different questions. Reaching for them
+in the wrong order wastes time.
 
 ```text
    helm lint        Is the chart well formed?
@@ -172,151 +400,59 @@ them in the wrong order wastes time.
                     Needs: a live cluster
 ```
 
-Here is `lint`, `template` and hook ordering, all run for real:
+`lint` is the cheapest, and it catches more than syntax. Here it is on a chart
+that dereferences a value that is not there:
 
-```python
-import os, subprocess, tempfile
-
-work = tempfile.mkdtemp()
-
-def helm(*args):
-    done = subprocess.run(["helm", *args], cwd=work, capture_output=True, text=True)
-    return (done.stdout + done.stderr).replace("\r\n", "\n").rstrip()
-
-def write(path, text):
-    full = os.path.join(work, path)
-    os.makedirs(os.path.dirname(full), exist_ok=True)
-    with open(full, "w", newline="\n", encoding="utf-8") as fh:
-        fh.write(text)
-
-write("shop/Chart.yaml", "apiVersion: v2\nname: shop\nversion: 0.1.0\n")
-write("shop/values.yaml", "image:\n  repository: shop-api\n  tag: \"1.0\"\n")
-
-# A normal manifest plus three hooks at different weights.
-write("shop/templates/cm.yaml", """apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: {{ .Release.Name }}-config
-data:
-  a: b
-""")
-for name, weight, hook in [("migrate", "-5", "pre-upgrade"),
-                           ("warm-cache", "10", "post-upgrade"),
-                           ("backup", "-10", "pre-upgrade")]:
-    write(f"shop/templates/{name}.yaml", f"""apiVersion: batch/v1
-kind: Job
-metadata:
-  name: {{{{ .Release.Name }}}}-{name}
-  annotations:
-    "helm.sh/hook": {hook}
-    "helm.sh/hook-weight": "{weight}"
-    "helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded
-spec:
-  template:
-    spec:
-      restartPolicy: Never
-      containers:
-        - name: {name}
-          image: "{{{{ .Values.image.repository }}}}:{{{{ .Values.image.tag }}}}"
-""")
-
-print("--- helm lint ---")
-print(helm("lint", "shop"))
-
-print("\n--- what helm template renders (hooks included) ---")
-out = helm("template", "shop")
-for line in out.split("\n"):
-    if line.startswith("# Source") or line.startswith("kind:"):
-        print("  " + line)
-
-print("\n--- the same with --no-hooks ---")
-out = helm("template", "shop", "--no-hooks")
-for line in out.split("\n"):
-    if line.startswith("# Source") or line.startswith("kind:"):
-        print("  " + line)
-
-# Hook ordering is weight, then kind, then name.
-print("\n--- the order Helm would run them in ---")
-hooks = [
-    {"name": "shop-backup",     "hook": "pre-upgrade",  "weight": -10},
-    {"name": "shop-migrate",    "hook": "pre-upgrade",  "weight": -5},
-    {"name": "shop-warm-cache", "hook": "post-upgrade", "weight": 10},
-]
-for phase in ["pre-upgrade", "post-upgrade"]:
-    in_phase = sorted((h for h in hooks if h["hook"] == phase),
-                      key=lambda h: (h["weight"], h["name"]))
-    print(f"  {phase}:")
-    for h in in_phase:
-        print(f"      weight {h['weight']:>4}  {h['name']}")
-    if phase == "pre-upgrade":
-        print("  ...then the release manifests are applied...")
-
-print("\n--- lint on a chart with a nil value ---")
-write("shop/templates/broken.yaml", """apiVersion: v1
+```helm
+mkdir -p shop/templates
+cat > shop/Chart.yaml <<'YAML'
+apiVersion: v2
+name: shop
+version: 0.1.0
+YAML
+printf 'image:\n  tag: "1.0"\n' > shop/values.yaml
+cat > shop/templates/broken.yaml <<'YAML'
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: {{ .Values.nope.deep }}
-""")
-out = helm("lint", "shop")
-for line in out.split("\n"):
-    if line.strip():
-        print("  " + line.strip())
+YAML
+helm lint shop
 ```
 
 ```output
---- helm lint ---
+$ mkdir -p shop/templates
+$ cat > shop/Chart.yaml <<'YAML'
+apiVersion: v2
+name: shop
+version: 0.1.0
+YAML
+$ printf 'image:\n  tag: "1.0"\n' > shop/values.yaml
+$ cat > shop/templates/broken.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.nope.deep }}
+YAML
+$ helm lint shop
 ==> Linting shop
 [INFO] Chart.yaml: icon is recommended
-
-1 chart(s) linted, 0 chart(s) failed
-
---- what helm template renders (hooks included) ---
-  # Source: shop/templates/cm.yaml
-  kind: ConfigMap
-  # Source: shop/templates/backup.yaml
-  kind: Job
-  # Source: shop/templates/migrate.yaml
-  kind: Job
-  # Source: shop/templates/warm-cache.yaml
-  kind: Job
-
---- the same with --no-hooks ---
-  # Source: shop/templates/cm.yaml
-  kind: ConfigMap
-
---- the order Helm would run them in ---
-  pre-upgrade:
-      weight  -10  shop-backup
-      weight   -5  shop-migrate
-  ...then the release manifests are applied...
-  post-upgrade:
-      weight   10  shop-warm-cache
-
---- lint on a chart with a nil value ---
-  ==> Linting shop
-  [INFO] Chart.yaml: icon is recommended
-  [ERROR] templates/: shop/templates/broken.yaml:4:18
+[ERROR] templates/: shop/templates/broken.yaml:4:18
   executing "shop/templates/broken.yaml" at <.Values.nope.deep>:
-  nil pointer evaluating interface {}.deep
-  Error: 1 chart(s) linted, 1 chart(s) failed
+    nil pointer evaluating interface {}.deep
+
+Error: 1 chart(s) linted, 1 chart(s) failed
 ```
 
-Four things that output settles.
+Two things to note.
 
-**`helm template` renders hooks alongside normal manifests**, so you can read
-them without a cluster — and `--no-hooks` is how you see what the release itself
-will contain.
+**It names the template, the line and the column**, then says exactly what went
+wrong: `nil pointer evaluating interface {}.deep`. That is the class of bug
+`lint` is for, and it costs a second to check.
 
-**The hook order is weight first.** `backup` at `-10` runs before `migrate` at
-`-5`, both before the release manifests, and `warm-cache` at `10` afterwards.
-That is how you sequence "snapshot, then migrate, then deploy, then warm".
-
-**`lint` catches the nil dereference** with the exact template, line and column:
-`nil pointer evaluating interface {}.deep`. That is the class of bug `lint` is
-for, and it costs a second to check.
-
-**`lint` exits non-zero on `[ERROR]`** — the "1 chart(s) failed" line — which is
-what makes it usable in CI. `[INFO]` and `[WARNING]` do not fail it.
+**It exits non-zero on `[ERROR]`** — the `1 chart(s) linted, 1 chart(s) failed`
+line — which is what makes it usable in CI. `[INFO]` and `[WARNING]` do not fail
+it, as the first session's clean lint shows.
 
 Reach for the three checks in this order, cheapest first:
 
@@ -326,27 +462,10 @@ Reach for the three checks in this order, cheapest first:
 | 2 | `helm template --debug` | Template errors, and YAML of the wrong shape | Everything the cluster would object to |
 | 3 | `helm install --dry-run --debug` | Quotas, missing CRDs, admission webhooks, unknown fields | Nothing that happens after the manifests are accepted |
 
-## helm test
+## helm test and helm diff
 
-**What it does.** Runs pods annotated `helm.sh/hook: test` against a deployed
-release. A transcript, since it needs a cluster.
-
-```yaml
-apiVersion: v1
-kind: Pod
-metadata:
-  name: "{{ .Release.Name }}-test-connection"
-  annotations:
-    "helm.sh/hook": test
-    "helm.sh/hook-delete-policy": hook-succeeded
-spec:
-  restartPolicy: Never
-  containers:
-    - name: wget
-      image: busybox:1.36
-      command: ['wget']
-      args: ['{{ .Release.Name }}-shop:80/health']
-```
+**`helm test`** runs pods annotated `helm.sh/hook: test` against a deployed
+release. Both of these need a cluster, so they are transcripts.
 
 ```bash
 $ helm test shop -n shop
@@ -359,18 +478,13 @@ Last Completed: Tue Dec 23 11:48:09 2026
 Phase:          Succeeded
 ```
 
-:::note
-It is a smoke test, not a unit test. It proves the release answers, which is
-genuinely worth having in a pipeline straight after `helm upgrade --atomic`.
-:::
+It is a smoke test, not a unit test. It proves the release answers, which is worth
+having in a pipeline straight after `helm upgrade --atomic`.
 
-## helm diff — see the change before you make it
-
-**What it does.** A plugin, and the one worth installing. Renders the new
+**`helm diff`** is a plugin, and the one worth installing. It renders the new
 manifest and diffs it against the live release.
 
 ```bash
-$ helm plugin install https://github.com/databus23/helm-diff
 $ helm diff upgrade shop ./shop -n shop -f values-prod.yaml
 shop, shop, Deployment (apps) has changed:
   spec:
@@ -396,40 +510,33 @@ Error: UPGRADE FAILED: rendered manifests contain a resource that already exists
 Unable to continue with update: Job "shop-migrate" in namespace "shop" exists
 ```
 
-A previous hook Job was not deleted, and a Job's pod template is immutable, so it
+A previous hook Job was not deleted, and a Job's pod template is immutable. It
 cannot be updated in place. Add
-`"helm.sh/hook-delete-policy": before-hook-creation` and the stale one is removed
-first.
+`"helm.sh/hook-delete-policy": before-hook-creation`.
 
 **"We rolled back and the migration is still applied."**
 
 Correct, and by design. A hook is not in the release manifest, so a rollback
-cannot reverse it. Migrations need their own down-path, or should be written so
-that an older application version still works against the newer schema.
-
-**"`helm template` passes and `helm install` fails."**
-
-`template` never talks to the API server. Re-run as
-`helm install --dry-run --debug`, which validates, and the message will name a
-quota, a missing CRD, an admission webhook or an unknown field.
+cannot reverse it. Migrations need their own down-path, or must be written so an
+older version still works against the newer schema.
 
 **"`helm lint` passes on a chart that cannot install."**
 
-Expected — `lint` is static. It cannot know that your Service's `targetPort`
-does not match the container's port, because both are valid YAML. Lint, then
-template, then dry-run.
+Expected. `lint` is static, so it cannot know that your Service's `targetPort`
+does not match the container's port. Both are valid YAML. Lint, then template,
+then dry-run.
 
 **"A `post-install` hook ran before the pods were ready."**
 
-`post-install` fires once the manifests are applied, not once they are *ready* —
-unless the install used `--wait`. For a hook that genuinely needs a running
-application, either use `--wait` or make the hook itself retry.
+`post-install` fires once the manifests are applied, not once they are *ready*,
+unless the install used `--wait`. For a hook that needs a running application,
+use `--wait` or make the hook retry.
 
 **"How do I see what a deployed release actually contains?"**
 
-`helm get manifest <release>` is the source of truth for the objects, and
-`helm get hooks` for the hooks. Both read from the stored revision, so they
-reflect what Helm applied rather than what the repository currently says.
+`helm get manifest <release>` for the objects, `helm get hooks` for the hooks.
+Both read the stored revision, so they show what Helm applied — not what the
+repository says now.
 
 ## Common mistakes
 
@@ -442,7 +549,6 @@ reflect what Helm applied rather than what the repository currently says.
 | Treating `lint` as sufficient | It is static and cannot see that a `targetPort` matches no container port | Lint, then template, then dry-run |
 | A long migration in a `pre-upgrade` hook with no timeout | The whole upgrade waits on it, and a hung hook blocks the release | Bound the Job with `activeDeadlineSeconds` and set `--timeout` |
 | Looking in `helm get manifest` for a hook | It returns nothing, because hooks are stored separately | `helm get hooks <release>` |
-| Leaving hook objects behind on uninstall | Orphaned Jobs and ConfigMaps stay in the namespace | A delete policy on every hook |
 
 ## Practice
 
@@ -451,28 +557,29 @@ upgrade works. The second fails with "Job already exists". Why, and what are the
 two things you would change?
 
 A completed Job is **not** deleted by default, and a Job's `spec.template` is
-immutable — so on the second upgrade Helm renders the same Job name, finds the
-old object still there, and cannot patch it into the new shape.
+immutable. So the second upgrade renders the same Job name, finds the old object
+still there, and cannot patch it into the new shape.
 
 **First change: a delete policy.** Add
-`"helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded`, which
-removes the previous Job before creating the new one and tidies up after a
-success. `before-hook-creation` alone is enough to fix the error; adding
-`hook-succeeded` stops completed Jobs accumulating.
+`"helm.sh/hook-delete-policy": before-hook-creation,hook-succeeded`. That removes
+the previous Job before creating the new one and tidies up after a success.
+`before-hook-creation` alone fixes the error; `hook-succeeded` stops completed
+Jobs accumulating.
 
 **Second change, and the more important one: do not rely on rollback.** This hook
-runs *before* the manifests, so if the upgrade later fails and rolls back, the
-migration has already been applied and is not reversed. Either write migrations
-that the previous application version can still run against — add a column, do
-not rename one — or own a tested down-migration. The hook mechanism cannot give
-you transactionality across the database and the cluster, and no annotation
-changes that.
+runs *before* the manifests. If the upgrade later fails and rolls back, the
+migration has already been applied and is not reversed.
+
+So write migrations the previous version can still run against: add a column, do
+not rename one. The alternative is owning a tested down-migration.
+
+No annotation gives you transactionality across the database and the cluster.
 
 :::keypoints
-- A hook is an ordinary manifest plus a `helm.sh/hook` annotation that moves it out of the release.
-- `hook-weight` orders hooks lowest first; `hook-delete-policy` decides when they are cleaned up.
-- A rollback restores the release manifest, and a hook was never in it — so a migration is not reversed.
-- `helm get manifest` shows the release; `helm get hooks` shows the hooks. They are stored separately.
-- Debug cheapest first: `lint`, then `template --debug`, then `install --dry-run --debug`.
-- `helm diff upgrade` shows only what changes, which is what a reviewer will actually read.
+- A hook is a normal manifest with a `helm.sh/hook` annotation, run outside the release.
+- `helm template` renders hooks; `--no-hooks` shows what the release itself contains.
+- `hook-weight` orders them lowest first, as a number, then by kind and name.
+- `helm rollback` cannot undo a hook, because the hook was never in the release manifest.
+- A Job hook needs `before-hook-creation`, or the second upgrade fails on an immutable pod template.
+- Lint, then template, then `--dry-run`. Only the last one talks to the cluster.
 :::
