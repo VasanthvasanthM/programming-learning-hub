@@ -1,6 +1,6 @@
 ---
 title: useEffect vs useLayoutEffect
-description: Both run after React updates the DOM. One runs before the browser paints and blocks it; the other runs after. Which to use, and the one case that needs the blocking one.
+description: Both run after React updates the DOM. One runs before the browser paints and blocks it, the other after. Which to use, and the case that needs the blocking one.
 kind: concept
 track: react
 slug: useeffect-vs-uselayouteffect
