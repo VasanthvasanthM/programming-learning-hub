@@ -1,6 +1,6 @@
 ---
 title: Walking a manager chain
-description: Recursive CTEs for hierarchies, building the path from root to leaf, computing depth, and the cycle that makes a recursive query run forever.
+description: Building the reporting line for every employee with a recursive CTE, the cycle that runs forever, and the depth guard that turns a hang into a result.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,482 +8,549 @@ order: 80
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Use WITH RECURSIVE — an anchor query selecting the roots, then a recursive query joining the table to the previous iteration. Carry a depth counter and a path string, and guard against cycles or the query never terminates.
+reviewed: 2026-12-26
+answer: Use a recursive CTE anchored on the people with no manager, joining each level to the one above and carrying the depth and the path. A cycle in the data makes it run forever, so guard with a depth limit or check the path before following an edge.
 faq:
   - question: Why does my recursive query never finish?
-    answer: Almost certainly a cycle in the data — A reports to B who reports to A. Carry the path and add a condition that stops when a node reappears in it.
-  - question: Why does the anchor need WHERE manager_id IS NULL?
-    answer: It selects the roots. Without it the anchor returns every row and the recursion builds a chain from each one, producing duplicates rather than a tree.
-  - question: How deep can a recursive CTE go?
-    answer: Unbounded by default. PostgreSQL and SQL Server have recursion limits you can set; SQLite has none, so an explicit depth guard is worth adding.
-  - question: Can I find all reports of one manager rather than the whole tree?
-    answer: Yes — make that manager the anchor instead of the roots, and the recursion walks downward from there.
+    answer: Almost always a cycle — two people managing each other, directly or through a chain. The recursion follows the loop forever because each pass produces new rows.
+  - question: Should the anchor be the top or the employee?
+    answer: Either. Anchoring at the top and walking down gives everybody's depth in one pass. Anchoring at one employee and walking up gives just that person's chain.
+  - question: How do I stop a cycle without a depth limit?
+    answer: Carry the path of visited ids and refuse to follow an edge whose target is already in it. That terminates on the real shape of the data rather than on a guessed number.
+  - question: Does this work in MySQL?
+    answer: Yes from 8.0, with the same WITH RECURSIVE syntax. Older MySQL has no recursive CTE at all and needs a stored procedure or a loop in application code.
 ---
 
-The standard hierarchy question, and the one that separates people who have
-used `WITH RECURSIVE` from people who have read about it.
+**Difficulty: Hard** · Tables: `employees` · Needs: `WITH RECURSIVE`
 
-This page uses the [sample database](/sql/the-sample-database/), whose
-`employees` table has a `manager_id` pointing back at itself.
+HR wants the full reporting line for everybody: who they report to, how far
+they sit from the top, and the whole chain written out.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| Every employee, with their depth | An org chart needs levels |
+| The whole chain, not just the manager | "Reports to Dana via Mei" is the useful answer |
+| The person at the top has depth 0 | They report to nobody |
+| Bad data must not hang the query | A cycle is a data error, not a reason to stop |
+
+## The data
+
+This page uses the [sample database](/sql/the-sample-database/).
 
 ```sql
-SELECT id, name, department, manager_id FROM employees ORDER BY id;
+SELECT e.id, e.name, e.department, e.manager_id, m.name AS manager
+FROM employees AS e
+LEFT JOIN employees AS m ON m.id = e.manager_id
+ORDER BY e.id;
 ```
 
 ```output
-id | name           | department  | manager_id
----+----------------+-------------+-----------
-1  | Dana Reed      | Executive   | NULL
-2  | Paul Mensah    | Sales       | 1
-3  | Ines Costa     | Sales       | 2
-4  | Jon Alvarez    | Sales       | 2
-5  | Mei Chen       | Engineering | 1
-6  | Arjun Nair     | Engineering | 5
-7  | Sara Lindqvist | Engineering | 5
-8  | Tariq Aziz     | Engineering | 5
-9  | Nia Mwangi     | Support     | 1
-10 | Leo Fischer    | Support     | 9
+id | name           | department  | manager_id | manager
+---+----------------+-------------+------------+------------
+1  | Dana Reed      | Executive   | NULL       | NULL
+2  | Paul Mensah    | Sales       | 1          | Dana Reed
+3  | Ines Costa     | Sales       | 2          | Paul Mensah
+4  | Jon Alvarez    | Sales       | 2          | Paul Mensah
+5  | Mei Chen       | Engineering | 1          | Dana Reed
+6  | Arjun Nair     | Engineering | 5          | Mei Chen
+7  | Sara Lindqvist | Engineering | 5          | Mei Chen
+8  | Tariq Aziz     | Engineering | 5          | Mei Chen
+9  | Nia Mwangi     | Support     | 1          | Dana Reed
+10 | Leo Fischer    | Support     | 9          | Nia Mwangi
 (10 rows)
 ```
 
-Dana Reed has no manager — she is the root. Everybody else hangs below her,
-directly or through somebody.
+Dana Reed has no manager — a null foreign key, which is what makes the
+`LEFT JOIN` necessary. One join gets one level. The question asks for all of
+them.
 
 :::syntax
 ```sql
 WITH RECURSIVE chain AS (
-    SELECT id, name, 1 AS depth, '/' || id || '/' AS path
-    FROM employees WHERE manager_id IS NULL          -- the anchor: the roots
-
+    SELECT id, name, 0 AS depth FROM employees WHERE manager_id IS NULL
     UNION ALL
-
-    SELECT e.id, e.name, c.depth + 1, c.path || e.id || '/'
-    FROM employees e
-    JOIN chain c ON e.manager_id = c.id              -- the step
-    WHERE c.depth < 20                               -- the cycle guard
-      AND c.path NOT LIKE '%/' || e.id || '/%'
+    SELECT e.id, e.name, c.depth + 1
+    FROM employees AS e JOIN chain AS c ON c.id = e.manager_id
 )
 SELECT * FROM chain;
 ```
+
+"Start at the top, then join each level to the one above."
 :::
 
-| Part | Gets wrong when |
-| --- | --- |
-| Anchor | No `WHERE manager_id IS NULL` — every row becomes a root |
-| `UNION ALL` | `UNION` deduplicates each round and can hide a cycle |
-| Join direction | Reversed gives an empty result, or an endless walk upward |
-| Path matching | `'%1%'` matches 11, 21, 100 — **delimit** it |
-| Depth | Unbounded on user-supplied data runs forever |
-
-## The shape of a recursive CTE
-
-```text
-WITH RECURSIVE tree AS (
-    SELECT ... FROM employees WHERE manager_id IS NULL     -- anchor: the roots
-    UNION ALL
-    SELECT ... FROM employees JOIN tree ON ...             -- recursive step
-)
-SELECT * FROM tree;
-```
-
-The anchor runs once. The recursive step then runs repeatedly, each time
-seeing only the rows the **previous** iteration produced, until an iteration
-produces nothing.
-
-## Walking down from the root
+## The answer
 
 ```sql
 WITH RECURSIVE chain AS (
-    SELECT id, name, manager_id, 1 AS depth
+    SELECT id, name, department, 0 AS depth, name AS path
     FROM employees
     WHERE manager_id IS NULL
 
     UNION ALL
 
-    SELECT e.id, e.name, e.manager_id, c.depth + 1
+    SELECT e.id, e.name, e.department, c.depth + 1, c.path || ' > ' || e.name
     FROM employees AS e
-    JOIN chain     AS c ON c.id = e.manager_id
+    JOIN chain AS c ON c.id = e.manager_id
 )
-SELECT depth, id, name, manager_id FROM chain ORDER BY depth, id;
-```
-
-```output
-depth | id | name           | manager_id
-------+----+----------------+-----------
-1     | 1  | Dana Reed      | NULL
-2     | 2  | Paul Mensah    | 1
-2     | 5  | Mei Chen       | 1
-2     | 9  | Nia Mwangi     | 1
-3     | 3  | Ines Costa     | 2
-3     | 4  | Jon Alvarez    | 2
-3     | 6  | Arjun Nair     | 5
-3     | 7  | Sara Lindqvist | 5
-3     | 8  | Tariq Aziz     | 5
-3     | 10 | Leo Fischer    | 9
-(10 rows)
-```
-
-Three levels. Depth 1 is Dana; depth 2 is everybody reporting to her; depth 3
-is their reports.
-
-`depth` is carried rather than computed — each iteration adds one to whatever
-the parent had. That is the general pattern for anything a recursive CTE needs
-to accumulate.
-
-## The path from the root
-
-```sql
-WITH RECURSIVE chain AS (
-    SELECT id, name, manager_id, 1 AS depth, name AS path
-    FROM employees
-    WHERE manager_id IS NULL
-
-    UNION ALL
-
-    SELECT e.id, e.name, e.manager_id, c.depth + 1,
-           c.path || ' > ' || e.name
-    FROM employees AS e
-    JOIN chain     AS c ON c.id = e.manager_id
-)
-SELECT depth, name, path FROM chain ORDER BY path;
-```
-
-```output
-depth | name           | path
-------+----------------+--------------------------------------
-1     | Dana Reed      | Dana Reed
-2     | Mei Chen       | Dana Reed > Mei Chen
-3     | Arjun Nair     | Dana Reed > Mei Chen > Arjun Nair
-3     | Sara Lindqvist | Dana Reed > Mei Chen > Sara Lindqvist
-3     | Tariq Aziz     | Dana Reed > Mei Chen > Tariq Aziz
-2     | Nia Mwangi     | Dana Reed > Nia Mwangi
-3     | Leo Fischer    | Dana Reed > Nia Mwangi > Leo Fischer
-2     | Paul Mensah    | Dana Reed > Paul Mensah
-3     | Ines Costa     | Dana Reed > Paul Mensah > Ines Costa
-3     | Jon Alvarez    | Dana Reed > Paul Mensah > Jon Alvarez
-(10 rows)
-```
-
-Ordering by the path string gives the tree in reading order — each manager
-immediately followed by their reports. That is worth knowing: **a path column
-is also a sort key**, and it is how you render an indented org chart without
-any client-side work.
-
-```sql
-WITH RECURSIVE chain AS (
-    SELECT id, name, manager_id, 1 AS depth, name AS path
-    FROM employees WHERE manager_id IS NULL
-    UNION ALL
-    SELECT e.id, e.name, e.manager_id, c.depth + 1, c.path || ' > ' || e.name
-    FROM employees AS e JOIN chain AS c ON c.id = e.manager_id
-)
-SELECT substr('                    ', 1, (depth - 1) * 3) || name AS org_chart,
-       depth
+SELECT depth, id, name, department, path
 FROM chain
 ORDER BY path;
 ```
 
 ```output
-org_chart            | depth
----------------------+------
-Dana Reed            | 1
-   Mei Chen          | 2
-      Arjun Nair     | 3
-      Sara Lindqvist | 3
-      Tariq Aziz     | 3
-   Nia Mwangi        | 2
-      Leo Fischer    | 3
-   Paul Mensah       | 2
-      Ines Costa     | 3
-      Jon Alvarez    | 3
+depth | id | name           | department  | path
+------+----+----------------+-------------+--------------------------------------
+0     | 1  | Dana Reed      | Executive   | Dana Reed
+1     | 5  | Mei Chen       | Engineering | Dana Reed > Mei Chen
+2     | 6  | Arjun Nair     | Engineering | Dana Reed > Mei Chen > Arjun Nair
+2     | 7  | Sara Lindqvist | Engineering | Dana Reed > Mei Chen > Sara Lindqvist
+2     | 8  | Tariq Aziz     | Engineering | Dana Reed > Mei Chen > Tariq Aziz
+1     | 9  | Nia Mwangi     | Support     | Dana Reed > Nia Mwangi
+2     | 10 | Leo Fischer    | Support     | Dana Reed > Nia Mwangi > Leo Fischer
+1     | 2  | Paul Mensah    | Sales       | Dana Reed > Paul Mensah
+2     | 3  | Ines Costa     | Sales       | Dana Reed > Paul Mensah > Ines Costa
+2     | 4  | Jon Alvarez    | Sales       | Dana Reed > Paul Mensah > Jon Alvarez
 (10 rows)
 ```
 
-The same data with indentation derived from `depth`. One query, no application
-code.
+Every employee, with their depth and their line to the top. Leo Fischer is at
+depth 2 through Nia Mwangi, and the four engineers sit under Mei Chen.
 
-## Upward: one person's chain of command
+Three pieces make it work:
 
-Reverse the join and the anchor, and the recursion walks the other way:
+- **The anchor** selects the people with no manager. It runs once.
+- **`UNION ALL`** adds each new level to the result.
+- **The recursive join** matches an employee to a row already in `chain`,
+  which is how the next level is found.
+
+`c.depth + 1` and `c.path || ' > ' || e.name` are accumulators. Each level
+reads the previous level's value and extends it, which is the only way a
+recursive CTE can carry state.
+
+:::note
+`UNION ALL` rather than `UNION`. `UNION` de-duplicates on every pass, which is
+slower and — worse — can mask a cycle by silently discarding the repeat it
+would otherwise produce forever.
+:::
+
+## Walking up from one person
+
+The same shape, anchored differently:
 
 ```sql
 WITH RECURSIVE up AS (
-    SELECT id, name, manager_id, 1 AS level
+    SELECT id, name, manager_id, 0 AS steps
     FROM employees
-    WHERE name = 'Tariq Aziz'
+    WHERE name = 'Leo Fischer'
 
     UNION ALL
 
-    SELECT m.id, m.name, m.manager_id, u.level + 1
+    SELECT m.id, m.name, m.manager_id, u.steps + 1
     FROM employees AS m
-    JOIN up        AS u ON m.id = u.manager_id
+    JOIN up AS u ON u.manager_id = m.id
 )
-SELECT level, name FROM up ORDER BY level;
+SELECT steps, name FROM up ORDER BY steps;
 ```
 
 ```output
-level | name
-------+-----------
-1     | Tariq Aziz
-2     | Mei Chen
-3     | Dana Reed
+steps | name
+------+------------
+0     | Leo Fischer
+1     | Nia Mwangi
+2     | Dana Reed
 (3 rows)
 ```
 
-Tariq, then his manager, then hers. The only differences from the downward
-version are the anchor — one specific person rather than the roots — and the
-direction of the join condition.
+Three rows, because Leo is two levels down. The join condition is reversed —
+`u.manager_id = m.id` rather than `c.id = e.manager_id` — and that reversal is
+the whole difference between walking up and walking down.
 
-```text
-downward   JOIN tree ON tree.id = employees.manager_id   (children of known)
-upward     JOIN tree ON employees.id = tree.manager_id   (parent of known)
-```
+| Direction | Anchor | Join |
+| --- | --- | --- |
+| Down, everybody | `manager_id IS NULL` | `chain.id = e.manager_id` |
+| Up, one person | `WHERE name = …` | `up.manager_id = m.id` |
 
-Getting those backwards gives an empty result or an infinite loop, and it is
-the most common mistake after cycles.
-
-## All reports of one manager
-
-```sql
-WITH RECURSIVE reports AS (
-    SELECT id, name, manager_id, 0 AS levels_below
-    FROM employees WHERE name = 'Mei Chen'
-
-    UNION ALL
-
-    SELECT e.id, e.name, e.manager_id, r.levels_below + 1
-    FROM employees AS e JOIN reports AS r ON r.id = e.manager_id
-)
-SELECT levels_below, name FROM reports WHERE levels_below > 0 ORDER BY name;
-```
-
-```output
-levels_below | name
--------------+---------------
-1            | Arjun Nair
-1            | Sara Lindqvist
-1            | Tariq Aziz
-(3 rows)
-```
-
-Mei Chen's three direct reports. `levels_below > 0` excludes the anchor row —
-she is not her own report — and keeping her in the CTE is what lets the
-recursion start.
-
-## Aggregating over the tree
-
-```sql
-WITH RECURSIVE chain AS (
-    SELECT id, name, manager_id, salary, 1 AS depth
-    FROM employees WHERE manager_id IS NULL
-    UNION ALL
-    SELECT e.id, e.name, e.manager_id, e.salary, c.depth + 1
-    FROM employees AS e JOIN chain AS c ON c.id = e.manager_id
-)
-SELECT depth,
-       COUNT(*)              AS people,
-       SUM(salary)           AS payroll,
-       ROUND(AVG(salary))    AS average_salary,
-       GROUP_CONCAT(name, ', ') AS who
-FROM chain
-GROUP BY depth
-ORDER BY depth;
-```
-
-```output
-depth | people | payroll | average_salary | who
-------+--------+---------+----------------+-----------------------------------------------------------------------------
-1     | 1      | 185000  | 185000.0       | Dana Reed
-2     | 3      | 327000  | 109000.0       | Mei Chen, Nia Mwangi, Paul Mensah
-3     | 6      | 592000  | 98667.0        | Arjun Nair, Sara Lindqvist, Tariq Aziz, Leo Fischer, Ines Costa, Jon Alvarez
-(3 rows)
-```
-
-A recursive CTE is an ordinary table expression once built, so everything —
-`GROUP BY`, joins, window functions — applies to it normally. That is the
-point of the construct: it turns a hierarchy into rows, and rows are what SQL
-is good at.
+Walking up one chain reads a handful of rows. Walking down reads the whole
+tree. For "who does this person report to" the upward form is the one to
+write.
 
 ## The cycle
 
+Real org data contains cycles. A reorganisation leaves two directors managing
+each other, or an import sets a manager to the wrong id:
+
+```sql setup
+CREATE TABLE staff (
+    id         INTEGER PRIMARY KEY,
+    name       TEXT NOT NULL,
+    manager_id INTEGER
+) STRICT;
+
+INSERT INTO staff (id, name, manager_id) VALUES
+    (1, 'Dana Reed',  NULL),
+    (2, 'Paul Mensah',   1),
+    (3, 'Ines Costa',    2),
+    -- a cycle: 4 and 5 manage each other
+    (4, 'Ada Fenn',      5),
+    (5, 'Bo Ikeda',      4);
+```
+
+Five people, and two of them are in a loop that reaches nobody at the top.
+
 ```sql
-WITH RECURSIVE cyclic(id, name, manager_id) AS (
-    VALUES (1, 'Ada', 2), (2, 'Bruno', 1)
-),
-walk AS (
-    SELECT id, name, manager_id, 1 AS depth, ',' || id || ',' AS seen
-    FROM cyclic WHERE id = 1
-
+WITH RECURSIVE chain AS (
+    SELECT id, name, 0 AS depth FROM staff WHERE manager_id IS NULL
     UNION ALL
-
-    SELECT c.id, c.name, c.manager_id, w.depth + 1, w.seen || c.id || ','
-    FROM cyclic AS c
-    JOIN walk   AS w ON c.id = w.manager_id
-    WHERE w.seen NOT LIKE '%,' || c.id || ',%'
-      AND w.depth < 10
+    SELECT s.id, s.name, c.depth + 1
+    FROM staff AS s JOIN chain AS c ON c.id = s.manager_id
 )
-SELECT depth, name, seen FROM walk ORDER BY depth;
+SELECT depth, id, name FROM chain ORDER BY depth, id;
 ```
 
 ```output
-depth | name  | seen
-------+-------+------
-1     | Ada   | ,1,
-2     | Bruno | ,1,2,
+depth | id | name
+------+----+------------
+0     | 1  | Dana Reed
+1     | 2  | Paul Mensah
+2     | 3  | Ines Costa
+(3 rows)
+```
+
+Three rows, and Ada and Bo are missing. The anchor only finds people
+reachable from the top, and nobody in the cycle is — so this particular query
+terminates and quietly loses two employees.
+
+That is the gentler failure. Anchoring inside the cycle is the other one:
+
+```sql
+WITH RECURSIVE up AS (
+    SELECT id, name, manager_id, 0 AS steps
+    FROM staff WHERE name = 'Ada Fenn'
+    UNION ALL
+    SELECT m.id, m.name, m.manager_id, u.steps + 1
+    FROM staff AS m JOIN up AS u ON u.manager_id = m.id
+    WHERE u.steps < 10
+)
+SELECT steps, name FROM up ORDER BY steps;
+```
+
+```output
+steps | name
+------+---------
+0     | Ada Fenn
+1     | Bo Ikeda
+2     | Ada Fenn
+3     | Bo Ikeda
+4     | Ada Fenn
+5     | Bo Ikeda
+6     | Ada Fenn
+7     | Bo Ikeda
+8     | Ada Fenn
+9     | Bo Ikeda
+10    | Ada Fenn
+(11 rows)
+```
+
+Eleven rows, alternating between Ada and Bo forever. The `steps < 10` guard is
+the only reason it stopped — without it the query runs until it exhausts
+memory or the client gives up.
+
+:::warning
+A recursive CTE has no built-in termination. It stops when a pass produces no
+new rows, and a cycle guarantees every pass produces one. The guard is not
+optional on data you do not control.
+:::
+
+## Guarding properly
+
+A depth limit works and is a guess. Checking the path is exact:
+
+```sql
+WITH RECURSIVE up AS (
+    SELECT id, name, manager_id, 0 AS steps, ',' || id || ',' AS seen
+    FROM staff WHERE name = 'Ada Fenn'
+
+    UNION ALL
+
+    SELECT m.id, m.name, m.manager_id, u.steps + 1, u.seen || m.id || ','
+    FROM staff AS m
+    JOIN up AS u ON u.manager_id = m.id
+    WHERE u.seen NOT LIKE '%,' || m.id || ',%'
+)
+SELECT steps, name, seen FROM up ORDER BY steps;
+```
+
+```output
+steps | name     | seen
+------+----------+------
+0     | Ada Fenn | ,4,
+1     | Bo Ikeda | ,4,5,
 (2 rows)
 ```
 
-Ada reports to Bruno and Bruno reports to Ada. **Without the guard this query
-never terminates** — each iteration produces a row, forever.
+Two rows and a clean stop. The recursion followed Ada to Bo, then found Bo's
+manager already in the path and refused the edge.
 
-Two guards, and both are worth having:
+The commas matter. `seen` is built as `,4,5,` so that `,5,` matches 5 and not
+15 — a bare `LIKE '%5%'` would match any id containing the digit.
 
-```text
-seen NOT LIKE '%,id,%'   the real fix: stop when a node repeats
-depth < 10               a belt-and-braces bound, in case the path
-                         logic has a hole
+This is the honest fix, and it is worth comparing with the depth guard:
+
+| | Stops on a cycle | Stops on a deep tree | Tells you there was a cycle |
+| --- | --- | --- | --- |
+| `WHERE depth < n` | Yes, after n | **Yes, wrongly** | No |
+| Path check | Yes, exactly | No | Yes, if you report it |
+
+A depth limit cannot tell a cycle from a genuinely deep hierarchy, and a
+company with twelve management layers would be silently truncated at ten.
+
+Finding the cycles themselves:
+
+```sql
+WITH RECURSIVE walk AS (
+    SELECT id AS start_id, id, manager_id, ',' || id || ',' AS seen, 0 AS cycle
+    FROM staff
+
+    UNION ALL
+
+    SELECT w.start_id, m.id, m.manager_id,
+           w.seen || m.id || ',',
+           CASE WHEN w.seen LIKE '%,' || m.id || ',%' THEN 1 ELSE 0 END
+    FROM staff AS m
+    JOIN walk AS w ON w.manager_id = m.id
+    WHERE w.cycle = 0
+)
+SELECT DISTINCT s.id, s.name, 'in a cycle' AS problem
+FROM walk AS w
+JOIN staff AS s ON s.id = w.start_id
+WHERE w.cycle = 1
+ORDER BY s.id;
 ```
 
-The `seen` column is a path of visited ids, and the `LIKE` checks membership
-in it. The commas matter: without them `,1,` would match inside `,11,` and
-nodes would be wrongly skipped.
+```output
+id | name     | problem
+---+----------+-----------
+4  | Ada Fenn | in a cycle
+5  | Bo Ikeda | in a cycle
+(2 rows)
+```
 
-PostgreSQL has `CYCLE … SET … USING` as of version 14, which does this
-declaratively. Everywhere else, the path column is the technique.
+Both members of the loop, named. `WHERE w.cycle = 0` stops the recursion one
+step **after** the repeat is detected, which is what lets the flag be reported
+rather than merely acted on.
 
-**A hierarchy from user input should be assumed cyclic** until a constraint
-prevents it, and no simple constraint does — "this foreign key must not form
-a cycle" is not expressible in standard SQL, which is why the guard lives in
-the query.
+That query belongs in a data-quality check rather than in a report. A cycle in
+a reporting line is a broken record, and the fix is to correct the row, not to
+make every query tolerate it.
 
 ## Why it works
 
-A recursive CTE is a fixed-point computation. The anchor produces a starting
-set; the recursive step is applied to whatever is new, producing more rows;
-that repeats until a step produces nothing. The result is the union of
-everything produced.
+A recursive CTE is a loop written as a query. It has three parts and the
+middle one is where people get confused:
 
 ```text
-iteration 0   anchor                      -> {Dana}
-iteration 1   children of iteration 0      -> {Paul, Mei, Nia}
-iteration 2   children of iteration 1      -> {Ines, Jon, Arjun, Sara, Tariq, Leo}
-iteration 3   children of iteration 2      -> {} -> stop
+WITH RECURSIVE chain AS (
+    <anchor>          -- runs once, seeds the result
+    UNION ALL
+    <recursive term>  -- runs repeatedly, each pass reading the PREVIOUS pass
+)
 ```
 
-The crucial detail is that each step sees only the **previous iteration's**
-rows, not the whole accumulated set. That is what makes the recursion
-terminate on a tree: a finite tree has finite depth, so eventually a level has
-no children and the step returns nothing.
+The recursive term does not see the whole accumulated result. It sees only the
+rows the last pass produced, which is why `chain` inside it behaves like a
+queue rather than like a table:
 
-A cycle breaks exactly that property. In a cycle the step always finds a
-child, so the "previous iteration" is never empty and no fixed point is
-reached. The query is not slow; it has no answer, and the engine keeps
-producing rows until something external stops it.
+```text
+pass 0 (anchor):  Dana                          depth 0
+pass 1:           Paul, Mei, Nia                depth 1   ← joined against pass 0
+pass 2:           Ines, Jon, Arjun, Sara, …     depth 2   ← joined against pass 1
+pass 3:           Leo                           depth 3?
+pass 4:           (nothing new) → stop
+```
 
-Carrying `depth` and `path` works because the recursive step can reference the
-previous row's columns. Anything you can compute from parent plus child can be
-accumulated — depth by adding one, path by concatenating, a running total by
-summing. The hierarchy itself is only the join condition; what you carry
-through it is where the useful information comes from.
+Termination is a consequence, not an instruction. The loop stops when a pass
+returns zero rows, which happens naturally in a tree because each level is
+closer to the leaves. A cycle breaks that guarantee: following the loop always
+produces a row, so the pass is never empty and the loop never ends.
+
+That is the one idea worth carrying away. **A recursive CTE terminates because
+the data is acyclic, not because the query says to stop.** Every guard —
+depth limits, path checks, visited sets — exists to restore a property the
+data was supposed to have.
+
+The accumulators are the other half. Each pass can only read the previous
+pass's columns, so anything that needs to survive the whole walk must be
+carried forward explicitly. `depth + 1` and `path || name` are the two
+standard ones, and `seen` is the same trick used for correctness rather than
+for display.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| No cycle guard on user-supplied hierarchies | The query runs forever | A depth limit and a path check |
-| Anchor without `WHERE manager_id IS NULL` | Every row is a root, and the output is full of partial chains | Select only the roots |
-| Join direction reversed | An empty result, or an endless walk upward | Join `e.manager_id = c.id` to go down |
-| `UNION` instead of `UNION ALL` | Deduplicates each round, hiding a cycle and costing a sort | `UNION ALL` |
-| Matching the path without delimiters | `'%1%'` matches 11, 21, 100 | Wrap each id in `/` |
-| Expecting the step to see all accumulated rows | It sees only the previous iteration | Carry what you need in the row |
+| No guard on untrusted data | The query never returns | A path check, or a depth limit |
+| `UNION` instead of `UNION ALL` | Slower, and can hide a cycle by de-duplicating it | `UNION ALL` |
+| Anchoring on `manager_id IS NULL` only | Anyone in a cycle is silently absent | Compare the count with the table |
+| Depth limit as the only guard | A deep hierarchy is truncated and looks complete | Check the path |
+| `LIKE '%5%'` for the visited check | Matches 15, 25, 50 | Delimit with commas |
+| Expecting the recursive term to see all rows | It sees only the previous pass | Carry what you need forward |
+| Walking the whole tree for one person's chain | Reads every row to answer a question about three | Anchor on the person, walk up |
 
 ## Practice
 
-<details><summary>Produce a full org chart with depth, path, headcount beneath each person, and total payroll under them.</summary>
+<details><summary><strong>Medium.</strong> HR wants team sizes: for each manager, how many people sit anywhere beneath them, not just their direct reports.</summary>
+
+"Anywhere beneath" is the transitive closure. Walk down from every employee
+and count what the walk reaches.
 
 ```sql
-WITH RECURSIVE chain AS (
-    SELECT id, name, manager_id, salary, 1 AS depth,
-           printf('%03d', id) AS sort_path,
-           name AS path
+WITH RECURSIVE below AS (
+    SELECT id AS root, id AS descendant, 0 AS depth
     FROM employees
-    WHERE manager_id IS NULL
 
     UNION ALL
 
-    SELECT e.id, e.name, e.manager_id, e.salary, c.depth + 1,
-           c.sort_path || '.' || printf('%03d', e.id),
-           c.path || ' > ' || e.name
+    SELECT b.root, e.id, b.depth + 1
     FROM employees AS e
-    JOIN chain     AS c ON c.id = e.manager_id
-),
-subtree AS (
-    SELECT a.id,
-           COUNT(b.id) - 1          AS reports_beneath,
-           SUM(b.salary)            AS payroll_including_self
-    FROM chain AS a
-    JOIN chain AS b ON b.sort_path LIKE a.sort_path || '%'
-    GROUP BY a.id
+    JOIN below AS b ON b.descendant = e.manager_id
 )
-SELECT substr('                 ', 1, (c.depth - 1) * 3) || c.name AS org_chart,
-       c.depth,
-       c.salary,
-       s.reports_beneath,
-       s.payroll_including_self
-FROM chain        AS c
-JOIN subtree      AS s ON s.id = c.id
-ORDER BY c.sort_path;
+SELECT e.id, e.name, e.department,
+       COUNT(*) FILTER (WHERE b.depth = 1) AS direct_reports,
+       COUNT(*) FILTER (WHERE b.depth > 0) AS total_beneath,
+       MAX(b.depth) AS levels_beneath
+FROM employees AS e
+JOIN below AS b ON b.root = e.id
+GROUP BY e.id, e.name, e.department
+ORDER BY total_beneath DESC, e.id;
 ```
 
 ```output
-org_chart            | depth | salary | reports_beneath | payroll_including_self
----------------------+-------+--------+-----------------+-----------------------
-Dana Reed            | 1     | 185000 | 9               | 1104000
-   Paul Mensah       | 2     | 120000 | 2               | 304000
-      Ines Costa     | 3     | 92000  | 0               | 92000
-      Jon Alvarez    | 3     | 92000  | 0               | 92000
-   Mei Chen          | 2     | 140000 | 3               | 481000
-      Arjun Nair     | 3     | 115000 | 0               | 115000
-      Sara Lindqvist | 3     | 128000 | 0               | 128000
-      Tariq Aziz     | 3     | 98000  | 0               | 98000
-   Nia Mwangi        | 2     | 67000  | 1               | 134000
-      Leo Fischer    | 3     | 67000  | 0               | 67000
+id | name           | department  | direct_reports | total_beneath | levels_beneath
+---+----------------+-------------+----------------+---------------+---------------
+1  | Dana Reed      | Executive   | 3              | 9             | 2
+5  | Mei Chen       | Engineering | 3              | 3             | 1
+2  | Paul Mensah    | Sales       | 2              | 2             | 1
+9  | Nia Mwangi     | Support     | 1              | 1             | 1
+3  | Ines Costa     | Sales       | 0              | 0             | 0
+4  | Jon Alvarez    | Sales       | 0              | 0             | 0
+6  | Arjun Nair     | Engineering | 0              | 0             | 0
+7  | Sara Lindqvist | Engineering | 0              | 0             | 0
+8  | Tariq Aziz     | Engineering | 0              | 0             | 0
+10 | Leo Fischer    | Support     | 0              | 0             | 0
 (10 rows)
 ```
 
-A complete org chart: indented names, headcount beneath each person, and the
-payroll of each subtree.
+Dana has three direct reports and nine people beneath her, which is everybody
+else. Mei has three direct and three total, because her reports have none of
+their own.
 
-The `sort_path` column is doing two jobs, and the `printf('%03d', id)` is the
-reason it works for both. As a **sort key** it orders the tree correctly —
-zero-padding means `010` sorts after `009` rather than between `001` and
-`002`, which plain string concatenation of ids would get wrong. As a **subtree
-test**, `b.sort_path LIKE a.sort_path || '%'` finds every descendant, because
-a descendant's path always begins with its ancestor's.
+The anchor is every employee rather than just the top, which is what makes the
+result one row per manager instead of one walk. `depth = 0` is each person
+paired with themselves, excluded from both counts by the `FILTER` conditions
+and used by the `JOIN` to keep managers with no reports in the result.
 
-```text
-sort_path for Tariq   001.005.008
-                      ^^^ Dana  ^^^ Tariq
-                          ^^^ Mei
+`MAX(b.depth)` gives the height of each subtree. Dana's is 2, so the company
+has three levels counting her own.
 
-Anything under Mei starts '001.005', so the LIKE finds exactly her subtree.
+This is the expensive query on the page. It walks the tree once per employee,
+so the work is roughly the number of employees multiplied by the average
+depth. A single walk from the root with a path column answers most of the same
+questions for a fraction of the cost.
+
+</details>
+
+<details><summary><strong>Hard.</strong> Find the lowest common manager of any two employees — the person both report to, as far down the tree as possible.</summary>
+
+Both chains to the top, then the deepest shared member. The chains come from
+the same upward walk run for each person.
+
+```sql
+WITH RECURSIVE ancestry AS (
+    SELECT id AS person, id AS ancestor, manager_id, 0 AS steps
+    FROM employees
+
+    UNION ALL
+
+    SELECT a.person, m.id, m.manager_id, a.steps + 1
+    FROM employees AS m
+    JOIN ancestry AS a ON a.manager_id = m.id
+),
+pair AS (
+    SELECT 8 AS a_id, 4 AS b_id   -- Tariq Aziz and Jon Alvarez
+)
+SELECT (SELECT name FROM employees WHERE id = p.a_id) AS employee_a,
+       (SELECT name FROM employees WHERE id = p.b_id) AS employee_b,
+       m.name AS lowest_common_manager,
+       aa.steps AS steps_from_a,
+       ab.steps AS steps_from_b
+FROM pair AS p
+JOIN ancestry AS aa ON aa.person = p.a_id
+JOIN ancestry AS ab ON ab.person = p.b_id AND ab.ancestor = aa.ancestor
+JOIN employees AS m ON m.id = aa.ancestor
+ORDER BY aa.steps + ab.steps
+LIMIT 1;
 ```
 
-`COUNT(b.id) - 1` subtracts the person themselves, since the self-join
-includes each node in its own subtree. Dana shows 9 reports beneath her and
-the whole company's payroll; the leaves show 0 and their own salary.
+```output
+employee_a | employee_b  | lowest_common_manager | steps_from_a | steps_from_b
+-----------+-------------+-----------------------+--------------+-------------
+Tariq Aziz | Jon Alvarez | Dana Reed             | 2            | 2
+(1 row)
+```
 
-That subtree aggregation is the pay-off of carrying a path: without it,
-"total payroll under this person" needs a separate recursive query per person.
-With it, one `LIKE` join answers it for everybody at once.
+Dana Reed, two steps from each of them. They are in different departments, so
+the only person above both is the one at the top.
+
+The `ancestry` CTE includes each person as their own ancestor at step 0. That
+matters: if one employee manages the other, the answer should be the manager
+themselves, and without the zero-step row the query would skip past them to
+their own manager.
+
+```sql
+WITH RECURSIVE ancestry AS (
+    SELECT id AS person, id AS ancestor, manager_id, 0 AS steps FROM employees
+    UNION ALL
+    SELECT a.person, m.id, m.manager_id, a.steps + 1
+    FROM employees AS m JOIN ancestry AS a ON a.manager_id = m.id
+),
+pair AS (SELECT 10 AS a_id, 9 AS b_id)   -- Leo Fischer and his manager Nia
+SELECT m.name AS lowest_common_manager, aa.steps AS from_a, ab.steps AS from_b
+FROM pair AS p
+JOIN ancestry AS aa ON aa.person = p.a_id
+JOIN ancestry AS ab ON ab.person = p.b_id AND ab.ancestor = aa.ancestor
+JOIN employees AS m ON m.id = aa.ancestor
+ORDER BY aa.steps + ab.steps
+LIMIT 1;
+```
+
+```output
+lowest_common_manager | from_a | from_b
+----------------------+--------+-------
+Nia Mwangi            | 1      | 0
+(1 row)
+```
+
+Nia Mwangi, one step from Leo and zero from herself. That is the case the
+step-0 row exists for.
+
+`ORDER BY aa.steps + ab.steps LIMIT 1` picks the deepest shared ancestor,
+because the sum of the two distances is smallest for the closest common
+manager. Sorting on either distance alone would be wrong — the ancestor
+nearest to A is not necessarily the one nearest to both.
+
+The pair is written as a CTE rather than as two literals in the `WHERE`
+clause, so swapping which two people are compared touches one line. In an
+application that CTE becomes two bind parameters.
 
 </details>
 
 :::keypoints
-- An anchor selecting the roots, plus a step joining back to the CTE.
-- `UNION ALL`, always — `UNION` sorts every round and can mask a cycle.
-- Carry a depth and a delimited path down: both are the cycle guard and the output.
-- A path match needs delimiters, or `1` matches `11` and `100`.
-- The recursive step sees only the previous round, never the whole accumulation.
+- A recursive CTE is an anchor, a `UNION ALL`, and a term that reads only the previous pass.
+- Carry `depth` and `path` forward explicitly; nothing else survives a pass.
+- Termination depends on the data being acyclic, not on anything in the query.
+- A cycle either hides rows (anchored at the top) or loops forever (anchored inside it).
+- A depth limit cannot distinguish a cycle from a deep tree; a path check can.
+- Delimit the visited list with commas, or `LIKE` matches ids by substring.
 :::
