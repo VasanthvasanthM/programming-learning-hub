@@ -1,6 +1,6 @@
 ---
-title: Users active N days in a row
-description: Finding users with a run of at least N consecutive days, the self-join answer that does not scale, and the window answer that does.
+title: Consecutive-day streaks
+description: Awarding a seven-day streak badge from a login table, why counting rows gives the wrong streak, and the duplicate-day trap that makes a broken query look right.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,419 +8,502 @@ order: 67
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Use LAG over N-1 rows, or the gaps-and-islands key, to test whether a run of N consecutive days exists. The self-join with N-1 copies of the table works for small fixed N and cannot be parameterised.
+reviewed: 2026-12-26
+answer: Reduce the logins to one row per user per day, convert the date to a day number, then subtract a row number from it. The difference is constant along a run of consecutive days, so grouping by it gives each streak and COUNT(*) gives its length.
 faq:
-  - question: Why not just join the table to itself N times?
-    answer: For N equal to 3 it is readable and correct. It needs a new join per extra day, so N becomes part of the query text rather than a parameter, and the cost multiplies.
-  - question: What is the window-function version?
-    answer: Either compare against LAG(day, N-1) to see whether N-1 steps back is exactly N-1 days ago, or build islands and filter on their length.
-  - question: Do duplicate logins on one day break it?
-    answer: Yes, badly. Deduplicate to one row per user per day first, or every method will miscount a busy day as a run.
-  - question: Which approach should I give in an interview?
-    answer: Name the self join, then write the islands version. Showing you know both and why the second generalises is the answer they are scoring.
+  - question: Why must I de-duplicate the logins first?
+    answer: Because two logins on the same day advance the row number twice while the day number advances once. The difference changes mid-run and one real streak is reported as several.
+  - question: Can I count rows instead of days?
+    answer: No. A row count is a count of logins, not of days. A user who logged in five times on Monday has a one-day streak and a count of five.
+  - question: How do I find only the current streak?
+    answer: Take the streak whose last day is today, or yesterday if today's logins have not arrived yet. The query has to say which, because "current" is a decision about the cut-off.
+  - question: Does this work across a month or year boundary?
+    answer: Yes, provided the dates are converted to day numbers first. Day numbers run continuously, so the 31st of January and the 1st of February are adjacent.
 ---
 
-A variant of [gaps and islands](/sql/gaps-and-islands/) that gets asked on its
-own, because the obvious answer is a self join and the good answer is not.
+**Difficulty: Hard** · Needs: `ROW_NUMBER`, `DISTINCT`, date arithmetic
+
+The product awards a badge for seven consecutive days of use. Growth wants to
+know who has earned one, and how close everybody else is.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| Count days, not logins | Opening the app twice on Monday is one day of use |
+| Consecutive means no missed day | A gap ends the streak |
+| A single day is a streak of one | It is a real, short streak — not nothing |
+| Report the longest streak per user | The badge is awarded once, on the best run |
+
+Rule 1 is the one that quietly breaks the standard answer.
+
+## The data
 
 ```sql setup
-CREATE TABLE logins (
-    id      INTEGER PRIMARY KEY,
-    user_id INTEGER NOT NULL,
-    day     TEXT    NOT NULL
+CREATE TABLE login (
+    id         INTEGER PRIMARY KEY,
+    user_id    INTEGER NOT NULL,
+    logged_in  TEXT    NOT NULL
 ) STRICT;
 
-INSERT INTO logins (id, user_id, day) VALUES
-    -- Ada: a 4-day run
-    (1, 1, '2026-03-01'), (2, 1, '2026-03-02'), (3, 1, '2026-03-03'), (4, 1, '2026-03-04'),
-    -- Bruno: two 2-day runs, never 3
-    (5, 2, '2026-03-01'), (6, 2, '2026-03-02'),
-    (7, 2, '2026-03-05'), (8, 2, '2026-03-06'),
-    -- Chen: exactly 3, plus a duplicate login on one day
-    (9, 3, '2026-03-10'), (10, 3, '2026-03-11'), (11, 3, '2026-03-11'), (12, 3, '2026-03-12'),
-    -- Dalia: one day only
-    (13, 4, '2026-03-01');
+INSERT INTO login (id, user_id, logged_in) VALUES
+    -- user 1: eight consecutive days, badge earned
+    (1,  1, '2026-06-01T08:12'), (2,  1, '2026-06-02T09:41'),
+    (3,  1, '2026-06-03T07:55'), (4,  1, '2026-06-04T21:03'),
+    (5,  1, '2026-06-05T08:30'), (6,  1, '2026-06-06T10:17'),
+    (7,  1, '2026-06-07T19:48'), (8,  1, '2026-06-08T08:05'),
+    -- user 2: four days, a missed day, then three. Logs in twice most days.
+    (9,  2, '2026-06-01T09:00'), (10, 2, '2026-06-01T17:22'),
+    (11, 2, '2026-06-02T08:44'), (12, 2, '2026-06-02T18:10'),
+    (13, 2, '2026-06-03T09:15'), (14, 2, '2026-06-04T08:58'),
+    (15, 2, '2026-06-04T12:30'), (16, 2, '2026-06-04T20:01'),
+    (17, 2, '2026-06-06T09:33'), (18, 2, '2026-06-07T08:21'),
+    (19, 2, '2026-06-08T09:09'),
+    -- user 3: one day only
+    (20, 3, '2026-06-05T11:00'),
+    -- user 4: a streak across the month boundary
+    (21, 4, '2026-05-30T08:00'), (22, 4, '2026-05-31T08:00'),
+    (23, 4, '2026-06-01T08:00'), (24, 4, '2026-06-02T08:00');
 ```
 
 ```sql
-SELECT user_id, day, COUNT(*) AS logins_that_day
-FROM logins
-GROUP BY user_id, day
-ORDER BY user_id, day;
+SELECT user_id,
+       COUNT(*)                        AS logins,
+       COUNT(DISTINCT date(logged_in)) AS active_days,
+       MIN(date(logged_in))            AS first_day,
+       MAX(date(logged_in))            AS last_day
+FROM login
+GROUP BY user_id
+ORDER BY user_id;
 ```
 
 ```output
-user_id | day        | logins_that_day
---------+------------+----------------
-1       | 2026-03-01 | 1
-1       | 2026-03-02 | 1
-1       | 2026-03-03 | 1
-1       | 2026-03-04 | 1
-2       | 2026-03-01 | 1
-2       | 2026-03-02 | 1
-2       | 2026-03-05 | 1
-2       | 2026-03-06 | 1
-3       | 2026-03-10 | 1
-3       | 2026-03-11 | 2
-3       | 2026-03-12 | 1
-4       | 2026-03-01 | 1
-(12 rows)
-```
-
-**Chen logged in twice on 2026-03-11.** Note that before writing anything
-else — it is the detail that breaks every approach on this page if it is not
-handled.
-
-:::syntax
-```sql
-day - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day)   -- the islands key
-```
-
-Consecutive days give a constant; group by it and count the run.
-:::
-
-:::warning
-**Deduplicate first.** Every method here assumes one row per user per day.
-Several logins on one day break that correspondence.
-:::
-
-| Test | Counts |
-| --- | --- |
-| `HAVING COUNT(*) >= 3` | **Logins** — three on one day qualify |
-| `COUNT(DISTINCT day) >= 3` | Distinct days **anywhere**, not consecutive |
-| The islands key | Consecutive days — the right answer |
-
-## Deduplicate first
-
-```sql
-WITH days AS (SELECT DISTINCT user_id, day FROM logins)
-SELECT user_id, COUNT(*) AS distinct_days
-FROM days GROUP BY user_id ORDER BY user_id;
-```
-
-```output
-user_id | distinct_days
---------+--------------
-1       | 4
-2       | 4
-3       | 3
-4       | 1
+user_id | logins | active_days | first_day  | last_day
+--------+--------+-------------+------------+-----------
+1       | 8      | 8           | 2026-06-01 | 2026-06-08
+2       | 11     | 7           | 2026-06-01 | 2026-06-08
+3       | 1      | 1           | 2026-06-05 | 2026-06-05
+4       | 4      | 4           | 2026-05-30 | 2026-06-02
 (4 rows)
 ```
 
-Chen has three distinct days, not four. Every method below operates on
-`days`, never on `logins` — **one row per user per day is a precondition, not
-an optimisation.**
+User 2 has eleven logins across seven distinct days. That gap between the two
+numbers is the whole difficulty.
 
-## The self join
+:::syntax
+```sql
+SELECT user_id, COUNT(*) AS streak_days
+FROM (
+    SELECT DISTINCT user_id, date(logged_in) AS day FROM login
+)
+GROUP BY user_id,
+         julianday(day) - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day);
+```
+
+"One row per day, then group by day number minus row number."
+:::
+
+## The trap: numbering raw logins
 
 ```sql
-WITH days AS (SELECT DISTINCT user_id, day FROM logins)
-SELECT DISTINCT a.user_id
-FROM days AS a
-JOIN days AS b ON b.user_id = a.user_id AND b.day = date(a.day, '+1 day')
-JOIN days AS c ON c.user_id = a.user_id AND c.day = date(a.day, '+2 days')
-ORDER BY a.user_id;
+SELECT user_id, COUNT(*) AS looks_like_streak
+FROM (
+    SELECT user_id, logged_in,
+           CAST(julianday(date(logged_in)) AS INTEGER)
+             - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY logged_in) AS island
+    FROM login
+)
+GROUP BY user_id, island
+ORDER BY user_id, looks_like_streak DESC;
 ```
 
 ```output
-user_id
--------
-1
-3
-(2 rows)
+user_id | looks_like_streak
+--------+------------------
+1       | 8
+2       | 4
+2       | 3
+2       | 2
+2       | 1
+2       | 1
+3       | 1
+4       | 4
+(8 rows)
 ```
 
-Ada and Chen have three consecutive days; Bruno and Dalia do not. The query
-reads almost like the requirement — "a day, the next day, and the day after"
-— which is why it is the answer most people reach first.
+User 1 is right, because user 1 logged in once a day. User 2 should have two
+streaks and has five: 4, 3, 2, 1 and 1. The numbers are wrong and the table
+is not — it reads as a user with several short streaks.
 
-Its limits are structural:
+The reason is in the two counters. For a day with one login they both advance
+by one. For a day with two logins the row number advances twice and the day
+number once, so the difference moves and the run is cut.
 
 ```text
-N = 3    two joins
-N = 7    six joins
-N = 30   twenty-nine joins, and a query nobody will review
-
-N cannot be a parameter. It is part of the SQL text.
+user 2   logged_in       day_num   row_num  difference
+         06-01 09:00     2461193      1      2461192
+         06-01 17:22     2461193      2      2461191   ← new island
+         06-02 08:44     2461194      3      2461191
+         06-02 18:10     2461194      4      2461190   ← new island
 ```
 
-The cost compounds too: each join multiplies the rows considered, so a table
-of a million logins does a lot of work to answer a question about three days.
+Every repeat visit starts a new island. The query is not slightly wrong — it
+is answering a different question, and the result still looks plausible.
 
-## The window answer
+:::warning
+The trick needs a sequence that advances by exactly one per row. Duplicates
+in the sequence break that, and nothing in the output says so.
+:::
+
+## The answer
 
 ```sql
-WITH days AS (SELECT DISTINCT user_id, day FROM logins),
-checked AS (
+WITH active_day AS (
+    SELECT DISTINCT user_id, date(logged_in) AS day FROM login
+),
+islanded AS (
     SELECT user_id, day,
-           LAG(day, 2) OVER (PARTITION BY user_id ORDER BY day) AS two_days_back
-    FROM days
+           CAST(julianday(day) AS INTEGER)
+             - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day) AS streak_id
+    FROM active_day
 )
-SELECT DISTINCT user_id
-FROM checked
-WHERE two_days_back IS NOT NULL
-  AND julianday(day) - julianday(two_days_back) = 2
-ORDER BY user_id;
+SELECT user_id,
+       MIN(day) AS streak_from,
+       MAX(day) AS streak_to,
+       COUNT(*) AS streak_days
+FROM islanded
+GROUP BY user_id, streak_id
+ORDER BY user_id, streak_from;
 ```
 
 ```output
-user_id
--------
-1
-3
-(2 rows)
-```
-
-Same answer, one pass, and `N` is now the `2` in two places. The logic is a
-direct statement of the requirement: **if the row two positions back is
-exactly two days back, the three days in between must all be present.**
-
-That inference is the whole trick, and it is worth saying why it holds. The
-rows are distinct days in ascending order, so between position *i* and
-position *i−2* there are exactly three days present. If those three days span
-exactly two calendar days, no day was skipped.
-
-## The islands answer
-
-```sql
-WITH days AS (SELECT DISTINCT user_id, day FROM logins),
-keyed AS (
-    SELECT user_id, day,
-           date(day, '-' || ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day) || ' days')
-               AS island_key
-    FROM days
-),
-runs AS (
-    SELECT user_id, MIN(day) AS run_start, MAX(day) AS run_end, COUNT(*) AS len
-    FROM keyed GROUP BY user_id, island_key
-)
-SELECT user_id, run_start, run_end, len
-FROM runs
-WHERE len >= 3
-ORDER BY user_id;
-```
-
-```output
-user_id | run_start  | run_end    | len
---------+------------+------------+----
-1       | 2026-03-01 | 2026-03-04 | 4
-3       | 2026-03-10 | 2026-03-12 | 3
-(2 rows)
-```
-
-More code than the `LAG` version and strictly more useful: it reports *which*
-run and *how long*, not merely that one exists. For "find users with a
-3-day streak" either is fine; for "show me the streak" this is the only one
-that answers the question.
-
-```text
-LAG(day, N-1)    does a run of N exist?        cheapest, N is a parameter
-islands          where are the runs, how long?  one GROUP BY, answers more
-self join        does a run of N exist?         N-1 joins, N is hard-coded
-```
-
-## Changing N
-
-```sql
-WITH days AS (SELECT DISTINCT user_id, day FROM logins),
-keyed AS (
-    SELECT user_id, day,
-           date(day, '-' || ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day) || ' days')
-               AS island_key
-    FROM days
-),
-runs AS (
-    SELECT user_id, COUNT(*) AS len FROM keyed GROUP BY user_id, island_key
-),
-longest AS (
-    SELECT user_id, MAX(len) AS best FROM runs GROUP BY user_id
-),
-thresholds(n) AS (VALUES (1), (2), (3), (4), (5))
-SELECT t.n AS streak_of_at_least,
-       COUNT(l.user_id) AS users
-FROM thresholds AS t
-LEFT JOIN longest AS l ON l.best >= t.n
-GROUP BY t.n
-ORDER BY t.n;
-```
-
-```output
-streak_of_at_least | users
--------------------+------
-1                  | 4
-2                  | 3
-3                  | 2
-4                  | 1
-5                  | 0
+user_id | streak_from | streak_to  | streak_days
+--------+-------------+------------+------------
+1       | 2026-06-01  | 2026-06-08 | 8
+2       | 2026-06-01  | 2026-06-04 | 4
+2       | 2026-06-06  | 2026-06-08 | 3
+3       | 2026-06-05  | 2026-06-05 | 1
+4       | 2026-05-30  | 2026-06-02 | 4
 (5 rows)
 ```
 
-One query answering every N at once, which no amount of self-joining can do.
-Four users reach a 1-day streak, three reach 2, two reach 3, and only Ada
-reaches 4.
+User 2's eleven logins resolve into two streaks, of four days and three.
+User 4's run crosses from May into June without interruption.
 
-This shape — compute the longest run per user, then compare it to a list of
-thresholds — is what the question becomes in production, where somebody will
-want the number for N = 7 and N = 30 next week.
+`SELECT DISTINCT user_id, date(logged_in)` is the fix, and it is the first
+line rather than an afterthought. `date()` strips the time, and `DISTINCT`
+collapses the repeat visits.
 
-## The trap: forgetting to deduplicate
+## The badge
 
 ```sql
-SELECT DISTINCT a.user_id
-FROM logins AS a
-JOIN logins AS b ON b.user_id = a.user_id AND b.day = date(a.day, '+1 day')
-JOIN logins AS c ON c.user_id = a.user_id AND c.day = date(a.day, '+2 days')
-ORDER BY a.user_id;
+WITH active_day AS (
+    SELECT DISTINCT user_id, date(logged_in) AS day FROM login
+),
+islanded AS (
+    SELECT user_id, day,
+           CAST(julianday(day) AS INTEGER)
+             - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day) AS streak_id
+    FROM active_day
+),
+streaks AS (
+    SELECT user_id, COUNT(*) AS days, MAX(day) AS ended
+    FROM islanded GROUP BY user_id, streak_id
+)
+SELECT user_id,
+       MAX(days) AS longest_streak,
+       CASE WHEN MAX(days) >= 7 THEN 'earned' ELSE 'not yet' END AS badge,
+       MAX(CASE WHEN days >= 7 THEN ended END) AS earned_on
+FROM streaks
+GROUP BY user_id
+ORDER BY longest_streak DESC, user_id;
 ```
 
 ```output
-user_id
--------
-1
-3
+user_id | longest_streak | badge   | earned_on
+--------+----------------+---------+-----------
+1       | 8              | earned  | 2026-06-08
+2       | 4              | not yet | NULL
+4       | 4              | not yet | NULL
+3       | 1              | not yet | NULL
+(4 rows)
+```
+
+`MAX(CASE WHEN days >= 7 THEN ended END)` returns `NULL` for a user with no
+qualifying streak, which is what "has not earned it" should look like in a
+column of dates.
+
+## DISTINCT, or DENSE_RANK
+
+`DENSE_RANK` is the other way to stop duplicates breaking the count, and it
+needs no subquery:
+
+```sql
+SELECT user_id, MIN(day) AS streak_from, MAX(day) AS streak_to,
+       COUNT(DISTINCT day) AS streak_days
+FROM (
+    SELECT user_id, date(logged_in) AS day,
+           CAST(julianday(date(logged_in)) AS INTEGER)
+             - DENSE_RANK() OVER (PARTITION BY user_id ORDER BY date(logged_in))
+             AS streak_id
+    FROM login
+)
+GROUP BY user_id, streak_id
+ORDER BY user_id, streak_from;
+```
+
+```output
+user_id | streak_from | streak_to  | streak_days
+--------+-------------+------------+------------
+1       | 2026-06-01  | 2026-06-08 | 8
+2       | 2026-06-01  | 2026-06-04 | 4
+2       | 2026-06-06  | 2026-06-08 | 3
+3       | 2026-06-05  | 2026-06-05 | 1
+4       | 2026-05-30  | 2026-06-02 | 4
+(5 rows)
+```
+
+The same streaks. `DENSE_RANK` gives tied values the same rank, so two logins
+on one day share a rank and the difference holds.
+
+| | Duplicates | Reads as |
+| --- | --- | --- |
+| `DISTINCT` then `ROW_NUMBER` | Removed before numbering | "One row per day, then the trick" |
+| `DENSE_RANK` over raw rows | Tolerated while numbering | "The trick, adjusted for ties" |
+
+Both are correct. The `DISTINCT` version is the one to write, because the
+de-duplication is stated rather than implied. It also leaves `COUNT(*)`
+meaning days, where the `DENSE_RANK` version needs `COUNT(DISTINCT day)` and
+breaks silently if somebody simplifies that back.
+
+## The current streak
+
+"Longest" and "current" are different questions, and the second needs a
+cut-off date:
+
+```sql
+WITH active_day AS (
+    SELECT DISTINCT user_id, date(logged_in) AS day FROM login
+),
+islanded AS (
+    SELECT user_id, day,
+           CAST(julianday(day) AS INTEGER)
+             - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day) AS streak_id
+    FROM active_day
+),
+streaks AS (
+    SELECT user_id, COUNT(*) AS days, MAX(day) AS ended
+    FROM islanded GROUP BY user_id, streak_id
+)
+SELECT user_id, days AS current_streak, ended AS last_active
+FROM streaks
+WHERE ended >= date('2026-06-08', '-1 day')
+ORDER BY current_streak DESC, user_id;
+```
+
+```output
+user_id | current_streak | last_active
+--------+----------------+------------
+1       | 8              | 2026-06-08
+2       | 3              | 2026-06-08
 (2 rows)
 ```
 
-Identical answer on this data — the duplicate happens to sit inside a real
-run, so it changes nothing. That is the dangerous kind of bug: correct by
-luck.
+The cut-off allows yesterday as well as today, because a user who has not
+opened the app yet this morning has not broken anything.
 
-```sql
-WITH noisy(user_id, day) AS (
-    VALUES (9, '2026-05-01'), (9, '2026-05-01'), (9, '2026-05-01')
-)
-SELECT 'without DISTINCT' AS method, COUNT(*) AS rows_in_three_way_join
-FROM noisy AS a
-JOIN noisy AS b ON b.user_id = a.user_id AND b.day = a.day
-JOIN noisy AS c ON c.user_id = a.user_id AND c.day = a.day;
-```
+That allowance is a product decision written into a `WHERE` clause. Measuring
+to today alone resets every streak at midnight, in whichever time zone the
+server happens to run in.
 
-```output
-method           | rows_in_three_way_join
------------------+-----------------------
-without DISTINCT | 27
-(1 row)
-```
-
-Twenty-seven rows from three identical logins on one day. On the `+1 day` join
-those duplicates cannot fabricate a streak, but they do multiply the work and
-they will break any variant that counts rather than tests for existence —
-including `HAVING COUNT(*) >= 3`, which is the next thing people try.
+:::note
+The reference date is a literal. `date('now')` would make the result change
+daily, so a published example could not be checked and a report could not be
+compared with yesterday's run.
+:::
 
 ## Why it works
 
-Every approach here is testing the same proposition — *these N days are all
-present* — and they differ in what they use as evidence.
+Three ideas are stacked here, and each is a place the query can go wrong.
 
-The self join states it literally: name each day you require and demand a row
-for each. That is why it is so readable and why it cannot generalise. The
-requirement is encoded in the query's **structure**, so changing N changes the
-structure.
+**One row per day.** The input is an event log and the question is about
+days, so the first step converts one into the other. Everything downstream
+assumes it has happened.
 
-The `LAG` version replaces the structure with arithmetic. In a sorted set of
-distinct days, "N rows back" and "N days back" coincide **only when nothing is
-missing**, so testing whether they coincide tests for a complete run. The
-requirement moves from the shape of the query into a number inside it, which
-is what makes N a parameter.
+**Days as numbers.** `julianday` turns a date into a count of days, so
+adjacency becomes arithmetic and month boundaries stop being special:
 
-The islands version goes further by computing the runs themselves rather than
-testing for one. Once you have a length per run, every threshold question is a
-comparison — and comparisons are cheap and parameterisable in a way that joins
-are not.
+```text
+2026-05-31  →  2461192
+2026-06-01  →  2461193     adjacent, with no special case
+```
 
-The deduplication requirement is common to all three for the same reason: each
-assumes a one-to-one correspondence between rows and days. A duplicate breaks
-that correspondence, and the methods then disagree about what a "day" is while
-continuing to produce confident output.
+**The island label.** A run of consecutive days advances the day number and
+the row number in step, so their difference is constant. The number itself
+means nothing. It is a stable label, which is all `GROUP BY` requires.
+
+```text
+day         day_num   row_num   difference
+2026-06-01  2461193      1       2461192  ┐
+2026-06-02  2461194      2       2461192  ├ streak
+2026-06-03  2461195      3       2461192  ┘
+2026-06-06  2461198      4       2461194  ┐
+2026-06-07  2461199      5       2461194  ├ streak
+```
+
+The deeper point is that the first step is the one people skip. `ROW_NUMBER`
+minus a day number is the memorable part, so it gets copied. `SELECT DISTINCT`
+looks like tidying, so it gets dropped. What is left runs, returns a
+sensible-looking table, and answers a different question.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| Not deduplicating | Several logins per day break the row-to-day correspondence | `SELECT DISTINCT user_id, day` first |
-| `HAVING COUNT(*) >= 3` | Counts logins, so three on one day qualify | Deduplicate, then use the islands key |
-| `COUNT(DISTINCT day) >= 3` | Counts distinct days anywhere in the data | The islands key |
-| Hard-coding N as joins | Works at 3, unreviewable at 30, never a parameter | The islands key |
-| Comparing dates as text in a non-ISO format | The ordering is wrong before the logic starts | ISO `YYYY-MM-DD` |
-| Forgetting `PARTITION BY user_id` | One user's last day and another's first become a run | Partition |
+| Numbering raw logins | Every repeat visit starts a new streak | `DISTINCT` the days first |
+| `COUNT(*)` over undeduplicated rows | Counts logins, not days | De-duplicate, or `COUNT(DISTINCT day)` |
+| Subtracting a row number from a text date | No error in SQLite; nonsense results | `julianday` first |
+| Comparing dates as text across months | Works for ISO dates, fails for any other format | Day numbers |
+| `date('now')` in a report | The answer changes daily and cannot be checked | Pass the date in |
+| Treating "current" as "ends today" | Streaks reset at midnight, before the user wakes up | Allow yesterday |
+| Dropping single days as not a streak | A one-day streak is a streak of one | Keep it |
 
 ## Practice
 
-<details><summary>Report each user's longest streak, when it happened, and whether they currently hold an active streak as of 2026-03-12.</summary>
+<details><summary><strong>Medium.</strong> Growth wants the gap too: for each user, the longest streak and the longest break between streaks.</summary>
+
+The streaks come from the islands. The breaks are the spaces between them,
+which is `LEAD` over the streak list.
 
 ```sql
-WITH days AS (SELECT DISTINCT user_id, day FROM logins),
-keyed AS (
+WITH active_day AS (
+    SELECT DISTINCT user_id, date(logged_in) AS day FROM login
+),
+islanded AS (
     SELECT user_id, day,
-           date(day, '-' || ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day) || ' days')
-               AS island_key
-    FROM days
+           CAST(julianday(day) AS INTEGER)
+             - ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day) AS streak_id
+    FROM active_day
 ),
-runs AS (
-    SELECT user_id,
-           MIN(day) AS run_start,
-           MAX(day) AS run_end,
-           COUNT(*) AS len
-    FROM keyed
-    GROUP BY user_id, island_key
+streaks AS (
+    SELECT user_id, streak_id,
+           MIN(day) AS started, MAX(day) AS ended, COUNT(*) AS days
+    FROM islanded GROUP BY user_id, streak_id
 ),
-ranked AS (
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY user_id
-                                 ORDER BY len DESC, run_start DESC) AS rn
-    FROM runs
+with_gap AS (
+    SELECT user_id, days, ended,
+           CAST(julianday(LEAD(started) OVER (PARTITION BY user_id ORDER BY started))
+                - julianday(ended) AS INTEGER) - 1 AS break_days
+    FROM streaks
 )
 SELECT user_id,
-       len        AS longest_streak,
-       run_start,
-       run_end,
-       CASE WHEN run_end >= date('2026-03-12', '-1 day') THEN 'active' ELSE 'lapsed' END
-           AS status
-FROM ranked
-WHERE rn = 1
-ORDER BY longest_streak DESC, user_id;
+       MAX(days)       AS longest_streak,
+       COUNT(*)        AS streaks,
+       MAX(break_days) AS longest_break
+FROM with_gap
+GROUP BY user_id
+ORDER BY user_id;
 ```
 
 ```output
-user_id | longest_streak | run_start  | run_end    | status
---------+----------------+------------+------------+-------
-1       | 4              | 2026-03-01 | 2026-03-04 | lapsed
-3       | 3              | 2026-03-10 | 2026-03-12 | active
-2       | 2              | 2026-03-05 | 2026-03-06 | lapsed
-4       | 1              | 2026-03-01 | 2026-03-01 | lapsed
+user_id | longest_streak | streaks | longest_break
+--------+----------------+---------+--------------
+1       | 8              | 1       | NULL
+2       | 4              | 2       | 1
+3       | 1              | 1       | NULL
+4       | 4              | 1       | NULL
 (4 rows)
 ```
 
-Four rows, one per user, each showing their best run and when it ended.
+Only user 2 has a break, because only user 2 has more than one streak. The
+others report `NULL`, which is correct: there is no gap between streaks
+without two streaks.
 
-Chen's streak is the one to check: three days from the 10th to the 12th,
-reported as length 3 rather than 4, because the `days` CTE collapsed the
-duplicate login on the 11th. Had the query read `logins` directly, Chen would
-show a 4-day streak that never happened.
+The `- 1` converts elapsed days into missed days. User 2's first streak ends
+on the fourth and the next begins on the sixth — two days apart, one day
+missed.
 
-The `status` column uses `run_end >= date(…, '-1 day')` rather than
-`run_end = '2026-03-12'`, which is deliberate: a streak is still live if the
-user was seen yesterday, since today is not over. Chen is `active` and
-everyone else `lapsed`.
+`MAX(break_days)` over a group whose only row is `NULL` returns `NULL` rather
+than zero. That is the behaviour you want here, and it is the same reason
+`COUNT(column)` and `COUNT(*)` differ: aggregates skip nulls instead of
+treating them as values.
 
-```text
-ORDER BY len DESC, run_start DESC   ties go to the more recent streak
-run_end >= today - 1 day            yesterday still counts as live
-DISTINCT user_id, day               the precondition, not an optimisation
+</details>
+
+<details><summary><strong>Hard.</strong> Relax the rule: a streak survives one missed day, but not two. Recompute the badge under that definition.</summary>
+
+This breaks the arithmetic trick. "Consecutive" was an adjacency rule the day
+numbers encoded for free. "At most one day apart" is a threshold, and a
+threshold has to be tested explicitly.
+
+The step-counter form handles it, because its boundary is a `CASE` rather
+than an assumption:
+
+```sql
+WITH active_day AS (
+    SELECT DISTINCT user_id, date(logged_in) AS day FROM login
+),
+stepped AS (
+    SELECT user_id, day,
+           CASE
+               WHEN LAG(day) OVER (PARTITION BY user_id ORDER BY day) IS NULL THEN 1
+               WHEN julianday(day)
+                    - julianday(LAG(day) OVER (PARTITION BY user_id ORDER BY day)) <= 2
+               THEN 0 ELSE 1
+           END AS starts_streak
+    FROM active_day
+),
+grouped AS (
+    SELECT user_id, day,
+           SUM(starts_streak) OVER (PARTITION BY user_id ORDER BY day) AS streak_id
+    FROM stepped
+)
+SELECT user_id,
+       MIN(day) AS streak_from,
+       MAX(day) AS streak_to,
+       COUNT(*) AS days_active,
+       CAST(julianday(MAX(day)) - julianday(MIN(day)) AS INTEGER) + 1 AS days_elapsed
+FROM grouped
+GROUP BY user_id, streak_id
+ORDER BY user_id, streak_from;
 ```
 
-That tie-break matters for a user with two runs of equal length: without
-`run_start DESC` the query would pick one arbitrarily, and a leaderboard that
-reorders itself between runs is the bug you get. Bruno has exactly that shape
-— two 2-day runs — and correctly reports the later one.
+```output
+user_id | streak_from | streak_to  | days_active | days_elapsed
+--------+-------------+------------+-------------+-------------
+1       | 2026-06-01  | 2026-06-08 | 8           | 8
+2       | 2026-06-01  | 2026-06-08 | 7           | 8
+3       | 2026-06-05  | 2026-06-05 | 1           | 1
+4       | 2026-05-30  | 2026-06-02 | 4           | 4
+(4 rows)
+```
+
+User 2's two streaks have merged into one. Seven active days across eight
+elapsed, so the missed day is forgiven and the badge is earned.
+
+Two columns rather than one, and the difference between them is the point.
+`days_active` counts days the user showed up. `days_elapsed` counts the
+calendar span. Under the strict rule they are always equal, which is why the
+original query needed only one. Under the relaxed rule they diverge, and
+which the badge should count is a question for whoever wrote the rule.
+
+`<= 2` is the threshold for "at most one missed day", and the off-by-one is
+worth stating. Consecutive days are one apart, so one missed day makes them
+two apart. Writing `<= 1` reproduces the strict rule while looking like it
+relaxed something.
+
+The explicit `WHEN LAG(...) IS NULL THEN 1` is not redundant. Without it,
+each user's first day compares against `NULL`, the comparison is unknown, and
+the `CASE` reaches `ELSE 1` — the right answer by accident. Saying it outright
+costs one line and removes the accident.
 
 </details>
 
 :::keypoints
-- Deduplicate to one row per user per day before anything else.
-- "Consecutive" is a gaps-and-islands question, not a `COUNT` question.
-- `COUNT(*)` counts logins and `COUNT(DISTINCT day)` counts scattered days — neither is a run.
-- The islands key takes N as a parameter; a chain of self-joins hard-codes it.
-- Always `PARTITION BY` the user, or runs merge across people.
+- Reduce to one row per user per day **before** numbering; this is the step people skip.
+- A duplicate day advances the row number twice and splits a real streak.
+- `julianday` makes adjacency arithmetic, so month and year boundaries need no special case.
+- The island label means nothing alone — it only has to be stable along a run.
+- "Longest" and "current" are different questions, and "current" needs a stated cut-off.
+- A threshold rule such as "one missed day allowed" needs the step-counter form.
 :::
