@@ -1,6 +1,6 @@
 ---
 title: Cumulative distinct count
-description: Running counts of distinct values, why COUNT(DISTINCT x) OVER is not allowed, and the first-appearance trick that replaces it.
+description: Counting how many customers a shop has ever served by each month, why COUNT(DISTINCT) cannot be a running total, and the first-seen trick that replaces it.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,388 +8,420 @@ order: 76
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: COUNT(DISTINCT x) is not permitted as a window function in most engines. Mark each value's first appearance with ROW_NUMBER, then take a running SUM of those markers — a cumulative distinct count without any DISTINCT at all.
+reviewed: 2026-12-26
+answer: Reduce each customer to the month they first appeared, count those first appearances per month, then take a running SUM of the counts. COUNT(DISTINCT ...) cannot be used as a window function, and summing per-month distinct counts double-counts returning customers.
 faq:
-  - question: Why can I not write COUNT(DISTINCT x) OVER (ORDER BY day)?
-    answer: The standard does not define DISTINCT for window aggregates, and PostgreSQL, SQLite and SQL Server all reject it. Oracle allows a limited form. The first-appearance rewrite works everywhere.
-  - question: How does the first-appearance trick work?
-    answer: Number each value's occurrences with ROW_NUMBER partitioned by that value. The row numbered 1 is the first time it ever appeared, so summing those 1s cumulatively counts distinct values seen so far.
-  - question: Does this handle values that reappear later?
-    answer: Yes — that is the point. Only the first occurrence contributes, so a returning user is counted once no matter how many times they come back.
-  - question: What about counting distinct values in a sliding window?
-    answer: Much harder, because a value can leave the window. The first-appearance trick only works for cumulative windows that never shrink.
+  - question: Why can I not write COUNT(DISTINCT x) OVER (ORDER BY month)?
+    answer: Because the standard does not define DISTINCT inside a window aggregate, and most engines including SQLite and PostgreSQL reject it outright.
+  - question: Why not sum the monthly distinct counts?
+    answer: Because a customer active in two months is counted in both. The sum answers "how many customer-months" rather than "how many customers".
+  - question: What does the first-seen trick do?
+    answer: It makes each customer appear exactly once, in the month they first arrived. Those rows are disjoint, so they can be added up without double-counting.
+  - question: Does this work for a rolling window rather than a cumulative total?
+    answer: No. First-seen only counts arrivals, so it cannot forget anybody. A rolling distinct count needs a self join or one query per window.
 ---
 
-"How many distinct users had we seen by each day" is a standard growth metric
-and the obvious query does not compile.
+**Difficulty: Medium** · Needs: a running `SUM`, a first-seen aggregate
 
-```sql setup
-CREATE TABLE visits (
-    id      INTEGER PRIMARY KEY,
-    day     TEXT    NOT NULL,
-    user_id INTEGER NOT NULL
-) STRICT;
+The shop wants one number on the dashboard. How many different customers has
+it served to date, by month? Not how many orders — how many people.
 
-INSERT INTO visits (id, day, user_id) VALUES
-    (1,  '2026-03-01', 1),
-    (2,  '2026-03-01', 2),
-    (3,  '2026-03-02', 1),   -- returning
-    (4,  '2026-03-02', 3),
-    (5,  '2026-03-03', 2),   -- returning
-    (6,  '2026-03-03', 4),
-    (7,  '2026-03-03', 5),
-    (8,  '2026-03-04', 1),   -- returning
-    (9,  '2026-03-05', 6),
-    (10, '2026-03-05', 3);   -- returning
-```
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| Count distinct customers, cumulatively | The total ever served, not this month's |
+| A returning customer is not a new one | They are already in the total |
+| The count never goes down | Nobody can be un-served |
+| One row per month | Including months with no new customers |
+
+## The data
+
+This page uses the [sample database](/sql/the-sample-database/).
 
 ```sql
-SELECT day, COUNT(*) AS visits, COUNT(DISTINCT user_id) AS distinct_users
-FROM visits GROUP BY day ORDER BY day;
+SELECT strftime('%Y-%m', ordered_on) AS month,
+       COUNT(*)                      AS orders,
+       COUNT(DISTINCT customer_id)   AS distinct_customers,
+       group_concat(DISTINCT customer_id) AS who
+FROM orders
+GROUP BY strftime('%Y-%m', ordered_on)
+ORDER BY month;
 ```
 
 ```output
-day        | visits | distinct_users
------------+--------+---------------
-2026-03-01 | 2      | 2
-2026-03-02 | 2      | 2
-2026-03-03 | 3      | 3
-2026-03-04 | 1      | 1
-2026-03-05 | 2      | 2
-(5 rows)
+month   | orders | distinct_customers | who
+--------+--------+--------------------+----
+2024-03 | 1      | 1                  | 1
+2024-04 | 2      | 2                  | 1,2
+2024-05 | 2      | 1                  | 3
+2024-07 | 2      | 2                  | 3,4
+2024-09 | 2      | 2                  | 5,1
+2024-10 | 1      | 1                  | 7
+2024-12 | 2      | 2                  | 7,2
+(7 rows)
 ```
 
-Per-day counts are easy. The cumulative version is the question: 2, 3, 5, 5,
-6 distinct users seen so far.
+Customer 1 appears in March, April and September. Customer 3 appears twice in
+May and again in July. Those repeats are what make this hard.
 
-:::warning
-`COUNT(DISTINCT x) OVER (...)` is **not valid** as a window function in most
-engines. The pattern below is the portable answer.
+:::syntax
+```sql
+SELECT month, SUM(new_customers) OVER (ORDER BY month) AS customers_to_date
+FROM (
+    SELECT strftime('%Y-%m', MIN(ordered_on)) AS month, COUNT(*) AS new_customers
+    FROM (SELECT customer_id, MIN(ordered_on) AS ordered_on FROM orders GROUP BY customer_id)
+    GROUP BY 1
+);
+```
+
+"Count first appearances, then add them up."
 :::
 
-| Step | Expression |
-| --- | --- |
-| 1. Mark each value's **first** appearance | `ROW_NUMBER() OVER (PARTITION BY value ORDER BY day, id) = 1` |
-| 2. Running total of those markers | `SUM(is_first) OVER (ORDER BY day ROWS UNBOUNDED PRECEDING)` |
-
-:::note
-This works because a cumulative frame only ever **grows**. It does not extend to
-sliding windows, where values can leave again.
-:::
-
-## The query that does not work
+## What does not work
 
 ```sql
-SELECT day, COUNT(DISTINCT user_id) OVER (ORDER BY day) AS running_distinct
-FROM visits
-ORDER BY day;
+SELECT strftime('%Y-%m', ordered_on) AS month,
+       COUNT(DISTINCT customer_id) OVER (ORDER BY strftime('%Y-%m', ordered_on))
+         AS customers_to_date
+FROM orders;
 ```
 
 ```output
 Error: DISTINCT is not supported for window functions
 ```
 
-Rejected. `DISTINCT` is not defined for window aggregates in the SQL standard,
-and PostgreSQL, SQLite and SQL Server all refuse it. Oracle permits a limited
-form; MySQL does not.
+`DISTINCT` is not allowed inside a window aggregate. The standard does not
+define it, and SQLite, PostgreSQL and MySQL all reject it. This is one of the
+few cases where the obvious expression is simply unavailable.
 
-This is worth knowing cold, because it is the first thing everybody writes.
-
-## The first-appearance trick
+The usual next attempt is to sum the monthly counts:
 
 ```sql
-SELECT day, user_id,
-       ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day, id) AS nth_visit,
-       CASE WHEN ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day, id) = 1
-            THEN 1 ELSE 0 END AS is_new
-FROM visits
-ORDER BY day, id;
+WITH monthly AS (
+    SELECT strftime('%Y-%m', ordered_on) AS month,
+           COUNT(DISTINCT customer_id) AS distinct_this_month
+    FROM orders
+    GROUP BY strftime('%Y-%m', ordered_on)
+)
+SELECT month, distinct_this_month,
+       SUM(distinct_this_month) OVER (ORDER BY month) AS looks_cumulative
+FROM monthly
+ORDER BY month;
 ```
 
 ```output
-day        | user_id | nth_visit | is_new
------------+---------+-----------+-------
-2026-03-01 | 1       | 1         | 1
-2026-03-01 | 2       | 1         | 1
-2026-03-02 | 1       | 2         | 0
-2026-03-02 | 3       | 1         | 1
-2026-03-03 | 2       | 2         | 0
-2026-03-03 | 4       | 1         | 1
-2026-03-03 | 5       | 1         | 1
-2026-03-04 | 1       | 3         | 0
-2026-03-05 | 6       | 1         | 1
-2026-03-05 | 3       | 2         | 0
+month   | distinct_this_month | looks_cumulative
+--------+---------------------+-----------------
+2024-03 | 1                   | 1
+2024-04 | 2                   | 3
+2024-05 | 1                   | 4
+2024-07 | 2                   | 6
+2024-09 | 2                   | 8
+2024-10 | 1                   | 9
+2024-12 | 2                   | 11
+(7 rows)
+```
+
+It runs, it rises, and it is wrong. Six customers have ever ordered, and the
+last row claims eleven.
+
+Customer 1 is counted in March, April and September; customer 3 in May and
+July. Each distinct count is correct inside its own month, and adding them
+counts those people repeatedly.
+
+:::warning
+Distinct counts do not add up. `COUNT(DISTINCT x)` over two groups equals the
+sum of the two counts only when the groups share no values. A time series of
+customer activity guarantees the opposite.
+:::
+
+## The answer
+
+```sql
+WITH first_order AS (
+    SELECT customer_id, MIN(ordered_on) AS first_ordered_on
+    FROM orders
+    GROUP BY customer_id
+),
+arrivals AS (
+    SELECT strftime('%Y-%m', first_ordered_on) AS month,
+           COUNT(*) AS new_customers
+    FROM first_order
+    GROUP BY strftime('%Y-%m', first_ordered_on)
+)
+SELECT month, new_customers,
+       SUM(new_customers) OVER (ORDER BY month) AS customers_to_date
+FROM arrivals
+ORDER BY month;
+```
+
+```output
+month   | new_customers | customers_to_date
+--------+---------------+------------------
+2024-03 | 1             | 1
+2024-04 | 1             | 2
+2024-05 | 1             | 3
+2024-07 | 1             | 4
+2024-09 | 1             | 5
+2024-10 | 1             | 6
+(6 rows)
+```
+
+Six customers, counted once each, in the month they first ordered. The
+running total ends at six, which is the number of distinct customers in the
+orders table.
+
+The insight is in the first CTE. Reducing each customer to their **first**
+order makes the rows disjoint: every customer belongs to exactly one month,
+so the counts can be added without overlap. A cumulative distinct count is a
+cumulative count of arrivals.
+
+```sql
+SELECT COUNT(DISTINCT customer_id) AS distinct_customers_overall FROM orders;
+```
+
+```output
+distinct_customers_overall
+--------------------------
+6
+(1 row)
+```
+
+Six, matching the last row of the running total. That check is worth running
+every time: the final cumulative value must equal the overall distinct count,
+and any difference means the arrivals were not disjoint.
+
+## With the months that had no arrivals
+
+The arrivals table skips months where nobody new appeared. For a dashboard
+that is usually wrong — a flat line is information.
+
+```sql
+WITH RECURSIVE bounds AS (
+    SELECT strftime('%Y-%m-01', MIN(ordered_on)) AS first_month,
+           strftime('%Y-%m-01', MAX(ordered_on)) AS last_month FROM orders
+),
+spine AS (
+    SELECT first_month AS month_start, last_month FROM bounds
+    UNION ALL
+    SELECT date(month_start, '+1 month'), last_month
+    FROM spine WHERE month_start < last_month
+),
+first_order AS (
+    SELECT customer_id, MIN(ordered_on) AS first_ordered_on
+    FROM orders GROUP BY customer_id
+),
+arrivals AS (
+    SELECT strftime('%Y-%m', sp.month_start) AS month,
+           COUNT(fo.customer_id) AS new_customers
+    FROM spine AS sp
+    LEFT JOIN first_order AS fo
+      ON strftime('%Y-%m', fo.first_ordered_on) = strftime('%Y-%m', sp.month_start)
+    GROUP BY strftime('%Y-%m', sp.month_start)
+)
+SELECT month, new_customers,
+       SUM(new_customers) OVER (ORDER BY month) AS customers_to_date
+FROM arrivals
+ORDER BY month;
+```
+
+```output
+month   | new_customers | customers_to_date
+--------+---------------+------------------
+2024-03 | 1             | 1
+2024-04 | 1             | 2
+2024-05 | 1             | 3
+2024-06 | 0             | 3
+2024-07 | 1             | 4
+2024-08 | 0             | 4
+2024-09 | 1             | 5
+2024-10 | 1             | 6
+2024-11 | 0             | 6
+2024-12 | 0             | 6
 (10 rows)
 ```
 
-`is_new` is 1 exactly once per user — on their **first** visit. Everything
-else follows: a cumulative distinct count is a running sum of first
-appearances.
+Ten rows now, and the cumulative column holds steady through the months with
+no new customers rather than skipping them. June, August, November and
+December are flat, which is the shape a growth chart needs.
 
-```sql
-WITH marked AS (
-    SELECT day, user_id,
-           CASE WHEN ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day, id) = 1
-                THEN 1 ELSE 0 END AS is_new
-    FROM visits
-)
-SELECT day,
-       SUM(is_new)                                      AS new_users,
-       SUM(SUM(is_new)) OVER (ORDER BY day
-                              ROWS UNBOUNDED PRECEDING) AS distinct_so_far,
-       COUNT(*)                                         AS visits
-FROM marked
-GROUP BY day
-ORDER BY day;
-```
-
-```output
-day        | new_users | distinct_so_far | visits
------------+-----------+-----------------+-------
-2026-03-01 | 2         | 2               | 2
-2026-03-02 | 1         | 3               | 2
-2026-03-03 | 2         | 5               | 3
-2026-03-04 | 0         | 5               | 1
-2026-03-05 | 1         | 6               | 2
-(5 rows)
-```
-
-2, 3, 5, 5, 6 — exactly the expected sequence. Note 2026-03-04 adds no new
-users, because user 1 had already been seen, and the cumulative column
-correctly stays flat rather than double-counting.
-
-```text
-ROW_NUMBER per user     turns "distinct" into "first occurrence"
-= 1 THEN 1 ELSE 0       a marker column, one per distinct value
-running SUM of markers  the cumulative distinct count
-```
-
-**The trick converts a set problem into an arithmetic one**, which is why it
-works where `COUNT(DISTINCT)` cannot: summing is incremental, and counting
-distinct values is not.
-
-## The MIN(day) variant
-
-Equivalent, and sometimes clearer:
-
-```sql
-WITH first_seen AS (
-    SELECT user_id, MIN(day) AS first_day FROM visits GROUP BY user_id
-),
-days AS (SELECT DISTINCT day FROM visits)
-SELECT d.day,
-       COUNT(f.user_id) AS new_users,
-       SUM(COUNT(f.user_id)) OVER (ORDER BY d.day
-                                   ROWS UNBOUNDED PRECEDING) AS distinct_so_far
-FROM days AS d
-LEFT JOIN first_seen AS f ON f.first_day = d.day
-GROUP BY d.day
-ORDER BY d.day;
-```
-
-```output
-day        | new_users | distinct_so_far
------------+-----------+----------------
-2026-03-01 | 2         | 2
-2026-03-02 | 1         | 3
-2026-03-03 | 2         | 5
-2026-03-04 | 0         | 5
-2026-03-05 | 1         | 6
-(5 rows)
-```
-
-Same answer by a different route: compute each user's first day, then count
-how many users had their first day on each date. For a one-off report this
-reads more obviously, and it needs a `LEFT JOIN` so that a day on which nobody
-was new still appears.
-
-## The correlated-subquery version
-
-```sql
-SELECT d.day,
-       (SELECT COUNT(DISTINCT v.user_id) FROM visits AS v WHERE v.day <= d.day)
-           AS distinct_so_far
-FROM (SELECT DISTINCT day FROM visits) AS d
-ORDER BY d.day;
-```
-
-```output
-day        | distinct_so_far
------------+----------------
-2026-03-01 | 2
-2026-03-02 | 3
-2026-03-03 | 5
-2026-03-04 | 5
-2026-03-05 | 6
-(5 rows)
-```
-
-Correct, and this is the one to avoid. `COUNT(DISTINCT)` is legal here because
-it is an ordinary aggregate in a scalar subquery rather than a window
-function — but the subquery re-scans all earlier rows for every day, so the
-cost is quadratic in the number of days.
-
-```text
-first-appearance   one pass, O(n log n) for the sort
-correlated         O(days x rows) — fine for 5 days, fatal for 5 years
-```
-
-It is worth being able to write, because it is the version that proves your
-answer: a cheap query and an obviously-correct query agreeing is a good check.
-
-## Per group
-
-```sql
-WITH marked AS (
-    SELECT day, user_id, user_id % 2 AS cohort,
-           CASE WHEN ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day, id) = 1
-                THEN 1 ELSE 0 END AS is_new
-    FROM visits
-)
-SELECT cohort, day,
-       SUM(is_new) AS new_users,
-       SUM(SUM(is_new)) OVER (PARTITION BY cohort ORDER BY day
-                              ROWS UNBOUNDED PRECEDING) AS distinct_so_far
-FROM marked
-GROUP BY cohort, day
-ORDER BY cohort, day;
-```
-
-```output
-cohort | day        | new_users | distinct_so_far
--------+------------+-----------+----------------
-0      | 2026-03-01 | 1         | 1
-0      | 2026-03-03 | 1         | 2
-0      | 2026-03-05 | 1         | 3
-1      | 2026-03-01 | 1         | 1
-1      | 2026-03-02 | 1         | 2
-1      | 2026-03-03 | 1         | 3
-1      | 2026-03-04 | 0         | 3
-1      | 2026-03-05 | 0         | 3
-(8 rows)
-```
-
-A `PARTITION BY` on the running sum restarts the count per cohort. Note the
-inner `ROW_NUMBER` is still partitioned by `user_id` alone — a user's first
-visit is their first visit regardless of which cohort you are reporting, and
-partitioning that by cohort too would be wrong if users could change cohort.
+`COUNT(fo.customer_id)` rather than `COUNT(*)`, for the usual reason. After
+the `LEFT JOIN` a month with no arrivals still has one row, and `COUNT(*)`
+would read it as one new customer.
 
 ## Why it works
 
-`COUNT(DISTINCT x)` is not incremental. To extend a distinct count by one row
-you have to know whether that row's value has been seen before — which means
-remembering the whole set, not just the count. Window functions are defined as
-aggregates over a frame, and an aggregate that cannot be computed
-incrementally does not fit the model, which is why the standard omits
-`DISTINCT` from window aggregates rather than merely leaving it unimplemented.
+The obstacle is that `COUNT(DISTINCT …)` is not **decomposable**. Most
+aggregates are. A total over a union of groups is the sum of the totals, so
+`SUM` can be computed incrementally and works as a running window.
 
-The first-appearance rewrite sidesteps the problem by moving the deduplication
-**before** the aggregation. Once each user contributes exactly one marked row,
-counting distinct users becomes counting marked rows — and counting is
-perfectly incremental, so `SUM` over a window works.
+```text
+SUM:              SUM(A ∪ B)   = SUM(A) + SUM(B)           ✓ decomposable
+COUNT(*):         COUNT(A ∪ B) = COUNT(A) + COUNT(B)       ✓
+COUNT(DISTINCT):  |A ∪ B|      ≠ |A| + |B|  when A ∩ B ≠ ∅ ✗
+```
 
-That is a general technique worth naming: **when an aggregate cannot be made
-incremental, change the rows so that a simpler aggregate answers the same
-question.** The same move turns "distinct values per group" into a two-stage
-`GROUP BY`, and "count of things matching a condition" into
-`SUM(CASE WHEN … THEN 1 ELSE 0 END)`.
+That is not an implementation limitation. A running distinct count has to
+remember every value it has seen, where a running sum needs one number. That
+is why the standard does not define it and no engine offers it.
 
-The limitation is equally instructive. The trick depends on the window never
-shrinking: a cumulative frame only ever adds rows, so a value marked as first-
-seen stays seen. In a *sliding* window — distinct users in the last 7 days —
-values leave the frame, and a value's first appearance may fall outside it
-while later appearances remain. No marker column can express that, which is
-why rolling distinct counts are genuinely hard and usually computed outside
-SQL or with an approximate structure such as HyperLogLog.
+The trick sidesteps the problem rather than solving it. Instead of asking
+"how many distinct customers up to month *m*", it asks "how many customers
+arrived in each month", and those sets **are** disjoint by construction. A
+customer has exactly one first order, so no customer is in two arrival months,
+and the counts become addable.
+
+```text
+monthly distinct:   Mar{1}  Apr{1}  May{3,3}  Jul{3}  …   overlapping
+arrivals:           Mar{1}  Apr{2}  May{3}    Jul{4}  …   disjoint
+                    └─ addable, because nobody appears twice
+```
+
+The restriction is real and worth knowing. This works for a **cumulative**
+count, where nobody ever leaves the set. A rolling twelve-month distinct count
+cannot use it, because customers have to drop out of the window as it moves,
+and arrivals contain no information about departures.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| `COUNT(DISTINCT x) OVER (...)` | Rejected by most engines | The mark-and-sum pattern |
-| Forgetting the frame clause on the running sum | The default `RANGE` frame makes tied days share a total | `ROWS UNBOUNDED PRECEDING` |
-| Partitioning the inner `ROW_NUMBER` by the reporting group | A user's first visit is not relative to the group | Partition by the **value** |
-| The correlated subquery at scale | Quadratic — and correct, which is the worst combination | The window pattern |
-| Counting first appearances without a tie-break | Which visit is "first" becomes arbitrary | Add `, id` |
-| Assuming it extends to sliding windows | Values can leave a sliding frame | It is cumulative only |
+| `COUNT(DISTINCT x) OVER (…)` | Rejected by the engine | Count arrivals, then `SUM` |
+| Summing monthly distinct counts | Returning customers counted again each month | First-seen per customer |
+| `MAX(ordered_on)` for the arrival month | Counts each customer in their last month instead | `MIN` |
+| `COUNT(*)` after the spine `LEFT JOIN` | Empty months report one new customer | `COUNT(child.key)` |
+| Applying it to a rolling window | Arrivals never expire, so the window never shrinks | A self join per window |
+| Not checking the final value | A non-disjoint arrival set is silently wrong | Compare with the overall distinct count |
 
 ## Practice
 
-<details><summary>Report daily new users, returning users, cumulative distinct users, and what share of each day's visits were from first-timers.</summary>
+<details><summary><strong>Medium.</strong> Split the monthly figure into new and returning customers, so the dashboard shows where the activity came from.</summary>
+
+Each month's active customers are either arriving or returning, and the
+first-order table already says which.
 
 ```sql
-WITH marked AS (
-    SELECT day, user_id,
-           CASE WHEN ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY day, id) = 1
-                THEN 1 ELSE 0 END AS is_new
-    FROM visits
+WITH first_order AS (
+    SELECT customer_id, MIN(ordered_on) AS first_ordered_on
+    FROM orders GROUP BY customer_id
 ),
-daily AS (
-    SELECT day,
-           COUNT(*)                   AS visits,
-           SUM(is_new)                AS new_users,
-           COUNT(*) - SUM(is_new)     AS returning_visits,
-           COUNT(DISTINCT user_id)    AS distinct_users_today
-    FROM marked
-    GROUP BY day
+tagged AS (
+    SELECT DISTINCT
+           strftime('%Y-%m', o.ordered_on) AS month,
+           o.customer_id,
+           CASE WHEN strftime('%Y-%m', o.ordered_on)
+                   = strftime('%Y-%m', fo.first_ordered_on)
+                THEN 'new' ELSE 'returning' END AS kind
+    FROM orders AS o
+    JOIN first_order AS fo ON fo.customer_id = o.customer_id
 )
-SELECT day,
-       visits,
-       distinct_users_today,
-       new_users,
-       returning_visits,
-       SUM(new_users) OVER (ORDER BY day ROWS UNBOUNDED PRECEDING) AS distinct_so_far,
-       ROUND(100.0 * new_users / visits, 1) AS pct_first_time
-FROM daily
-ORDER BY day;
+SELECT month,
+       COUNT(*) FILTER (WHERE kind = 'new')       AS new_customers,
+       COUNT(*) FILTER (WHERE kind = 'returning') AS returning_customers,
+       COUNT(*)                                   AS active_customers,
+       SUM(COUNT(*) FILTER (WHERE kind = 'new')) OVER (ORDER BY month)
+         AS customers_to_date
+FROM tagged
+GROUP BY month
+ORDER BY month;
 ```
 
 ```output
-day        | visits | distinct_users_today | new_users | returning_visits | distinct_so_far | pct_first_time
------------+--------+----------------------+-----------+------------------+-----------------+---------------
-2026-03-01 | 2      | 2                    | 2         | 0                | 2               | 100.0
-2026-03-02 | 2      | 2                    | 1         | 1                | 3               | 50.0
-2026-03-03 | 3      | 3                    | 2         | 1                | 5               | 66.7
-2026-03-04 | 1      | 1                    | 0         | 1                | 5               | 0.0
-2026-03-05 | 2      | 2                    | 1         | 1                | 6               | 50.0
-(5 rows)
+month   | new_customers | returning_customers | active_customers | customers_to_date
+--------+---------------+---------------------+------------------+------------------
+2024-03 | 1             | 0                   | 1                | 1
+2024-04 | 1             | 1                   | 2                | 2
+2024-05 | 1             | 0                   | 1                | 3
+2024-07 | 1             | 1                   | 2                | 4
+2024-09 | 1             | 1                   | 2                | 5
+2024-10 | 1             | 0                   | 1                | 6
+2024-12 | 0             | 2                   | 2                | 6
+(7 rows)
 ```
 
-Five days of growth, with the cumulative column rising to 6 and standing still
-on the day that brought no new users.
+The cumulative column counts only the `new` rows, which is why it still ends
+at six while `active_customers` moves up and down.
 
-Two things worth reading closely.
+`SUM(COUNT(*) FILTER (…)) OVER (ORDER BY month)` is a window function wrapped
+around an aggregate. That is legal and reads badly: the `COUNT` runs first,
+collapsing each month to one row, and the `SUM` window then runs over those
+rows. Splitting it into a CTE is usually kinder to the next reader.
 
-`COUNT(DISTINCT user_id)` appears in the `daily` CTE and is perfectly legal
-there — it is a plain aggregate under a `GROUP BY`, not a window function. The
-restriction is specifically about `OVER`, and conflating the two is what makes
-people think the whole rewrite is necessary when only the cumulative part is.
+`SELECT DISTINCT` in `tagged` is doing the same job it did before. Customer 3
+ordered twice in May, and without it that month would report two active
+customers who are the same person.
 
-`pct_first_time` falls from 100% on day one to 0% on day four and back to 50%
-on day five. That ratio is the metric the whole query exists for — a product
-whose daily visits are mostly first-timers is acquiring, and one whose visits
-are mostly returning is retaining, and the cumulative count alone cannot
-distinguish them.
+</details>
 
-```text
-new_users           first appearances on that day
-returning_visits    visits - new_users, not distinct returning USERS
-distinct_so_far     the running sum, flat on day four
+<details><summary><strong>Hard.</strong> The dashboard also wants a rolling figure: distinct customers active in each month and the two before it. Show why the arrivals trick cannot produce it.</summary>
+
+A rolling distinct count has to forget people, and arrivals record only
+appearances. So the window has to be built by joining each month to the months
+it covers, and the distinct count computed inside that.
+
+```sql
+WITH months AS (
+    SELECT DISTINCT strftime('%Y-%m', ordered_on) AS month FROM orders
+),
+windowed AS (
+    SELECT m.month,
+           o.customer_id
+    FROM months AS m
+    JOIN orders AS o
+      ON strftime('%Y-%m', o.ordered_on) <= m.month
+     AND strftime('%Y-%m', o.ordered_on) >
+         strftime('%Y-%m', date(m.month || '-01', '-3 months'))
+)
+SELECT month,
+       COUNT(DISTINCT customer_id) AS active_last_3_months
+FROM windowed
+GROUP BY month
+ORDER BY month;
 ```
 
-That middle definition is a deliberate narrowing worth noting: it counts
-*visits* from returning users rather than returning *users*, which differ the
-moment somebody visits twice in a day. The sample data has no such case, so
-both readings agree here — and they would silently diverge on real traffic,
-which is why the column is named for what it actually measures.
+```output
+month   | active_last_3_months
+--------+---------------------
+2024-03 | 1
+2024-04 | 2
+2024-05 | 3
+2024-07 | 2
+2024-09 | 4
+2024-10 | 3
+2024-12 | 2
+(7 rows)
+```
+
+The join replaces the window. Each month is paired with every order in its
+three-month span, and `COUNT(DISTINCT …)` runs as an ordinary aggregate over
+that set. That is allowed, because it is no longer a window function.
+
+The figure rises and falls, which is the whole difference from the cumulative
+count. A customer who ordered in March is inside April's window and outside
+July's, and no amount of first-seen bookkeeping can express that.
+
+The cost is the join. A cumulative count reads each order once. This reads
+each order once per month whose window contains it, so a three-month window
+triples the work.
+
+Over years of orders with a twelve-month window, that becomes the dominant
+cost. The usual answer is to stop asking SQL for exact distinctness. An
+approximate counter such as HyperLogLog is mergeable, which is precisely the
+property `COUNT(DISTINCT …)` lacks.
+
+`date(m.month || '-01', '-3 months')` builds a date from the month string so
+the arithmetic can be done. The `|| '-01'` is ugly because the month is text
+rather than a date. It is the same tax paid on every page that groups by a
+formatted month.
 
 </details>
 
 :::keypoints
-- There is no `COUNT(DISTINCT ...)` window function — mark first appearances instead.
-- `ROW_NUMBER() OVER (PARTITION BY value ORDER BY day) = 1` is the marker.
-- A running `SUM` of those markers is the cumulative distinct count.
-- Partition the marker by the **value**, not by the reporting group.
-- The trick depends on the frame only growing, so it does not work for sliding windows.
+- `COUNT(DISTINCT x)` is not available as a window function in any major engine.
+- Distinct counts do not add: summing monthly counts double-counts returning customers.
+- Reduce each entity to its **first** appearance; those rows are disjoint and so are addable.
+- Check that the final cumulative value equals the overall distinct count.
+- The trick works for cumulative counts only, because arrivals never expire.
+- A rolling distinct count needs a join per window, and costs accordingly.
 :::

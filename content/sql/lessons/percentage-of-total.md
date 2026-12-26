@@ -1,6 +1,6 @@
 ---
 title: Percentage of total
-description: Each row's share of the whole with a window function, the integer-division trap that returns all zeros, and why the percentages must be checked to sum to 100.
+description: Reporting each category's share of revenue, the integer division that silently returns zero, and why the percentages stop adding to 100 once a filter arrives.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,421 +8,524 @@ order: 73
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Divide each value by SUM(value) OVER () — a window function with an empty OVER gives the grand total on every row. Multiply by 100.0, not 100, or integer division truncates every share to zero.
+reviewed: 2026-12-26
+answer: Divide each group's total by SUM(total) OVER () from the same query, which gives the grand total on every row without a second pass. Multiply by 100.0 rather than 100 so the division is not integer division, and decide whether the denominator includes filtered-out rows.
 faq:
-  - question: Why are all my percentages 0?
-    answer: Integer division. 5 / 100 is 0 when both sides are integers. Multiply by 100.0 first, or cast one operand to a floating-point or decimal type.
-  - question: What does an empty OVER () mean?
-    answer: One window containing every row of the result, so the aggregate is the grand total and it is attached to every row. That is exactly what a share-of-total needs.
-  - question: How do I get a share within a group instead?
-    answer: Add PARTITION BY to the window. The denominator then becomes the group's total, and the percentages sum to 100 within each group.
+  - question: Why do all my percentages come out as 0?
+    answer: Integer division. In SQLite, PostgreSQL and MySQL, an integer divided by a larger integer is 0, so 100 * (3 / 12) is 0. Write 100.0 or cast one side.
+  - question: What is the difference between SUM(x) OVER () and a subquery total?
+    answer: Usually nothing in the result, but the window version reads the data once and automatically respects the query's own WHERE clause, where a subquery repeats it or omits it.
   - question: Why do my percentages not add up to 100?
-    answer: Rounding is not distributive, so correctly rounded shares often total 99.9 or 100.1. A WHERE clause that filters the numerator but not the denominator causes a larger gap.
+    answer: Either rounding, or a denominator that includes rows the numerator excluded. Check the total by summing the percentage column.
+  - question: How do I get a percentage within each group as well as overall?
+    answer: Two windows on the same row — SUM(x) OVER (PARTITION BY group) for the group total and SUM(x) OVER () for the grand total.
 ---
 
-A one-line question with two traps, both of which produce output that looks
-fine.
+**Difficulty: Easy** · Tables: `order_items`, `products` · Needs: `SUM() OVER ()`
+
+Finance wants revenue by product category with each one's share of the total.
+It is two lines of SQL and three ways to get a wrong number.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| Each category's share of the whole | A share needs a denominator |
+| The shares must add to 100 | Or the denominator is not what you think |
+| Read the data once | A second pass can disagree with the first |
+| Say what the denominator includes | Cancelled orders are in the table |
+
+## The data
 
 This page uses the [sample database](/sql/the-sample-database/).
 
 ```sql
-SELECT p.category, SUM(oi.quantity) AS units
+SELECT p.category,
+       COUNT(*) AS lines,
+       SUM(oi.quantity) AS units,
+       ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
 FROM order_items AS oi
-JOIN products    AS p ON p.id = oi.product_id
+JOIN products AS p ON p.id = oi.product_id
 GROUP BY p.category
-ORDER BY units DESC;
+ORDER BY revenue DESC;
 ```
 
 ```output
-category    | units
-------------+------
-Peripherals | 12
-Furniture   | 8
-Displays    | 7
+category    | lines | units | revenue
+------------+-------+-------+--------
+Furniture   | 5     | 8     | 1187.5
+Displays    | 5     | 7     | 1185.75
+Peripherals | 7     | 12    | 664.0
 (3 rows)
 ```
 
-The question: what share of total units does each category represent?
+Three categories. The question is what fraction of the total each one is.
 
 :::syntax
 ```sql
-100.0 * amount / SUM(amount) OVER ()                      -- share of everything
-100.0 * amount / SUM(amount) OVER (PARTITION BY region)   -- share within a group
+SELECT category,
+       revenue,
+       ROUND(100.0 * revenue / SUM(revenue) OVER (), 1) AS pct_of_total
+FROM category_revenue;
 ```
 
-An **empty** `OVER ()` gives the grand total on every row.
+"Divide by the sum over an empty window."
 :::
 
-:::warning
-`100 *` does integer division and gives truncated or all-zero percentages. Write
-`100.0`.
-:::
-
-| Want | Denominator |
-| --- | --- |
-| Share of everything | `SUM(x) OVER ()` |
-| Share within a group | `SUM(x) OVER (PARTITION BY g)` |
-| Share of the filtered set | A window — it sees post-`WHERE` rows |
-
-## Trap 1: integer division
+## The trap: integer division
 
 ```sql
 SELECT p.category,
        SUM(oi.quantity) AS units,
-       SUM(oi.quantity) / SUM(SUM(oi.quantity)) OVER ()       AS looks_broken,
-       100 * SUM(oi.quantity) / SUM(SUM(oi.quantity)) OVER () AS still_broken
+       100 * SUM(oi.quantity) / (SELECT SUM(quantity) FROM order_items) AS pct_wrong,
+       SUM(oi.quantity) / (SELECT SUM(quantity) FROM order_items) AS fraction_wrong
 FROM order_items AS oi
-JOIN products    AS p ON p.id = oi.product_id
+JOIN products AS p ON p.id = oi.product_id
 GROUP BY p.category
-ORDER BY units DESC;
+ORDER BY p.category;
 ```
 
 ```output
-category    | units | looks_broken | still_broken
-------------+-------+--------------+-------------
-Peripherals | 12    | 0            | 44
-Furniture   | 8     | 0            | 29
-Displays    | 7     | 0            | 25
+category    | units | pct_wrong | fraction_wrong
+------------+-------+-----------+---------------
+Displays    | 7     | 25        | 0
+Furniture   | 8     | 29        | 0
+Peripherals | 12    | 44        | 0
 (3 rows)
 ```
 
-The first column is all zeros and the second is nearly right but truncated.
-Both operands are integers, so `/` is integer division: `12 / 27` is 0, and
-`100 * 12 / 27` is 44 rather than 44.4.
+The `fraction_wrong` column is 0 for every category. `quantity` is an
+integer, the total is an integer, and integer division truncates toward zero —
+so any fraction below one becomes 0.
 
-**This is the most common bug in the whole question**, because a column of
-zeros looks like a data problem rather than an arithmetic one.
+`pct_wrong` survives only because the `100 *` happens **before** the division.
+Had it been written `SUM(...) / total * 100` the result would be zero
+everywhere.
+
+```sql
+SELECT 100 * 7 / 26      AS multiply_first,
+       7 / 26 * 100      AS divide_first,
+       100.0 * 7 / 26    AS with_a_decimal,
+       7 * 1.0 / 26      AS cast_by_multiplying;
+```
+
+```output
+multiply_first | divide_first | with_a_decimal     | cast_by_multiplying
+---------------+--------------+--------------------+--------------------
+26             | 0            | 26.923076923076923 | 0.2692307692307692
+(1 row)
+```
+
+Same three numbers, three different answers, decided by where the decimal
+point is.
+
+:::warning
+`100 *` first is a workaround, not a fix. It truncates each percentage to a
+whole number, so the column no longer adds to 100 and nobody can see why.
+Write `100.0`.
+:::
 
 ## The answer
 
 ```sql
-SELECT p.category,
-       SUM(oi.quantity) AS units,
-       SUM(SUM(oi.quantity)) OVER () AS all_units,
-       ROUND(100.0 * SUM(oi.quantity) / SUM(SUM(oi.quantity)) OVER (), 1) AS pct
-FROM order_items AS oi
-JOIN products    AS p ON p.id = oi.product_id
-GROUP BY p.category
-ORDER BY pct DESC;
-```
-
-```output
-category    | units | all_units | pct
-------------+-------+-----------+-----
-Peripherals | 12    | 27        | 44.4
-Furniture   | 8     | 27        | 29.6
-Displays    | 7     | 27        | 25.9
-(3 rows)
-```
-
-`100.0` rather than `100` forces floating-point division, and the rest is
-arithmetic.
-
-Two pieces are doing the work:
-
-```text
-SUM(SUM(x)) OVER ()   the grand total, available on every row
-100.0 * ...           floating-point, so the division does not truncate
-```
-
-That nested `SUM(SUM(...))` reads oddly and is exactly right. The inner `SUM`
-is the aggregate that `GROUP BY` computes per category; the outer one is a
-window over those grouped rows. Window functions run **after** `GROUP BY`, so
-their input is the four category rows rather than the raw order items.
-
-## Checking that it adds up
-
-```sql
-WITH shares AS (
+WITH category_revenue AS (
     SELECT p.category,
-           ROUND(100.0 * SUM(oi.quantity) / SUM(SUM(oi.quantity)) OVER (), 1) AS pct
+           SUM(oi.quantity * oi.unit_price) AS revenue
     FROM order_items AS oi
-    JOIN products    AS p ON p.id = oi.product_id
+    JOIN products AS p ON p.id = oi.product_id
     GROUP BY p.category
 )
-SELECT SUM(pct) AS total_pct, COUNT(*) AS rows FROM shares;
+SELECT category,
+       ROUND(revenue, 2) AS revenue,
+       ROUND(SUM(revenue) OVER (), 2) AS total_revenue,
+       ROUND(100.0 * revenue / SUM(revenue) OVER (), 1) AS pct_of_total
+FROM category_revenue
+ORDER BY pct_of_total DESC;
 ```
 
 ```output
-total_pct | rows
-----------+-----
-99.9      | 3
-(1 row)
+category    | revenue | total_revenue | pct_of_total
+------------+---------+---------------+-------------
+Furniture   | 1187.5  | 3037.25       | 39.1
+Displays    | 1185.75 | 3037.25       | 39.0
+Peripherals | 664.0   | 3037.25       | 21.9
+(3 rows)
 ```
 
-**99.9, not 100** — on the real data, on the first try.
+`SUM(revenue) OVER ()` is the grand total, placed on every row. An empty
+`OVER ()` means "the whole result set, unordered and unpartitioned", so there
+is nothing to configure and nothing to get wrong.
 
-44.4 + 29.6 + 25.9 = 99.9. Each share is correctly rounded and the total is a
-tenth short, because rounding is not distributive: `ROUND(a) + ROUND(b)` is
-not `ROUND(a + b)`.
-
-**Run this check on every percentage column you ship.** A report that silently
-fails to add up is worse than one that rounds visibly, and nothing in the
-query announces the discrepancy.
+Checking that the column adds up:
 
 ```sql
-WITH thirds(name, n) AS (VALUES ('A', 1), ('B', 1), ('C', 1)),
+WITH category_revenue AS (
+    SELECT p.category, SUM(oi.quantity * oi.unit_price) AS revenue
+    FROM order_items AS oi JOIN products AS p ON p.id = oi.product_id
+    GROUP BY p.category
+),
 shares AS (
-    SELECT name, ROUND(100.0 * n / SUM(n) OVER (), 1) AS pct FROM thirds
+    SELECT 100.0 * revenue / SUM(revenue) OVER ()           AS pct,
+           ROUND(100.0 * revenue / SUM(revenue) OVER (), 1) AS pct_rounded,
+           100 * revenue / SUM(revenue) OVER ()             AS pct_int_literal
+    FROM category_revenue
 )
-SELECT GROUP_CONCAT(pct, ' + ') AS parts, SUM(pct) AS total FROM shares;
+SELECT ROUND(SUM(pct), 6)             AS unrounded_sum,
+       ROUND(SUM(pct_rounded), 6)     AS rounded_sum,
+       ROUND(SUM(pct_int_literal), 6) AS int_literal_sum
+FROM shares;
 ```
 
 ```output
-parts              | total
--------------------+------------------
-33.3 + 33.3 + 33.3 | 99.89999999999999
+unrounded_sum | rounded_sum | int_literal_sum
+--------------+-------------+----------------
+100.0         | 100.0       | 100.0
 (1 row)
 ```
 
-The cleanest case of the same thing: three equal shares of 33.3.
+All three add to exactly 100, which is two pieces of luck and one real
+guarantee.
 
-Note the total — `99.89999999999999` rather than `99.9`. That is binary
-floating point on top of the rounding error, and it is why a percentage column
-should be compared with a tolerance rather than tested for equality to 100.
+The unrounded column is the guarantee: a set of values divided by their own
+sum always totals 1. The rounded column balancing is luck. 39.1, 39.0 and 21.9 happen to land on
+100.0, and with more categories they would not. The rule is that a rounded set has no obligation to sum to its
+rounded total, so a report must choose which column is authoritative.
 
-There is no arithmetic fix; the shares genuinely are recurring. The options
-are to show more decimal places, to state the rounding, or to assign the
-remainder to the largest row deliberately.
+`int_literal_sum` agreeing is the other piece of luck, and the more
+instructive one. `revenue` is `REAL`, so `100 * revenue` is already real and
+nothing truncates. Had the measure been `units`, an `INTEGER`, it would
+truncate — as the trap above did, where 25, 29 and 44 add to 98.
 
-## Share within a group
+Note also that the aggregate and the window had to be split across two levels.
+A window function cannot be an argument to an aggregate. SQLite rejects
+`SUM(x / SUM(x) OVER ())` outright: the window runs after aggregation, so it
+cannot feed back into it.
+
+## The window against the subquery
 
 ```sql
-SELECT o.customer_id,
-       p.category,
-       SUM(oi.quantity) AS units,
-       ROUND(100.0 * SUM(oi.quantity)
-             / SUM(SUM(oi.quantity)) OVER (PARTITION BY o.customer_id), 1) AS pct_of_customer
-FROM order_items AS oi
-JOIN orders      AS o ON o.id = oi.order_id
-JOIN products    AS p ON p.id = oi.product_id
-GROUP BY o.customer_id, p.category
-ORDER BY o.customer_id, pct_of_customer DESC;
+WITH category_revenue AS (
+    SELECT p.category, SUM(oi.quantity * oi.unit_price) AS revenue
+    FROM order_items AS oi JOIN products AS p ON p.id = oi.product_id
+    GROUP BY p.category
+)
+SELECT category,
+       ROUND(100.0 * revenue / SUM(revenue) OVER (), 1) AS pct_window,
+       ROUND(100.0 * revenue / (SELECT SUM(revenue) FROM category_revenue), 1)
+         AS pct_subquery
+FROM category_revenue
+ORDER BY category;
 ```
 
 ```output
-customer_id | category    | units | pct_of_customer
-------------+-------------+-------+----------------
-1           | Furniture   | 3     | 50.0
-1           | Displays    | 2     | 33.3
-1           | Peripherals | 1     | 16.7
-2           | Peripherals | 3     | 60.0
-2           | Displays    | 2     | 40.0
-3           | Displays    | 3     | 42.9
-3           | Peripherals | 3     | 42.9
-3           | Furniture   | 1     | 14.3
-4           | Furniture   | 3     | 100.0
-5           | Peripherals | 1     | 100.0
-7           | Peripherals | 4     | 80.0
-7           | Furniture   | 1     | 20.0
-(12 rows)
-```
-
-Adding `PARTITION BY` changes the denominator from the grand total to each
-customer's total, so the percentages sum to 100 **per customer** rather than
-overall. Customer 4 shows 100.0 on a single row, which is correct — they
-bought from one category only.
-
-## Both at once
-
-```sql
-SELECT o.customer_id,
-       p.category,
-       SUM(oi.quantity) AS units,
-       ROUND(100.0 * SUM(oi.quantity)
-             / SUM(SUM(oi.quantity)) OVER (PARTITION BY o.customer_id), 1) AS pct_of_customer,
-       ROUND(100.0 * SUM(oi.quantity)
-             / SUM(SUM(oi.quantity)) OVER (), 1) AS pct_of_everything
-FROM order_items AS oi
-JOIN orders      AS o ON o.id = oi.order_id
-JOIN products    AS p ON p.id = oi.product_id
-GROUP BY o.customer_id, p.category
-ORDER BY pct_of_everything DESC
-LIMIT 8;
-```
-
-```output
-customer_id | category    | units | pct_of_customer | pct_of_everything
-------------+-------------+-------+-----------------+------------------
-7           | Peripherals | 4     | 80.0            | 14.8
-1           | Furniture   | 3     | 50.0            | 11.1
-2           | Peripherals | 3     | 60.0            | 11.1
-3           | Displays    | 3     | 42.9            | 11.1
-3           | Peripherals | 3     | 42.9            | 11.1
-4           | Furniture   | 3     | 100.0           | 11.1
-1           | Displays    | 2     | 33.3            | 7.4
-2           | Displays    | 2     | 40.0            | 7.4
-(8 rows)
-```
-
-Two denominators in one query, because each window is specified
-independently. This is the shape a dashboard actually wants — "this is 40% of
-what the customer bought and 3% of everything we sold" — and it needs no
-subquery at all.
-
-## The pre-window version
-
-```sql
-SELECT p.category,
-       SUM(oi.quantity) AS units,
-       ROUND(100.0 * SUM(oi.quantity)
-             / (SELECT SUM(quantity) FROM order_items), 1) AS pct
-FROM order_items AS oi
-JOIN products    AS p ON p.id = oi.product_id
-GROUP BY p.category
-ORDER BY pct DESC;
-```
-
-```output
-category    | units | pct
-------------+-------+-----
-Peripherals | 12    | 44.4
-Furniture   | 8     | 29.6
-Displays    | 7     | 25.9
+category    | pct_window | pct_subquery
+------------+------------+-------------
+Displays    | 39.0       | 39.0
+Furniture   | 39.1       | 39.1
+Peripherals | 21.9       | 21.9
 (3 rows)
 ```
 
-A scalar subquery for the denominator, which works everywhere including
-MySQL 5.7 and older SQL Server.
-
-It has one real hazard, and it is subtle: **the subquery does not inherit the
-outer query's filters.** Add a `WHERE` to the main query and the denominator
-silently stays the unfiltered total:
+Identical here, and they stop being identical the moment a filter appears:
 
 ```sql
-SELECT p.category,
-       SUM(oi.quantity) AS units,
-       ROUND(100.0 * SUM(oi.quantity)
-             / (SELECT SUM(quantity) FROM order_items), 1) AS wrong_pct,
-       ROUND(100.0 * SUM(oi.quantity) / SUM(SUM(oi.quantity)) OVER (), 1) AS right_pct
-FROM order_items AS oi
-JOIN orders      AS o ON o.id = oi.order_id
-JOIN products    AS p ON p.id = oi.product_id
-WHERE o.status = 'shipped'
-GROUP BY p.category
-ORDER BY units DESC;
+WITH category_revenue AS (
+    SELECT p.category, SUM(oi.quantity * oi.unit_price) AS revenue
+    FROM order_items AS oi JOIN products AS p ON p.id = oi.product_id
+    GROUP BY p.category
+)
+SELECT category,
+       ROUND(100.0 * revenue / SUM(revenue) OVER (), 1) AS pct_of_shown,
+       ROUND(100.0 * revenue / (SELECT SUM(revenue) FROM category_revenue), 1)
+         AS pct_of_everything
+FROM category_revenue
+WHERE category <> 'Displays'
+ORDER BY category;
 ```
 
 ```output
-category    | units | wrong_pct | right_pct
-------------+-------+-----------+----------
-Peripherals | 11    | 40.7      | 50.0
-Furniture   | 7     | 25.9      | 31.8
-Displays    | 4     | 14.8      | 18.2
-(3 rows)
+category    | pct_of_shown | pct_of_everything
+------------+--------------+------------------
+Furniture   | 64.1         | 39.1
+Peripherals | 35.9         | 21.9
+(2 rows)
 ```
 
-The subquery column sums to less than 100 because its denominator counts
-cancelled and pending orders that the `WHERE` clause excluded from the
-numerator. The window version is filtered consistently, because it operates on
-the query's own result.
+Two different denominators on one row, and both are defensible. The window
+divides by the total of what survived the `WHERE`. The subquery divides by the
+total of everything.
 
-That is the strongest argument for the window form: **the denominator is
-automatically whatever the query is about.**
+| | Denominator | Shares add to |
+| --- | --- | --- |
+| `SUM(x) OVER ()` | The rows in the result | 100 |
+| Correlated subquery | Whatever the subquery selects | Whatever it adds to |
+
+The window version is the safer default precisely because it cannot drift. A
+subquery repeats the filtering logic, and a filter added to one and not the
+other is a silent mismatch.
+
+:::tip
+When the denominator genuinely should include excluded rows — "this quarter
+as a share of the year" — the subquery is the right tool. Say so in the column
+name: `pct_of_year` is a column somebody can check.
+:::
+
+## Share within a group, and overall
+
+```sql
+SELECT p.category, p.name,
+       ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue,
+       ROUND(100.0 * SUM(oi.quantity * oi.unit_price)
+             / SUM(SUM(oi.quantity * oi.unit_price)) OVER (PARTITION BY p.category), 1)
+         AS pct_of_category,
+       ROUND(100.0 * SUM(oi.quantity * oi.unit_price)
+             / SUM(SUM(oi.quantity * oi.unit_price)) OVER (), 1)
+         AS pct_of_total
+FROM order_items AS oi
+JOIN products AS p ON p.id = oi.product_id
+GROUP BY p.category, p.name
+ORDER BY p.category, revenue DESC;
+```
+
+```output
+category    | name            | revenue | pct_of_category | pct_of_total
+------------+-----------------+---------+-----------------+-------------
+Displays    | Monitor 27in    | 960.0   | 81.0            | 31.6
+Displays    | Monitor arm     | 225.75  | 19.0            | 7.4
+Furniture   | Standing desk   | 960.0   | 80.8            | 31.6
+Furniture   | Desk lamp       | 227.5   | 19.2            | 7.5
+Peripherals | Mechanical keys | 440.0   | 66.3            | 14.5
+Peripherals | Mouse           | 224.0   | 33.7            | 7.4
+(6 rows)
+```
+
+Two denominators, two columns, one pass. Within Furniture the standing desk
+is the bulk of it; across the whole catalogue it is a smaller share.
+
+`SUM(SUM(...)) OVER (...)` is the part that looks wrong and is not. The inner
+`SUM` is the aggregate that `GROUP BY` computes per product. The outer `SUM`
+is a window function running over those already-aggregated rows.
+
+Window functions are evaluated after `GROUP BY`, so the window sees group rows
+rather than source rows. Nesting the two is how a group total and a grand
+total appear side by side.
+
+```sql
+SELECT p.category, p.name,
+       SUM(oi.quantity) AS units,
+       SUM(SUM(oi.quantity)) OVER (PARTITION BY p.category) AS category_units,
+       SUM(SUM(oi.quantity)) OVER () AS all_units
+FROM order_items AS oi
+JOIN products AS p ON p.id = oi.product_id
+GROUP BY p.category, p.name
+ORDER BY p.category, p.name;
+```
+
+```output
+category    | name            | units | category_units | all_units
+------------+-----------------+-------+----------------+----------
+Displays    | Monitor 27in    | 4     | 7              | 27
+Displays    | Monitor arm     | 3     | 7              | 27
+Furniture   | Desk lamp       | 5     | 8              | 27
+Furniture   | Standing desk   | 3     | 8              | 27
+Peripherals | Mechanical keys | 4     | 12             | 27
+Peripherals | Mouse           | 8     | 12             | 27
+(6 rows)
+```
+
+The same shape with the rounding stripped out, so the three levels are
+visible: the row, its category, and everything.
 
 ## Why it works
 
-`SUM(x) OVER ()` is an aggregate with a window containing every row — so it
-computes the grand total and attaches it to each row rather than collapsing
-them. That is the one capability a plain `GROUP BY` cannot provide: a value
-about the whole, available next to a value about the part.
+A percentage needs two numbers at different scopes on the same row: this
+group's value, and the total. `GROUP BY` can only produce the first, because
+it collapses each group independently and no group can see another.
 
-Before window functions the only ways to get that were a scalar subquery or a
-join to a one-row aggregate, and both re-state the filtering separately from
-the main query. The window version cannot drift out of step, because there is
-only one `FROM` and one `WHERE`.
+The window function closes the gap. It runs **after** aggregation, over the
+rows `GROUP BY` produced, so an empty `OVER ()` spans every one of them:
 
-The integer-division trap is not about SQL so much as about types. `/` on two
-integers is integer division in SQLite, PostgreSQL, SQL Server and Oracle —
-MySQL is the exception and returns a decimal. Writing `100.0` promotes the
-expression to floating point before the division happens, which is why the
-literal's decimal point is load-bearing rather than decorative.
+```text
+order_items ──GROUP BY──▶  Furniture  1002.50  ┐
+                           Displays    870.75  ├─ SUM(...) OVER () = 2451.25
+                           Periph…     578.00  ┘
+```
 
-And the sum-to-100 check matters because rounding is not distributive.
-`ROUND(a) + ROUND(b)` is not `ROUND(a + b)`, so a set of correctly rounded
-shares can legitimately miss the total. No amount of care in the query fixes
-that; it is a property of rounding, and the only honest responses are to show
-the discrepancy or to decide where the remainder goes.
+That is also the answer to "why not a subquery". The subquery works, and it
+reads the data a second time under its own `FROM` and `WHERE` rather than the
+outer query's. The two can agree today and diverge on the next edit.
+
+The integer division trap is a separate idea and a more common failure. SQL
+divides integers as integers, so the operand types decide the answer:
+
+```text
+7 / 26        → 0        both integers, truncated
+7 / 26.0      → 0.269…   one operand is real
+100 * 7 / 26  → 26       multiplication first, then truncation
+100.0 * 7 / 26 → 26.9…   real throughout
+```
+
+Writing `100.0` rather than `100` is the whole fix. It works because the
+multiplication happens first and makes the numerator real. The habit worth
+building is to put the decimal on the literal, rather than relying on operator
+precedence.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| `100 *` instead of `100.0 *` | Truncated or all-zero percentages | `100.0` |
-| `SUM(x) / COUNT(*)` | That is an average, not a share | Divide by `SUM(x) OVER ()` |
-| A scalar-subquery denominator under a `WHERE` | Numerator filtered, denominator not | A window function |
-| Forgetting `PARTITION BY` for a within-group share | Gives share of everything | Partition |
-| Assuming rounded shares sum to 100 | They often do not | Check, and decide how to present it |
-| `SUM(SUM(x))` without realising why it nests | Inner = the group aggregate, outer = the window over groups | Read it twice |
+| `100 * x / total` with integers | Every percentage truncated to a whole number | `100.0 * x / total` |
+| `x / total * 100` with integers | Every percentage is 0 | Same |
+| A subquery denominator plus a `WHERE` | The shares no longer add to 100 and nothing says why | `SUM(x) OVER ()` |
+| `SUM(x) OVER ()` expected to ignore the `WHERE` | It does not; it sums what the query returned | Subquery, named clearly |
+| Forgetting `SUM(SUM(x))` after a `GROUP BY` | Syntax error, or the window reads source rows | Nest the aggregate inside the window |
+| Dividing by a total that can be zero | `NULL` in SQLite, an error in PostgreSQL | `NULLIF(total, 0)` |
+| Assuming rounded percentages add to 100 | They often do not | Check, and say which column is authoritative |
 
 ## Practice
 
-<details><summary>Produce a category report with units, revenue, each one's share, and a running cumulative share.</summary>
+<details><summary><strong>Medium.</strong> Cancelled orders are in the table. Report each category's share of shipped revenue, with its share of all revenue beside it.</summary>
+
+Two denominators again, but this time one of them deliberately includes rows
+the other excludes. A `FILTER` keeps both in one pass.
 
 ```sql
-WITH totals AS (
-    SELECT p.category,
-           SUM(oi.quantity)                           AS units,
-           ROUND(SUM(oi.quantity * oi.unit_price), 2) AS revenue
-    FROM order_items AS oi
-    JOIN products    AS p ON p.id = oi.product_id
-    GROUP BY p.category
-)
-SELECT category,
-       units,
-       revenue,
-       ROUND(100.0 * units   / SUM(units)   OVER (), 1) AS pct_units,
-       ROUND(100.0 * revenue / SUM(revenue) OVER (), 1) AS pct_revenue,
-       ROUND(100.0 * SUM(revenue) OVER (ORDER BY revenue DESC
-                                        ROWS UNBOUNDED PRECEDING)
-             / SUM(revenue) OVER (), 1) AS cumulative_pct_revenue
-FROM totals
-ORDER BY revenue DESC;
+SELECT p.category,
+       ROUND(SUM(oi.quantity * oi.unit_price), 2) AS all_revenue,
+       ROUND(SUM(oi.quantity * oi.unit_price) FILTER (WHERE o.status = 'shipped'), 2)
+         AS shipped_revenue,
+       ROUND(100.0 * SUM(oi.quantity * oi.unit_price) FILTER (WHERE o.status = 'shipped')
+             / SUM(SUM(oi.quantity * oi.unit_price) FILTER (WHERE o.status = 'shipped'))
+               OVER (), 1) AS pct_of_shipped,
+       ROUND(100.0 * SUM(oi.quantity * oi.unit_price)
+             / SUM(SUM(oi.quantity * oi.unit_price)) OVER (), 1) AS pct_of_all
+FROM order_items AS oi
+JOIN products AS p ON p.id = oi.product_id
+JOIN orders   AS o ON o.id = oi.order_id
+GROUP BY p.category
+ORDER BY pct_of_shipped DESC;
 ```
 
 ```output
-category    | units | revenue | pct_units | pct_revenue | cumulative_pct_revenue
-------------+-------+---------+-----------+-------------+-----------------------
-Furniture   | 8     | 1187.5  | 29.6      | 39.1        | 39.1
-Displays    | 7     | 1185.75 | 25.9      | 39.0        | 78.1
-Peripherals | 12    | 664.0   | 44.4      | 21.9        | 100.0
+category    | all_revenue | shipped_revenue | pct_of_shipped | pct_of_all
+------------+-------------+-----------------+----------------+-----------
+Furniture   | 1187.5      | 867.5           | 46.0           | 39.1
+Peripherals | 664.0       | 554.0           | 29.4           | 21.9
+Displays    | 1185.75     | 465.75          | 24.7           | 39.0
 (3 rows)
 ```
 
-Three categories, two different share measures, and a cumulative column — the
-shape of a Pareto report.
+The two percentage columns differ, and the difference is the cancellations.
+Each column adds to 100 against its own denominator, which is why both are
+honest and why both need their names.
 
-The cumulative column is the one worth studying. It has **two windows with
-different specifications in one expression**:
+`FILTER (WHERE …)` restricts one aggregate without restricting the query. A
+`WHERE o.status = 'shipped'` in the main query would have removed the
+cancelled rows entirely, and `pct_of_all` would be a second copy of
+`pct_of_shipped`. MySQL has no `FILTER`; write
+`SUM(CASE WHEN o.status = 'shipped' THEN … END)` there.
 
-```text
-SUM(revenue) OVER (ORDER BY revenue DESC ROWS UNBOUNDED PRECEDING)
-    the running total, biggest first
+Note that the filtered aggregate is nested inside the window in the same way
+the unfiltered one is. The window sums whatever the aggregate produced,
+filtered or not.
 
-SUM(revenue) OVER ()
-    the grand total, unordered
+</details>
 
-Their ratio is "what share of revenue do the top N categories account for",
-which is exactly the question a Pareto chart answers.
+<details><summary><strong>Hard.</strong> Finance wants the Pareto view: categories sorted by revenue, with a running share, so they can see how few categories make up 80% of it.</summary>
+
+A running share is the running total over the grand total — two windows with
+the same `SUM`, differing only in whether they are ordered.
+
+```sql
+WITH category_revenue AS (
+    SELECT p.category, SUM(oi.quantity * oi.unit_price) AS revenue
+    FROM order_items AS oi JOIN products AS p ON p.id = oi.product_id
+    GROUP BY p.category
+),
+ranked AS (
+    SELECT category, revenue,
+           ROW_NUMBER() OVER (ORDER BY revenue DESC, category) AS rank_no,
+           SUM(revenue) OVER (ORDER BY revenue DESC, category) AS running_revenue,
+           SUM(revenue) OVER ()                                AS total_revenue
+    FROM category_revenue
+)
+SELECT rank_no, category,
+       ROUND(revenue, 2) AS revenue,
+       ROUND(100.0 * revenue / total_revenue, 1)         AS pct_of_total,
+       ROUND(100.0 * running_revenue / total_revenue, 1) AS cumulative_pct,
+       CASE WHEN 100.0 * running_revenue / total_revenue <= 80.0
+            THEN 'in the top 80%' ELSE 'tail' END        AS pareto
+FROM ranked
+ORDER BY rank_no;
 ```
 
-`ROWS UNBOUNDED PRECEDING` rather than the default frame, for the reason the
-[running total](/sql/running-total-per-group/) page covers: with ties on
-`revenue` the default `RANGE` frame would include every tied row, making the
-cumulative column jump.
+```output
+rank_no | category    | revenue | pct_of_total | cumulative_pct | pareto
+--------+-------------+---------+--------------+----------------+---------------
+1       | Furniture   | 1187.5  | 39.1         | 39.1           | in the top 80%
+2       | Displays    | 1185.75 | 39.0         | 78.1           | in the top 80%
+3       | Peripherals | 664.0   | 21.9         | 100.0          | tail
+(3 rows)
+```
 
-Note that `pct_units` and `pct_revenue` disagree about which category leads.
-Peripherals move the most units while Furniture earns the most revenue — a
-difference that only appears because both shares are in the same table, and
-the kind of finding that makes a share-of-total column worth adding at all.
+The cumulative column reaches 100 on the last row, which is the check.
+
+The `pareto` label is where this gets interesting, and where it is slightly
+wrong. The category that *crosses* 80% is labelled `tail`, even though part of
+its revenue is inside the first 80%. A cumulative threshold cannot split a
+row, so the boundary category is either in or out and neither answer is quite
+right.
+
+The usual convention is to include the crossing category. That means testing
+the *previous* row's cumulative share rather than this one's:
+
+```sql
+WITH category_revenue AS (
+    SELECT p.category, SUM(oi.quantity * oi.unit_price) AS revenue
+    FROM order_items AS oi JOIN products AS p ON p.id = oi.product_id
+    GROUP BY p.category
+),
+ranked AS (
+    SELECT category, revenue,
+           SUM(revenue) OVER (ORDER BY revenue DESC, category) AS running_revenue,
+           SUM(revenue) OVER () AS total_revenue
+    FROM category_revenue
+)
+SELECT category,
+       ROUND(100.0 * running_revenue / total_revenue, 1) AS cumulative_pct,
+       ROUND(100.0 * COALESCE(LAG(running_revenue) OVER (ORDER BY running_revenue), 0)
+             / total_revenue, 1) AS previous_cumulative_pct,
+       CASE WHEN COALESCE(LAG(running_revenue) OVER (ORDER BY running_revenue), 0)
+                 < 0.8 * total_revenue
+            THEN 'in the top 80%' ELSE 'tail' END AS pareto
+FROM ranked
+ORDER BY running_revenue;
+```
+
+```output
+category    | cumulative_pct | previous_cumulative_pct | pareto
+------------+----------------+-------------------------+---------------
+Furniture   | 39.1           | 0.0                     | in the top 80%
+Displays    | 78.1           | 39.1                    | in the top 80%
+Peripherals | 100.0          | 78.1                    | in the top 80%
+(3 rows)
+```
+
+Now the crossing category is included. The test has become "did the 80% mark
+still lie ahead when this row started". `COALESCE(LAG(…), 0)` handles the
+first row, whose predecessor does not exist.
+
+Three categories is too few for a Pareto chart to say anything — the shape
+only appears with dozens. The query is the same at any size, and that is the
+reason to check it on data you can read by hand.
 
 </details>
 
 :::keypoints
-- `SUM(x) OVER ()` is the grand total, available on every row.
-- Multiply by `100.0`; integer division is the usual cause of zero percentages.
-- A window denominator respects the same `WHERE` as the numerator — a subquery may not.
-- `PARTITION BY` switches between share-of-group and share-of-everything.
-- After `GROUP BY`, a window over the groups is how you get the share of a total.
+- `SUM(x) OVER ()` puts the grand total on every row, in one pass.
+- Write `100.0`, not `100` — integer division silently truncates to zero.
+- The window divides by what the query returned; a subquery divides by whatever it selects.
+- Name the column after its denominator: `pct_of_shipped` can be checked, `pct` cannot.
+- `SUM(SUM(x)) OVER (…)` is correct: windows run after `GROUP BY`, over group rows.
+- Unrounded shares add to 100; rounded ones often do not.
 :::
