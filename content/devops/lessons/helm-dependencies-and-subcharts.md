@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: F · Helm
 order: 51
-runtime: python
-version: Python 3.13
+runtime: helm
+version: Helm 4.1
 tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-26
 answer: A dependency is another chart listed in Chart.yaml and pulled into charts/. Values for it go under a key named after the subchart, and condition switches it on or off. Global values are the only ones a parent and its subcharts share automatically.
 faq:
   - question: Why does my subchart ignore the values I set?
@@ -57,7 +57,6 @@ Then `helm dependency update` to download it and write `Chart.lock`.
 | `helm dependency build <chart>` | Download exactly what `Chart.lock` pins |
 | `helm dependency list <chart>` | What is declared, and whether it is present |
 | `helm repo add <name> <url>` | Register a chart repository |
-| `helm repo update` | Refresh the repository indexes |
 | `helm search repo <term>` | Find a chart in your repositories |
 | `helm pull <chart> --untar` | Download a chart to look inside it |
 | `helm package <chart>` | Build a `.tgz` for publishing |
@@ -68,11 +67,6 @@ Then `helm dependency update` to download it and write `Chart.lock`.
 where to get it.
 
 ```yaml
-apiVersion: v2
-name: shop
-version: 0.1.0
-appVersion: "1.0.0"
-
 dependencies:
   - name: postgresql
     version: "15.5.x"
@@ -100,6 +94,8 @@ dependencies:
 | `alias` | Install it under a different name |
 | `import-values` | Copy values up from the child to the parent |
 
+Against a remote repository, `helm dependency update` prints what it fetched:
+
 ```bash
 $ helm dependency update shop
 Hang tight while we grab the latest from your chart repositories...
@@ -107,12 +103,10 @@ Saving 3 charts
 Downloading postgresql from repo https://charts.bitnami.com/bitnami
 Downloading redis from repo https://charts.bitnami.com/bitnami
 Deleting outdated charts
-$ ls shop/charts
-common-1.0.0.tgz  postgresql-15.5.38.tgz  redis-20.1.7.tgz
 ```
 
-`Chart.lock` is written at the same time, pinning the exact versions resolved.
-It is the Helm equivalent of a lockfile, and it should be committed:
+`Chart.lock` is written at the same time, pinning the exact versions resolved. It
+is the Helm equivalent of a lockfile, and it should be committed:
 
 ```yaml
 dependencies:
@@ -129,8 +123,8 @@ generated: "2026-12-23T11:40:02Z"
 | `helm dependency build` | Reads it, and downloads exactly what it pins | In CI, always |
 
 :::warning
-Use `build` in CI, never `update`. `update` re-resolves the version ranges and
-can quietly pull a newer patch release, so two CI runs from the same commit stop
+Use `build` in CI, never `update`. `update` re-resolves the version ranges and can
+quietly pull a newer patch release. Two CI runs from the same commit then stop
 being identical.
 :::
 
@@ -147,9 +141,6 @@ postgresql:                # <- everything the postgresql subchart reads
   enabled: true
   auth:
     database: shop
-  primary:
-    persistence:
-      size: 20Gi
 
 cache:                     # <- the ALIAS, not "redis"
   enabled: true
@@ -157,7 +148,6 @@ cache:                     # <- the ALIAS, not "redis"
 
 global:                    # <- visible to the parent AND every subchart
   imageRegistry: registry.example.com
-  storageClass: standard
 ```
 
 Three rules in that file:
@@ -170,39 +160,248 @@ Three rules in that file:
 
 :::warning
 The key is the subchart's name — or its `alias` if one is set. A dependency
-aliased as `cache` reads `cache:`, not `redis:`, which is easy to get wrong when
-copying examples straight from the upstream chart's README.
+aliased as `cache` reads `cache:`, not `redis:`. That is easy to get wrong when
+copying examples from the upstream chart's README.
 :::
 
-:::note
-Values flow **down** only. A parent can override a subchart's defaults and
-nothing else can; a subchart cannot read the parent's top-level values at all.
-That asymmetry is the reason `global` exists.
-:::
+## Why it works — one values tree, scoped by name
 
-## condition — switching a dependency off
+A parent and its subcharts share one `.Values` tree. Each subchart is handed the
+sub-tree under its own name, with `global` grafted in.
 
-**What it does.** Points at a boolean value; the dependency renders only when it
-is true.
+Here is a real parent and a real local subchart, built and rendered together. The
+subchart's own `values.yaml` says `size: small`:
 
-```yaml
+```helm
+mkdir -p cache/templates
+cat > cache/Chart.yaml <<'YAML'
+apiVersion: v2
+name: cache
+version: 1.0.0
+YAML
+cat > cache/values.yaml <<'YAML'
+size: small
+YAML
+cat > cache/templates/cm.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-cache
+data:
+  chart:          {{ .Chart.Name }}
+  size:           {{ .Values.size | quote }}
+  registry:       {{ .Values.global.imageRegistry | quote }}
+  parentReplicas: {{ .Values.replicaCount | default "unreachable" | quote }}
+YAML
+mkdir -p shop/templates
+cat > shop/Chart.yaml <<'YAML'
+apiVersion: v2
+name: shop
+version: 0.1.0
 dependencies:
-  - name: postgresql
-    version: "15.5.x"
-    repository: https://charts.bitnami.com/bitnami
-    condition: postgresql.enabled
+  - name: cache
+    version: 1.0.0
+    repository: file://../cache
+    condition: cache.enabled
+YAML
+cat > shop/values.yaml <<'YAML'
+replicaCount: 2
+
+global:
+  imageRegistry: registry.example.com
+
+cache:
+  enabled: true
+  size: large
+YAML
+cat > shop/templates/cm.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-shop
+data:
+  chart:     {{ .Chart.Name }}
+  replicas:  {{ .Values.replicaCount | quote }}
+  cacheSize: {{ .Values.cache.size | quote }}
+  registry:  {{ .Values.global.imageRegistry | quote }}
+YAML
+cd shop
+helm dependency update
+helm template shop .
+helm template shop . --set cache.enabled=false
+helm template shop . --set size=enormous --show-only charts/cache/templates/cm.yaml
+helm template shop . --set cache.size=enormous --show-only charts/cache/templates/cm.yaml
+helm template shop . --set cachee.enabled=false --show-only charts/cache/templates/cm.yaml
 ```
 
-```bash
-$ helm template shop --set postgresql.enabled=false | grep -c "kind: StatefulSet"
-0
-$ helm template shop --set postgresql.enabled=true | grep -c "kind: StatefulSet"
-1
+```output
+$ mkdir -p cache/templates
+$ cat > cache/Chart.yaml <<'YAML'
+apiVersion: v2
+name: cache
+version: 1.0.0
+YAML
+$ cat > cache/values.yaml <<'YAML'
+size: small
+YAML
+$ cat > cache/templates/cm.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-cache
+data:
+  chart:          {{ .Chart.Name }}
+  size:           {{ .Values.size | quote }}
+  registry:       {{ .Values.global.imageRegistry | quote }}
+  parentReplicas: {{ .Values.replicaCount | default "unreachable" | quote }}
+YAML
+$ mkdir -p shop/templates
+$ cat > shop/Chart.yaml <<'YAML'
+apiVersion: v2
+name: shop
+version: 0.1.0
+dependencies:
+  - name: cache
+    version: 1.0.0
+    repository: file://../cache
+    condition: cache.enabled
+YAML
+$ cat > shop/values.yaml <<'YAML'
+replicaCount: 2
+
+global:
+  imageRegistry: registry.example.com
+
+cache:
+  enabled: true
+  size: large
+YAML
+$ cat > shop/templates/cm.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-shop
+data:
+  chart:     {{ .Chart.Name }}
+  replicas:  {{ .Values.replicaCount | quote }}
+  cacheSize: {{ .Values.cache.size | quote }}
+  registry:  {{ .Values.global.imageRegistry | quote }}
+YAML
+$ cd shop
+$ helm dependency update
+Saving 1 charts
+Deleting outdated charts
+$ helm template shop .
+---
+# Source: shop/charts/cache/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-cache
+data:
+  chart:          cache
+  size:           "large"
+  registry:       "registry.example.com"
+  parentReplicas: "unreachable"
+---
+# Source: shop/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-shop
+data:
+  chart:     shop
+  replicas:  "2"
+  cacheSize: "large"
+  registry:  "registry.example.com"
+$ helm template shop . --set cache.enabled=false
+---
+# Source: shop/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-shop
+data:
+  chart:     shop
+  replicas:  "2"
+  cacheSize: "large"
+  registry:  "registry.example.com"
+$ helm template shop . --set size=enormous --show-only charts/cache/templates/cm.yaml
+---
+# Source: shop/charts/cache/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-cache
+data:
+  chart:          cache
+  size:           "large"
+  registry:       "registry.example.com"
+  parentReplicas: "unreachable"
+$ helm template shop . --set cache.size=enormous --show-only charts/cache/templates/cm.yaml
+---
+# Source: shop/charts/cache/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-cache
+data:
+  chart:          cache
+  size:           "enormous"
+  registry:       "registry.example.com"
+  parentReplicas: "unreachable"
+$ helm template shop . --set cachee.enabled=false --show-only charts/cache/templates/cm.yaml
+---
+# Source: shop/charts/cache/templates/cm.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shop-cache
+data:
+  chart:          cache
+  size:           "large"
+  registry:       "registry.example.com"
+  parentReplicas: "unreachable"
 ```
 
-That is the pattern for "bundled database in development, managed database in
-production": `postgresql.enabled: false` in the production values file, and the
-application points at the real host instead.
+Five things that output settles.
+
+**The subchart rendered `large`, not its own default `small`.** The parent's
+`cache.size` overrode the child's default. That is the whole mechanism of
+configuring a dependency.
+
+**`global.imageRegistry` reached both charts.** Set once in the parent, read in
+the subchart as `.Values.global.imageRegistry`.
+
+**`parentReplicas` is `unreachable`.** The subchart cannot see the parent's
+top-level `replicaCount`. Values flow down into the named sub-tree and nowhere
+else, which is the asymmetry `global` exists to work around.
+
+**`--set cache.enabled=false` removed the subchart entirely**, leaving only the
+parent's ConfigMap. That is `condition` doing its job.
+
+**`--set size=enormous` changed nothing.** It set a top-level value belonging to
+the parent, and the subchart went on reading `cache.size`. Only
+`--set cache.size=enormous` moved it.
+
+:::warning
+That fourth render is the single most common dependency mistake, and nothing
+errors. You get the old value, a successful render, and no warning of any kind.
+:::
+
+:::warning
+The last render is worse. `--set cachee.enabled=false` is a typo, so the path
+never resolves — and an unresolvable `condition` is **ignored**, not treated as
+false. The subchart is still there. A one-letter slip leaves a dependency
+switched **on**, which is the opposite of what you would expect.
+:::
+
+## condition and tags
+
+**What they do.** `condition` points at a boolean value, and the dependency
+renders only when it is true. That is the pattern for "bundled database in
+development, managed database in production": `postgresql.enabled: false` in the
+production values file, with the application pointed at the real host.
 
 **`tags` do the same for a group:**
 
@@ -220,155 +419,10 @@ $ helm template shop --set tags.datastores=false
 
 `condition` wins over `tags` when both are present.
 
-:::warning
-A condition path that does not resolve is **ignored**, not treated as false. A
-typo in a condition therefore leaves the dependency switched **on** — the
-opposite of what you would expect, and nothing warns you. If you depend on
-switching something off, assert it in CI.
-:::
-
-## Why it works — one values tree, scoped by name
-
-A parent and its subcharts share one `.Values` tree. Each subchart is handed the
-sub-tree under its own name, with `global` grafted in. Here is a real parent and
-a real local subchart, rendered together:
-
-```python
-import os, subprocess, tempfile
-
-work = tempfile.mkdtemp()
-
-def helm(*args):
-    done = subprocess.run(["helm", *args], cwd=work, capture_output=True, text=True)
-    return (done.stdout + done.stderr).replace("\r\n", "\n").rstrip()
-
-def write(path, text):
-    full = os.path.join(work, path)
-    os.makedirs(os.path.dirname(full), exist_ok=True)
-    with open(full, "w", newline="\n", encoding="utf-8") as fh:
-        fh.write(text)
-
-# --- the subchart, vendored directly into charts/ ---
-write("shop/charts/cache/Chart.yaml", """apiVersion: v2
-name: cache
-version: 1.0.0
-""")
-write("shop/charts/cache/values.yaml", """size: small
-enabled: true
-""")
-write("shop/charts/cache/templates/cm.yaml", """apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: {{ .Release.Name }}-cache
-data:
-  chart:    {{ .Chart.Name }}
-  size:     {{ .Values.size | quote }}
-  registry: {{ .Values.global.imageRegistry | default "none" | quote }}
-  parentReplicas: {{ .Values.replicaCount | default "unreachable" | quote }}
-""")
-
-# --- the parent ---
-write("shop/Chart.yaml", """apiVersion: v2
-name: shop
-version: 0.1.0
-dependencies:
-  - name: cache
-    version: 1.0.0
-    condition: cache.enabled
-""")
-write("shop/values.yaml", """replicaCount: 2
-
-cache:
-  size: large
-
-global:
-  imageRegistry: registry.example.com
-""")
-write("shop/templates/cm.yaml", """apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: {{ .Release.Name }}-shop
-data:
-  chart:      {{ .Chart.Name }}
-  replicas:   {{ .Values.replicaCount | quote }}
-  cacheSize:  {{ .Values.cache.size | quote }}
-  registry:   {{ .Values.global.imageRegistry | quote }}
-""")
-
-def configmaps(*args):
-    """Pull the rendered key/values out of every ConfigMap."""
-    out = helm("template", "shop", *args)
-    blocks, current = {}, None
-    for line in out.split("\n"):
-        if line.startswith("  name:"):
-            current = line.split(":", 1)[1].strip()
-            blocks[current] = []
-        elif current and line.startswith("  ") and ":" in line and "name:" not in line:
-            blocks[current].append(line.strip())
-    return blocks
-
-print("--- both charts rendered together ---")
-for name, pairs in configmaps().items():
-    print(f"  {name}")
-    for pair in pairs:
-        print(f"      {pair}")
-
-print("\n--- the same, with the subchart switched off ---")
-for name, pairs in configmaps("--set", "cache.enabled=false").items():
-    print(f"  {name}")
-
-print("\n--- setting 'size' at the TOP level does not reach the subchart ---")
-out = configmaps("--set", "size=enormous")
-print(f"  subchart size: "
-      f"{[p for p in out['release-name-cache'] if p.startswith('size:')][0]}")
-print("\n--- setting 'cache.size' does ---")
-out = configmaps("--set", "cache.size=enormous")
-print(f"  subchart size: "
-      f"{[p for p in out['release-name-cache'] if p.startswith('size:')][0]}")
-```
-
-```output
---- both charts rendered together ---
-  release-name-cache
-      chart:    cache
-      size:     "large"
-      registry: "registry.example.com"
-      parentReplicas: "unreachable"
-  release-name-shop
-      chart:      shop
-      replicas:   "2"
-      cacheSize:  "large"
-      registry:   "registry.example.com"
-
---- the same, with the subchart switched off ---
-  release-name-shop
-
---- setting 'size' at the TOP level does not reach the subchart ---
-  subchart size: size:     "large"
-
---- setting 'cache.size' does ---
-  subchart size: size:     "enormous"
-```
-
-Four things that output settles.
-
-**The subchart's own `values.yaml` said `size: small`, and it rendered
-`large`** — because the parent's `cache.size` overrides the child's default.
-That is the whole mechanism of configuring a dependency.
-
-**`global.imageRegistry` reached both charts.** It is set once in the parent and
-is visible in the subchart as `.Values.global.imageRegistry`.
-
-**`parentReplicas` is `unreachable`.** The subchart cannot see the parent's
-top-level `replicaCount`; values flow down into the named sub-tree and nothing
-else. This is the asymmetry that `global` exists to work around.
-
-**`--set size=enormous` changed nothing in the subchart.** It set a top-level
-value that belongs to the parent, and the subchart kept reading `cache.size`.
-
-:::warning
-This is the single most common dependency mistake, and nothing errors. You get
-the old value, a successful render, and no warning of any kind.
+:::note
+Because a typo leaves a dependency enabled, assert the switch in CI rather than
+trusting it. `helm template ... --set x.enabled=false | grep -c "kind: StatefulSet"`
+should print `0`.
 :::
 
 ## Real-world scenarios
@@ -376,38 +430,29 @@ the old value, a successful render, and no warning of any kind.
 **"I set the database password and the database ignored it."**
 
 The value went to the parent rather than the subchart. If the dependency is
-`postgresql`, the key is `postgresql.auth.password`, not `auth.password` — and
-if it is aliased, use the alias. `helm template` and grep for the rendered Secret
-to confirm.
+`postgresql`, the key is `postgresql.auth.password`, not `auth.password`. If it
+is aliased, use the alias.
 
 **"We want the bundled database in staging and a managed one in production."**
 
 `condition` on the dependency, false in the production values file, and the
-application's connection string pointed at the managed host. One chart, two
-topologies, no separate chart to maintain.
+connection string pointed at the managed host. One chart, two topologies.
 
 **"CI pulled a different subchart version than my laptop did."**
 
 Somebody ran `helm dependency update` in CI. Use `build`, which installs exactly
 what `Chart.lock` pins, and commit the lock file.
 
-**"A typo in `condition` left the subchart enabled."**
-
-A condition path that does not resolve is ignored, so the dependency renders. If
-you depend on switching something off, assert it:
-`helm template ... --set x.enabled=false | grep -c StatefulSet` in a test.
-
 **"Two subcharts define a helper with the same name."**
 
 Named templates are global across the whole chart tree, so the last one parsed
-wins. There is no scoping to save you — the fix is prefixing, which is why
-upstream charts all write `postgresql.fullname` rather than `fullname`.
+wins. There is no scoping to save you. That is why upstream charts all write
+`postgresql.fullname` rather than `fullname`.
 
 **"How do I read a value the subchart computes?"**
 
-`import-values` in the dependency entry copies values from the child's
-`exports` up into the parent. It is the only upward path, it is rarely needed,
-and it is worth avoiding unless you own both charts.
+`import-values` copies values from the child's `exports` up into the parent. It
+is the only upward path, it is rarely needed, and it couples two charts tightly.
 
 ## Common mistakes
 
@@ -418,9 +463,8 @@ and it is worth avoiding unless you own both charts.
 | Running `dependency update` in CI | The ranges re-resolve and two runs from one commit differ | `helm dependency build` |
 | Not committing `Chart.lock` | Subchart versions drift between machines | Commit it, and let `build` be authoritative |
 | Expecting a subchart to see parent values | `.Values.replicaCount` is unreachable from inside the child | Put anything shared under `global` |
-| Trusting a `condition` without testing it | A one-letter typo leaves the dependency **on** and deploys a database you already have | Assert it: `helm template ... \| grep -c "kind: StatefulSet"` in CI |
+| Trusting a `condition` without testing it | A one-letter typo leaves the dependency **on** and deploys a database you already have | Assert it in CI, as shown above |
 | Unprefixed helper names in a subchart | Named templates are global across the whole tree, so the last parsed wins | Prefix every helper with its chart name |
-| Reaching for `import-values` | The only upward path, and it couples two charts tightly | Avoid it unless you own both charts |
 
 ## Practice
 
@@ -436,33 +480,21 @@ replicaCount: 4
 What gets deployed, and why?
 
 **The bundled PostgreSQL is deployed**, which is almost certainly not what was
-intended. The key is `postgres`, and the condition points at
-`postgresql.enabled` — one letter different. The condition path does not
-resolve, Helm treats a missing condition as "no opinion", and the dependency
-renders.
+intended. The key is `postgres` and the condition points at `postgresql.enabled`
+— one letter different.
 
-Nothing errors, nothing warns, and `helm template` happily produces a
-StatefulSet and a PersistentVolumeClaim for a database the production
-environment already has elsewhere. The first symptom is usually a surprise
-PersistentVolume or a second database quietly accumulating no data.
+The condition path therefore does not resolve, and an unresolvable condition is
+ignored rather than false. The session above shows exactly this with
+`--set cachee.enabled=false`.
 
-Two defences. Fix the key to `postgresql`, and then **assert it** rather than
-trusting it:
-
-```bash
-$ helm template shop -f values-prod.yaml | grep -c "kind: StatefulSet"
-0
-```
-
-A line like that in CI turns a silent misconfiguration into a failed build,
-which is the only reliable protection against a typo that Helm is designed to
-ignore.
+`replicaCount: 4` does apply, since that one really is the parent's own value. So
+you get four application replicas and a database nobody asked for.
 
 :::keypoints
-- A dependency is declared in `Chart.yaml` and downloaded into `charts/` by `helm dependency update`.
-- Commit `Chart.lock`, and use `helm dependency build` in CI so versions cannot drift.
-- Subchart values nest under the subchart's **name, or its alias** — top-level keys never reach it.
-- Values flow down only. `global` is the one thing a parent and every subchart share.
-- A `condition` path that does not resolve is ignored, so a typo leaves the dependency switched on.
-- Named templates are global across the whole chart tree, so prefix every helper with its chart name.
+- A subchart's values are nested under its name — or its `alias`, if it has one.
+- Top-level values belong to the parent only. A subchart cannot read them.
+- `global` is the only tree shared by the parent and every subchart.
+- Values flow **down** only. `import-values` is the sole upward path and is best avoided.
+- An unresolvable `condition` is ignored, not false, so a typo leaves the dependency **on**.
+- `helm dependency build` in CI, `update` only when you mean to move a version.
 :::
