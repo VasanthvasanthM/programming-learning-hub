@@ -3,8 +3,8 @@ title: Counting with a condition
 description: Building a one-row order status summary, the ELSE 0 that turns every count into the row count, and why COUNT and SUM need different handling of one CASE.
 kind: lesson
 track: sql
-block: J · Interview queries
-order: 69
+block: C · Aggregation
+order: 18
 runtime: sql
 version: SQLite 3
 tested: yes
