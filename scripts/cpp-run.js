@@ -56,6 +56,17 @@
  *     compile gets no such line — g++ has already said `error:` in the words
  *     the reader sees in their own terminal.
  *
+ * ONE AUTHORING RULE THAT FOLLOWS FROM -static
+ *
+ * An example that prints and then ABORTS — an uncaught exception, a failed
+ * assert, a bad dereference — loses whatever is still sitting in the stdout
+ * buffer. So a page showing output before a crash must flush it explicitly:
+ *
+ *   std::cout << "before the crash\n" << std::flush;
+ *
+ * `std::endl` flushes too. Without one of them the line is simply absent from
+ * the captured output, which looks like the program never reached it.
+ *
  * What is NOT stable is the author's problem, not the runner's: addresses,
  * std::hash values, unordered_map iteration order, uninitialised reads and
  * anything whose evaluation order the standard leaves unspecified. Those get
@@ -74,8 +85,17 @@ const CXX = process.env.CXX_BIN || 'g++';
 /** The standard every page is written against, and names in its front matter. */
 const STANDARD = '-std=c++20';
 
-/** Per step, well inside the 15s verify-examples allows for the whole run. */
-const TIMEOUT_MS = 10_000;
+/**
+ * Per step, inside the 15s verify-examples allows for the whole runner.
+ *
+ * 13s rather than 10s because a cold g++ on a loaded machine genuinely takes
+ * longer than ten seconds — measured at 6.3s idle and over ten under
+ * concurrent builds — and a timeout here is reported as a runner failure
+ * rather than as the example's output, so it fails the build for the wrong
+ * reason. The outer cap is the real ceiling; this one exists so the failure
+ * says which step hung.
+ */
+const TIMEOUT_MS = 13_000;
 
 /** Only the runner's own failures. See the header. */
 function bail(message) {
@@ -187,8 +207,24 @@ try {
   const sources = files.filter((file) => /\.(cpp|cc|cxx)$/.test(file.name)).map((f) => f.name);
   if (!sources.length) bail('the example declares no .cpp file to compile');
 
+  // -static links libstdc++, libgcc and libwinpthread into the binary, so the
+  // program does not load any of them from PATH at run time.
+  //
+  // This is not a size optimisation, it is a correctness one. On the machine
+  // this track was written on, PostgreSQL ships a libwinpthread-1.dll that sits
+  // EARLIER on PATH than the compiler's own, and GCC 16's libstdc++ needs an
+  // export it does not have — so every compiled example started and immediately
+  // died with 0xC0000139 (entry point not found), having printed nothing. A
+  // dynamically linked example therefore depends on what else is installed,
+  // which is precisely what a verified-output harness must not do.
+  const LINK_STATIC = '-static';
+
   const binary = 'example.exe';
-  const compiled = runStep(CXX, [STANDARD, ...flagsFor(source), '-o', binary, ...sources], work);
+  const compiled = runStep(
+    CXX,
+    [STANDARD, LINK_STATIC, ...flagsFor(source), '-o', binary, ...sources],
+    work,
+  );
 
   let out = compiled.text;
 
