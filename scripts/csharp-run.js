@@ -180,6 +180,22 @@ const OUTPUT_ENCODING = [
 
 const CACHE_ROOT = join(tmpdir(), 'plh-csharp-cache');
 
+/**
+ * The path the PDB records, instead of the real build directory.
+ *
+ * C# bakes the source file's absolute path into the debug information, and a
+ * stack trace prints it. Because the compile is cached and every verify run
+ * gets a fresh temporary directory, a cache HIT replayed the path of the
+ * directory that built it -- producing
+ * `in C:\Users\...\verify-AwRK7dProgram.cs:line 3` on a page that says
+ * `Program.cs`. This is exactly the defect `-trimpath` fixes for the Go runner.
+ *
+ * `/pathmap` rewrites recorded paths at compile time, so every build records
+ * this constant whichever directory it ran in, and the captured output is the
+ * same on any machine.
+ */
+const PATHMAP_ROOT = '/plh/';
+
 function dotnetPath() {
   for (const candidate of DOTNET_CANDIDATES) {
     if (!candidate) continue;
@@ -343,6 +359,13 @@ function normalise(text, dir) {
 
   return (
     out
+      // /pathmap rewrote the build directory to PATHMAP_ROOT, and csc drops
+      // its trailing separator — so the recorded path arrives as
+      // `/plhProgram.cs` rather than `/plh/Program.cs`. Collapse both.
+      .split(PATHMAP_ROOT.replace(/\/$/, '') + '/Program.cs')
+      .join('Program.cs')
+      .split(PATHMAP_ROOT.replace(/\/$/, '') + 'Program.cs')
+      .join('Program.cs')
       // What is left of the stripped path is a leading separator. The second
       // rule is a backstop for any absolute prefix the three spellings above
       // did not match — a drive letter in different case, say. Captured output
@@ -426,7 +449,7 @@ function main() {
   mkdirSync(CACHE_ROOT, { recursive: true });
 
   const key = createHash('sha256')
-    .update(`${csc.sdk}|${refs.version}|${refs.tfm}|${runtime}`)
+    .update(`${csc.sdk}|${refs.version}|${refs.tfm}|${runtime}|pathmap=${PATHMAP_ROOT}`)
     .update(String.fromCharCode(0))
     .update(IMPLICIT_USINGS + OUTPUT_ENCODING)
     .update(String.fromCharCode(0))
@@ -476,6 +499,9 @@ function main() {
         '/optimize-',
         '/warnaserror-',
         '/utf8output',
+        // See PATHMAP_ROOT: makes the recorded source path independent of the
+        // directory this compile happened to run in.
+        `/pathmap:"${dir}=${PATHMAP_ROOT}"`,
         ...refs.dlls.map((name) => `/reference:"${join(refs.dir, name)}"`),
         `"${usings}"`,
         `"${target}"`,
