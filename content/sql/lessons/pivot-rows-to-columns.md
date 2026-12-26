@@ -1,6 +1,6 @@
 ---
-title: Pivot rows into columns
-description: Turning rows into columns with conditional aggregation, why the column list must be known in advance, and how to unpivot back the other way.
+title: Pivoting rows into columns
+description: Turning a long table of readings into a wide report, the aggregate that has to wrap every cell, and why a pivot cannot discover its own columns.
 kind: lesson
 track: sql
 block: J · Interview queries
@@ -8,452 +8,477 @@ order: 68
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-23
-answer: Use one aggregate per output column wrapped in a CASE — SUM(CASE WHEN month = 'Jan' THEN amount END). The column names must be written into the query, because a result's shape is fixed before any row is read.
+reviewed: 2026-12-26
+answer: Group by what becomes the row, then add one aggregated CASE expression per column. The aggregate is required because GROUP BY collapses each group to one row, and the column list must be written by hand because SQL results have a fixed shape.
 faq:
-  - question: Why can SQL not pivot a dynamic list of values?
-    answer: Because the number and names of columns are part of the statement, settled at parse time. Producing columns from data requires generating the SQL first, in the application or a stored procedure.
-  - question: Should I use MAX or SUM inside the CASE?
-    answer: SUM when the cell is an additive total. MAX when each cell holds at most one row's value — it ignores the NULLs from non-matching rows and returns the single real one.
-  - question: Why do my pivoted cells show NULL rather than 0?
-    answer: Because CASE with no ELSE yields NULL and the aggregate skips NULLs. Add ELSE 0, or COALESCE the result, once you have decided which the report should show.
-  - question: How do I go the other way, columns into rows?
-    answer: UNION ALL one SELECT per column, or a cross join against a list of column names. Postgres has unnest and SQL Server has UNPIVOT.
+  - question: Why does every cell need MAX or SUM around the CASE?
+    answer: Because the query groups rows together, and a bare CASE would have to choose one of them. The aggregate collapses the group, and with one matching row per cell it returns that row's value.
+  - question: Can the columns be generated from the data?
+    answer: Not in one query. A result's columns are fixed before execution, so a dynamic pivot means generating SQL in application code and running it.
+  - question: MAX or SUM inside the CASE?
+    answer: SUM when the cell is a total of several rows. MAX when the cell holds one row's value, because then it is picking a value rather than adding anything up.
+  - question: Why are my cells null instead of zero?
+    answer: A CASE with no ELSE returns null for non-matching rows, and the aggregate skips nulls, so a cell with no data is null. Use COALESCE if zero is the honest answer.
 ---
 
-Pivoting is the most-requested reporting shape and the one SQL is worst at,
-for a reason worth understanding rather than working around.
+**Difficulty: Medium** · Needs: `GROUP BY`, one aggregate per column
+
+The sensor table is one row per reading. The report has to be one row per
+day, with a column for each sensor.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| One row per day | The report is read down the days |
+| One column per sensor | And the sensors are known in advance |
+| A missing reading is blank, not zero | A sensor that was offline recorded nothing |
+| Keep it to one query | A report per column is a report per round trip |
+
+## The data
 
 ```sql setup
-CREATE TABLE sales (
+CREATE TABLE reading (
     id       INTEGER PRIMARY KEY,
-    region   TEXT    NOT NULL,
-    quarter  TEXT    NOT NULL,
-    amount   INTEGER NOT NULL
+    taken_on TEXT NOT NULL,
+    sensor   TEXT NOT NULL,
+    celsius  REAL NOT NULL
 ) STRICT;
 
-INSERT INTO sales (id, region, quarter, amount) VALUES
-    (1,  'EMEA', 'Q1', 1200), (2,  'EMEA', 'Q2', 1500),
-    (3,  'EMEA', 'Q3',  900), (4,  'EMEA', 'Q4', 2100),
-    (5,  'APAC', 'Q1',  800), (6,  'APAC', 'Q2',  950),
-    (7,  'APAC', 'Q4', 1100),
-    (8,  'AMER', 'Q1', 2000), (9,  'AMER', 'Q1',  500),
-    (10, 'AMER', 'Q3', 1750);
+INSERT INTO reading (id, taken_on, sensor, celsius) VALUES
+    (1,  '2026-09-01', 'cold_store',  3.4),
+    (2,  '2026-09-01', 'loading_bay', 14.8),
+    (3,  '2026-09-01', 'office',      21.2),
+    (4,  '2026-09-02', 'cold_store',  3.9),
+    (5,  '2026-09-02', 'loading_bay', 15.6),
+    (6,  '2026-09-02', 'office',      21.9),
+    -- the cold store sensor dropped out on the third
+    (7,  '2026-09-03', 'loading_bay', 16.1),
+    (8,  '2026-09-03', 'office',      22.4),
+    -- two readings from the same sensor on the fourth
+    (9,  '2026-09-04', 'cold_store',  4.1),
+    (10, '2026-09-04', 'cold_store',  5.8),
+    (11, '2026-09-04', 'loading_bay', 15.0),
+    (12, '2026-09-04', 'office',      21.5);
 ```
 
 ```sql
-SELECT region, quarter, amount FROM sales ORDER BY region, quarter, id;
+SELECT taken_on, sensor, celsius FROM reading ORDER BY taken_on, sensor, id;
 ```
 
 ```output
-region | quarter | amount
--------+---------+-------
-AMER   | Q1      | 2000
-AMER   | Q1      | 500
-AMER   | Q3      | 1750
-APAC   | Q1      | 800
-APAC   | Q2      | 950
-APAC   | Q4      | 1100
-EMEA   | Q1      | 1200
-EMEA   | Q2      | 1500
-EMEA   | Q3      | 900
-EMEA   | Q4      | 2100
-(10 rows)
-```
-
-Two things planted here on purpose: **APAC has no Q3**, and **AMER has two Q1
-rows**. Both are what separate a correct pivot from a plausible one.
-
-:::syntax
-```sql
-SELECT region,
-       SUM(CASE WHEN quarter = 'Q1' THEN amount END) AS q1,
-       SUM(CASE WHEN quarter = 'Q2' THEN amount END) AS q2
-FROM sales
-GROUP BY region;
-```
-
-One aggregate per output column, each wrapped in a `CASE`.
-:::
-
-:::warning
-The column names must be **written into the query**. SQL's result shape is fixed
-at parse time, so columns cannot be generated from the data — build the
-statement in your application if the set varies.
-:::
-
-| Aggregate | Use when |
-| --- | --- |
-| `SUM(CASE ...)` | A cell can hold several rows |
-| `MAX(CASE ...)` | A cell holds **at most one** row |
-
-## The answer
-
-```sql
-SELECT region,
-       SUM(CASE WHEN quarter = 'Q1' THEN amount END) AS q1,
-       SUM(CASE WHEN quarter = 'Q2' THEN amount END) AS q2,
-       SUM(CASE WHEN quarter = 'Q3' THEN amount END) AS q3,
-       SUM(CASE WHEN quarter = 'Q4' THEN amount END) AS q4,
-       SUM(amount)                                   AS total
-FROM sales
-GROUP BY region
-ORDER BY region;
-```
-
-```output
-region | q1   | q2   | q3   | q4   | total
--------+------+------+------+------+------
-AMER   | 2500 | NULL | 1750 | NULL | 4250
-APAC   | 800  | 950  | NULL | 1100 | 2850
-EMEA   | 1200 | 1500 | 900  | 2100 | 5700
-(3 rows)
-```
-
-One aggregate per output column, each looking at only the rows that belong in
-it. The `CASE` returns `NULL` for every row that does not match, and `SUM`
-ignores `NULL`s — so each column sums exactly its own quarter.
-
-Read the two planted cases:
-
-```text
-APAC Q3    NULL — no row existed, and NULL is the honest answer
-AMER Q1    2500 — the two rows were SUMMED, which is why SUM not MAX
-```
-
-## SUM or MAX inside the CASE
-
-```sql
-SELECT region,
-       SUM(CASE WHEN quarter = 'Q1' THEN amount END) AS q1_sum,
-       MAX(CASE WHEN quarter = 'Q1' THEN amount END) AS q1_max,
-       COUNT(CASE WHEN quarter = 'Q1' THEN 1 END)    AS q1_rows
-FROM sales
-GROUP BY region
-ORDER BY region;
-```
-
-```output
-region | q1_sum | q1_max | q1_rows
--------+--------+--------+--------
-AMER   | 2500   | 2000   | 2
-APAC   | 800    | 800    | 1
-EMEA   | 1200   | 1200   | 1
-(3 rows)
-```
-
-For AMER the two differ: `SUM` gives 2500 and `MAX` gives 2000. Neither is
-wrong in general — they answer different questions — but one of them is wrong
-for your report.
-
-```text
-SUM(CASE ...)    the cell is a total of everything matching
-MAX(CASE ...)    the cell holds one value; MAX picks it out of the NULLs
-COUNT(CASE ...)  how many rows landed in this cell — the check worth adding
-```
-
-`MAX` is the right choice when the source guarantees one row per cell, and
-the `COUNT` column is how you find out whether that guarantee holds. Here it
-does not, which a `MAX`-based pivot would have hidden.
-
-## NULL or zero
-
-```sql
-SELECT region,
-       COALESCE(SUM(CASE WHEN quarter = 'Q3' THEN amount END), 0) AS q3_zero,
-       SUM(CASE WHEN quarter = 'Q3' THEN amount ELSE 0 END)       AS q3_else_zero,
-       SUM(CASE WHEN quarter = 'Q3' THEN amount END)              AS q3_null
-FROM sales
-GROUP BY region
-ORDER BY region;
-```
-
-```output
-region | q3_zero | q3_else_zero | q3_null
--------+---------+--------------+--------
-AMER   | 1750    | 1750         | 1750
-APAC   | 0       | 0            | NULL
-EMEA   | 900     | 900          | 900
-(3 rows)
-```
-
-Three spellings, two answers. `COALESCE` and `ELSE 0` both give APAC a zero;
-leaving it `NULL` says "no data".
-
-That is a reporting decision rather than a SQL one, and it matters: zero sales
-in Q3 and no Q3 figures yet are different facts, and a dashboard that renders
-both as `0` cannot distinguish a bad quarter from a missing feed.
-
-## Pivoting a count instead of a sum
-
-```sql
-SELECT region,
-       COUNT(CASE WHEN quarter = 'Q1' THEN 1 END) AS q1,
-       COUNT(CASE WHEN quarter = 'Q2' THEN 1 END) AS q2,
-       COUNT(CASE WHEN quarter = 'Q3' THEN 1 END) AS q3,
-       COUNT(CASE WHEN quarter = 'Q4' THEN 1 END) AS q4,
-       COUNT(*)                                   AS total_rows
-FROM sales
-GROUP BY region
-ORDER BY region;
-```
-
-```output
-region | q1 | q2 | q3 | q4 | total_rows
--------+----+----+----+----+-----------
-AMER   | 2  | 0  | 1  | 0  | 3
-APAC   | 1  | 1  | 0  | 1  | 3
-EMEA   | 1  | 1  | 1  | 1  | 4
-(3 rows)
-```
-
-`COUNT(CASE …)` counts the non-null results, so a cell with no matching rows
-is `0` rather than `NULL` — counts behave differently from sums here, and
-that asymmetry catches people. `COUNT` of nothing is zero; `SUM` of nothing
-is `NULL`.
-
-`SUM(quarter = 'Q1')` also works on SQLite and MySQL, where a boolean is 1 or
-0, and is not portable to PostgreSQL. `COUNT(CASE …)` works everywhere.
-
-## The column list cannot come from the data
-
-This is the limitation, and the interview question behind the question.
-
-```sql
-SELECT DISTINCT quarter FROM sales ORDER BY quarter;
-```
-
-```output
-quarter
--------
-Q1
-Q2
-Q3
-Q4
-(4 rows)
-```
-
-Four quarters in the data, and nothing in SQL can turn those four values into
-four columns. A statement's result shape — how many columns, with what names
-and types — is fixed when the statement is prepared, **before a single row is
-read**. Columns cannot depend on data the query has not looked at yet.
-
-So a dynamic pivot is always two steps:
-
-```text
-1. Query the distinct values.
-2. Build the SQL text with one CASE per value, then run it.
-
-The generation happens in the application, or in a stored procedure that
-assembles a string and EXECUTEs it. There is no pure-SQL version.
-```
-
-```text
-SQL Server   PIVOT (…FOR quarter IN ([Q1],[Q2],…)) — still a literal list
-Oracle       PIVOT (…FOR quarter IN (…)), plus PIVOT XML for dynamic
-PostgreSQL   crosstab() from the tablefunc extension — column list required
-MySQL        no PIVOT at all; conditional aggregation is the idiom
-SQLite       no PIVOT at all; conditional aggregation is the idiom
-```
-
-Every one of those still needs the values written down. `PIVOT` is sugar over
-conditional aggregation, not an escape from the constraint.
-
-## Unpivot: columns back into rows
-
-```sql
-WITH wide AS (
-    SELECT region,
-           SUM(CASE WHEN quarter = 'Q1' THEN amount END) AS q1,
-           SUM(CASE WHEN quarter = 'Q2' THEN amount END) AS q2,
-           SUM(CASE WHEN quarter = 'Q3' THEN amount END) AS q3,
-           SUM(CASE WHEN quarter = 'Q4' THEN amount END) AS q4
-    FROM sales GROUP BY region
-)
-SELECT region, 'Q1' AS quarter, q1 AS amount FROM wide WHERE q1 IS NOT NULL
-UNION ALL SELECT region, 'Q2', q2 FROM wide WHERE q2 IS NOT NULL
-UNION ALL SELECT region, 'Q3', q3 FROM wide WHERE q3 IS NOT NULL
-UNION ALL SELECT region, 'Q4', q4 FROM wide WHERE q4 IS NOT NULL
-ORDER BY region, quarter;
-```
-
-```output
-region | quarter | amount
--------+---------+-------
-AMER   | Q1      | 2500
-AMER   | Q3      | 1750
-APAC   | Q1      | 800
-APAC   | Q2      | 950
-APAC   | Q4      | 1100
-EMEA   | Q1      | 1200
-EMEA   | Q2      | 1500
-EMEA   | Q3      | 900
-EMEA   | Q4      | 2100
-(9 rows)
-```
-
-Nine rows back from four columns — one fewer than the ten we started with,
-because AMER's two Q1 rows were summed into one cell on the way out and
-cannot be recovered. **A pivot loses information**, which is worth knowing
-before anybody treats the wide table as the source of truth.
-
-The tidier unpivot, using a cross join against the column names:
-
-```sql
-WITH wide AS (
-    SELECT region,
-           SUM(CASE WHEN quarter = 'Q1' THEN amount END) AS q1,
-           SUM(CASE WHEN quarter = 'Q2' THEN amount END) AS q2,
-           SUM(CASE WHEN quarter = 'Q3' THEN amount END) AS q3,
-           SUM(CASE WHEN quarter = 'Q4' THEN amount END) AS q4
-    FROM sales GROUP BY region
-),
-cols(quarter) AS (VALUES ('Q1'), ('Q2'), ('Q3'), ('Q4'))
-SELECT w.region, c.quarter,
-       CASE c.quarter WHEN 'Q1' THEN w.q1 WHEN 'Q2' THEN w.q2
-                      WHEN 'Q3' THEN w.q3 WHEN 'Q4' THEN w.q4 END AS amount
-FROM wide AS w
-CROSS JOIN cols AS c
-ORDER BY w.region, c.quarter;
-```
-
-```output
-region | quarter | amount
--------+---------+-------
-AMER   | Q1      | 2500
-AMER   | Q2      | NULL
-AMER   | Q3      | 1750
-AMER   | Q4      | NULL
-APAC   | Q1      | 800
-APAC   | Q2      | 950
-APAC   | Q3      | NULL
-APAC   | Q4      | 1100
-EMEA   | Q1      | 1200
-EMEA   | Q2      | 1500
-EMEA   | Q3      | 900
-EMEA   | Q4      | 2100
+taken_on   | sensor      | celsius
+-----------+-------------+--------
+2026-09-01 | cold_store  | 3.4
+2026-09-01 | loading_bay | 14.8
+2026-09-01 | office      | 21.2
+2026-09-02 | cold_store  | 3.9
+2026-09-02 | loading_bay | 15.6
+2026-09-02 | office      | 21.9
+2026-09-03 | loading_bay | 16.1
+2026-09-03 | office      | 22.4
+2026-09-04 | cold_store  | 4.1
+2026-09-04 | cold_store  | 5.8
+2026-09-04 | loading_bay | 15.0
+2026-09-04 | office      | 21.5
 (12 rows)
 ```
 
-Twelve rows — every region against every quarter, including the `NULL` for
-APAC Q3. This form keeps the empty cells, which is usually what you want when
-unpivoting for a chart, and it scales to many columns without one `UNION ALL`
-per column.
+Twelve readings, four days, three sensors. The cold store has no reading on
+the third and two on the fourth, and both of those matter.
+
+:::syntax
+```sql
+SELECT taken_on,
+       MAX(CASE WHEN sensor = 'office' THEN celsius END) AS office
+FROM reading
+GROUP BY taken_on;
+```
+
+"One aggregated `CASE` per column."
+:::
+
+## Why the aggregate is not optional
+
+```sql
+SELECT taken_on,
+       CASE WHEN sensor = 'cold_store'  THEN celsius END AS cold_store,
+       CASE WHEN sensor = 'loading_bay' THEN celsius END AS loading_bay,
+       CASE WHEN sensor = 'office'      THEN celsius END AS office
+FROM reading
+ORDER BY taken_on, sensor;
+```
+
+```output
+taken_on   | cold_store | loading_bay | office
+-----------+------------+-------------+-------
+2026-09-01 | 3.4        | NULL        | NULL
+2026-09-01 | NULL       | 14.8        | NULL
+2026-09-01 | NULL       | NULL        | 21.2
+2026-09-02 | 3.9        | NULL        | NULL
+2026-09-02 | NULL       | 15.6        | NULL
+2026-09-02 | NULL       | NULL        | 21.9
+2026-09-03 | NULL       | 16.1        | NULL
+2026-09-03 | NULL       | NULL        | 22.4
+2026-09-04 | 4.1        | NULL        | NULL
+2026-09-04 | 5.8        | NULL        | NULL
+2026-09-04 | NULL       | 15.0        | NULL
+2026-09-04 | NULL       | NULL        | 21.5
+(12 rows)
+```
+
+The columns are right and the rows are not. Each source row produces one
+output row with one populated cell, so the data sits on a diagonal. There are
+still twelve rows.
+
+The `CASE` expressions reshape a row. Collapsing twelve rows into four needs
+`GROUP BY`, and grouped rows require every selected column to be an
+aggregate:
+
+```sql
+SELECT taken_on,
+       MAX(CASE WHEN sensor = 'cold_store'  THEN celsius END) AS cold_store,
+       MAX(CASE WHEN sensor = 'loading_bay' THEN celsius END) AS loading_bay,
+       MAX(CASE WHEN sensor = 'office'      THEN celsius END) AS office
+FROM reading
+GROUP BY taken_on
+ORDER BY taken_on;
+```
+
+```output
+taken_on   | cold_store | loading_bay | office
+-----------+------------+-------------+-------
+2026-09-01 | 3.4        | 14.8        | 21.2
+2026-09-02 | 3.9        | 15.6        | 21.9
+2026-09-03 | NULL       | 16.1        | 22.4
+2026-09-04 | 5.8        | 15.0        | 21.5
+(4 rows)
+```
+
+Four rows, three columns, the diagonal collapsed. The cold store is `NULL` on
+the third, which is the correct report of a sensor that recorded nothing.
+
+## MAX is not computing a maximum, except when it is
+
+On the fourth the cold store has two readings, 4.1 and 5.8, and `MAX` returned
+5.8. Ten of the twelve cells hold exactly one reading, and for those `MAX`
+returned the only value there was.
+
+```sql
+SELECT taken_on,
+       COUNT(CASE WHEN sensor = 'cold_store' THEN 1 END)        AS readings,
+       MAX(CASE WHEN sensor = 'cold_store' THEN celsius END)    AS max_c,
+       MIN(CASE WHEN sensor = 'cold_store' THEN celsius END)    AS min_c,
+       ROUND(AVG(CASE WHEN sensor = 'cold_store' THEN celsius END), 2) AS avg_c,
+       SUM(CASE WHEN sensor = 'cold_store' THEN celsius END)    AS sum_c
+FROM reading
+GROUP BY taken_on
+ORDER BY taken_on;
+```
+
+```output
+taken_on   | readings | max_c | min_c | avg_c | sum_c
+-----------+----------+-------+-------+-------+------------------
+2026-09-01 | 1        | 3.4   | 3.4   | 3.4   | 3.4
+2026-09-02 | 1        | 3.9   | 3.9   | 3.9   | 3.9
+2026-09-03 | 0        | NULL  | NULL  | NULL  | NULL
+2026-09-04 | 2        | 5.8   | 4.1   | 4.95  | 9.899999999999999
+(4 rows)
+```
+
+Where a cell has one row, every aggregate agrees. Where it has two they
+disagree, and the choice of aggregate silently decides what the cell means.
+
+`sum_c` on the fourth reads 9.899999999999999 rather than 9.9, which is
+ordinary binary floating point rather than a bug. It is also a second argument
+against `SUM` here: a figure that means nothing, printed to fifteen digits.
+
+| Aggregate | The cell means |
+| --- | --- |
+| `MAX` | The highest reading that day |
+| `AVG` | The day's average |
+| `SUM` | The total, which for a temperature is meaningless |
+| `COUNT` | How many readings arrived |
+
+:::warning
+`MAX(CASE …)` is the usual idiom because it is right when each cell has one
+row. The moment a cell can have two, `MAX` stops being a neutral choice and
+becomes an unstated policy. Check the count before trusting the shape.
+:::
+
+```sql
+SELECT taken_on, sensor, COUNT(*) AS readings
+FROM reading
+GROUP BY taken_on, sensor
+HAVING COUNT(*) > 1;
+```
+
+```output
+taken_on   | sensor     | readings
+-----------+------------+---------
+2026-09-04 | cold_store | 2
+(1 row)
+```
+
+One row, which is the audit worth running before publishing any pivot: it
+names every cell where the aggregate had a decision to make.
+
+## Pivoting a count
+
+Counts pivot more often than values do, and the empty cell question flips:
+
+```sql
+SELECT sensor,
+       COUNT(*) AS readings,
+       COUNT(CASE WHEN celsius < 5    THEN 1 END) AS below_5,
+       COUNT(CASE WHEN celsius >= 5 AND celsius < 20 THEN 1 END) AS from_5_to_20,
+       COUNT(CASE WHEN celsius >= 20  THEN 1 END) AS at_20_plus
+FROM reading
+GROUP BY sensor
+ORDER BY sensor;
+```
+
+```output
+sensor      | readings | below_5 | from_5_to_20 | at_20_plus
+------------+----------+---------+--------------+-----------
+cold_store  | 4        | 3       | 1            | 0
+loading_bay | 4        | 0       | 4            | 0
+office      | 4        | 0       | 0            | 4
+(3 rows)
+```
+
+Every cell is populated, with 0 where nothing matched. `COUNT` of an empty set
+is 0 rather than `NULL`, so a count pivot needs no `COALESCE` where a value
+pivot does.
+
+That is the difference worth holding onto: `COUNT` answers "how many", and
+none is a real answer of zero. `MAX` answers "which value", and none is not a
+value at all.
+
+```sql
+SELECT taken_on,
+       COALESCE(MAX(CASE WHEN sensor = 'cold_store' THEN celsius END), 0) AS cold_store_zero,
+       MAX(CASE WHEN sensor = 'cold_store' THEN celsius END)              AS cold_store_null
+FROM reading
+GROUP BY taken_on
+ORDER BY taken_on;
+```
+
+```output
+taken_on   | cold_store_zero | cold_store_null
+-----------+-----------------+----------------
+2026-09-01 | 3.4             | 3.4
+2026-09-02 | 3.9             | 3.9
+2026-09-03 | 0               | NULL
+2026-09-04 | 5.8             | 5.8
+(4 rows)
+```
+
+On the third, one column says the cold store was at 0 °C and the other says it
+is unknown. For a cold store that difference is an alarm against a gap in the
+data.
+
+## What SQL cannot do
+
+```sql
+SELECT DISTINCT sensor FROM reading ORDER BY sensor;
+```
+
+```output
+sensor
+-----------
+cold_store
+loading_bay
+office
+(3 rows)
+```
+
+The sensors are in the data, and no single query can turn them into columns. A
+result set's shape is fixed when the statement is prepared, before any row is
+read, so the column list cannot depend on the values.
+
+| | Approach |
+| --- | --- |
+| SQLite | Write the columns by hand, or generate the SQL outside the database |
+| PostgreSQL | `crosstab()` from the `tablefunc` extension, still with a declared column list |
+| MySQL | Build the SQL as a string and `PREPARE` it |
+| SQL Server, Oracle | `PIVOT`, which also requires the column list |
+
+Every one of them requires the columns to be named. `PIVOT` is syntax, not a
+capability — it does not discover anything the `CASE` version could not.
+
+:::tip
+A long result is often better than a wide one. One row per day per sensor
+needs no pivot and stays correct when a fourth sensor appears. Leave the
+reshaping to whatever renders the report.
+:::
 
 ## Why it works
 
-Conditional aggregation works because `CASE` turns a **row filter** into a
-**value**, and aggregates skip `NULL`s.
+A pivot moves information from **values** into **column names**, and those two
+live in different parts of a SQL statement.
 
-Normally you choose which rows an aggregate sees with `WHERE`, and that choice
-applies to the whole query — one filter, one answer. A `CASE` moves the filter
-inside the aggregate's argument, so each aggregate in the `SELECT` list gets
-its own private set of rows while all of them share one `GROUP BY`. Four
-different filters, four columns, one pass.
+```text
+long:   taken_on  | sensor      | celsius
+        09-01     | cold_store  | 3.4        ← the sensor is data
 
-That is the entire trick, and it explains the `SUM`-versus-`COUNT`
-asymmetry too. Both ignore `NULL`, but `SUM` of an empty set is `NULL` while
-`COUNT` of an empty set is `0` — because a sum of no numbers is undefined and
-a count of no rows is a perfectly good zero.
+wide:   taken_on  | cold_store  | loading_bay
+        09-01     | 3.4         | 14.8       ← the sensor is a column name
+```
 
-The dynamic-column limitation is deeper and is not an oversight. A result set
-is typed: the client is told the column count, names and types when the
-statement is prepared, so it can allocate buffers and bind results before
-execution. Making that depend on the data would mean the shape of the answer
-could not be known until after the question was answered — which breaks every
-protocol, driver and type system built on top of SQL. The restriction is the
-price of the result being a known shape at all, and generating the SQL text
-is the only honest way around it.
+Data is dynamic and column names are static, which is the whole reason a
+dynamic pivot is impossible. Everything else about the technique follows from
+one grouping fact.
+
+`GROUP BY taken_on` produces one row per day. The group for the first holds
+three source rows, and the output has room for one value per column. So every
+column must say how three rows become one. That is what an aggregate is, and
+why a bare `CASE` is either rejected or silently arbitrary.
+
+The `CASE` then makes each aggregate look at a different slice of the group:
+
+```text
+group 2026-09-01:  cold_store 3.4   loading_bay 14.8   office 21.2
+                        │                 │                 │
+  MAX(CASE sensor='cold_store'  → 3.4,  NULL, NULL) = 3.4   │
+  MAX(CASE sensor='loading_bay' → NULL, 14.8, NULL) = 14.8  │
+  MAX(CASE sensor='office'      → NULL, NULL, 21.2) = 21.2 ─┘
+```
+
+Each aggregate sees all three rows and the `CASE` nulls out two of them. The
+missing `ELSE` is what does that, and aggregates skipping nulls is what makes
+the survivor the answer.
+
+Both halves are load-bearing. Add `ELSE 0` and every cell becomes the
+aggregate of its own value with two zeros. For `MAX` of a sub-zero
+temperature, that quietly returns 0.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| `MAX(CASE ...)` when cells can hold several rows | Silently reports one value instead of the total | `SUM(CASE ...)` |
-| Forgetting `GROUP BY` | One row for the whole table instead of one per region | Group by the row key |
-| Treating `NULL` and `0` as interchangeable | No data and zero are different facts | Decide, and use `COALESCE` if you mean zero |
-| Expecting `SUM` of no rows to be `0` | It is `NULL` | `COALESCE`, or use `COUNT` |
-| Generating columns from a subquery | Impossible in pure SQL | Build the statement in code |
-| `SUM(quarter = 'Q1')` | Works on SQLite and MySQL, fails on PostgreSQL | The `CASE` form |
+| `CASE` with no aggregate | One row per source row, data on a diagonal | Wrap each in `MAX` or `SUM` |
+| `ELSE 0` inside the `CASE` | Non-matching rows contribute 0; `MAX` of negatives returns 0 | No `ELSE` |
+| `MAX` where a cell has several rows | Silently reports the highest, not the total or the average | Count first, then choose |
+| `SUM` on a measure that does not add | A total temperature, which means nothing | `AVG` or `MAX` |
+| `COALESCE(…, 0)` on a value pivot | "No reading" becomes a reading of zero | Leave the null |
+| Expecting the columns to follow the data | A new sensor is silently absent from the report | Generate the SQL, or go long |
+| Forgetting the grouping column in `GROUP BY` | One row for the whole table | Group by the row key |
 
 ## Practice
 
-<details><summary>Build a region-by-quarter report with totals on both axes and a share-of-total column.</summary>
+<details><summary><strong>Medium.</strong> Pivot the other way: one row per sensor, one column per day, with the daily average where a sensor reported twice.</summary>
+
+Swapping the axes swaps which field is grouped and which is tested, and
+nothing else about the shape changes.
 
 ```sql
-WITH grid AS (
-    SELECT 0 AS sort_last, region,
-           COALESCE(SUM(CASE WHEN quarter = 'Q1' THEN amount END), 0) AS q1,
-           COALESCE(SUM(CASE WHEN quarter = 'Q2' THEN amount END), 0) AS q2,
-           COALESCE(SUM(CASE WHEN quarter = 'Q3' THEN amount END), 0) AS q3,
-           COALESCE(SUM(CASE WHEN quarter = 'Q4' THEN amount END), 0) AS q4,
-           SUM(amount) AS total,
-           ROUND(100.0 * SUM(amount) / (SELECT SUM(amount) FROM sales), 1) AS pct
-    FROM sales
-    GROUP BY region
-    UNION ALL
-    SELECT 1, 'ALL REGIONS',
-           COALESCE(SUM(CASE WHEN quarter = 'Q1' THEN amount END), 0),
-           COALESCE(SUM(CASE WHEN quarter = 'Q2' THEN amount END), 0),
-           COALESCE(SUM(CASE WHEN quarter = 'Q3' THEN amount END), 0),
-           COALESCE(SUM(CASE WHEN quarter = 'Q4' THEN amount END), 0),
-           SUM(amount),
-           100.0
-    FROM sales
-)
-SELECT region, q1, q2, q3, q4, total, pct
-FROM grid
-ORDER BY sort_last, region;
+SELECT sensor,
+       ROUND(AVG(CASE WHEN taken_on = '2026-09-01' THEN celsius END), 2) AS d01,
+       ROUND(AVG(CASE WHEN taken_on = '2026-09-02' THEN celsius END), 2) AS d02,
+       ROUND(AVG(CASE WHEN taken_on = '2026-09-03' THEN celsius END), 2) AS d03,
+       ROUND(AVG(CASE WHEN taken_on = '2026-09-04' THEN celsius END), 2) AS d04,
+       COUNT(*) AS readings
+FROM reading
+GROUP BY sensor
+ORDER BY sensor;
 ```
 
 ```output
-region      | q1   | q2   | q3   | q4   | total | pct
-------------+------+------+------+------+-------+------
-AMER        | 2500 | 0    | 1750 | 0    | 4250  | 33.2
-APAC        | 800  | 950  | 0    | 1100 | 2850  | 22.3
-EMEA        | 1200 | 1500 | 900  | 2100 | 5700  | 44.5
-ALL REGIONS | 4500 | 2450 | 2650 | 3200 | 12800 | 100.0
-(4 rows)
+sensor      | d01  | d02  | d03  | d04  | readings
+------------+------+------+------+------+---------
+cold_store  | 3.4  | 3.9  | NULL | 4.95 | 4
+loading_bay | 14.8 | 15.6 | 16.1 | 15.0 | 4
+office      | 21.2 | 21.9 | 22.4 | 21.5 | 4
+(3 rows)
 ```
 
-A crosstab with a total row, a total column, and percentages that sum to 100.
+The cold store's fourth-day cell is 4.95, the average of 4.1 and 5.8, where
+the `MAX` version reported 5.8. Same data, same shape, different number —
+decided entirely by which aggregate was chosen.
 
-Three details carry it:
+Dates as column names is where a pivot starts to hurt. The days are hard-coded
+here, so tomorrow's reading has nowhere to go and the query has to be edited to
+accept it. Pivoting on a dimension that grows is the case where generating the
+SQL stops being optional.
 
-```text
-UNION ALL with a literal label   the total row, since SQL has no ROLLUP here
-sort_last 0 / 1                  pins the total row to the bottom
-COALESCE(..., 0)                 empty cells render as 0 in a grid
+`COUNT(*)` rather than a sum of the per-day counts, because the row total is
+over the whole group and needs no `CASE` at all. A column that applies to the
+entire group is the one place in a pivot where a plain aggregate is correct.
+
+</details>
+
+<details><summary><strong>Hard.</strong> Unpivot instead: given the wide table, get back to one row per day per sensor, skipping the cells that were empty.</summary>
+
+Going the other way needs one `SELECT` per column, unioned together. There is
+no `CASE` involved, because the column name is being turned back into data.
+
+```sql setup
+CREATE TABLE wide AS
+SELECT taken_on,
+       MAX(CASE WHEN sensor = 'cold_store'  THEN celsius END) AS cold_store,
+       MAX(CASE WHEN sensor = 'loading_bay' THEN celsius END) AS loading_bay,
+       MAX(CASE WHEN sensor = 'office'      THEN celsius END) AS office
+FROM reading
+GROUP BY taken_on;
 ```
 
-The `sort_last` column exists only to be sorted by, and is projected away by
-the outer `SELECT`. That indirection is needed because **`ORDER BY` on a
-compound `SELECT` can only name result columns**, not expressions — writing
-`ORDER BY (region = 'ALL REGIONS')` directly on the `UNION ALL` is rejected:
-
-```text
-Error: 1st ORDER BY term does not match any column in the result set
+```sql
+SELECT taken_on, 'cold_store'  AS sensor, cold_store  AS celsius FROM wide
+WHERE cold_store IS NOT NULL
+UNION ALL
+SELECT taken_on, 'loading_bay', loading_bay FROM wide
+WHERE loading_bay IS NOT NULL
+UNION ALL
+SELECT taken_on, 'office',      office      FROM wide
+WHERE office IS NOT NULL
+ORDER BY taken_on, sensor;
 ```
 
-Wrapping the union in a CTE restores the freedom to sort by anything, because
-the outer query is no longer a compound one.
+```output
+taken_on   | sensor      | celsius
+-----------+-------------+--------
+2026-09-01 | cold_store  | 3.4
+2026-09-01 | loading_bay | 14.8
+2026-09-01 | office      | 21.2
+2026-09-02 | cold_store  | 3.9
+2026-09-02 | loading_bay | 15.6
+2026-09-02 | office      | 21.9
+2026-09-03 | loading_bay | 16.1
+2026-09-03 | office      | 22.4
+2026-09-04 | cold_store  | 5.8
+2026-09-04 | loading_bay | 15.0
+2026-09-04 | office      | 21.5
+(11 rows)
+```
 
-PostgreSQL, Oracle and SQL Server would write the total row as
-`GROUP BY ROLLUP(region)`, which is one clause instead of a second query.
-SQLite and MySQL have no `ROLLUP`, so the `UNION ALL` is the idiom — and it
-is worth writing out once, because it shows exactly what `ROLLUP` does.
+Eleven rows, not twelve. The cold store's two readings on the fourth were
+already collapsed to one by the pivot, and no unpivot can recover the lost
+one.
 
-Note the percentage on the total row is the literal `100.0` rather than a
-computed value. Computing it would divide the grand total by itself, which is
-correct and invites the reader to wonder whether rounding made it 99.9 — the
-literal says plainly that this row is the whole.
+That is the thing to take from this exercise. A pivot is lossy whenever a cell
+held more than one row, and the loss is invisible in the wide table. It looks
+like a complete report. Going long again returns the shape, not the data.
+
+The `IS NOT NULL` filter on each branch skips the empty cells. Without it the
+result carries a cold-store row for the third with a null reading, claiming a
+measurement was taken and came back as nothing.
+
+`UNION ALL` rather than `UNION`, because the branches cannot produce duplicate
+rows — each carries a different literal in the `sensor` column. `UNION` would
+force a sort and a de-duplication pass to discover that.
+
+A table with thirty columns needs thirty branches, each one a full scan unless
+the planner is clever. That is the asymmetry worth knowing: pivoting is one
+pass with *n* aggregates, and unpivoting is *n* passes with one column each.
 
 </details>
 
 :::keypoints
-- A pivot is one conditional aggregate per output column, plus a `GROUP BY`.
-- The column list is fixed at parse time and cannot come from the data.
-- `SUM` when a cell covers several rows, `MAX` when it covers at most one.
-- An empty cell is `NULL`, not `0` — which is usually the honest answer.
-- A varying column set means generating the SQL in your application.
+- `GROUP BY` the row key, then one aggregated `CASE` per column.
+- The aggregate is mandatory: the group holds several rows and the cell has room for one.
+- No `ELSE` — the null is what lets the aggregate ignore the other rows.
+- `MAX` is a policy, not a formality, as soon as a cell can hold two rows.
+- A count pivot gives 0 for empty cells; a value pivot gives null. Both are correct.
+- No single query can derive its own column names; a pivot is lossy and a long table is not.
 :::

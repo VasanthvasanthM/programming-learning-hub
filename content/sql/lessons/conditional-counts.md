@@ -1,344 +1,473 @@
 ---
-title: Counting with conditions
-description: Several counts in one pass with CASE or FILTER, why COUNT ignores nulls, and the pivot that turns rows into columns without special syntax.
+title: Counting with a condition
+description: Building a one-row order status summary, the ELSE 0 that turns every count into the row count, and why COUNT and SUM need different handling of one CASE.
 kind: lesson
 track: sql
-block: C · Aggregation
-order: 18
+block: J · Interview queries
+order: 69
 runtime: sql
 version: SQLite 3
 tested: yes
-reviewed: 2026-12-20
-answer: Put a condition inside the aggregate rather than in WHERE, and you can count several different things in one pass over the table. COUNT ignores nulls, which is what makes COUNT(CASE WHEN ... THEN 1 END) work without an ELSE.
+reviewed: 2026-12-26
+answer: Put a CASE inside the aggregate and leave off the ELSE, so non-matching rows become null and the aggregate skips them. COUNT needs no ELSE at all; SUM needs ELSE 0 only if you want a zero rather than a null from an empty group.
 faq:
-  - question: Why no ELSE in COUNT(CASE WHEN ...)?
-    answer: Because a missing ELSE yields null and COUNT skips nulls. With SUM you need ELSE 0, because SUM of nulls is null rather than zero.
-  - question: What is the FILTER clause?
-    answer: Standard SQL for the same thing — COUNT(*) FILTER (WHERE condition). SQLite 3.30+ and PostgreSQL support it; MySQL and SQL Server do not.
-  - question: Is one pass actually faster?
-    answer: Yes, materially. Five conditional aggregates read the table once; five separate queries read it five times, and each one pays the same scan or index cost.
-  - question: How do I get a percentage?
-    answer: Divide the conditional count by COUNT(*) and multiply by 100.0 — the decimal point matters, or integer division rounds it to zero.
+  - question: Why does adding ELSE 0 break my COUNT?
+    answer: Because COUNT counts non-null values, and 0 is not null. Every row then matches every count, so each column returns the total row count.
+  - question: COUNT(CASE ...) or SUM(CASE ... THEN 1 ELSE 0 END)?
+    answer: Either works. COUNT with no ELSE is shorter; SUM with ELSE 0 is the form that returns 0 rather than null when nothing in the group matched.
+  - question: What is FILTER (WHERE ...)?
+    answer: Standard SQL for restricting one aggregate. SQLite and PostgreSQL support it; MySQL does not, so a CASE is the portable form.
+  - question: Why not run one query per status?
+    answer: Because that is one scan per status, and the counts can drift apart if a filter changes in only one of them. One pass over the table answers all of them.
 ---
 
+**Difficulty: Easy** · Tables: `orders` · Needs: `CASE` inside an aggregate
+
+Support wants a single line at the top of the dashboard: how many orders are
+shipped, pending and cancelled, and what share of them have gone wrong.
+
+## The problem
+
+| Rule | Why it is there |
+| --- | --- |
+| One row, several counts | It is a summary line, not a table |
+| One pass over the data | A scan per status is a scan too many |
+| Counts must sum to the total | Or one of them is counting the wrong thing |
+| A status with no orders reads as 0 | Not as a missing column |
+
+## The data
+
+This page uses the [sample database](/sql/the-sample-database/).
+
 ```sql
-SELECT
-    COUNT(*)                                              AS total,
-    SUM(CASE WHEN status = 'shipped'   THEN 1 ELSE 0 END) AS shipped,
-    SUM(CASE WHEN status = 'pending'   THEN 1 ELSE 0 END) AS pending,
-    SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
+SELECT status, COUNT(*) AS orders
+FROM orders
+GROUP BY status
+ORDER BY orders DESC;
+```
+
+```output
+status    | orders
+----------+-------
+shipped   | 8
+pending   | 2
+cancelled | 2
+(3 rows)
+```
+
+Three statuses down the page. The dashboard wants them across one row.
+
+:::syntax
+```sql
+SELECT COUNT(*) AS total,
+       COUNT(CASE WHEN status = 'shipped' THEN 1 END) AS shipped
+FROM orders;
+```
+
+"A `CASE` with no `ELSE`, inside the aggregate."
+:::
+
+## The answer
+
+```sql
+SELECT COUNT(*) AS total,
+       COUNT(CASE WHEN status = 'shipped'   THEN 1 END) AS shipped,
+       COUNT(CASE WHEN status = 'pending'   THEN 1 END) AS pending,
+       COUNT(CASE WHEN status = 'cancelled' THEN 1 END) AS cancelled,
+       ROUND(100.0 * COUNT(CASE WHEN status = 'cancelled' THEN 1 END)
+             / COUNT(*), 1) AS cancelled_pct
+FROM orders;
+```
+
+```output
+total | shipped | pending | cancelled | cancelled_pct
+------+---------+---------+-----------+--------------
+12    | 8       | 2       | 2         | 16.7
+(1 row)
+```
+
+One row, four counts, one scan. The three status counts add to the total,
+which is the check that nothing was missed or double-counted.
+
+## The trap: ELSE 0
+
+```sql
+SELECT COUNT(*) AS total,
+       COUNT(CASE WHEN status = 'shipped'   THEN 1 ELSE 0 END) AS shipped,
+       COUNT(CASE WHEN status = 'pending'   THEN 1 ELSE 0 END) AS pending,
+       COUNT(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
 FROM orders;
 ```
 
 ```output
 total | shipped | pending | cancelled
 ------+---------+---------+----------
-12    | 8       | 2       | 2
+12    | 12      | 12      | 12
 (1 row)
 ```
 
-One pass over the table, four numbers. The alternative is four queries, or a
-`GROUP BY` that gives the answers as rows when you wanted columns.
+Every column is the total. `COUNT` counts values that are not null, and
+`ELSE 0` supplies a value for every non-matching row — so every row is counted
+in every column.
 
-:::syntax
-```sql
-SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END)   -- needs ELSE 0
-COUNT(CASE WHEN status = 'paid' THEN 1 END)        -- must NOT have ELSE
-COUNT(*) FILTER (WHERE status = 'paid')            -- PostgreSQL, SQLite 3.30+
-```
+This is the most common conditional-count bug, and the output looks like a
+table rather than an error. Identical numbers next to a total that matches
+them is the signature.
+
+:::warning
+`ELSE 0` is correct inside `SUM` and wrong inside `COUNT`. The two aggregates
+treat 0 differently: `SUM` adds it and nothing changes, `COUNT` counts it and
+everything does.
 :::
 
-| Form | `ELSE 0`? | Why |
+## The two forms side by side
+
+```sql
+SELECT COUNT(CASE WHEN status = 'cancelled' THEN 1 END)        AS count_no_else,
+       COUNT(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS count_with_else,
+       SUM(CASE WHEN status = 'cancelled' THEN 1 END)          AS sum_no_else,
+       SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END)   AS sum_with_else
+FROM orders;
+```
+
+```output
+count_no_else | count_with_else | sum_no_else | sum_with_else
+--------------+-----------------+-------------+--------------
+2             | 12              | 2           | 2
+(1 row)
+```
+
+Three of the four agree. `COUNT` with `ELSE 0` is the odd one out, because it
+is the only combination where the `ELSE` value is itself countable.
+
+| | No `ELSE` | `ELSE 0` |
 | --- | --- | --- |
-| `SUM(CASE ...)` | **Required** | Without it, an all-null group gives `NULL`, not `0` |
-| `COUNT(CASE ...)` | **Must not** | `COUNT` ignores nulls; `ELSE 0` makes every row count |
-| `FILTER (WHERE ...)` | — | Clearest, but not on MySQL or SQL Server |
+| `COUNT` | Correct | **Wrong** — counts every row |
+| `SUM` | Correct | Correct |
 
-:::tip
-The point: one pass over the table counts several different things, instead of
-one query per condition.
-:::
-
-## Three spellings of the same idea
+The two `SUM` forms differ only when nothing matches:
 
 ```sql
-SELECT
-    SUM(CASE WHEN status = 'shipped' THEN 1 ELSE 0 END) AS with_sum,
-    COUNT(CASE WHEN status = 'shipped' THEN 1 END)      AS with_count,
-    COUNT(*) FILTER (WHERE status = 'shipped')          AS with_filter
+SELECT SUM(CASE WHEN status = 'refunded' THEN 1 END)        AS sum_no_else,
+       SUM(CASE WHEN status = 'refunded' THEN 1 ELSE 0 END) AS sum_with_else,
+       COUNT(CASE WHEN status = 'refunded' THEN 1 END)      AS count_no_else
 FROM orders;
 ```
 
 ```output
-with_sum | with_count | with_filter
----------+------------+------------
-8        | 8          | 8
+sum_no_else | sum_with_else | count_no_else
+------------+---------------+--------------
+NULL        | 0             | 0
 (1 row)
 ```
 
-- **`SUM(CASE … THEN 1 ELSE 0 END)`** works everywhere. The `ELSE 0` is
-  required: `SUM` of all nulls is null, not zero.
-- **`COUNT(CASE … THEN 1 END)`** works everywhere and needs **no** `ELSE`,
-  because unmatched rows become null and `COUNT` skips nulls. Shorter, and
-  the one place where omitting `ELSE` is deliberate.
-- **`COUNT(*) FILTER (WHERE …)`** is the standard spelling and the clearest.
-  SQLite 3.30 and later and PostgreSQL support it; MySQL and SQL Server do
-  not.
+No order has that status. `SUM` over no values is `NULL`, `SUM` over twelve
+zeros is 0, and `COUNT` of nothing is 0.
 
-## Why the ELSE matters for SUM
+That is the argument for `SUM(CASE … THEN 1 ELSE 0 END)` despite its length:
+it returns a number whether or not anything matched. A dashboard showing a
+blank where it should show 0 is a bug report waiting to happen.
+
+## FILTER, where it exists
 
 ```sql
-SELECT
-    SUM(CASE WHEN status = 'shipped' THEN 1 ELSE 0 END) AS correct,
-    SUM(CASE WHEN status = 'shipped' THEN 1 END)        AS also_correct,
-    SUM(CASE WHEN status = 'nonsense' THEN 1 END)       AS all_null,
-    SUM(CASE WHEN status = 'nonsense' THEN 1 ELSE 0 END) AS zero
+SELECT COUNT(*) AS total,
+       COUNT(*) FILTER (WHERE status = 'shipped')   AS shipped,
+       COUNT(*) FILTER (WHERE status = 'pending')   AS pending,
+       COUNT(*) FILTER (WHERE status = 'cancelled') AS cancelled,
+       COUNT(*) FILTER (WHERE status = 'refunded')  AS refunded
 FROM orders;
 ```
 
 ```output
-correct | also_correct | all_null | zero
---------+--------------+----------+-----
-8       | 8            | NULL     | 0
+total | shipped | pending | cancelled | refunded
+------+---------+---------+-----------+---------
+12    | 8       | 2       | 2         | 0
 (1 row)
 ```
 
-The third column is the trap. With no matching rows and no `ELSE`, every
-value is null, and `SUM` of nothing is **null** rather than `0`. A dashboard
-showing a blank where it should show a zero usually traces back to exactly
-this.
+Same numbers, and it reads as what it is. `FILTER (WHERE …)` is standard SQL,
+supported by SQLite 3.30 and later and by PostgreSQL, and absent from MySQL.
 
-## Counting more than rows
+| | Portable | Reads as |
+| --- | --- | --- |
+| `COUNT(CASE WHEN c THEN 1 END)` | Everywhere | "Count a value I only sometimes produce" |
+| `COUNT(*) FILTER (WHERE c)` | SQLite, PostgreSQL | "Count the rows where c" |
 
-The condition does not have to produce `1`:
-
-```sql
-SELECT
-    COUNT(*)                                                    AS lines,
-    SUM(quantity)                                               AS all_units,
-    SUM(CASE WHEN unit_price >= 100 THEN quantity ELSE 0 END)   AS premium_units,
-    ROUND(SUM(CASE WHEN unit_price >= 100 THEN quantity * unit_price ELSE 0 END), 2) AS premium_revenue
-FROM order_items;
-```
-
-```output
-lines | all_units | premium_units | premium_revenue
-------+-----------+---------------+----------------
-17    | 27        | 11            | 2360.0
-(1 row)
-```
-
-Any expression can go in the `THEN`. That is what makes this a general tool
-rather than a counting trick.
-
-## Per group
-
-```sql
-SELECT
-    c.name,
-    COUNT(*)                                                AS orders,
-    SUM(CASE WHEN o.status = 'shipped'   THEN 1 ELSE 0 END) AS shipped,
-    SUM(CASE WHEN o.status = 'pending'   THEN 1 ELSE 0 END) AS pending,
-    SUM(CASE WHEN o.status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled
-FROM customers AS c
-JOIN orders    AS o ON o.customer_id = c.id
-GROUP BY c.id, c.name
-ORDER BY orders DESC, c.name;
-```
-
-```output
-name          | orders | shipped | pending | cancelled
---------------+--------+---------+---------+----------
-Ana Silva     | 3      | 3       | 0       | 0
-Lin Wei       | 3      | 2       | 1       | 0
-Ravi Kumar    | 2      | 1       | 0       | 1
-Yuki Tanaka   | 2      | 1       | 0       | 1
-Mia Johansson | 1      | 0       | 1       | 0
-Sam Okafor    | 1      | 1       | 0       | 0
-(6 rows)
-```
-
-This is the shape most reporting queries end up in: one row per entity, one
-column per status, computed in a single pass.
-
-## Percentages
-
-```sql
-SELECT
-    c.name,
-    COUNT(*)                                                AS orders,
-    SUM(CASE WHEN o.status = 'shipped' THEN 1 ELSE 0 END)   AS shipped,
-    ROUND(
-        100.0 * SUM(CASE WHEN o.status = 'shipped' THEN 1 ELSE 0 END) / COUNT(*),
-        1
-    )                                                       AS shipped_pct
-FROM customers AS c
-JOIN orders    AS o ON o.customer_id = c.id
-GROUP BY c.id, c.name
-HAVING COUNT(*) > 1
-ORDER BY shipped_pct DESC, c.name;
-```
-
-```output
-name        | orders | shipped | shipped_pct
-------------+--------+---------+------------
-Ana Silva   | 3      | 3       | 100.0
-Lin Wei     | 3      | 2       | 66.7
-Ravi Kumar  | 2      | 1       | 50.0
-Yuki Tanaka | 2      | 1       | 50.0
-(4 rows)
-```
-
-`100.0` rather than `100`. Written as an integer, SQLite would divide
-integers and every percentage below 100 would come out as `0`.
-
-## Pivoting
-
-```sql
-SELECT
-    p.category,
-    SUM(CASE WHEN o.status = 'shipped'   THEN oi.quantity ELSE 0 END) AS shipped,
-    SUM(CASE WHEN o.status = 'pending'   THEN oi.quantity ELSE 0 END) AS pending,
-    SUM(CASE WHEN o.status = 'cancelled' THEN oi.quantity ELSE 0 END) AS cancelled,
-    SUM(oi.quantity)                                                  AS total
-FROM order_items AS oi
-JOIN orders      AS o ON o.id = oi.order_id
-JOIN products    AS p ON p.id = oi.product_id
-GROUP BY p.category
-ORDER BY p.category;
-```
-
-```output
-category    | shipped | pending | cancelled | total
-------------+---------+---------+-----------+------
-Displays    | 4       | 1       | 2         | 7
-Furniture   | 7       | 0       | 1         | 8
-Peripherals | 11      | 1       | 0         | 12
-(3 rows)
-```
-
-Categories down the side, statuses across the top. Compare with the
-`GROUP BY` version, which answers the same question as a list:
-
-```sql
-SELECT p.category, o.status, SUM(oi.quantity) AS units
-FROM order_items AS oi
-JOIN orders      AS o ON o.id = oi.order_id
-JOIN products    AS p ON p.id = oi.product_id
-GROUP BY p.category, o.status
-ORDER BY p.category, o.status;
-```
-
-```output
-category    | status    | units
-------------+-----------+------
-Displays    | cancelled | 2
-Displays    | pending   | 1
-Displays    | shipped   | 4
-Furniture   | cancelled | 1
-Furniture   | shipped   | 7
-Peripherals | pending   | 1
-Peripherals | shipped   | 11
-(7 rows)
-```
-
-Seven rows instead of three, and the combinations with no data are **absent**
-rather than zero. The pivot shows them as `0`, which is usually what a report
-needs — and it does so because `ELSE 0` supplies a value where no row exists.
+The `CASE` form is what to write when the query has to run anywhere. `FILTER`
+is what to write when it does not, because no `ELSE` can break it.
 
 ## Counting distinct things conditionally
 
 ```sql
-SELECT
-    COUNT(DISTINCT o.customer_id)                                           AS customers,
-    COUNT(DISTINCT CASE WHEN o.status = 'shipped' THEN o.customer_id END)   AS shipped_customers,
-    COUNT(DISTINCT CASE WHEN o.status = 'cancelled' THEN o.customer_id END) AS cancelled_customers
-FROM orders AS o;
+SELECT COUNT(DISTINCT customer_id) AS customers,
+       COUNT(DISTINCT CASE WHEN status = 'shipped' THEN customer_id END)
+         AS with_a_shipment,
+       COUNT(DISTINCT CASE WHEN status = 'cancelled' THEN customer_id END)
+         AS with_a_cancellation
+FROM orders;
 ```
 
 ```output
-customers | shipped_customers | cancelled_customers
-----------+-------------------+--------------------
-6         | 5                 | 2
+customers | with_a_shipment | with_a_cancellation
+----------+-----------------+--------------------
+6         | 5               | 2
 (1 row)
 ```
 
-`DISTINCT` and `CASE` compose. Without the `CASE`, counting distinct
-customers who ever cancelled would need a separate query.
+The `CASE` returns the `customer_id` rather than a 1, because the distinctness
+has to apply to the customer. Returning 1 would count one distinct value and
+report 1 everywhere.
+
+```sql
+SELECT COUNT(DISTINCT CASE WHEN status = 'shipped' THEN 1 END) AS returning_one
+FROM orders;
+```
+
+```output
+returning_one
+-------------
+1
+(1 row)
+```
+
+One, from six customers. The query is counting how many distinct values of the
+literal 1 exist, which is never more than one.
+
+Note that the distinct columns do **not** add to the customer total. A
+customer can appear in both, and the question has changed from "how many
+orders" to "how many customers" — counts of people do not partition the way
+counts of rows do.
+
+## Conditional counts per group
+
+```sql
+SELECT c.country,
+       COUNT(o.id) AS orders,
+       COUNT(CASE WHEN o.status = 'shipped'   THEN 1 END) AS shipped,
+       COUNT(CASE WHEN o.status = 'cancelled' THEN 1 END) AS cancelled,
+       ROUND(100.0 * COUNT(CASE WHEN o.status = 'cancelled' THEN 1 END)
+             / NULLIF(COUNT(o.id), 0), 1) AS cancelled_pct
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+GROUP BY c.country
+ORDER BY orders DESC, c.country;
+```
+
+```output
+country   | orders | shipped | cancelled | cancelled_pct
+----------+--------+---------+-----------+--------------
+Portugal  | 3      | 3       | 0         | 0.0
+Singapore | 3      | 2       | 0         | 0.0
+India     | 2      | 1       | 1         | 50.0
+Japan     | 2      | 1       | 1         | 50.0
+Nigeria   | 1      | 1       | 0         | 0.0
+Sweden    | 1      | 0       | 0         | 0.0
+NULL      | 0      | 0       | 0         | NULL
+Egypt     | 0      | 0       | 0         | NULL
+(8 rows)
+```
+
+The same expressions with a `GROUP BY` under them. `COUNT(o.id)` rather than
+`COUNT(*)`, because the `LEFT JOIN` gives a customer with no orders a row that
+`COUNT(*)` would count as an order.
+
+`NULLIF(COUNT(o.id), 0)` guards the percentage for exactly those customers.
+Without it the denominator is zero, and a country with no orders would report
+a cancellation rate instead of a blank.
+
+Grouping by a nullable column collects every null into one group. That is
+useful here and worth knowing before it surprises you.
 
 ## Why it works
 
-An aggregate takes an **expression**, not a column, and evaluates it once per
-row as it folds. That single fact is the whole technique.
+An aggregate is a loop over the rows of a group that ignores nulls. That
+single fact is the whole mechanism:
 
-`SUM(CASE WHEN status = 'shipped' THEN 1 ELSE 0 END)` hands `SUM` a value of
-`1` or `0` per row. Adding those is counting. Hand it `quantity` instead of
-`1` and it is totalling a subset. Hand it `quantity * unit_price` and it is
-revenue for a subset. The aggregate never knew a condition was involved.
+```text
+COUNT(CASE WHEN status='cancelled' THEN 1 END)
 
-The one-pass property matters more than it looks. The database reads each row
-once and updates every accumulator as it goes, so ten conditional aggregates
-cost barely more than one — they share the scan, the join and the grouping.
-Ten separate queries pay all of that ten times.
+  row  status      CASE yields   COUNT sees
+   1   shipped     NULL          skipped
+   2   shipped     NULL          skipped
+   3   cancelled   1             counted
+   …
+```
 
-And the null asymmetry between `SUM` and `COUNT` is not an inconsistency: it
-falls out of what each fold does with a null. `COUNT` skips it, so a null
-means "not counted". `SUM` has nothing to add, so all-nulls means "no total
-exists". Knowing which you are using decides whether you need the `ELSE`.
+The `CASE` is a filter disguised as an expression. It converts "this row does
+not interest me" into `NULL`, and the aggregate's null-skipping does the rest.
+That is why `ELSE` is the dangerous part. Supplying a non-null value for the
+uninteresting rows removes the only signal the aggregate was using.
+
+Why this beats one query per status is the second half:
+
+```text
+three queries:   scan, scan, scan — and three places to forget a filter
+one query:       scan — and the counts are arithmetically consistent
+```
+
+The consistency matters more than the speed. Three separate queries can each
+be correct and still disagree, because a `WHERE` added to one and not the
+others produces numbers that no longer sum to the total. One query has one
+`FROM` and one `WHERE`, so the columns cannot drift apart.
+
+The last idea is the one the distinct example shows. Conditional counts
+partition **rows** and do not partition **entities**. Order counts by status
+add to the order total, because every order has exactly one status. Customer
+counts by status do not, because a customer can be in several. Checking that
+the parts sum to the whole is a good habit, and a valid check only when the
+conditions are mutually exclusive.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
-| Omitting `ELSE 0` from a `SUM` | All-null groups return `NULL` instead of `0` | Add it |
-| Adding `ELSE 0` to a `COUNT` | Every row counts, so the condition does nothing | Remove it |
-| Integer division in a percentage | Truncated or all-zero results | `100.0` |
-| One query per condition | Several passes over the table | One pass with conditional aggregates |
-| `FILTER` in code that must run on MySQL or SQL Server | Neither supports it | The `CASE` form |
+| `COUNT(CASE … THEN 1 ELSE 0 END)` | Every column equals the row count | Drop the `ELSE` |
+| `SUM(CASE … THEN 1 END)` with no match | `NULL` where a dashboard wants 0 | `ELSE 0`, or `COUNT` |
+| `COUNT(DISTINCT CASE … THEN 1 END)` | Counts one distinct value, reports 1 | Return the key, not a 1 |
+| `COUNT(*)` after a `LEFT JOIN` | Unmatched rows counted as one child | `COUNT(child.id)` |
+| Unguarded percentage | Division by zero for a group with no rows | `NULLIF(denominator, 0)` |
+| One query per condition | Several scans, and the numbers can drift | One pass |
+| Expecting entity counts to sum to the total | They overlap; only row counts partition | Check exclusivity first |
 
 ## Practice
 
-<details><summary>For each product, how many units were shipped, how many were cancelled, and what share of its units were cancelled?</summary>
+<details><summary><strong>Medium.</strong> Support wants it per month: orders, cancellations and the rate, with all three count forms side by side so the difference is visible.</summary>
+
+Grouping by month makes most cells empty, which is where the `COUNT` and `SUM`
+difference starts to show.
 
 ```sql
-SELECT
-    p.name,
-    SUM(oi.quantity)                                                   AS units,
-    SUM(CASE WHEN o.status = 'cancelled' THEN oi.quantity ELSE 0 END)  AS cancelled,
-    ROUND(
-        100.0 * SUM(CASE WHEN o.status = 'cancelled' THEN oi.quantity ELSE 0 END)
-        / SUM(oi.quantity),
-        1
-    )                                                                  AS cancelled_pct
-FROM order_items AS oi
-JOIN orders      AS o ON o.id = oi.order_id
-JOIN products    AS p ON p.id = oi.product_id
-GROUP BY p.id, p.name
-ORDER BY cancelled_pct DESC, p.name;
+SELECT strftime('%Y-%m', ordered_on) AS month,
+       COUNT(*) AS orders,
+       COUNT(CASE WHEN status = 'cancelled' THEN 1 END)      AS cancelled_count,
+       SUM(CASE WHEN status = 'cancelled' THEN 1 END)        AS cancelled_sum,
+       SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_sum_else,
+       ROUND(100.0 * COUNT(CASE WHEN status = 'cancelled' THEN 1 END) / COUNT(*), 1)
+         AS cancelled_pct
+FROM orders
+GROUP BY strftime('%Y-%m', ordered_on)
+ORDER BY month;
 ```
 
 ```output
-name            | units | cancelled | cancelled_pct
-----------------+-------+-----------+--------------
-Monitor 27in    | 4     | 2         | 50.0
-Standing desk   | 3     | 1         | 33.3
-Desk lamp       | 5     | 0         | 0.0
-Mechanical keys | 4     | 0         | 0.0
-Monitor arm     | 3     | 0         | 0.0
-Mouse           | 8     | 0         | 0.0
-(6 rows)
+month   | orders | cancelled_count | cancelled_sum | cancelled_sum_else | cancelled_pct
+--------+--------+-----------------+---------------+--------------------+--------------
+2024-03 | 1      | 0               | NULL          | 0                  | 0.0
+2024-04 | 2      | 1               | 1             | 1                  | 50.0
+2024-05 | 2      | 0               | NULL          | 0                  | 0.0
+2024-07 | 2      | 0               | NULL          | 0                  | 0.0
+2024-09 | 2      | 0               | NULL          | 0                  | 0.0
+2024-10 | 1      | 0               | NULL          | 0                  | 0.0
+2024-12 | 2      | 1               | 1             | 1                  | 50.0
+(7 rows)
 ```
 
-The denominator is `SUM(oi.quantity)`, not `COUNT(*)` — the question asks
-about units, not lines. Picking the wrong denominator is how a percentage
-ends up plausible and wrong, and no error ever appears.
+Three columns counting the same thing, and one of them is blank in most
+months. `SUM` with no `ELSE` returns `NULL` wherever no order was cancelled,
+because there were no values to add.
+
+The percentage column is 0.0 rather than `NULL` in those months, because it is
+built on the `COUNT`. Mixing the two forms in one query is how a report ends
+up with a blank count beside a 0.0% rate, which reads as a contradiction.
+
+The `GROUP BY` only produces months that have orders. A month with none is
+absent entirely, which is the separate problem
+[the growth page](/sql/month-over-month-growth/) solves with a spine.
+
+</details>
+
+<details><summary><strong>Hard.</strong> Report one row per customer with a column per status, and a verdict for customers whose orders all went wrong.</summary>
+
+Per-customer counts plus a judgement about the customer as a whole. The
+judgement reads the counts, so it has to come after them.
+
+```sql
+WITH per_customer AS (
+    SELECT c.id, c.name,
+           COUNT(o.id) AS orders,
+           COUNT(CASE WHEN o.status = 'shipped'   THEN 1 END) AS shipped,
+           COUNT(CASE WHEN o.status = 'pending'   THEN 1 END) AS pending,
+           COUNT(CASE WHEN o.status = 'cancelled' THEN 1 END) AS cancelled
+    FROM customers AS c
+    LEFT JOIN orders AS o ON o.customer_id = c.id
+    GROUP BY c.id, c.name
+)
+SELECT name, orders, shipped, pending, cancelled,
+       CASE
+           WHEN orders = 0         THEN 'never ordered'
+           WHEN cancelled = orders THEN 'all cancelled'
+           WHEN cancelled > 0      THEN 'mixed'
+           ELSE 'clean'
+       END AS verdict
+FROM per_customer
+ORDER BY cancelled DESC, orders DESC, name;
+```
+
+```output
+name          | orders | shipped | pending | cancelled | verdict
+--------------+--------+---------+---------+-----------+--------------
+Ravi Kumar    | 2      | 1       | 0       | 1         | mixed
+Yuki Tanaka   | 2      | 1       | 0       | 1         | mixed
+Ana Silva     | 3      | 3       | 0       | 0         | clean
+Lin Wei       | 3      | 2       | 1       | 0         | clean
+Mia Johansson | 1      | 0       | 1       | 0         | clean
+Sam Okafor    | 1      | 1       | 0       | 0         | clean
+Omar Haddad   | 0      | 0       | 0       | 0         | never ordered
+Tom Becker    | 0      | 0       | 0       | 0         | never ordered
+(8 rows)
+```
+
+The ordering of the `CASE` branches is what makes the verdicts exclusive.
+`cancelled = orders` is also true for a customer with no orders at all — zero
+equals zero — so the `orders = 0` branch has to come first.
+
+Omar and Tom are the proof. Both have `orders = 0` and `cancelled = 0`, so
+swapping the first two branches would relabel them `all cancelled` — a
+customer who never ordered, reported as one whose orders were all cancelled.
+
+That is the general hazard with a `CASE` ladder. Branches are evaluated in
+order and the first match wins, so overlapping branches are resolved by
+position rather than by meaning.
+
+Checking that the grid adds up:
+
+```sql
+WITH per_customer AS (
+    SELECT c.id,
+           COUNT(o.id) AS orders,
+           COUNT(CASE WHEN o.status = 'shipped'   THEN 1 END) AS shipped,
+           COUNT(CASE WHEN o.status = 'pending'   THEN 1 END) AS pending,
+           COUNT(CASE WHEN o.status = 'cancelled' THEN 1 END) AS cancelled
+    FROM customers AS c
+    LEFT JOIN orders AS o ON o.customer_id = c.id
+    GROUP BY c.id
+)
+SELECT SUM(orders)                                  AS total_orders,
+       SUM(shipped) + SUM(pending) + SUM(cancelled) AS sum_of_columns,
+       SUM(orders) - (SUM(shipped) + SUM(pending) + SUM(cancelled))
+         AS unaccounted
+FROM per_customer;
+```
+
+```output
+total_orders | sum_of_columns | unaccounted
+-------------+----------------+------------
+12           | 12             | 0
+(1 row)
+```
+
+Zero unaccounted, which means the three status columns cover every order. Run
+that check whenever the conditions are meant to be exhaustive. A fourth status
+added to the table later shows up here as a non-zero, and nowhere else.
 
 </details>
 
 :::keypoints
-- Put the condition **inside** the aggregate, not in `WHERE`, to count several things at once.
-- `SUM(CASE ... ELSE 0 END)` needs the `ELSE`; `COUNT(CASE ...)` must not have one.
-- `COUNT` ignoring nulls is exactly what makes the `COUNT(CASE ...)` form work.
-- `FILTER (WHERE ...)` is the clearest syntax where it is supported.
-- Multiply by `100.0` for percentages, or integer division truncates.
+- A `CASE` with no `ELSE` yields `NULL`, and aggregates skip nulls. That is the mechanism.
+- `ELSE 0` is fine in `SUM` and breaks `COUNT`, because 0 is countable.
+- `SUM(… ELSE 0)` returns 0 where `SUM(… no ELSE)` returns `NULL` and nothing matched.
+- `COUNT(DISTINCT CASE … THEN key END)` — return the key, never a 1.
+- One pass keeps the columns arithmetically consistent; separate queries can drift.
+- Row counts by exclusive conditions sum to the total; entity counts do not.
 :::
