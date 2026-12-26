@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: F · Helm
 order: 49
-runtime: python
-version: Python 3.13
+runtime: helm
+version: Helm 4.1
 tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-26
 answer: Use if to include a block conditionally, range to loop over a list or map, and with to shorten a deep path. Inside range and with the dot is rebound to the current item, so .Values is unreachable — use the root dollar sign to reach back out.
 faq:
   - question: Why is .Values empty inside a range loop?
@@ -23,8 +23,8 @@ faq:
     answer: With functions rather than operators — eq, ne, lt, gt, and, or, not. Helm templates have no infix comparison, so you write eq .Values.env "production" rather than an equals sign.
 ---
 
-Templates need conditionals and loops: include an Ingress only if it is enabled,
-produce one environment variable per entry in a map.
+Templates need conditionals and loops. Include an Ingress only if it is enabled.
+Produce one environment variable per entry in a map.
 
 Helm has three constructs, and one shared trap — **two of them rebind the dot**.
 
@@ -43,8 +43,8 @@ On this page you will learn how to:
 {{- with .Values.resources }}
 ```
 
-Every one closes with `{{- end }}`. The leading dash trims the newline the
-action would otherwise leave behind.
+Every one closes with `{{- end }}`. The leading dash trims the newline the action
+would otherwise leave behind.
 :::
 
 ## The constructs at a glance
@@ -87,8 +87,8 @@ What counts as false:
 
 :::warning
 That table has a sharp edge. A deliberate `replicaCount: 0` is false, and so is
-an intentionally empty string, so `if` cannot tell "set to zero" from "not set
-at all".
+an intentionally empty string. So `if` cannot tell "set to zero" from "not set at
+all".
 :::
 
 Where zero is meaningful, test for nil explicitly:
@@ -114,26 +114,10 @@ Note the `int`. A value from YAML may arrive as a float, and `gt` on mixed types
 behaves unhelpfully, so coerce before comparing numbers.
 :::
 
-## range — loops
+## range and with — three constructs, really rendered
 
-**What it does.** Iterates a list or a map. The key question is what `.` becomes.
-
-```yaml
-# a list: the dot is each item
-env:
-{{- range .Values.extraHosts }}
-  - name: {{ . }}
-{{- end }}
-
-# a map: two variables give you key and value
-env:
-{{- range $key, $value := .Values.env }}
-  - name: {{ $key }}
-    value: {{ $value | quote }}
-{{- end }}
-```
-
-What the variables mean depends on what you are looping over:
+**What they do.** `range` iterates a list or a map. `with` skips an empty value
+and rebinds the dot to it. The key question for both is what `.` becomes.
 
 | Form | Over a list | Over a map |
 | --- | --- | --- |
@@ -142,36 +126,21 @@ What the variables mean depends on what you are looping over:
 | `range $i, $v := .Values.x` | `$i` is the numeric index | `$i` is the **key** |
 
 :::warning
-One variable over a map gives you the value only and silently drops the key,
-which is rarely what you want. For maps, always use the two-variable form.
+One variable over a map gives you the value only, and silently drops the key.
+That is rarely what you want. For maps, always use the two-variable form.
 :::
 
-## Why it works — range rebinds the dot
+Here are four templates in one chart, rendered in a single command:
 
-This is the trap. Inside `range` and `with`, `.` is no longer the root context —
-it is the current item. So `.Values` inside a loop means "the `Values` field of
-this item", which does not exist.
-
-`$` always refers to the root, and is how you reach back out. Here is all of it
-rendered by Helm, including the failure:
-
-```python
-import os, subprocess, tempfile
-
-work = tempfile.mkdtemp()
-
-def helm(*args):
-    done = subprocess.run(["helm", *args], cwd=work, capture_output=True, text=True)
-    return (done.stdout + done.stderr).replace("\r\n", "\n").rstrip()
-
-def write(path, text):
-    full = os.path.join(work, path)
-    os.makedirs(os.path.dirname(full), exist_ok=True)
-    with open(full, "w", newline="\n", encoding="utf-8") as fh:
-        fh.write(text)
-
-write("shop/Chart.yaml", "apiVersion: v2\nname: shop\nversion: 0.1.0\n")
-write("shop/values.yaml", """registry: registry.example.com
+```helm
+mkdir -p shop/templates
+cat > shop/Chart.yaml <<'YAML'
+apiVersion: v2
+name: shop
+version: 0.1.0
+YAML
+cat > shop/values.yaml <<'YAML'
+registry: registry.example.com
 env:
   LOG_LEVEL: debug
   REGION: eu-west-1
@@ -181,10 +150,9 @@ images:
 ingress:
   enabled: true
   host: shop.example.com
-""")
-
-print("--- range over a map, two variables ---")
-write("shop/templates/t.yaml", """apiVersion: v1
+YAML
+cat > shop/templates/env.yaml <<'YAML'
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: env
@@ -192,11 +160,9 @@ data:
 {{- range $key, $value := .Values.env }}
   {{ $key }}: {{ $value | quote }}
 {{- end }}
-""")
-print(helm("template", "shop", "--show-only", "templates/t.yaml"))
-
-print("\n--- range over a list, reaching the root with $ ---")
-write("shop/templates/t.yaml", """apiVersion: v1
+YAML
+cat > shop/templates/images.yaml <<'YAML'
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: images
@@ -204,25 +170,9 @@ data:
 {{- range .Values.images }}
   {{ . }}: "{{ $.Values.registry }}/{{ . }}:1.0"
 {{- end }}
-""")
-print(helm("template", "shop", "--show-only", "templates/t.yaml"))
-
-print("\n--- the same, using .Values instead of $.Values ---")
-write("shop/templates/t.yaml", """apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: images
-data:
-{{- range .Values.images }}
-  {{ . }}: "{{ .Values.registry }}/{{ . }}:1.0"
-{{- end }}
-""")
-out = helm("template", "shop", "--show-only", "templates/t.yaml")
-for line in out.split("\n")[:3]:
-    print("  " + line.strip())
-
-print("\n--- with rebinds the dot too ---")
-write("shop/templates/t.yaml", """apiVersion: v1
+YAML
+cat > shop/templates/ingress-info.yaml <<'YAML'
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: ingress-info
@@ -232,11 +182,9 @@ data:
   host:    {{ .host | quote }}
   release: {{ $.Release.Name | quote }}
 {{- end }}
-""")
-print(helm("template", "shop", "--show-only", "templates/t.yaml"))
-
-print("\n--- with on an empty value skips the whole block ---")
-write("shop/templates/t.yaml", """apiVersion: v1
+YAML
+cat > shop/templates/maybe.yaml <<'YAML'
+apiVersion: v1
 kind: ConfigMap
 metadata:
   name: maybe
@@ -245,14 +193,75 @@ data:
 {{- with .Values.absent }}
   never: {{ .anything }}
 {{- end }}
-""")
-print(helm("template", "shop", "--show-only", "templates/t.yaml"))
+YAML
+helm template shop
 ```
 
 ```output
---- range over a map, two variables ---
+$ mkdir -p shop/templates
+$ cat > shop/Chart.yaml <<'YAML'
+apiVersion: v2
+name: shop
+version: 0.1.0
+YAML
+$ cat > shop/values.yaml <<'YAML'
+registry: registry.example.com
+env:
+  LOG_LEVEL: debug
+  REGION: eu-west-1
+images:
+  - api
+  - worker
+ingress:
+  enabled: true
+  host: shop.example.com
+YAML
+$ cat > shop/templates/env.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: env
+data:
+{{- range $key, $value := .Values.env }}
+  {{ $key }}: {{ $value | quote }}
+{{- end }}
+YAML
+$ cat > shop/templates/images.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: images
+data:
+{{- range .Values.images }}
+  {{ . }}: "{{ $.Values.registry }}/{{ . }}:1.0"
+{{- end }}
+YAML
+$ cat > shop/templates/ingress-info.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ingress-info
+data:
+{{- with .Values.ingress }}
+  enabled: {{ .enabled | quote }}
+  host:    {{ .host | quote }}
+  release: {{ $.Release.Name | quote }}
+{{- end }}
+YAML
+$ cat > shop/templates/maybe.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: maybe
+data:
+  always: "present"
+{{- with .Values.absent }}
+  never: {{ .anything }}
+{{- end }}
+YAML
+$ helm template shop
 ---
-# Source: shop/templates/t.yaml
+# Source: shop/templates/env.yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -260,10 +269,8 @@ metadata:
 data:
   LOG_LEVEL: "debug"
   REGION: "eu-west-1"
-
---- range over a list, reaching the root with $ ---
 ---
-# Source: shop/templates/t.yaml
+# Source: shop/templates/images.yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -271,15 +278,8 @@ metadata:
 data:
   api: "registry.example.com/api:1.0"
   worker: "registry.example.com/worker:1.0"
-
---- the same, using .Values instead of $.Values ---
-  Error: shop/templates/t.yaml:7:22
-  executing "shop/templates/t.yaml" at <.Values.registry>:
-  can't evaluate field Values in type interface {}
-
---- with rebinds the dot too ---
 ---
-# Source: shop/templates/t.yaml
+# Source: shop/templates/ingress-info.yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -288,10 +288,8 @@ data:
   enabled: "true"
   host:    "shop.example.com"
   release: "release-name"
-
---- with on an empty value skips the whole block ---
 ---
-# Source: shop/templates/t.yaml
+# Source: shop/templates/maybe.yaml
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -300,23 +298,88 @@ data:
   always: "present"
 ```
 
-Four things that output settles.
+Three things that output settles.
 
 **The two-variable `range` gives key and value**, which is what a map almost
 always needs.
 
-**`$.Values.registry` works inside the loop and `.Values.registry` does not.**
-The error says `can't evaluate field Values in type interface {}` — the dot is
-now one list item, and a list item has no `Values` field. That is the whole
-trap, and `$` is the whole fix.
-
-**`with` rebinds too**, which is its point — `.enabled` and `.host` are short
-because the dot is now `.Values.ingress`. And `$.Release.Name` still reaches the
+**`with` rebinds too**, which is its point. `.enabled` and `.host` are short
+because the dot is now `.Values.ingress`, and `$.Release.Name` still reaches the
 root from inside it.
 
-**`with` on an absent value skips the block entirely** rather than erroring,
-which makes it the idiomatic way to render an optional section. Note the
-`always: "present"` line survives — only the guarded block disappeared.
+**`with` on an absent value skips the block entirely** rather than erroring. That
+makes it the idiomatic way to render an optional section. Note that
+`always: "present"` survives — only the guarded block disappeared.
+
+## Why it works — range rebinds the dot
+
+This is the trap. Inside `range` and `with`, `.` is no longer the root context.
+It is the current item. So `.Values` inside a loop means "the `Values` field of
+this item", which does not exist.
+
+Change `$.Values.registry` to `.Values.registry` in that same images template and
+Helm says so:
+
+```helm
+mkdir -p oops/templates
+cat > oops/Chart.yaml <<'YAML'
+apiVersion: v2
+name: oops
+version: 0.1.0
+YAML
+cat > oops/values.yaml <<'YAML'
+registry: registry.example.com
+images:
+  - api
+  - worker
+YAML
+cat > oops/templates/images.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: images
+data:
+{{- range .Values.images }}
+  {{ . }}: "{{ .Values.registry }}/{{ . }}:1.0"
+{{- end }}
+YAML
+helm template o oops
+```
+
+```output
+$ mkdir -p oops/templates
+$ cat > oops/Chart.yaml <<'YAML'
+apiVersion: v2
+name: oops
+version: 0.1.0
+YAML
+$ cat > oops/values.yaml <<'YAML'
+registry: registry.example.com
+images:
+  - api
+  - worker
+YAML
+$ cat > oops/templates/images.yaml <<'YAML'
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: images
+data:
+{{- range .Values.images }}
+  {{ . }}: "{{ .Values.registry }}/{{ . }}:1.0"
+{{- end }}
+YAML
+$ helm template o oops
+Error: oops/templates/images.yaml:7:22
+  executing "oops/templates/images.yaml" at <.Values.registry>:
+    can't evaluate field Values in type interface {}
+
+Use --debug flag to render out invalid YAML
+```
+
+`can't evaluate field Values in type interface {}` — the dot is now one list
+item, and a list item has no `Values` field. That is the whole trap, and `$` is
+the whole fix.
 
 That gives three constructs with three different jobs:
 
@@ -327,8 +390,8 @@ That gives three constructs with three different jobs:
 | `range` | **Yes** | Yes (zero iterations) | You need one block per item |
 
 :::tip
-Inside `with` and `range`, `$` is the only way back to the root. Make reaching
-for `$.Values` and `$.Release` a reflex the moment you open either one.
+Inside `with` and `range`, `$` is the only way back to the root. Make reaching for
+`$.Values` and `$.Release` a reflex the moment you open either one.
 :::
 
 ## The patterns you will write most
@@ -343,7 +406,7 @@ kind: Ingress
 {{- end }}
 ```
 
-If the condition is false the file renders to nothing and Helm simply produces no
+If the condition is false the file renders to nothing, and Helm produces no
 object from it.
 
 **An optional block inside a manifest:**
@@ -360,10 +423,9 @@ spec:
 ```
 
 :::tip
-This is the idiom worth memorising. `with` skips the whole thing when
-`resources` is empty — so you never emit a bare `resources:` key with nothing
-under it — and inside, `.` is the resources map, so `toYaml .` renders exactly
-that.
+This is the idiom worth memorising. `with` skips the whole thing when `resources`
+is empty, so no bare `resources:` key is ever emitted. Inside, `.` is the
+resources map, so `toYaml .` renders exactly that.
 :::
 
 **Environment variables from a map:**
@@ -376,47 +438,28 @@ that.
         {{- end }}
 ```
 
-**A list joined into a string:**
-
-```yaml
-  hosts: {{ join "," .Values.extraHosts | quote }}
-```
-
 ## Real-world scenarios
 
 **"`.Values` is nil inside my loop."**
 
-`range` rebound the dot. Use `$.Values`. This is the single most common Helm
-templating error after indentation.
+`range` rebound the dot. Use `$.Values`. This is the most common Helm templating
+error after indentation.
 
 **"My chart renders `resources: {}` and Kubernetes complains."**
 
 An `if` where you needed `with`, or a `toYaml` on an empty map. Guard the key
-itself with `{{- with .Values.resources }}` so the key disappears along with its
+itself with `{{- with .Values.resources }}` so the key disappears with its
 contents.
 
 **"`replicaCount: 0` is being ignored."**
 
 Zero is false in a template condition, so `{{ if .Values.replicaCount }}` skips
-it. Test with `kindIs "invalid"` or compare explicitly when zero is a legitimate
-value.
-
-**"My loop emits a blank line between every item."**
-
-Whitespace control. `{{- range ... }}` and `{{- end }}` trim the newline the
-action would otherwise leave behind.
-
-**"I need the index as well as the item."**
-
-`{{- range $i, $item := .Values.images }}` — over a list the first variable is the
-numeric index, over a map it is the key. Same syntax, different meaning, which
-is worth being deliberate about.
+it. Test with `kindIs "invalid"` when zero is a legitimate value.
 
 **"Can I break out of a loop early?"**
 
 No. Go templates have no `break` or `continue`. Filter the list before looping,
-with something like `{{- range (without .Values.images "legacy") }}`, or guard
-the body with an `if`.
+or guard the body with an `if`.
 
 ## Common mistakes
 
@@ -429,7 +472,6 @@ the body with an `if`.
 | Using `==` or `>` | A parse error — Go templates have no infix operators | `eq`, `ne`, `lt`, `gt` are functions |
 | Comparing numbers without `int` | A YAML float and an integer do not compare as you expect | `gt (int .Values.replicaCount) 1` |
 | Missing `{{-` on `range` and `end` | A blank line between every item | Trim both: `{{- range ... }}` and `{{- end }}` |
-| Expecting `break` or `continue` | There is no such thing in Go templates | Filter the list first, or guard the body with `if` |
 
 ## Practice
 
@@ -446,12 +488,12 @@ with the registry. It fails. Why, and what are the two changes?
 
 Two faults, and they are the two traps on this page.
 
-**One variable over a map** gives you only the value, so `{{ . }}` as the `name`
-is wrong — it renders the value where the key should be. For a map you want
+**One variable over a map** gives you only the value. So `{{ . }}` as the `name`
+renders the value where the key should be. A map wants
 `{{- range $key, $value := .Values.env }}`.
 
-**`.Values.registry` inside the loop** does not exist, because `range` rebound
-the dot to the current entry. It needs `$.Values.registry`.
+**`.Values.registry` inside the loop** does not exist, because `range` rebound the
+dot. It needs `$.Values.registry`.
 
 Corrected:
 
@@ -463,15 +505,15 @@ Corrected:
         {{- end }}
 ```
 
-The useful habit this suggests: **the moment you open a `range` or a `with`,
-assume the dot has changed**, and reach for `$` whenever you want anything from
-the chart as a whole.
+The habit this suggests: **the moment you open a `range` or a `with`, assume the
+dot has changed.** Reach for `$` whenever you want anything from the chart as a
+whole.
 
 :::keypoints
-- `range` and `with` both rebind `.` to the current item. `$` is the only way back to the root.
-- `0`, `""`, an empty list and an empty map are all false, so `if` cannot tell "zero" from "unset".
-- Over a map, use the two-variable form `range $key, $value :=` or you lose the key.
-- `with` makes an optional section disappear along with its key — `if` leaves a bare key behind.
-- Comparisons are functions: `eq`, `ne`, `lt`, `gt`, `and`, `or`, `not`. There are no operators.
-- There is no `break` or `continue`; filter the list before you loop, or guard the body.
+- `if`, `range` and `with` all close with `{{- end }}`, and the dash trims the newline.
+- `range` and `with` **rebind the dot**; `if` does not.
+- `$` is the root context from anywhere. It is the fix for `can't evaluate field Values`.
+- Over a map, one variable gives the value and loses the key. Use two.
+- `0` and `""` are false, so `if` cannot tell a deliberate zero from an unset value.
+- `with` skips an absent value cleanly, which is how an optional section disappears key and all.
 :::
