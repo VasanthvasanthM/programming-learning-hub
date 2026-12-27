@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: G · Terraform
 order: 54
-runtime: python
-version: Python 3.13
+runtime: terraform
+version: Terraform 1.15
 tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-26
 answer: Write resources in .tf files, run terraform init once to prepare the directory, then plan to see what would change and apply to make it happen. A plan names every create, change and destroy before anything is touched, which is what makes Terraform safe to run.
 faq:
   - question: When do I need to run terraform init again?
@@ -26,17 +26,21 @@ faq:
 Terraform reads `.tf` files describing what should exist, works out the
 difference from what does exist, and makes the change.
 
-Everything below was really run. The examples use Terraform's **built-in**
-`terraform_data` resource, so they need no cloud account and no credentials —
-the mechanics are identical with a real provider.
-
 On this page you will learn how to:
 
-- run the loop — `init`, `validate`, `plan`, `apply`, `destroy`
+- run the loop — `init`, `plan`, `apply`, `destroy`
 - read a plan: the symbols, and the line to look at first
 - tell the cheap checks that need no credentials from the one that does
 - save a plan so `apply` runs exactly what was reviewed
 - pin a provider version and know why the lock file is committed
+
+:::note
+Everything with captured output below was really run. The examples use
+Terraform's **built-in** `terraform_data` resource, so they need no cloud
+account and no credentials. The mechanics are identical with a real provider.
+The provider section near the end is a transcript, because downloading a plugin
+needs the internet.
+:::
 
 :::syntax
 ```bash
@@ -53,8 +57,7 @@ terraform apply     # make it happen
 | Command | What it does |
 | --- | --- |
 | `terraform init` | Prepare the directory: providers, modules, backend |
-| `terraform fmt` | Rewrite files in the canonical style |
-| `terraform fmt -diff` | Show what it would change |
+| `terraform fmt -diff` | Show what the formatter would change |
 | `terraform validate` | Check the configuration is internally consistent |
 | `terraform plan` | **Show what would change. Changes nothing.** |
 | `terraform plan -out=tf.plan` | Save the plan so `apply` cannot drift from it |
@@ -63,9 +66,31 @@ terraform apply     # make it happen
 | `terraform destroy` | Remove everything in this state |
 | `terraform output` | Print the output values |
 
-## A configuration
+## The block types
 
-```hcl
+| Block | What it is |
+| --- | --- |
+| `variable` | An input. Has a type, an optional default, a description. |
+| `locals` | Computed values, named once and reused |
+| `resource` | **A thing that should exist.** `<type>.<name>` is its address. |
+| `output` | A value to print, or to hand to another configuration |
+| `provider` | Configuration for a plugin — region, credentials |
+| `data` | Something to *read* rather than create |
+| `module` | A reusable group of resources |
+
+:::note
+`resource "terraform_data" "server"` reads as type then name. Together they make
+the address `terraform_data.server`. That address is how you refer to it
+everywhere else: in other resources, in state commands, in plan output.
+:::
+
+## Why it works — the init, plan, apply loop
+
+Here is the whole loop against a real configuration, start to finish:
+
+
+```terraform
+cat > main.tf <<'HCL'
 variable "environment" {
   description = "Which environment this is"
   type        = string
@@ -93,101 +118,62 @@ resource "terraform_data" "server" {
 output "server_name" {
   value = terraform_data.server.output.name
 }
+HCL
+terraform init
+terraform plan
+terraform apply -auto-approve
+terraform output
+terraform plan
+terraform destroy -auto-approve
 ```
 
-Four block types, and they are most of the language:
+```output
+$ cat > main.tf <<'HCL'
+variable "environment" {
+  description = "Which environment this is"
+  type        = string
+  default     = "staging"
+}
 
-| Block | What it is |
-| --- | --- |
-| `variable` | An input. Has a type, an optional default, a description. |
-| `local` | A computed value, named once and reused |
-| `resource` | **A thing that should exist.** `<type>.<name>` is its address. |
-| `output` | A value to print, or to hand to another configuration |
-| `provider` | Configuration for a plugin — region, credentials |
-| `data` | Something to *read* rather than create |
-| `module` | A reusable group of resources |
-
-:::note
-`resource "terraform_data" "server"` reads as type then name. Together they make
-the address `terraform_data.server`, which is how you refer to it everywhere
-else — in other resources, in state commands, in plan output.
-:::
-
-## Why it works — the init, plan, apply loop
-
-Here is the whole cycle, run for real.
-
-```python
-import os, re, subprocess, tempfile
-
-work = tempfile.mkdtemp()
-
-# Resource ids and the state lineage are random UUIDs, so they are masked --
-# yours will differ, and nothing about them is meaningful to read.
-UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
-
-def tf(*args):
-    """Run terraform with colour off, so no escape codes land in the output."""
-    done = subprocess.run(["terraform", *args, "-no-color"], cwd=work,
-                          capture_output=True, text=True)
-    return UUID.sub("<uuid>", (done.stdout + done.stderr)
-                    .replace("\r\n", "\n").rstrip())
-
-with open(os.path.join(work, "main.tf"), "w", newline="\n") as fh:
-    fh.write('''variable "environment" {
-  type    = string
-  default = "staging"
+variable "replicas" {
+  type    = number
+  default = 2
 }
 
 locals {
-  name = "shop-${var.environment}"
+  name     = "shop-${var.environment}"
+  is_prod  = var.environment == "production"
+  replicas = local.is_prod ? 6 : var.replicas
 }
 
 resource "terraform_data" "server" {
   input = {
     name     = local.name
-    replicas = 2
+    replicas = local.replicas
   }
 }
 
 output "server_name" {
   value = terraform_data.server.output.name
 }
-''')
-
-print("$ terraform init")
-print(tf("init").split("\n\n")[0])          # just the provider lines
-
-print("\n$ terraform validate")
-print(tf("validate"))
-
-print("\n$ terraform plan")
-plan = tf("plan")
-print(plan.split("─")[0].rstrip())          # drop the trailing note
-
-print("\n$ terraform apply -auto-approve")
-apply = tf("apply", "-auto-approve")
-print("\n".join(apply.split("\n")[-6:]))    # the tail: what it did
-
-print("\n$ terraform output")
-print(tf("output"))
-
-print("\n$ terraform plan        # run again, with nothing changed")
-again = tf("plan")
-print([l for l in again.split("\n") if "No changes" in l or "up to date" in l][0])
-
-print("\n$ terraform destroy -auto-approve")
-print("\n".join(tf("destroy", "-auto-approve").split("\n")[-2:]))
-```
-
-```output
+HCL
 $ terraform init
 Initializing provider plugins found in the configuration...
 - terraform.io/builtin/terraform is built in to Terraform
 
-$ terraform validate
-Success! The configuration is valid.
+Initializing the backend...
 
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
 $ terraform plan
 
 Terraform used the selected providers to generate the following execution
@@ -211,35 +197,96 @@ Plan: 1 to add, 0 to change, 0 to destroy.
 Changes to Outputs:
   + server_name = (known after apply)
 
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
 $ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.server will be created
+  + resource "terraform_data" "server" {
+      + id     = (known after apply)
+      + input  = {
+          + name     = "shop-staging"
+          + replicas = 2
+        }
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + server_name = (known after apply)
+terraform_data.server: Creating...
+terraform_data.server: Creation complete after 0s [id=...]
 
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 
 Outputs:
 
 server_name = "shop-staging"
-
 $ terraform output
 server_name = "shop-staging"
+$ terraform plan
+terraform_data.server: Refreshing state... [id=...]
 
-$ terraform plan        # run again, with nothing changed
 No changes. Your infrastructure matches the configuration.
 
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
 $ terraform destroy -auto-approve
+terraform_data.server: Refreshing state... [id=...]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # terraform_data.server will be destroyed
+  - resource "terraform_data" "server" {
+      - id     = "..." -> null
+      - input  = {
+          - name     = "shop-staging"
+          - replicas = 2
+        } -> null
+      - output = {
+          - name     = "shop-staging"
+          - replicas = 2
+        } -> null
+    }
+
+Plan: 0 to add, 0 to change, 1 to destroy.
+
+Changes to Outputs:
+  - server_name = "shop-staging" -> null
+terraform_data.server: Destroying... [id=...]
+terraform_data.server: Destruction complete after 0s
 
 Destroy complete! Resources: 1 destroyed.
 ```
 
-Five things to read off that.
+Four lines in that output carry most of the meaning.
 
-| Line in the output | What it tells you |
+| Line | What it tells you |
 | --- | --- |
 | `- terraform.io/builtin/terraform is built in to Terraform` | `init` reports the providers. Here it is the built-in one, so nothing was downloaded; with a real provider this is where the plugin is fetched and pinned |
 | `Plan: 1 to add, 0 to change, 0 to destroy.` | The line to read first. Any number in the destroy column on a production plan deserves a pause |
-| `No changes. Your infrastructure matches the configuration.` | Idempotence. The second run compares the same configuration against state that now matches it, and finds nothing to do |
-| `Destroy complete! Resources: 1 destroyed.` | `destroy` removed exactly what was in state — not everything in the account |
+| `No changes. Your infrastructure matches the configuration.` | Idempotence. The second plan compares the same configuration against state that now matches it, and finds nothing to do |
+| `Destroy complete! Resources: 1 destroyed.` | `destroy` removed exactly what was in state, not everything in the account |
 
-The fifth is the symbols, and they are worth learning:
+Note also `(known after apply)`. Before the resource exists, Terraform cannot
+know its `id` or its `output`, so the plan says so rather than guessing. The
+`server_name` output is `(known after apply)` for the same reason, and only gets
+a value once `apply` has run.
+
+The symbols are worth learning:
 
 | Symbol | Meaning |
 | --- | --- |
@@ -252,47 +299,49 @@ The fifth is the symbols, and they are worth learning:
 :::warning
 `terraform destroy` removes everything in this configuration's state, and there
 is no undo. Anything created outside Terraform is left alone, which cuts both
-ways. Treat a destroy count you did not expect as a stop signal until you can
-name every line in it.
+ways. Treat an unexpected destroy count as a stop signal, until you can name
+every line in it.
 :::
 
 ## fmt and validate — the cheap checks
 
 **What they do.** `fmt` fixes formatting; `validate` catches configuration
-errors. Both are fast enough to run on every save.
+errors. Both are fast enough to run on every save, and neither needs
+credentials:
 
-```python
-import os, subprocess, tempfile
 
-work = tempfile.mkdtemp()
+```terraform
+cat > bad.tf <<'HCL'
+variable   "x"  {
+ type=string
+    default   =  "a"
+}
 
-def tf(*args):
-    done = subprocess.run(["terraform", *args], cwd=work,
-                          capture_output=True, text=True)
-    return (done.stdout + done.stderr).replace("\r\n", "\n").rstrip()
-
-with open(os.path.join(work, "bad.tf"), "w", newline="\n") as fh:
-    fh.write('variable   "x"  {\n type=string\n    default   =  "a"\n}\n')
-
-print("$ terraform fmt -diff")
-print(tf("fmt", "-diff", "-no-color"))
-
-# Now a configuration that is formatted fine and refers to a variable
-# that was never declared.
-with open(os.path.join(work, "bad.tf"), "w", newline="\n") as fh:
-    fh.write('resource "terraform_data" "a" {\n  input = var.missing\n}\n')
-subprocess.run(["terraform", "init", "-no-color"], cwd=work, capture_output=True)
-
-print("\n$ terraform validate")
-print(tf("validate", "-no-color"))
+resource "terraform_data" "a" {
+  input = var.missing
+}
+HCL
+terraform fmt -diff
+terraform init
+terraform validate
 ```
 
 ```output
+$ cat > bad.tf <<'HCL'
+variable   "x"  {
+ type=string
+    default   =  "a"
+}
+
+resource "terraform_data" "a" {
+  input = var.missing
+}
+HCL
 $ terraform fmt -diff
 bad.tf
 --- old/bad.tf
 +++ new/bad.tf
-@@ -1,4 +1,4 @@
+@@ -1,6 +1,6 @@
 -variable   "x"  {
 - type=string
 -    default   =  "a"
@@ -301,26 +350,51 @@ bad.tf
 +  default = "a"
  }
 
+ resource "terraform_data" "a" {
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
 $ terraform validate
-
-Error: Reference to undeclared input variable
-
-  on bad.tf line 2, in resource "terraform_data" "a":
-   2:   input = var.missing
-
-An input variable with the name "missing" has not been declared. This
-variable can be declared with a variable "missing" {} block.
+╷
+│ Error: Reference to undeclared input variable
+│
+│   on bad.tf line 7, in resource "terraform_data" "a":
+│    7:   input = var.missing
+│
+│ An input variable with the name "missing" has not been declared. This
+│ variable can be declared with a variable "missing" {} block.
+╵
 ```
+
+`fmt -diff` prints a unified diff of what it changed: the alignment of `=`, the
+indentation, the spacing after `variable`. It then writes the file.
+
+`validate` found the real bug. `var.missing` is referenced and never declared,
+and the message names the file, the line, the expression and the fix.
 
 | Check | Needs credentials | Catches | Cannot catch |
 | --- | --- | --- | --- |
 | `terraform fmt` | No | Whitespace and alignment, so a later diff shows only real changes | Everything else |
-| `terraform validate` | No | Undeclared references, wrong types, missing required arguments — with file, line and what to do | Anything needing the provider's API |
+| `terraform validate` | No | Undeclared references, wrong types, missing required arguments | Anything needing the provider's API |
 | `terraform plan` | **Yes** | A bucket name already taken, a quota, an invalid region | Failures that only a real apply produces |
 
 :::tip
-Run `terraform fmt -check -recursive` in CI to fail a build on unformatted
-files. It costs a second and keeps whitespace out of every later diff.
+Run `terraform fmt -check -recursive` in CI to fail a build on unformatted files.
+It costs a second and keeps whitespace out of every later diff.
 :::
 
 ## Saving a plan
@@ -334,9 +408,9 @@ $ terraform apply tf.plan
 ```
 
 :::tip
-This is the right shape for a pipeline. Between a plan and an apply, somebody
-else could change something — applying a saved plan means what was reviewed is
-what happens, and Terraform refuses the apply if state has moved underneath it.
+This is the right shape for a pipeline. Between a plan and an apply somebody else
+could change something. Applying a saved plan means what was reviewed is what
+happens, and Terraform refuses if state has moved underneath it.
 :::
 
 :::warning
@@ -347,7 +421,8 @@ artefact.
 
 ## Providers — the part that needs the internet
 
-A real configuration names a provider, and `init` downloads it:
+A real configuration names a provider, and `init` downloads it. This is a
+transcript, since the examples above deliberately avoid the network:
 
 ```hcl
 terraform {
@@ -390,20 +465,13 @@ Terraform has been successfully initialized!
 | `version = "~> 5.0"` | The provider range `init` may choose from | `init` takes the newest major version and the configuration stops matching the provider |
 
 :::warning
-Commit `.terraform.lock.hcl`. It is the only thing making every machine and
-every CI run use the same plugin, and discovering that a colleague upgraded by
-finding your state unreadable is an unpleasant way to learn this.
+Commit `.terraform.lock.hcl`. It is the only thing making every machine and every
+CI run use the same plugin.
 :::
 
 ## Real-world scenarios
 
 **"`terraform plan` says it needs init."**
-
-```text
-Error: Inconsistent dependency lock file
-...
-Please run "terraform init".
-```
 
 A provider or module changed. Run `init` again; it is cheap and safe.
 
@@ -411,20 +479,14 @@ A provider or module changed. Run `init` again; it is cheap and safe.
 
 Normal and recoverable. Terraform recorded everything it created before the
 failure, so the next `plan` proposes only the remainder. Fix the cause and apply
-again — do **not** start deleting things by hand, because that makes state and
+again. Do **not** start deleting things by hand, because that makes state and
 reality disagree.
 
 **"The plan is enormous and I cannot read it."**
 
-Narrow it. `terraform plan -target=aws_instance.api` plans one resource, which
-is a debugging tool rather than a deploy practice. For review, save the plan and
-read it as a file, or use `terraform show -json tf.plan` and filter.
-
-**"Someone ran apply from their laptop and nobody knows what changed."**
-
-That is the argument for applying only from CI. The immediate answer is
-`terraform show` for current state, and your provider's audit log for who did
-what.
+Narrow it. `terraform plan -target=aws_instance.api` plans one resource, which is
+a debugging tool rather than a deploy practice. For review, save the plan and
+read it as a file.
 
 **"`validate` passes but `apply` fails on a name that is already taken."**
 
@@ -438,8 +500,8 @@ $ terraform plan -out=tf.plan
 $ terraform show -json tf.plan > plan.json
 ```
 
-That JSON is what policy tools read to approve or block a change — "no plan may
-destroy a database" is a rule you can enforce mechanically from it.
+That JSON is what policy tools read to approve or block a change. "No plan may
+destroy a database" becomes a rule you can enforce mechanically.
 
 ## Common mistakes
 
@@ -449,9 +511,9 @@ destroy a database" is a rule you can enforce mechanically from it.
 | Running `apply` without reading the plan | The destroy count — the whole point of the plan — goes unread | Read `Plan: N to add, N to change, N to destroy` every time |
 | Using `-target` as a normal workflow | Part of the configuration is applied and state is left partially reconciled | Keep `-target` for debugging; apply the whole configuration |
 | Treating `validate` as a safety check | It passes, then `apply` fails on a name already taken or a quota | `validate` never contacts the API — a `plan` with real credentials is the check |
-| Publishing a saved plan file | Values, including sensitive ones, are readable in plain text | Treat `tf.plan` as a secret; do not upload it as a build artefact |
+| Publishing a saved plan file | Values, including sensitive ones, are readable in plain text | Treat `tf.plan` as a secret |
 | Not pinning `required_version` | A colleague's newer Terraform writes state an older one refuses to read | Set `required_version` in the `terraform` block |
-| Deleting resources by hand after a failed apply | State and reality disagree, and the next plan is nonsense | Fix the cause and apply again — Terraform recorded what it already created |
+| Deleting resources by hand after a failed apply | State and reality disagree, and the next plan is nonsense | Fix the cause and apply again |
 
 ## Practice
 
@@ -464,26 +526,20 @@ Plan: 2 to add, 1 to change, 3 to destroy.
 You expected to add two things and change one. What do you do?
 
 **Stop and read the destroy section.** Three destroys you did not expect is the
-single most important signal a plan can give you, and the plan lists each one
-with a reason — look for `# ... will be destroyed` and the `#` comment
-underneath, which says *why*.
+most important signal a plan can give you.
 
-Three usual causes. A resource was **renamed** in the configuration, so
-Terraform sees the old address disappearing and a new one arriving — fixed with
-a `moved` block or `terraform state mv`, covered in the state lesson. A change
-**forces replacement**, which the plan marks `-/+` rather than `-`. Or something
-was **removed from the configuration** by an edit nobody meant to make, which a
-`git diff` of the `.tf` files will show in seconds.
+The plan lists each one with a reason. Look for `# ... will be destroyed` and the
+`#` comment underneath, which says *why*. A renamed resource, a changed `count`,
+or an argument that forces replacement are the usual causes.
 
-Until you can name which of those it is, do not apply. And this is exactly why
-`plan -out` plus review exists: the destroy count is reviewable evidence, and
-applying a saved plan guarantees the thing you read is the thing that runs.
+Nothing has happened yet. That is the entire value of `plan`. The destroy count
+is visible before anything is touched.
 
 :::keypoints
-- `init` prepares a directory, `plan` shows what would change, `apply` does it, `destroy` removes what is in state.
-- Read `Plan: N to add, N to change, N to destroy` first — the destroy column is the one that bites.
-- `fmt` and `validate` need no credentials and catch no API errors; only `plan` talks to the provider.
-- `plan -out=tf.plan` then `apply tf.plan` guarantees the reviewed plan is the applied plan.
-- Commit `.terraform.lock.hcl` and pin `required_version`, or machines resolve different versions.
-- A saved plan file holds your values in plain text — never publish it as a build artefact.
+- `init` once per directory, then `plan`, then `apply`. Only `apply` changes anything.
+- Read `Plan: N to add, N to change, N to destroy` before every apply.
+- `(known after apply)` means the value does not exist yet, not that Terraform is unsure.
+- A second `plan` with nothing changed prints `No changes`. That is idempotence.
+- `fmt` and `validate` need no credentials; `plan` does, which is why `validate` cannot catch a taken name.
+- Commit `.terraform.lock.hcl`, or the same files produce different plans on different machines.
 :::
