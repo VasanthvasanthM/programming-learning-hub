@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: G · Terraform
 order: 57
-runtime: python
-version: Python 3.13
+runtime: terraform
+version: Terraform 1.15
 tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: State is Terraform's record of which real resource each address in your configuration maps to. Renaming a resource changes its address, so Terraform sees the old one destroyed and a new one created unless you move it in state. Remote backends add locking so two applies cannot run at once.
 faq:
   - question: Why does renaming a resource destroy and recreate it?
@@ -26,8 +26,8 @@ faq:
 State is the thing that makes Terraform work and the thing that goes wrong.
 
 It is Terraform's record of **which real resource each address in your
-configuration maps to**. Without it, Terraform could not tell the difference
-between "create this" and "you already created this".
+configuration maps to**. Without it, Terraform could not tell "create this" from
+"you already created this".
 
 On this page you will learn how to:
 
@@ -36,6 +36,12 @@ On this page you will learn how to:
 - tell `state rm` from `destroy` — one forgets, the other deletes
 - configure a remote backend and understand what locking protects you from
 - accept a manual change into state with `apply -refresh-only`
+
+:::note
+The state sessions below were really run against local state. The remote-backend
+and locking sections are transcripts: an S3 bucket and a held lock cannot be
+produced without an account.
+:::
 
 :::syntax
 ```bash
@@ -54,33 +60,24 @@ infrastructure.
 | --- | --- |
 | `terraform state list` | Every address under management |
 | `terraform state show <addr>` | One resource's recorded attributes |
-| `terraform show -json` | The whole state as JSON |
 | `terraform state mv <from> <to>` | **Rename an address without rebuilding** |
 | `terraform state rm <addr>` | Forget a resource, do **not** destroy it |
 | `terraform import <addr> <id>` | Adopt an existing resource into state |
-| `terraform state pull` / `push` | Read or replace the raw state |
 | `terraform force-unlock <id>` | Release a stuck lock |
-| `terraform refresh` | Update state from reality (now `apply -refresh-only`) |
+| `terraform apply -refresh-only` | Accept reality into state, change nothing |
 
 ## What is actually in the file
 
-```python
-import json, os, re, subprocess, tempfile
+The variable below is declared `sensitive = true`. Watch what `terraform output`
+does with it, and then what the state file does:
 
-work = tempfile.mkdtemp()
-UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 
-def tf(*args):
-    done = subprocess.run(["terraform", *args, "-no-color"], cwd=work,
-                          capture_output=True, text=True)
-    return UUID.sub("<uuid>", (done.stdout + done.stderr)
-                    .replace("\r\n", "\n").rstrip())
-
-with open(os.path.join(work, "main.tf"), "w", newline="\n") as fh:
-    fh.write('''variable "db_password" {
+```terraform
+cat > main.tf <<'HCL'
+variable "db_password" {
   type      = string
-  default   = "hunter2"
   sensitive = true
+  default   = "hunter2"
 }
 
 resource "terraform_data" "database" {
@@ -93,74 +90,182 @@ resource "terraform_data" "database" {
 output "db_name" {
   value = terraform_data.database.output.name
 }
-''')
-
-tf("init")
-tf("apply", "-auto-approve")
-
-with open(os.path.join(work, "terraform.tfstate")) as fh:
-    state = json.load(fh)
-
-print("top-level keys:", sorted(state.keys()))
-print()
-print(f"  version           {state['version']}   (the state FORMAT version)")
-print(f"  serial            {state['serial']}   (incremented on every write)")
-print(f"  resources         {len(state['resources'])}")
-print(f"  outputs           {sorted(state['outputs'].keys())}")
-print("  lineage           a random UUID, masked here -- identifies this state")
-print()
-
-resource = state["resources"][0]
-print(f"the one resource: {resource['mode']} {resource['type']}.{resource['name']}")
-instance = resource["instances"][0]
-print(f"  attribute keys: {sorted(instance['attributes'].keys())}")
-print()
-
-# The point of this example.
-password = instance["attributes"]["input"]["value"]["password"]
-print(f"the variable was declared sensitive = true, and in the state file")
-print(f"the password reads: {password!r}")
-print()
-print("terraform output redacts it:")
-print("  " + tf("output").replace("\n", "\n  "))
-print()
-print("...and the state file does not. sensitive controls DISPLAY only.")
+HCL
+terraform init
+terraform apply -auto-approve
+terraform output
+ls
+cat terraform.tfstate
 ```
 
 ```output
-top-level keys: ['check_results', 'lineage', 'outputs', 'resources', 'serial', 'terraform_version', 'version']
+$ cat > main.tf <<'HCL'
+variable "db_password" {
+  type      = string
+  sensitive = true
+  default   = "hunter2"
+}
 
-  version           4   (the state FORMAT version)
-  serial            2   (incremented on every write)
-  resources         1
-  outputs           ['db_name']
-  lineage           a random UUID, masked here -- identifies this state
+resource "terraform_data" "database" {
+  input = {
+    name     = "shop-db"
+    password = var.db_password
+  }
+}
 
-the one resource: managed terraform_data.database
-  attribute keys: ['id', 'input', 'output', 'triggers_replace']
+output "db_name" {
+  value = terraform_data.database.output.name
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
 
-the variable was declared sensitive = true, and in the state file
-the password reads: 'hunter2'
+Initializing the backend...
 
-terraform output redacts it:
-  db_name = "shop-db"
 
-...and the state file does not. sensitive controls DISPLAY only.
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.database will be created
+  + resource "terraform_data" "database" {
+      + id     = (known after apply)
+      + input  = {
+          + name     = "shop-db"
+          + password = (sensitive value)
+        }
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + db_name = (known after apply)
+terraform_data.database: Creating...
+terraform_data.database: Creation complete after 0s [id=...]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+db_name = "shop-db"
+$ terraform output
+db_name = "shop-db"
+$ ls
+main.tf  terraform.tfstate
+$ cat terraform.tfstate
+{
+  "version": 4,
+  "terraform_version": "1.15.3",
+  "serial": 2,
+  "lineage": "...",
+  "outputs": {
+    "db_name": {
+      "value": "shop-db",
+      "type": "string"
+    }
+  },
+  "resources": [
+    {
+      "mode": "managed",
+      "type": "terraform_data",
+      "name": "database",
+      "provider": "provider[\"terraform.io/builtin/terraform\"]",
+      "instances": [
+        {
+          "schema_version": 0,
+          "attributes": {
+            "id": "...",
+            "input": {
+              "value": {
+                "name": "shop-db",
+                "password": "hunter2"
+              },
+              "type": [
+                "object",
+                {
+                  "name": "string",
+                  "password": "string"
+                }
+              ]
+            },
+            "output": {
+              "value": {
+                "name": "shop-db",
+                "password": "hunter2"
+              },
+              "type": [
+                "object",
+                {
+                  "name": "string",
+                  "password": "string"
+                }
+              ]
+            },
+            "triggers_replace": null
+          },
+          "sensitive_attributes": [
+            [
+              {
+                "type": "get_attr",
+                "value": "input"
+              },
+              {
+                "type": "get_attr",
+                "value": "password"
+              }
+            ]
+          ],
+          "identity_schema_version": 0
+        }
+      ]
+    }
+  ],
+  "check_results": null
+}
 ```
 
 :::warning
 That is the single most important fact about state. The variable was marked
-`sensitive`, `terraform output` redacted it, and the state file holds it in
-plain text anyway.
+`sensitive`, `terraform output` redacted it, and the state file holds `hunter2`
+in plain text anyway — twice.
 :::
 
-Everything follows from that:
+Look at `sensitive_attributes` near the bottom. Terraform **recorded that the
+password is sensitive**, in the same file, right beside the plaintext. The flag
+controls display and nothing else.
+
+The other fields are worth knowing:
+
+| Field | What it is |
+| --- | --- |
+| `version` | The state **format** version, not your Terraform version |
+| `serial` | Incremented on every write. Two writers with the same serial is the collision locking prevents |
+| `lineage` | A UUID identifying this state's history. A different lineage means a different state, not a newer one |
+| `resources` | One entry per address, with every attribute recorded |
+
+Everything follows from the plaintext:
 
 | Rule | What it means in practice |
 | --- | --- |
 | Never commit state to Git | Add `terraform.tfstate*` to `.gitignore`. If it is already committed, rotate every secret in it |
 | Store it encrypted | An S3 bucket with encryption and a tight policy, not a shared drive and not a laptop |
-| State access is credentials access | Anyone who can read state can read every secret in it, so grant it like production access |
+| State access is credentials access | Anyone who can read state can read every secret in it |
 
 ## Why it works — state maps an address to a real thing
 
@@ -176,76 +281,145 @@ mapping:
 **The address is the identity.** So renaming the resource block changes the
 identity, and Terraform concludes the old one is gone and a new one is needed:
 
-```python
-import os, re, subprocess, tempfile
 
-work = tempfile.mkdtemp()
-UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
-
-def tf(*args):
-    done = subprocess.run(["terraform", *args, "-no-color"], cwd=work,
-                          capture_output=True, text=True)
-    return UUID.sub("<uuid>", (done.stdout + done.stderr)
-                    .replace("\r\n", "\n").rstrip())
-
-def config(name):
-    with open(os.path.join(work, "main.tf"), "w", newline="\n") as fh:
-        fh.write(f'resource "terraform_data" "{name}" {{\n'
-                 f'  input = {{ name = "shop" }}\n}}\n')
-
-def summary(label):
-    plan = tf("plan")
-    lines = [l.strip() for l in plan.split("\n")
-             if "will be" in l or l.strip().startswith(("Plan:", "No changes"))]
-    print(f"{label}")
-    for line in lines:
-        print(f"    {line}")
-    print()
-
-config("old_name")
-tf("init")
-tf("apply", "-auto-approve")
-print("state after apply:", tf("state", "list"), "\n")
-
-config("new_name")
-summary("after renaming the block to new_name:")
-
-print(tf("state", "mv", "terraform_data.old_name", "terraform_data.new_name"))
-print()
-summary("after terraform state mv:")
-
-print(tf("state", "rm", "terraform_data.new_name"))
-print(f"state list is now: {tf('state', 'list')!r}  (empty -- forgotten)")
-print()
-summary("after terraform state rm:")
-print("Note the LAST plan: Terraform wants to CREATE it, because it no")
-print("longer knows the resource exists. state rm forgets; it does not destroy.")
+```terraform
+cat > main.tf <<'HCL'
+resource "terraform_data" "old_name" {
+  input = "shop-db"
+}
+HCL
+terraform init
+terraform apply -auto-approve
+terraform state list
+cat > main.tf <<'HCL'
+resource "terraform_data" "new_name" {
+  input = "shop-db"
+}
+HCL
+terraform plan
+terraform state mv terraform_data.old_name terraform_data.new_name
+terraform plan
+terraform state rm terraform_data.new_name
+terraform state list
+terraform plan
 ```
 
 ```output
-state after apply: terraform_data.old_name
+$ cat > main.tf <<'HCL'
+resource "terraform_data" "old_name" {
+  input = "shop-db"
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
 
-after renaming the block to new_name:
-    # terraform_data.new_name will be created
-    # terraform_data.old_name will be destroyed
-    Plan: 1 to add, 0 to change, 1 to destroy.
+Initializing the backend...
 
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.old_name will be created
+  + resource "terraform_data" "old_name" {
+      + id     = (known after apply)
+      + input  = "shop-db"
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+terraform_data.old_name: Creating...
+terraform_data.old_name: Creation complete after 0s [id=...]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+$ terraform state list
+terraform_data.old_name
+$ cat > main.tf <<'HCL'
+resource "terraform_data" "new_name" {
+  input = "shop-db"
+}
+HCL
+$ terraform plan
+terraform_data.old_name: Refreshing state... [id=...]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+  - destroy
+
+Terraform will perform the following actions:
+
+  # terraform_data.new_name will be created
+  + resource "terraform_data" "new_name" {
+      + id     = (known after apply)
+      + input  = "shop-db"
+      + output = (known after apply)
+    }
+
+  # terraform_data.old_name will be destroyed
+  # (because terraform_data.old_name is not in configuration)
+  - resource "terraform_data" "old_name" {
+      - id     = "..." -> null
+      - input  = "shop-db" -> null
+      - output = "shop-db" -> null
+    }
+
+Plan: 1 to add, 0 to change, 1 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
+$ terraform state mv terraform_data.old_name terraform_data.new_name
 Move "terraform_data.old_name" to "terraform_data.new_name"
 Successfully moved 1 object(s).
+$ terraform plan
+terraform_data.new_name: Refreshing state... [id=...]
 
-after terraform state mv:
-    No changes. Your infrastructure matches the configuration.
+No changes. Your infrastructure matches the configuration.
 
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+$ terraform state rm terraform_data.new_name
 Removed terraform_data.new_name
 Successfully removed 1 resource instance(s).
-state list is now: ''  (empty -- forgotten)
+$ terraform state list
+$ terraform plan
 
-after terraform state rm:
-    # terraform_data.new_name will be created
-    Plan: 1 to add, 0 to change, 0 to destroy.
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
 
-Note the LAST plan: Terraform wants to CREATE it, because it no
-longer knows the resource exists. state rm forgets; it does not destroy.
+Terraform will perform the following actions:
+
+  # terraform_data.new_name will be created
+  + resource "terraform_data" "new_name" {
+      + id     = (known after apply)
+      + input  = "shop-db"
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
 ```
 
 Three results there, each worth naming.
@@ -256,52 +430,130 @@ Three results there, each worth naming.
 | `terraform state mv` | `No changes.` | It rewrites the address in state, so the existing resource is recognised under its new name |
 | `terraform state rm` | `1 to add, 0 to change, 0 to destroy` | The real resource is still alive and Terraform has forgotten it, so the next apply tries to create a duplicate |
 
+Terraform even says why, in the first plan:
+`# (because terraform_data.old_name is not in configuration)`.
+
 :::warning
-`state rm` means *forget*. `destroy` means *delete*. Using `state rm` to "get
-rid of" something leaves it running, unmanaged and billable — and using
-`destroy` when you meant `state rm` deletes a resource you wanted to keep.
+`state rm` means *forget*. `destroy` means *delete*. Using `state rm` to "get rid
+of" something leaves it running, unmanaged and billable. Using `destroy` when you
+meant `state rm` deletes a resource you wanted to keep.
 :::
 
 ## moved blocks — the reviewable version
 
 **What they do.** Record a rename in the configuration instead of running a
-command, so it goes through review and runs automatically everywhere.
+command, so it goes through review and runs automatically everywhere:
 
-```hcl
+
+```terraform
+cat > main.tf <<'HCL'
+resource "terraform_data" "old_name" {
+  input = "shop"
+}
+HCL
+terraform init
+terraform apply -auto-approve
+cat > main.tf <<'HCL'
 moved {
   from = terraform_data.old_name
   to   = terraform_data.new_name
 }
 
 resource "terraform_data" "new_name" {
-  input = { name = "shop" }
+  input = "shop"
 }
+HCL
+terraform plan
 ```
 
-```bash
+```output
+$ cat > main.tf <<'HCL'
+resource "terraform_data" "old_name" {
+  input = "shop"
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.old_name will be created
+  + resource "terraform_data" "old_name" {
+      + id     = (known after apply)
+      + input  = "shop"
+      + output = (known after apply)
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+terraform_data.old_name: Creating...
+terraform_data.old_name: Creation complete after 0s [id=...]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+$ cat > main.tf <<'HCL'
+moved {
+  from = terraform_data.old_name
+  to   = terraform_data.new_name
+}
+
+resource "terraform_data" "new_name" {
+  input = "shop"
+}
+HCL
 $ terraform plan
+terraform_data.new_name: Refreshing state... [id=...]
+
 Terraform will perform the following actions:
 
   # terraform_data.old_name has moved to terraform_data.new_name
     resource "terraform_data" "new_name" {
-        id = "<uuid>"
+        id     = "..."
+        # (2 unchanged attributes hidden)
     }
 
 Plan: 0 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
 ```
 
+`# terraform_data.old_name has moved to terraform_data.new_name`, and
+`Plan: 0 to add, 0 to change, 0 to destroy.` Same result as `state mv`, with a
+record in the repository.
+
 :::tip
-Prefer `moved` blocks to `state mv`. The command is a one-off on one machine;
-the block is in the repository, reviewed with the rename, and applied by
-everyone including CI. Leave it in place for a release or two, then delete it.
+Prefer `moved` blocks to `state mv`. The command is a one-off on one machine.
+The block is in the repository, reviewed with the rename, and applied by everyone
+including CI. Leave it in place for a release or two, then delete it.
 :::
 
 ## Remote backends and locking
 
 :::warning
-Local state lives on one laptop, so nobody else can apply and there is no
-backup. Worse, there is no locking at all — two people can apply simultaneously
-and the second write silently overwrites the first.
+Local state lives on one laptop, so nobody else can apply and there is no backup.
+Worse, there is no locking at all. Two people can apply simultaneously and the
+second write silently overwrites the first.
 :::
 
 ```hcl
@@ -316,65 +568,37 @@ terraform {
 }
 ```
 
-```bash
-$ terraform init -migrate-state
-Initializing the backend...
-Do you want to copy existing state to the new backend?
-  Pre-existing state was found while migrating the previous "local" backend
-  to the newly configured "s3" backend. Enter "yes" to copy and "no" to start
-  with an empty state.
-
-  Enter a value: yes
-
-Successfully configured the backend "s3"! Terraform will automatically
-use this backend unless the backend configuration changes.
-```
-
 | Backend | Locking via |
 | --- | --- |
 | `local` | **Nothing** |
 | `s3` | A lock file in the bucket (`use_lockfile`), or DynamoDB on older setups |
 | `azurerm` | Blob lease |
 | `gcs` | Native object locking |
-| `http` | Whatever the server implements |
 
-**What a lock looks like when it works:**
-
-```bash
-$ terraform apply
-Acquiring state lock. This may take a few moments...
-```
-
-**And when somebody else holds it:**
+**When somebody else holds the lock:**
 
 ```bash
 $ terraform apply
 Error: Error acquiring the state lock
 
-Error message: operation error S3: PutObject, https response error StatusCode: 412
 Lock Info:
   ID:        9f3b7c1e-5a2d-8046-f7e1-c4b93a5d2e8f
   Path:      shop/production/terraform.tfstate.tflock
   Operation: OperationTypeApply
   Who:       ada@laptop
   Created:   2026-12-23 11:42:07.3 +0000 UTC
-
-Terraform acquires a state lock to protect the state from being written
-by multiple users at the same time.
 ```
 
 **Read the `Who` and `Created` fields before doing anything.** If a colleague is
-mid-apply, wait. If the lock is stale because a pipeline was killed, release it:
-
-```bash
-$ terraform force-unlock 9f3b7c1e-5a2d-8046-f7e1-c4b93a5d2e8f
-```
+mid-apply, wait. If the lock is stale because a pipeline was killed, release it
+with `terraform force-unlock <id>`.
 
 :::warning
-`force-unlock` is dangerous if the other apply is still running, because you
-then get exactly the concurrent write the lock existed to prevent. Confirm the
-other process is dead first — a cancelled CI job is the normal cause of a stale
-lock, and a colleague mid-apply is not.
+`force-unlock` is dangerous if the other apply is still running. You then get
+exactly the concurrent write the lock existed to prevent.
+
+Confirm the other process is dead first. A cancelled CI job is the normal cause
+of a stale lock; a colleague mid-apply is not.
 :::
 
 ## Drift and refresh
@@ -383,12 +607,8 @@ lock, and a colleague mid-apply is not.
 
 ```bash
 $ terraform plan -refresh-only
-terraform_data.database: Refreshing state... [id=<uuid>]
 
 Note: Objects have changed outside of Terraform
-
-Terraform detected the following changes made outside of Terraform since the
-last "terraform apply" which may have affected this plan:
 
   # aws_db_instance.main has changed
   ~ resource "aws_db_instance" "main" {
@@ -397,18 +617,13 @@ last "terraform apply" which may have affected this plan:
     }
 ```
 
-```bash
-$ terraform apply -refresh-only
-```
-
-That accepts reality into state **without** changing infrastructure — useful
-when somebody's manual change was correct and you want state to agree before
-deciding what the configuration should say. It is the honest alternative to
-immediately reverting them.
+`terraform apply -refresh-only` then accepts reality into state **without**
+changing infrastructure. That is useful when somebody's manual change was correct
+and you want state to agree before deciding what the configuration should say.
 
 :::note
-`terraform refresh` is deprecated in favour of `apply -refresh-only`, which
-shows you a plan first.
+`terraform refresh` is deprecated in favour of `apply -refresh-only`, which shows
+you a plan first.
 :::
 
 ## Real-world scenarios
@@ -416,78 +631,66 @@ shows you a plan first.
 **"We renamed a module and the plan wants to rebuild everything."**
 
 Addresses changed. Add `moved` blocks mapping each old address to the new one,
-and the plan collapses to zero changes. For a module rename that is one `moved`
-block per resource, which is tedious and still much better than rebuilding.
+and the plan collapses to zero changes, as above.
 
 **"Our state file is in Git."**
 
 Treat every secret in it as compromised and rotate them, then move to a remote
-backend and add `terraform.tfstate*` to `.gitignore`. Removing it from history
-is secondary; the exposure already happened.
+backend and add `terraform.tfstate*` to `.gitignore`. Removing it from history is
+secondary; the exposure already happened.
 
 **"Two pipelines applied at once and state is wrong."**
 
 That is the no-locking failure. Move to a backend with locking. To repair, pull
-the state, compare against reality, and fix with `state rm` and `import` — there
-is no automatic reconciliation.
+the state, compare against reality, and fix with `state rm` and `import`.
 
 **"`state rm` did not delete the resource."**
 
 Correct, it was never meant to. It forgot it. The resource is still running and
 unmanaged; either `import` it back or delete it in the console.
 
-**"The lock is stuck after CI was cancelled."**
-
-`terraform force-unlock <id>` with the ID from the error, **after** confirming
-the pipeline is genuinely dead. Cancelled jobs are the normal cause of stale
-locks.
-
 **"Can two environments share one state file?"**
 
 They can and they should not. One state per environment, in separate keys or
-separate buckets, so a mistake in staging cannot destroy production and the lock
-on one does not block the other.
+buckets, so a mistake in staging cannot destroy production.
 
 ## Common mistakes
 
 | Mistake | What happens | The fix |
 | --- | --- | --- |
 | Committing state to Git | Every secret in it is exposed in plain text, in history, to everyone with read access | Rotate the secrets, move to a remote backend, add `terraform.tfstate*` to `.gitignore` |
-| Using local state with more than one person | No locking, no backup, and the state lives on one laptop | A remote backend with locking — `s3` with `use_lockfile`, `azurerm`, `gcs` |
+| Using local state with more than one person | No locking, no backup, and the state lives on one laptop | A remote backend with locking |
 | Thinking `sensitive` protects state | The value is redacted in output and stored in the file in plain text | Treat state access as production credentials access |
 | Confusing `state rm` with `destroy` | The resource keeps running, unmanaged, and the next apply tries to create a duplicate | `state rm` plus deleting the resource block; `destroy` when you really mean delete |
-| `force-unlock` while another apply is running | You cause exactly the concurrent write the lock existed to prevent | Read `Who` and `Created` in the error, confirm the process is dead, then unlock |
-| Renaming resources without `moved` blocks | The plan proposes one destroy and one create per rename — data loss from a refactor | A `moved` block per address, reviewed with the rename |
-| One state file for every environment | A staging mistake reaches production, and one lock blocks everybody | Separate keys or separate buckets, one per environment |
+| `force-unlock` while another apply is running | You cause exactly the concurrent write the lock existed to prevent | Read `Who` and `Created`, confirm the process is dead, then unlock |
+| Renaming resources without `moved` blocks | The plan proposes one destroy and one create per rename | A `moved` block per address, reviewed with the rename |
+| One state file for every environment | A staging mistake reaches production, and one lock blocks everybody | Separate keys or buckets, one per environment |
 | `destroy -target` to stop managing something | The resource and its contents are deleted; `-target` only narrows *which* | `terraform state rm <address>` and delete the resource block |
 
 ## Practice
 
-A colleague wants to stop managing an S3 bucket with Terraform but keep the
-bucket and its contents. They run `terraform destroy -target=aws_s3_bucket.logs`.
-What happens, and what should they have run?
+A colleague wants to stop managing an S3 bucket with Terraform but keep the bucket
+and its contents. They run `terraform destroy -target=aws_s3_bucket.logs`. What
+happens, and what should they have run?
 
 **The bucket and everything in it is deleted.** `destroy` deletes real
-infrastructure; `-target` only narrows *which* resource it deletes. The contents
-are gone unless versioning and a backup exist.
+infrastructure, and `-target` only narrows *which* resources it deletes. It does
+not change what the verb does.
 
-What they wanted is `terraform state rm aws_s3_bucket.logs`, which removes the
-resource from Terraform's record and leaves the bucket untouched. They must also
-**delete the resource block from the configuration** in the same change —
-otherwise the next plan sees a configured resource with no state entry and
-proposes to create it, which for a bucket means a name clash and a failed apply.
+They wanted `terraform state rm aws_s3_bucket.logs`, which removes the entry from
+state and leaves the bucket alone. The resource block must then be deleted from
+the configuration too, or the next plan proposes creating a bucket that already
+exists.
 
-The general rule worth carrying: **`destroy` acts on infrastructure, `state`
-acts on bookkeeping.** When the goal is "Terraform should stop caring about
-this", the answer is always a `state` subcommand plus a configuration change,
-and never `destroy`.
+The session above shows that sequence. After `state rm`, the plan reads
+`1 to add, 0 to change, 0 to destroy`. Terraform has forgotten the resource and
+wants to build it again.
 
 :::keypoints
-- State maps each configuration address to a real resource — the address is the identity.
-- State holds every value in plain text, `sensitive` ones included. Anyone who can read it can read your secrets.
-- Never commit state; store it in an encrypted remote backend with tight access control.
-- Renaming a resource proposes a destroy and a create. `moved` blocks (preferred) or `state mv` fix that.
-- `state rm` forgets a resource and leaves it running; `destroy` deletes it. They are not interchangeable.
-- Local state has no locking at all. Use a backend that locks, and `force-unlock` only once the other process is confirmed dead.
-- One state file per environment, so a staging mistake cannot reach production.
+- State records which real resource each address maps to. The address is the identity.
+- Renaming a resource block is a destroy and a create unless you use `moved` or `state mv`.
+- `state rm` forgets; `destroy` deletes. Mixing them up costs either a duplicate or the data.
+- A `sensitive` value is redacted in output and stored in state in **plain text**, next to a note saying it is sensitive.
+- Local state has no locking at all. Two applies overwrite each other silently.
+- Read `Who` and `Created` before `force-unlock`, or you cause the collision the lock prevented.
 :::
