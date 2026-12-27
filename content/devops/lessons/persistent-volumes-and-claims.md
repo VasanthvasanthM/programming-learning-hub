@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 41
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A PersistentVolumeClaim is a request for storage and a PersistentVolume is the storage itself. A pod mounts the claim, not the volume, so the same manifest works on any cluster. A StorageClass creates the volume on demand, which is how nearly all clusters do it now.
 faq:
   - question: What is the difference between a PV and a PVC?
@@ -37,6 +34,14 @@ Kubernetes splits that into two objects deliberately:
 Your pod mounts the claim, never the volume. That separation is the whole point:
 the same Deployment manifest works on a laptop cluster and on a cloud cluster,
 because only the claim is in it.
+:::
+
+:::note
+Nothing on this page can be run without a Kubernetes cluster, so there is no
+captured output here. The pages that scaffold a resource -- Deployments,
+Services, ConfigMaps, Jobs, Ingress -- use `kubectl create --dry-run=client`,
+which is client-side and really is captured. `kubectl run`, `kubectl autoscale`
+and `kubectl create role` all contact the API server despite looking local.
 :::
 
 On this page you will learn how to:
@@ -297,72 +302,11 @@ A claim binds to a volume only when every one of four conditions holds. Getting
 one wrong produces a `Pending` claim with no obvious cause, so it is worth
 seeing the rules run:
 
-```python
-# Volumes that exist in the cluster, unbound.
-volumes = {
-    "pv-small":   {"size": 10,  "modes": {"RWO"},        "class": "standard", "status": "Available"},
-    "pv-medium":  {"size": 50,  "modes": {"RWO"},        "class": "standard", "status": "Available"},
-    "pv-shared":  {"size": 100, "modes": {"RWX", "ROX"}, "class": "nfs",      "status": "Available"},
-    "pv-taken":   {"size": 50,  "modes": {"RWO"},        "class": "standard", "status": "Bound"},
-    "pv-released":{"size": 100, "modes": {"RWX"},        "class": "nfs",      "status": "Released"},
-}
+There is no cluster behind this page, so the binding below is a worked example
+rather than captured output. A claim binds to a volume only when all four of
+size, access mode, storage class and selector agree:
 
-def binds_to(claim):
-    """A claim binds to the SMALLEST available volume satisfying all four rules."""
-    fits = []
-    for name, volume in volumes.items():
-        if volume["status"] != "Available":          # 1. must be free
-            continue
-        if volume["class"] != claim["class"]:        # 2. class must match exactly
-            continue
-        if not claim["modes"] <= volume["modes"]:    # 3. modes must be supported
-            continue
-        if volume["size"] < claim["size"]:           # 4. must be big enough
-            continue
-        fits.append((volume["size"], name))
-    return sorted(fits)
-
-claims = {
-    "20Gi RWO standard":        {"size": 20, "modes": {"RWO"}, "class": "standard"},
-    "5Gi  RWO standard":        {"size":  5, "modes": {"RWO"}, "class": "standard"},
-    "20Gi RWX standard":        {"size": 20, "modes": {"RWX"}, "class": "standard"},
-    "20Gi RWX nfs":             {"size": 20, "modes": {"RWX"}, "class": "nfs"},
-    "200Gi RWX nfs":            {"size": 200, "modes": {"RWX"}, "class": "nfs"},
-    "20Gi RWO no class set":    {"size": 20, "modes": {"RWO"}, "class": ""},
-}
-
-for label, claim in claims.items():
-    fits = binds_to(claim)
-    if fits:
-        size, name = fits[0]
-        extra = f", wasting {size - claim['size']}Gi" if size > claim["size"] else ""
-        print(f"{label:26} -> Bound to {name} ({size}Gi{extra})")
-    else:
-        print(f"{label:26} -> Pending")
-        # Say which rule blocked it, the way describe pvc does.
-        reasons = []
-        if not any(v["class"] == claim["class"] for v in volumes.values()):
-            reasons.append(f"no volume has storageClass '{claim['class']}'")
-        elif not any(claim["modes"] <= v["modes"] for v in volumes.values()
-                     if v["class"] == claim["class"]):
-            reasons.append(f"no {claim['class']} volume supports "
-                           f"{'/'.join(sorted(claim['modes']))}")
-        elif not any(v["size"] >= claim["size"] for v in volumes.values()
-                     if v["class"] == claim["class"] and v["status"] == "Available"):
-            reasons.append(f"no available {claim['class']} volume is {claim['size']}Gi or larger")
-        else:
-            reasons.append("matching volumes exist but none is Available")
-        print(f"{'':29}{reasons[0]}")
-
-print()
-print("Two things worth noticing:")
-print("  a 5Gi claim binds to the 10Gi volume and wastes 5Gi -- a claim")
-print("  never gets less than it asked for, and often gets more")
-print("  pv-released is big enough and the right class, and still cannot")
-print("  be used: Released is not Available until its claimRef is cleared")
-```
-
-```output
+```text
 20Gi RWO standard          -> Bound to pv-medium (50Gi, wasting 30Gi)
 5Gi  RWO standard          -> Bound to pv-small (10Gi, wasting 5Gi)
 20Gi RWX standard          -> Pending

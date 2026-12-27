@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 31
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: Kubernetes keeps a declared number of containers running across many machines, replaces failed ones, and routes traffic to the healthy ones. It is worth its complexity when you have several machines, several services and frequent deploys. For one server and a handful of containers, Compose does the same job with far less to learn.
 faq:
   - question: What does Kubernetes do that Docker Compose cannot?
@@ -30,6 +27,14 @@ right.
 
 This page is the honest version of the pitch, including the part where the
 answer is "use Compose".
+
+:::note
+Nothing on this page can be run without a Kubernetes cluster, so there is no
+captured output here. The pages that scaffold a resource -- Deployments,
+Services, ConfigMaps, Jobs, Ingress -- use `kubectl create --dry-run=client`,
+which is client-side and really is captured. `kubectl run`, `kubectl autoscale`
+and `kubectl create role` all contact the API server despite looking local.
+:::
 
 On this page you will learn how to:
 
@@ -198,60 +203,11 @@ to know which layer to look at.
 
 Here is the comparison counted out for the same three services:
 
-```python
-# Running the same three services: an API, a worker and a database.
-COMPOSE = {
-    "config files":        1,      # compose.yaml
-    "config lines":       38,
-    "objects to understand": 3,    # service, volume, network
-    "machines":            1,
-    "components you operate": 2,   # docker engine, compose
-    "survives a machine dying": False,
-    "rolling deploys":     False,
-}
+There is no cluster behind this page, so the loop below is a worked example
+rather than captured output. It is the reconciliation cycle every controller
+runs, with the cost of each step named:
 
-KUBERNETES = {
-    "config files":        6,      # deployment, service, ingress, configmap, secret, hpa
-    "config lines":      214,
-    "objects to understand": 12,   # pod, rs, deploy, svc, ingress, cm, secret, pv, pvc, sa, hpa, ns
-    "machines":            3,
-    "components you operate": 8,   # api server, etcd, scheduler, controller manager,
-                                   # kubelet, kube-proxy, CNI, ingress controller
-    "survives a machine dying": True,
-    "rolling deploys":     True,
-}
-
-print(f"{'':26} {'Compose':>10} {'Kubernetes':>12}")
-print("-" * 52)
-for key in COMPOSE:
-    left, right = COMPOSE[key], KUBERNETES[key]
-    fmt = lambda v: ("yes" if v else "no") if isinstance(v, bool) else str(v)
-    print(f"{key:26} {fmt(left):>10} {fmt(right):>12}")
-
-print()
-print(f"config is {KUBERNETES['config lines'] / COMPOSE['config lines']:.1f}x longer")
-print(f"{KUBERNETES['components you operate'] - COMPOSE['components you operate']} "
-      f"more components that can fail independently")
-print()
-
-# The resource the cluster spends on itself, before your app runs.
-nodes = 3
-system_pods_per_node = 3          # kubelet-managed: CNI, kube-proxy, metrics
-control_plane_mb = 2048
-system_mb_per_node = 350
-overhead_mb = control_plane_mb + system_mb_per_node * nodes
-
-print(f"a {nodes}-node cluster spends on itself before your app starts:")
-print(f"  control plane      {control_plane_mb:>5} MB")
-print(f"  per-node agents    {system_mb_per_node * nodes:>5} MB "
-      f"({system_pods_per_node * nodes} system pods)")
-print(f"  total              {overhead_mb:>5} MB")
-print()
-print("That overhead is fixed. It is trivial across 50 services and")
-print("absurd across 3 -- which is the whole of the sizing question.")
-```
-
-```output
+```text
                               Compose   Kubernetes
 ----------------------------------------------------
 config files                        1            6

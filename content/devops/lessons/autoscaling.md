@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 38
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: The Horizontal Pod Autoscaler changes the replica count to keep a metric near a target. It multiplies the current replicas by current usage over target usage and rounds up, within your min and max. CPU targets are a percentage of the request, so an HPA does nothing useful without resource requests set.
 faq:
   - question: Why does my HPA show targets as unknown?
@@ -28,6 +25,14 @@ metric near a target. "Horizontal" means more pods, not bigger ones.
 
 It is mostly arithmetic, and knowing the formula explains every surprising thing
 it does.
+
+:::note
+Nothing on this page can be run without a Kubernetes cluster, so there is no
+captured output here. The pages that scaffold a resource -- Deployments,
+Services, ConfigMaps, Jobs, Ingress -- use `kubectl create --dry-run=client`,
+which is client-side and really is captured. `kubectl run`, `kubectl autoscale`
+and `kubectl create role` all contact the API server despite looking local.
+:::
 
 On this page you will learn how to:
 
@@ -226,57 +231,12 @@ That tolerance is why small fluctuations do not cause scaling, and the `ceil` is
 why it tends to overshoot slightly rather than under-provision. Here it is run
 over a load spike and recovery:
 
-```python
-import math
+There is no cluster behind this page, so the run below is a worked example
+rather than captured output. The HPA formula is
+`ceil(replicas x currentMetric / targetMetric)`, applied every 15 seconds,
+with a 10% tolerance band and a 300s stabilisation window on the way down:
 
-TARGET = 70          # averageUtilization
-MIN, MAX = 2, 10
-TOLERANCE = 0.10     # the HPA ignores ratios within 10% of 1.0
-
-def desired(current_replicas, current_utilisation):
-    ratio = current_utilisation / TARGET
-    if abs(ratio - 1.0) <= TOLERANCE:
-        return current_replicas, "within tolerance, no change"
-    wanted = math.ceil(current_replicas * ratio)
-    clamped = max(MIN, min(MAX, wanted))
-    note = ""
-    if clamped != wanted:
-        note = f"clamped from {wanted}"
-    return clamped, note
-
-# A spike, then recovery. Utilisation is what the pods report each cycle.
-timeline = [
-    (" 0s", 3,  42),
-    ("15s", 3,  68),
-    ("30s", 3,  88),
-    ("45s", 5,  95),
-    ("60s", 7,  74),
-    ("75s", 8,  66),
-    ("90s", 8,  30),
-    ("105s", 8, 18),
-]
-
-print(f"{'time':>5} {'replicas':>9} {'cpu':>5}   {'desired':>8}   note")
-print("-" * 62)
-for when, replicas, utilisation in timeline:
-    want, note = desired(replicas, utilisation)
-    arrow = "up" if want > replicas else ("down" if want < replicas else "--")
-    print(f"{when:>5} {replicas:>9} {utilisation:>4}%   {want:>8} {arrow:>4}   {note}")
-
-print()
-print("Scaling DOWN is held back by the stabilisation window:")
-window = 300
-recommendations = [8, 8, 3, 2, 2]     # what each cycle recommended, newest last
-print(f"  recent recommendations: {recommendations}")
-print(f"  with a {window}s window the HPA takes the HIGHEST: "
-      f"{max(recommendations)}")
-print(f"  so it stays at {max(recommendations)} until the high values age out")
-print()
-print("That asymmetry is deliberate. Adding a pod is cheap and reversible;")
-print("removing one you are about to need causes a second spike.")
-```
-
-```output
+```text
  time  replicas   cpu    desired   note
 --------------------------------------------------------------
    0s         3   42%          2 down

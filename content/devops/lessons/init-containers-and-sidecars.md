@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 39
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: An init container runs to completion before the main containers start, one after another, and is the right place to wait for a dependency or run a migration. A sidecar runs alongside the application for as long as it lives, sharing the pod network and volumes.
 faq:
   - question: What is the difference between an init container and a sidecar?
@@ -31,6 +28,14 @@ shapes with completely different lifetimes:
   permissions.
 - **Sidecars** run **alongside** the app for as long as the pod lives. For
   ongoing work: ship logs, proxy traffic, refresh a credential.
+
+:::note
+Nothing on this page can be run without a Kubernetes cluster, so there is no
+captured output here. The pages that scaffold a resource -- Deployments,
+Services, ConfigMaps, Jobs, Ingress -- use `kubectl create --dry-run=client`,
+which is client-side and really is captured. `kubectl run`, `kubectl autoscale`
+and `kubectl create role` all contact the API server despite looking local.
+:::
 
 On this page you will learn how to:
 
@@ -226,56 +231,11 @@ The startup arithmetic follows from one rule: **init containers run one at a
 time to completion; main containers all start at once.** That makes pod startup
 the *sum* of the init containers plus the *slowest* main container.
 
-```python
-# The deployment above, plus a third init container that fetches config --
-# so the effect of adding one is visible.
-init_containers = [
-    ("wait-for-db",      8.0),
-    ("fix-permissions",  1.2),
-    ("fetch-config",     2.4),
-]
-main_containers = [
-    ("api",              3.0),
-    ("log-shipper",      0.8),
-    ("metrics-exporter", 1.1),
-]
+There is no cluster behind this page, so the timeline below is a worked example
+rather than captured output. Init containers are summed because they run in
+order; main containers take the slowest because they run together:
 
-print("init containers run IN ORDER, each to completion:")
-elapsed = 0.0
-for name, seconds in init_containers:
-    start = elapsed
-    elapsed += seconds
-    print(f"  {name:18} starts {start:>5.1f}s  finishes {elapsed:>5.1f}s")
-
-init_total = elapsed
-print(f"\n  all init containers done at {init_total:.1f}s\n")
-
-print("main containers all start together at that moment:")
-for name, seconds in main_containers:
-    print(f"  {name:18} starts {init_total:>5.1f}s  ready at {init_total + seconds:>5.1f}s")
-
-slowest = max(seconds for _, seconds in main_containers)
-print(f"\npod is Running at {init_total + slowest:.1f}s")
-print()
-print(f"  sum of init containers      {init_total:>5.1f}s   (sequential)")
-print(f"  slowest main container      {slowest:>5.1f}s   (parallel)")
-print(f"  sum of ALL containers       "
-      f"{init_total + sum(s for _, s in main_containers):>5.1f}s   "
-      f"<- what it would be if nothing overlapped")
-print()
-print("So an extra init container always costs its full time, while an")
-print("extra sidecar costs nothing unless it is the slowest one.")
-print()
-
-# And the reason a hung init container is so visible.
-print("If wait-for-db never succeeds:")
-print("  status stays Init:0/3 forever")
-print("  fix-permissions and fetch-config never run")
-print("  the api container is never created, so kubectl logs shows nothing")
-print("  -> always pass -c <init-container> to see why")
-```
-
-```output
+```text
 init containers run IN ORDER, each to completion:
   wait-for-db        starts   0.0s  finishes   8.0s
   fix-permissions    starts   8.0s  finishes   9.2s

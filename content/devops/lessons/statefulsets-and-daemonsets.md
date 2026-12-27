@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 43
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A StatefulSet gives each pod a fixed ordinal name, its own PersistentVolumeClaim and a stable DNS record, which is what databases need. A DaemonSet runs exactly one pod on every node, which is what log collectors and node agents need.
 faq:
   - question: When do I need a StatefulSet instead of a Deployment?
@@ -31,6 +28,14 @@ most applications and wrong for two cases:
   database replica is not interchangeable with another.
 - **DaemonSet** — you need exactly one pod per *node*, not a count. A log
   collector must be wherever the logs are.
+
+:::note
+Nothing on this page can be run without a Kubernetes cluster, so there is no
+captured output here. The pages that scaffold a resource -- Deployments,
+Services, ConfigMaps, Jobs, Ingress -- use `kubectl create --dry-run=client`,
+which is client-side and really is captured. `kubectl run`, `kubectl autoscale`
+and `kubectl create role` all contact the API server despite looking local.
+:::
 
 On this page you will learn how to:
 
@@ -285,63 +290,11 @@ container runtime socket, the network stack.
 The two objects answer different questions about *how many and which*. Running
 both scaling models side by side makes the difference concrete:
 
-```python
-# --- StatefulSet: ordinals and per-pod claims ---
-def statefulset(name, replicas, claim_template="data"):
-    pods, claims = [], []
-    for ordinal in range(replicas):
-        pods.append(f"{name}-{ordinal}")
-        claims.append(f"{claim_template}-{name}-{ordinal}")
-    return pods, claims
+There is no cluster behind this page, so the layout below is a worked example
+rather than captured output. It shows what each controller creates, and the
+names it gives them:
 
-pods, claims = statefulset("shop-db", 3)
-print("StatefulSet shop-db, replicas 3")
-for pod, claim in zip(pods, claims):
-    dns = f"{pod}.shop-db.default.svc.cluster.local"
-    print(f"  {pod:12} claim {claim:18} dns {dns}")
-
-# Scaling down removes the HIGHEST ordinals, and keeps their claims.
-scaled_pods, _ = statefulset("shop-db", 1)
-removed = [p for p in pods if p not in scaled_pods]
-print(f"\n  scale to 1 -> removes {', '.join(removed)} (highest ordinals first)")
-print(f"  claims kept: {', '.join(c for c in claims if c.split('-')[-1] != '0')}")
-print("  so scaling back to 3 reattaches the SAME data")
-
-# --- DaemonSet: one per eligible node ---
-nodes = {
-    "control-1": {"taints": [("node-role.kubernetes.io/control-plane", "NoSchedule")]},
-    "worker-1":  {"taints": []},
-    "worker-2":  {"taints": []},
-    "worker-3":  {"taints": [("workload", "NoSchedule")]},
-}
-
-def daemonset_pods(tolerates_everything):
-    eligible = []
-    for node, spec in nodes.items():
-        if spec["taints"] and not tolerates_everything:
-            continue
-        eligible.append(node)
-    return eligible
-
-print("\nDaemonSet log-collector")
-for label, tolerant in [("tolerations: Exists", True), ("no tolerations", False)]:
-    placed = daemonset_pods(tolerant)
-    print(f"  {label:22} DESIRED {len(placed)}  -> {', '.join(placed)}")
-    missed = [n for n in nodes if n not in placed]
-    if missed:
-        print(f"{'':24} misses {', '.join(missed)} -- no logs collected there")
-
-print(f"\n  add a node -> DESIRED becomes {len(nodes) + 1}, with no manifest change")
-print("  there is no replicas field to update, which is the whole point")
-
-# --- what a Deployment would do with the same storage ---
-print("\nA Deployment with replicas 3 and one RWO claim:")
-print("  all 3 pods reference the SAME claim 'data'")
-print("  1 pod attaches it; the other 2 fail with Multi-Attach")
-print("  -> which is exactly why volumeClaimTemplates exists")
-```
-
-```output
+```text
 StatefulSet shop-db, replicas 3
   shop-db-0    claim data-shop-db-0     dns shop-db-0.shop-db.default.svc.cluster.local
   shop-db-1    claim data-shop-db-1     dns shop-db-1.shop-db.default.svc.cluster.local

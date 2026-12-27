@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 37
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: A readiness probe decides whether a pod receives traffic, and a liveness probe decides whether it is restarted. Failing readiness removes the pod from its Service; failing liveness kills the container. Use a startup probe for slow starts so liveness does not kill the pod before it is up.
 faq:
   - question: What is the difference between liveness and readiness?
@@ -33,6 +30,14 @@ Two probes, two completely different jobs:
 Confusing them is the single most common way to turn a small problem into an
 outage, because a liveness probe that checks a dependency will restart every pod
 when that dependency has a bad minute.
+:::
+
+:::note
+Nothing on this page can be run without a Kubernetes cluster, so there is no
+captured output here. The pages that scaffold a resource -- Deployments,
+Services, ConfigMaps, Jobs, Ingress -- use `kubectl create --dry-run=client`,
+which is client-side and really is captured. `kubectl run`, `kubectl autoscale`
+and `kubectl create role` all contact the API server despite looking local.
 :::
 
 On this page you will learn how to:
@@ -217,61 +222,11 @@ Every probe setting is a number, and together they decide exactly how long a
 broken pod keeps receiving traffic and how long a slow starter has before it is
 killed. Both are worth computing rather than guessing.
 
-```python
-def probe_timeline(label, initial_delay, period, timeout, failures):
-    """When a probe first acts, worst case."""
-    # Worst case: the pod breaks just after a successful check, so a full
-    # period elapses before the first failing check.
-    detect = initial_delay + period
-    for _ in range(failures - 1):
-        detect += period
-    return {"label": label, "first check": initial_delay,
-            "acts after": detect, "worst wait": detect + timeout}
+There is no cluster behind this page, so the timings below are worked examples
+rather than captured output. Every number is `periodSeconds x failureThreshold`
+plus at most one `timeoutSeconds`:
 
-print("How long a broken pod keeps getting traffic (readiness):\n")
-settings = [
-    ("defaults (period 10, failures 3)",      0, 10, 1, 3),
-    ("tuned   (period 5,  failures 2)",       0,  5, 3, 2),
-    ("lax     (period 30, failures 3)",       0, 30, 5, 3),
-]
-for label, delay, period, timeout, failures in settings:
-    t = probe_timeline(label, delay, period, timeout, failures)
-    print(f"  {label:36} acts after {t['acts after']:>3}s "
-          f"(up to {t['worst wait']:>3}s with the timeout)")
-
-print("\nPlus endpoint propagation, typically 1-2s, during which requests")
-print("still arrive at the broken pod and fail.\n")
-
-# The startup problem: liveness killing a slow application.
-boot_seconds = 45
-liveness = {"initial_delay": 0, "period": 10, "failures": 3}
-killed_at = liveness["initial_delay"] + liveness["period"] * liveness["failures"]
-
-print("A pod that takes 45s to boot, with liveness period 10 / failures 3:\n")
-print(f"  liveness first acts at   {killed_at}s")
-print(f"  application is ready at  {boot_seconds}s")
-if killed_at < boot_seconds:
-    print(f"  -> KILLED at {killed_at}s, {boot_seconds - killed_at}s before it was ready.")
-    print("     It restarts, boots again, is killed again: CrashLoopBackOff")
-    print("     caused entirely by the probe, not by the application.")
-
-# Two fixes, compared.
-startup = {"period": 5, "failures": 30}
-print(f"\nFix 1 -- startupProbe period {startup['period']} failures "
-      f"{startup['failures']}:")
-print(f"  allows up to {startup['period'] * startup['failures']}s to start, "
-      f"and liveness does not run until it passes")
-print(f"  once started, liveness still reacts within {killed_at}s")
-
-print(f"\nFix 2 -- livenessProbe initialDelaySeconds {boot_seconds + 15}:")
-print(f"  also avoids the early kill")
-print(f"  but a pod that wedges after starting is not noticed for "
-      f"{boot_seconds + 15 + killed_at}s, every restart, forever")
-print("\nThat is why startupProbe exists: it buys slow starts time")
-print("WITHOUT making liveness permanently slower to react.")
-```
-
-```output
+```text
 How long a broken pod keeps getting traffic (readiness):
 
   defaults (period 10, failures 3)     acts after  30s (up to  31s with the timeout)

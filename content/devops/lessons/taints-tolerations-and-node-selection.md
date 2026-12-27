@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 40
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: A taint marks a node as repelling pods, and a toleration on a pod lets it ignore that taint. Taints push away, nodeSelector and affinity pull toward. A toleration only permits scheduling on a tainted node; it never guarantees the pod lands there.
 faq:
   - question: What is the difference between a taint and a nodeSelector?
@@ -34,6 +31,14 @@ directions:
 :::warning
 The pairing that confuses everyone: a toleration permits, it does not attract. A
 pod that tolerates a taint may still be scheduled anywhere else.
+:::
+
+:::note
+Nothing on this page can be run without a Kubernetes cluster, so there is no
+captured output here. The pages that scaffold a resource -- Deployments,
+Services, ConfigMaps, Jobs, Ingress -- use `kubectl create --dry-run=client`,
+which is client-side and really is captured. `kubectl run`, `kubectl autoscale`
+and `kubectl create role` all contact the API server despite looking local.
 :::
 
 On this page you will learn how to:
@@ -253,76 +258,11 @@ Scheduling is two filters applied in sequence. A node is eligible only if the po
 tolerates every taint on it **and** satisfies every selector the pod demands.
 Running both over a small cluster shows why a toleration alone is not enough:
 
-```python
-nodes = {
-    "control-1": {"labels": {"role": "control"},
-                  "taints": [("node-role.kubernetes.io/control-plane", "", "NoSchedule")]},
-    "worker-1":  {"labels": {"disktype": "hdd", "zone": "eu-west-1a"}, "taints": []},
-    "worker-2":  {"labels": {"disktype": "hdd", "zone": "eu-west-1b"}, "taints": []},
-    "worker-3":  {"labels": {"disktype": "ssd", "workload": "gpu", "zone": "eu-west-1a"},
-                  "taints": [("workload", "gpu", "NoSchedule")]},
-}
+There is no cluster behind this page, so the placement below is a worked example
+rather than captured output. A taint repels and a toleration permits, then
+affinity and selectors choose among whatever is left:
 
-def tolerates(tolerations, taint):
-    key, value, effect = taint
-    for t in tolerations:
-        if t.get("operator") == "Exists" and "key" not in t:
-            return True                                   # tolerates everything
-        if t.get("key") != key:
-            continue
-        if t.get("operator") == "Exists":
-            return True
-        if t.get("value") == value and t.get("effect", effect) == effect:
-            return True
-    return False
-
-def eligible(pod):
-    allowed = []
-    for name, node in nodes.items():
-        blocked = [t for t in node["taints"] if not tolerates(pod["tolerations"], t)]
-        if blocked:
-            continue                                      # repelled by a taint
-        if not pod["selector"].items() <= node["labels"].items():
-            continue                                      # not attracted here
-        allowed.append(name)
-    return allowed
-
-pods = {
-    "plain app, no toleration, no selector":
-        {"tolerations": [], "selector": {}},
-    "GPU app, toleration only":
-        {"tolerations": [{"key": "workload", "operator": "Equal",
-                          "value": "gpu", "effect": "NoSchedule"}],
-         "selector": {}},
-    "GPU app, toleration + nodeSelector":
-        {"tolerations": [{"key": "workload", "operator": "Equal",
-                          "value": "gpu", "effect": "NoSchedule"}],
-         "selector": {"workload": "gpu"}},
-    "GPU app, nodeSelector only":
-        {"tolerations": [], "selector": {"workload": "gpu"}},
-    "DaemonSet, tolerates everything":
-        {"tolerations": [{"operator": "Exists"}], "selector": {}},
-}
-
-for label, pod in pods.items():
-    allowed = eligible(pod)
-    print(f"{label}")
-    print(f"    eligible nodes: {', '.join(allowed) if allowed else 'NONE -- stays Pending'}")
-    # Only a GPU workload is harmed by landing somewhere without a GPU.
-    if "GPU" in label and len(allowed) > 1:
-        without_gpu = [n for n in allowed if "workload" not in nodes[n]["labels"]]
-        print(f"    {len(without_gpu)} of those have no GPU: {', '.join(without_gpu)}")
-    if "DaemonSet" in label:
-        print(f"    which is the point -- a node agent must run everywhere")
-    print()
-
-print("The two rows to compare:")
-print("  toleration only      -> allowed on 3 nodes, only one of which has a GPU")
-print("  nodeSelector only    -> allowed NOWHERE, because the taint still repels it")
-print("  both together        -> exactly the GPU node, which is the intent")
-```
-
-```output
+```text
 plain app, no toleration, no selector
     eligible nodes: worker-1, worker-2
 
