@@ -36,8 +36,23 @@
  *
  *   ```next          The route is rendered to an HTML string in Node, with
  *                    every layout above it composed exactly as Next composes
- *                    them. No build, no browser, ~3s. This is the initial
+ *                    them. No build, no browser, ~2s. This is the initial
  *                    HTML the server sends, and it covers most of the track.
+ *
+ *                    The resolver handles the route files whose PATHS are the
+ *                    lesson: static segments, [dynamic], [...catch-all],
+ *                    [[...optional]], route groups, nested layout.tsx, and
+ *                    loading.tsx — which becomes a real Suspense boundary at
+ *                    its own level, inside that level's layout, exactly where
+ *                    Next puts it.
+ *
+ *                    notFound() and redirect() work by THROWING a sentinel,
+ *                    which Next catches. Both are caught here too: notFound()
+ *                    renders the nearest not-found.tsx after a [404 Not Found]
+ *                    line, and redirect() prints
+ *                    [redirect to <url>, status <code>]. That redirect line is
+ *                    the one thing in this runner that Next did not itself
+ *                    print.
  *
  *   ```next-build    A real `next build`. The output is the ROUTE TABLE,
  *                    which is the only part of it that is a claim about the
@@ -116,10 +131,12 @@
  * everything that is a claim about the example is compared exactly.
  *
  *   masked   build durations, TypeScript durations, static-generation
- *            durations, and the WORKER COUNT, which is this machine's CPU
- *            count and nothing to do with the example
+ *            durations, the WORKER COUNT (this machine's CPU count), the
+ *            static-generation PROGRESS ticker (a race between those workers),
+ *            and React's inline hydration runtime on a streamed page
  *   kept     every route path, every route-type marker, the static/dynamic
- *            legend, the page counts, and every word of every diagnostic
+ *            legend, the page counts, every Suspense marker and placeholder,
+ *            and every word of every diagnostic
  *
  * Next 16.5.3's route table carries no sizes at all — the First Load JS column
  * that older guides show was removed — so there is nothing to mask there. That
@@ -312,11 +329,13 @@ function resolveRoute(files, route) {
   }
 
   const params = {};
-  const layouts = [];
+  // Every directory on the path, outermost first. The LEVEL matters, not just
+  // which layouts exist: `loading.tsx` sits inside its own level's layout and
+  // outside everything below it, so the two cannot be collected as one flat
+  // list without losing where each Suspense boundary goes.
+  const visited = ['app'];
   let dir = 'app';
   let index = 0;
-
-  if (paths.has('app/layout.tsx')) layouts.push('app/layout.tsx');
 
   // Route groups are transparent, so descending into one must not consume a
   // segment. Resolved depth-first with the groups tried last, so a real
@@ -334,23 +353,37 @@ function resolveRoute(files, route) {
           // A dynamic segment consumes exactly one.
         }
       }
-      if (!next && segment) {
-        const catchAll = names.find((name) => /^\[\.\.\..+\]$/.test(name));
-        if (catchAll) {
-          params[catchAll.slice(4, -1)] = wanted.slice(index);
-          index = wanted.length;
-          dir = `${dir}/${catchAll}`;
-          const layout = `${dir}/layout.tsx`;
-          if (paths.has(layout)) layouts.push(layout);
-          return;
-        }
+      // `[...path]` takes every remaining segment, and `[[...path]]` takes
+      // every remaining segment INCLUDING none — which is the whole
+      // difference between the two and the reason this branch also runs when
+      // there is no segment left to match.
+      const catchAll = names.find((name) => /^\[{1,2}\.\.\..+\]{1,2}$/.test(name));
+      // Not when an exact or dynamic folder already matched, and not when a
+      // page sits right here: `app/files/page.tsx` beats
+      // `app/files/[[...path]]/page.tsx` for `/files`.
+      if (
+        !next &&
+        catchAll &&
+        (segment || (catchAll.startsWith('[[') && !paths.has(`${dir}/page.tsx`)))
+      ) {
+        const optional = catchAll.startsWith('[[');
+        const name = catchAll.replace(/^\[+\.\.\./, '').replace(/\]+$/, '');
+        const rest = wanted.slice(index);
+        // An optional catch-all matching nothing leaves the key ABSENT, not
+        // an empty array. A page reading `path?.join()` on an empty array
+        // would print nothing and look identical, so the two cases are only
+        // distinguishable if this is right.
+        if (rest.length > 0 || !optional) params[name] = rest;
+        index = wanted.length;
+        dir = `${dir}/${catchAll}`;
+        visited.push(dir);
+        return;
       }
 
       if (next) {
         index += 1;
         dir = `${dir}/${next}`;
-        const layout = `${dir}/layout.tsx`;
-        if (paths.has(layout)) layouts.push(layout);
+        visited.push(dir);
         continue;
       }
 
@@ -361,8 +394,7 @@ function resolveRoute(files, route) {
       );
       if (group) {
         dir = `${dir}/${group}`;
-        const layout = `${dir}/layout.tsx`;
-        if (paths.has(layout)) layouts.push(layout);
+        visited.push(dir);
         continue;
       }
 
@@ -384,7 +416,18 @@ function resolveRoute(files, route) {
     bail(`${route} has segments this example declares no directory for: /${wanted.slice(index).join('/')}`);
   }
 
-  return { page, layouts, params };
+  // One entry per segment, outermost first. `loading.tsx` becomes a Suspense
+  // boundary at its own level, which is how Next wraps it.
+  const levels = visited.map((at) => ({
+    layout: paths.has(`${at}/layout.tsx`) ? `${at}/layout.tsx` : null,
+    loading: paths.has(`${at}/loading.tsx`) ? `${at}/loading.tsx` : null,
+  }));
+
+  // The NEAREST not-found boundary, which is the one notFound() reaches.
+  const notFound =
+    [...visited].reverse().map((at) => `${at}/not-found.tsx`).find((at) => paths.has(at)) || null;
+
+  return { page, levels, params, notFound };
 }
 
 // ---------------------------------------------------------------------------
@@ -528,40 +571,54 @@ function compile(work, entry) {
  * 15 and later. An example that awaits them is correct, and one that reads
  * them synchronously should fail here exactly as it fails in a real project.
  */
-function harnessSource({ page, layouts, params }) {
-  // `layouts` is annotated in the generated source rather than inferred. An
-  // example with no layout at all leaves it empty, and noImplicitAny then
-  // reports an any[] in the HARNESS — two diagnostics about generated code,
-  // printed above the one real diagnostic the author is trying to read.
+function harnessSource({ page, levels, params, notFound }) {
+  const strip = (path) => path.replace(/\.tsx$/, '');
   const imports = [
-    "import { createElement } from 'react';",
+    "import { createElement, Suspense } from 'react';",
     "import { renderToReadableStream } from 'react-dom/server';",
-    `import Page from './${page.replace(/\.tsx$/, '')}';`,
-    ...layouts.map(
-      (layout, i) => `import Layout${i} from './${layout.replace(/\.tsx$/, '')}';`,
-    ),
+    `import Page from './${strip(page)}';`,
   ];
+
+  levels.forEach((level, i) => {
+    if (level.layout) imports.push(`import Layout${i} from './${strip(level.layout)}';`);
+    if (level.loading) imports.push(`import Loading${i} from './${strip(level.loading)}';`);
+  });
+  if (notFound) imports.push(`import NotFound from './${strip(notFound)}';`);
+
+  // Built outside the template rather than looped inside it, so the generated
+  // file names the real components instead of indexing an array of unknowns.
+  // That keeps the harness typecheckable under `strict`, which matters because
+  // a diagnostic from generated code is printed above the author's own.
+  const wrap = [];
+  for (let i = levels.length - 1; i >= 0; i -= 1) {
+    if (levels[i].loading) {
+      wrap.push(
+        `  tree = createElement(Suspense, { fallback: createElement(Loading${i} as never) } as never, tree as never);`,
+      );
+    }
+    if (levels[i].layout) {
+      wrap.push(
+        `  tree = createElement(Layout${i} as never, { ...shared, children: tree } as never);`,
+      );
+    }
+  }
 
   return `${imports.join('\n')}
 
 const params = ${JSON.stringify(params)};
-const layouts: unknown[] = [${layouts.map((_, i) => `Layout${i}`).join(', ')}];
 
 async function main() {
-  const props = {
-    params: Promise.resolve(params),
+  const shared = { params: Promise.resolve(params) };
+  // Annotated, not inferred: inference pins the variable to the element type
+  // of the first createElement call, and wrapping it below is then a type
+  // error in the HARNESS rather than in the example.
+  let tree: unknown = createElement(Page as never, {
+    ...shared,
     searchParams: Promise.resolve({}),
-  };
+  } as never);
+${wrap.join('\n')}
 
-  let tree = createElement(Page as never, props as never);
-  for (let i = layouts.length - 1; i >= 0; i -= 1) {
-    tree = createElement(
-      layouts[i] as never,
-      { params: Promise.resolve(params), children: tree } as never,
-    );
-  }
-
-  const stream = await renderToReadableStream(tree, {
+  const stream = await renderToReadableStream(tree as never, {
     onError(error: unknown) {
       // Rethrown below by the stream itself; printing here as well would
       // double every message a page is about.
@@ -572,12 +629,70 @@ async function main() {
   process.stdout.write(html + '\\n');
 }
 
-main().catch((error: unknown) => {
+/**
+ * notFound() and redirect() work by THROWING, and Next catches the throw.
+ * Reproducing that is the only way these two can appear on a page at all, so
+ * the sentinel each one throws is recognised here and reported the way Next
+ * reports it:
+ *
+ *   notFound()  -> renders the nearest not-found.tsx, or prints [404 Not Found]
+ *   redirect()  -> prints [redirect to <url>, status <code>]
+ *
+ * The redirect line is SYNTHESISED. It is the one thing in this runner that
+ * Next did not print, and it is written down here because an undocumented
+ * emulation is how a runner starts quietly lying.
+ */
+async function rescue(error: unknown) {
+  const digest = String((error as { digest?: string }).digest || '');
   const message = error instanceof Error ? error.message : String(error);
+
+  if (digest.startsWith('NEXT_REDIRECT') || message.startsWith('NEXT_REDIRECT')) {
+    const parts = digest.split(';');
+    process.stdout.write('[redirect to ' + (parts[2] || '?') + ', status ' + (parts[3] || '?') + ']\\n');
+    return;
+  }
+
+  if (digest.includes('NEXT_HTTP_ERROR_FALLBACK') || message.includes('NEXT_HTTP_ERROR_FALLBACK')) {
+${
+  notFound
+    ? `    const stream = await renderToReadableStream(createElement(NotFound as never));
+    const html = await new Response(stream as never).text();
+    process.stdout.write('[404 Not Found]\\n' + html + '\\n');`
+    : `    process.stdout.write('[404 Not Found]\\n');`
+}
+    return;
+  }
+
   process.stdout.write('render failed: ' + message + '\\n');
   process.exitCode = 1;
-});
+}
+
+main().catch(rescue);
 `;
+}
+
+/**
+ * Collapse React's inline hydration runtime.
+ *
+ * A page with a Suspense boundary streams in two parts, and React injects a
+ * ~1.5 KB minified script to stitch the second part into the first. That
+ * script is React's, not the example's: it changes with every React patch
+ * release, and no reader has ever needed to read it.
+ *
+ * What is NOT collapsed is everything around it — the `<!--$?-->` marker, the
+ * `<template id="B:0">` placeholder and the `<div hidden id="S:0">` payload.
+ * Those are the mechanism a streaming lesson is about, so they stay exactly as
+ * React wrote them.
+ *
+ * Matched on the runtime's own globals ($RB, $RC, $RT, $RV) rather than on
+ * "any script", so a script an example writes itself is left alone.
+ */
+function maskHydrationRuntime(html) {
+  return html.replace(/<script(?: id="_R_")?>((?:(?!<\/script>)[\s\S])*)<\/script>/g, (whole, body) =>
+    /\$R[BCTV]|\$RC\(|requestAnimationFrame\(function\(\)\{\$RT/.test(body)
+      ? '<script>[react hydration runtime]</script>'
+      : whole,
+  );
 }
 
 function renderOnServer(work, source) {
@@ -595,7 +710,7 @@ function renderOnServer(work, source) {
   writeFileSync(join(work, 'out', 'package.json'), JSON.stringify({ type: 'commonjs' }), 'utf8');
 
   const ran = step(process.execPath, ['--no-warnings', built], work, RENDER_TIMEOUT);
-  let out = normalise(ran.text, [work]);
+  let out = maskHydrationRuntime(normalise(ran.text, [work]));
   if (ran.code !== 0 && !out.startsWith('render failed:')) {
     out += `${out ? '\n' : ''}[exit status ${ran.code}]`;
   }
@@ -814,9 +929,23 @@ function maskBuild(text, work) {
       .join('./')
       .split(`${segment}/`)
       .join('')
-      // The harness's own config line. See writeProjectConfig().
+      // The static-generation PROGRESS ticker, which is not the same line as
+      // the result. Next prints "Generating static pages (1/5)" as workers
+      // finish, so WHICH intermediate counts appear is a race between five
+      // worker processes. Three identical runs on this machine printed
+      // 0, 1, 2, 3, 5 every time, and that proves nothing: the next machine,
+      // or this one under four concurrent builds, finishes them in another
+      // order. Only the final line survives, and its count is kept because
+      // the number of pages IS a claim about the example.
+      //
+      // The harness's own config line goes in the same pass. See
+      // writeProjectConfig().
       .split('\n')
-      .filter((line) => !/Running next\.config\.mjs took/.test(line))
+      .filter(
+        (line) =>
+          !/^\s+Generating static pages .*\(\d+\/\d+\)\s*(\.\.\.)?$/.test(line) &&
+          !/Running next\.config\.mjs took/.test(line),
+      )
       .join('\n')
       // Build, typecheck and prerender durations.
       .replace(/\bin \d+(?:\.\d+)?m?s\b/g, 'in <time>')
