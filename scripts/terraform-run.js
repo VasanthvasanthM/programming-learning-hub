@@ -49,6 +49,9 @@
  * for its `id`. See maskGeneratedIds below for how that was established and
  * why nothing else is masked.
  *
+ * One thing is REORDERED: the per-resource progress lines of a multi-resource
+ * apply, whose order Terraform does not define. See canonicaliseProgress.
+ *
  * `terraform version` is deliberately NOT masked. The version IS the subject on
  * any page that mentions one, and masking it is how a page comes to attest to a
  * Terraform nobody has installed. It is recorded in the page's front matter
@@ -246,6 +249,58 @@ function maskGeneratedIds(text) {
   );
 }
 
+/**
+ * Put each run of per-resource PROGRESS lines into a canonical order.
+ *
+ * Terraform walks resources that do not depend on each other in an order it
+ * does not define, and reports each one as it starts and finishes:
+ *
+ *   terraform_data.by_each["api"]: Creating...
+ *   terraform_data.by_count[2]: Creating...
+ *   terraform_data.by_each["api"]: Creation complete after 0s [id=...]
+ *
+ * Three runs of the same configuration were compared: the SET of lines is
+ * identical every time and the ORDER is not. `-parallelism=1` does not fix
+ * it either -- that serialises execution without fixing which independent
+ * node the graph walk reaches first, measured.
+ *
+ * So one arbitrary draw cannot be published as "the" output: the next reader
+ * to run it would see a different one and conclude the page was wrong. Each
+ * contiguous block of these lines is therefore sorted.
+ *
+ * What this does and does not do. No line is invented, removed or edited --
+ * only reordered, and only within an uninterrupted block of progress lines,
+ * so nothing crosses a plan header, a blank line or a summary. What is lost
+ * is the interleaving, which is exactly the part Terraform does not promise;
+ * sorted output groups each resource's start and finish together and reads
+ * as though the work were sequential. Any page showing a multi-resource
+ * apply should say so.
+ *
+ * This is why single-resource examples are preferred where a page has the
+ * choice: then there is one ordering and nothing to canonicalise.
+ */
+const PROGRESS_LINE =
+  /^\S.*: (Creating|Creation complete|Destroying|Destruction complete|Modifying|Modifications complete|Refreshing state|Reading|Read complete|Still creating|Still destroying)/;
+
+function canonicaliseProgress(text) {
+  const lines = text.split('\n');
+  const out = [];
+  let run = [];
+  const flush = () => {
+    if (run.length) out.push(...run.sort());
+    run = [];
+  };
+  for (const line of lines) {
+    if (PROGRESS_LINE.test(line)) run.push(line);
+    else {
+      flush();
+      out.push(line);
+    }
+  }
+  flush();
+  return out.join('\n');
+}
+
 /** printf's escapes, and only the ones a page needs. */
 function unescape(text) {
   const BACKSLASH = String.fromCharCode(92);
@@ -367,7 +422,7 @@ function main() {
    *    the same reason.
    */
   const say = (text) => {
-    const cleaned = maskGeneratedIds(stripAnsi(text))
+    const cleaned = canonicaliseProgress(maskGeneratedIds(stripAnsi(text)))
       .replace(/\r\n/g, '\n')
       .replace(/\r/g, '\n')
       .split('\n')
