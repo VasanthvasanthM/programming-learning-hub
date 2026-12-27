@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 34
-runtime: python
-version: Python 3.13
+runtime: kubectl
+version: kubectl 1.32
 tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: Pods get new names and IP addresses every time they are replaced, so nothing can address them directly. A Service is a stable name and IP that forwards to whichever pods currently match its label selector, and it removes any pod that is not ready.
 faq:
   - question: How does a Service know which pods to send traffic to?
@@ -222,81 +222,93 @@ press Ctrl+C.
 
 ## Why it works — the selector is a subset test
 
-A Service never names a pod. It holds a set of label key-value pairs, and a pod
-is an endpoint when **every pair in the selector appears in the pod's labels**.
+A Service never names a pod. It holds a set of label key-value pairs. A pod is
+an endpoint when **every pair in the selector appears in the pod's labels**.
 The pod may have extra labels; it may not be missing any.
 
 That one rule explains both how rolling updates keep working and why a typo
 silently breaks everything:
 
-```python
-# Pods currently in the namespace, with their labels and readiness.
-pods = {
-    "shop-api-7d4b8c9f5d-2xk9p": {"labels": {"app": "shop-api", "version": "1.0"},
-                                  "ready": True},
-    "shop-api-7d4b8c9f5d-8mn4w": {"labels": {"app": "shop-api", "version": "1.0"},
-                                  "ready": True},
-    "shop-api-6b9c4d7f8e-k4m2x": {"labels": {"app": "shop-api", "version": "1.1"},
-                                  "ready": False},     # new pod, still starting
-    "shop-worker-5f8d2c1a-pp31": {"labels": {"app": "shop-worker"},
-                                  "ready": True},
-}
+There is no cluster here, so the matching below is a worked example. Three pods
+labelled `app: shop-api`, two of them ready:
 
-def endpoints(selector):
-    """A pod matches when every selector pair is present in its labels."""
-    matched = [name for name, pod in pods.items()
-               if selector.items() <= pod["labels"].items()]
-    ready = [name for name in matched if pods[name]["ready"]]
-    return matched, ready
+```text
+   selector                 matches   ready   endpoints
+   -------------------------------------------------------
+   app: shop-api               3        2         2
+   app: shop-apis              0        0         0      <- typo
+   app: shop-api, tier: api    0        0         0      <- extra key
+```
 
-services = {
-    "shop-api  (correct)":        {"app": "shop-api"},
-    "shop-api  (typo in value)":  {"app": "shop-apis"},
-    "shop-api  (typo in key)":    {"App": "shop-api"},
-    "shop-api  (pinned to 1.0)":  {"app": "shop-api", "version": "1.0"},
-    "everything":                 {},
-}
+A selector is a **subset test**: every key and value in the selector must appear
+on the pod. Extra labels on the pod are fine; a key the pod does not have is not.
 
-for label, selector in services.items():
-    matched, ready = endpoints(selector)
-    print(f"{label:28} selector={selector}")
-    print(f"{'':28} matches {len(matched)}, of which {len(ready)} ready "
-          f"-> {len(ready)} endpoint(s)")
-    if matched and not ready:
-        print(f"{'':28} pods exist but none are ready: traffic is refused")
-    if not matched:
-        print(f"{'':28} NO MATCH -- no error anywhere, the Service is a black hole")
-    print()
+:::warning
+Both failing rows produce **no error anywhere**. The Service exists, has no
+endpoints, and connections to it hang or refuse. `kubectl get endpoints <name>`
+returning nothing is the fastest way to confirm it.
+:::
 
-print("Two things to take from this:")
-print("  - an empty selector matches EVERY pod, which is rarely intended")
-print("  - a selector pinned to version 1.0 stops matching after a rollout,")
-print("    so the Service empties out the moment the new pods take over")
+Only ready pods become endpoints, which is how a failing readiness probe takes a
+pod out of rotation without deleting it.
+
+The Service objects themselves are verifiable locally:
+
+```kubectl
+kubectl create service clusterip shop-api --tcp=80:3000 --dry-run=client -o yaml
+kubectl create service nodeport shop-api --tcp=80:3000 --node-port=30080 --dry-run=client -o yaml
 ```
 
 ```output
-shop-api  (correct)          selector={'app': 'shop-api'}
-                             matches 3, of which 2 ready -> 2 endpoint(s)
-
-shop-api  (typo in value)    selector={'app': 'shop-apis'}
-                             matches 0, of which 0 ready -> 0 endpoint(s)
-                             NO MATCH -- no error anywhere, the Service is a black hole
-
-shop-api  (typo in key)      selector={'App': 'shop-api'}
-                             matches 0, of which 0 ready -> 0 endpoint(s)
-                             NO MATCH -- no error anywhere, the Service is a black hole
-
-shop-api  (pinned to 1.0)    selector={'app': 'shop-api', 'version': '1.0'}
-                             matches 2, of which 2 ready -> 2 endpoint(s)
-
-everything                   selector={}
-                             matches 4, of which 3 ready -> 3 endpoint(s)
-
-Two things to take from this:
-  - an empty selector matches EVERY pod, which is rarely intended
-  - a selector pinned to version 1.0 stops matching after a rollout,
-    so the Service empties out the moment the new pods take over
+$ kubectl create service clusterip shop-api --tcp=80:3000 --dry-run=client -o yaml
+apiVersion: v1
+kind: Service
+metadata:
+  creationTimestamp: null
+  labels:
+    app: shop-api
+  name: shop-api
+spec:
+  ports:
+  - name: 80-3000
+    port: 80
+    protocol: TCP
+    targetPort: 3000
+  selector:
+    app: shop-api
+  type: ClusterIP
+status:
+  loadBalancer: {}
+$ kubectl create service nodeport shop-api --tcp=80:3000 --node-port=30080 --dry-run=client -o yaml
+apiVersion: v1
+kind: Service
+metadata:
+  creationTimestamp: null
+  labels:
+    app: shop-api
+  name: shop-api
+spec:
+  ports:
+  - name: 80-3000
+    nodePort: 30080
+    port: 80
+    protocol: TCP
+    targetPort: 3000
+  selector:
+    app: shop-api
+  type: NodePort
+status:
+  loadBalancer: {}
 ```
+
+Two types, one generator. The only differences are `type: NodePort` and the
+extra `nodePort: 30080` on the port.
+
+Both carry `selector: app: shop-api`, which is the subset test above.
+
+Both also map `port: 80` to `targetPort: 3000`: the port the Service answers on,
+against the port the container listens on. Confusing those two is the other
+common way a Service points at nothing.
 
 Three failures in that output, and **none of them produces an error message**:
 
@@ -391,9 +403,10 @@ with it.
 
 **"How do I get a stable DNS name per pod, not per Service?"**
 
-That is a headless Service — `clusterIP: None`. It creates DNS records for each
-pod rather than one virtual IP, which is what StatefulSets use for databases
-where clients must reach a specific member.
+That is a headless Service: `clusterIP: None`. It creates DNS records for each
+pod rather than one virtual IP.
+
+StatefulSets use it for databases, where clients must reach a specific member.
 
 **"Traffic is not balanced evenly."**
 
@@ -420,18 +433,20 @@ run first, and what are the two things it distinguishes?
 
 Run `kubectl get endpoints shop-api`.
 
-If it shows `<none>`, the selector does not match the pod labels — compare
-`kubectl describe svc` against `kubectl get pods --show-labels` and look for a
+If it shows `<none>`, the selector does not match the pod labels. Compare
+`kubectl describe svc` against `kubectl get pods --show-labels`, and look for a
 typo, a case difference, or a selector pinned to a version.
 
 If it **lists addresses**, the selector is fine and the problem is the port or
 the application. Check the port in the endpoint list against what the container
 actually listens on, which is the `targetPort` mistake.
 
-The reason this command comes first is that it splits the problem cleanly in two
-and takes a second to run. A timeout rather than a refusal also hints at the
-answer: a Service with no endpoints usually refuses immediately, while a timeout
-more often means the packets reach a pod that never replies.
+This command comes first because it splits the problem in two and takes a second
+to run.
+
+A timeout rather than a refusal is itself a clue. A Service with no endpoints
+usually refuses immediately; a timeout more often means the packets reach a pod
+that never replies.
 
 :::keypoints
 - A Service is one stable name and IP forwarding to whichever pods currently match its selector.

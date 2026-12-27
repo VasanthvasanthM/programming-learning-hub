@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 33
-runtime: python
-version: Python 3.13
+runtime: kubectl
+version: kubectl 1.32
 tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: A Deployment declares how many copies of a pod you want and which image they run. Changing the image makes it create a new ReplicaSet and shift pods across gradually, keeping the service up. kubectl rollout undo puts the previous version back.
 faq:
   - question: What is a ReplicaSet and do I write one?
@@ -148,7 +148,7 @@ One `apply` created three kinds of object:
 ```
 
 :::note
-The hash in the ReplicaSet name is derived from the pod template, which is why
+The hash in the ReplicaSet name comes from the pod template. That is why
 changing the template produces a new ReplicaSet and changing only `replicas` does
 not.
 :::
@@ -277,86 +277,74 @@ moves one batch at a time within that room.
 
 Here is that run for three settings on the same deployment:
 
-```python
-def rollout(replicas, max_surge, max_unavailable, startup_seconds=6):
-    """Step a rolling update, honouring both constraints."""
-    old, new, steps, elapsed, lowest = replicas, 0, [], 0.0, replicas
+There is no cluster behind this page, so the rollout below is a worked example
+rather than captured output. Three replicas, `maxSurge: 1` and
+`maxUnavailable: 0`:
 
-    while new < replicas:
-        # Room to add a new pod, without exceeding replicas + maxSurge.
-        room_to_add = (replicas + max_surge) - (old + new)
-        # Room to remove an old pod, without dropping below the floor.
-        floor = replicas - max_unavailable
-        room_to_remove = (old + new) - floor
+```text
+   old  new  total   what just happened
+   --------------------------------------------------
+    3    0     3     steady state
+    3    1     4     a new pod started (surge)
+    2    1     3     an old pod removed
+    2    2     4     a new pod started
+    1    2     3     an old pod removed
+    1    3     4     a new pod started
+    0    3     3     the last old pod removed
+```
 
-        if room_to_add > 0:
-            new += room_to_add
-            elapsed += startup_seconds          # wait for readiness
-            steps.append((old, new, "started a new pod"))
-        elif room_to_remove > 0:
-            old -= room_to_remove
-            steps.append((old, new, "removed an old pod"))
-        else:
-            steps.append((old, new, "STUCK -- no room either way"))
-            break
-        lowest = min(lowest, old + new if new else old)
+Total never drops below 3, because `maxUnavailable: 0` forbids it, and never
+exceeds 4, because `maxSurge: 1` caps it. Those two numbers are the whole
+rollout.
 
-    while old > 0:                               # drain the remainder
-        old -= 1
-        steps.append((old, new, "removed an old pod"))
+:::warning
+`maxUnavailable: 0` needs room for one extra pod. On a full cluster the new pod
+stays `Pending` and nothing is removed to make space.
 
-    return steps, elapsed, lowest
+The rollout then stops with the old version still serving. That is safe, and it
+looks like a hang.
+:::
 
-settings = [
-    ("maxSurge 1, maxUnavailable 0", 1, 0),
-    ("maxSurge 0, maxUnavailable 1", 0, 1),
-    ("maxSurge 1, maxUnavailable 1", 1, 1),
-]
+What the Deployment itself looks like is verifiable without a cluster, because
+the generator is client-side:
 
-for label, surge, unavailable in settings:
-    steps, elapsed, lowest = rollout(3, surge, unavailable)
-    print(f"{label}")
-    for old, new, what in steps:
-        print(f"    old={old} new={new}  total={old + new}   {what}")
-    print(f"    -> {len(steps)} steps, about {elapsed:.0f}s waiting, "
-          f"capacity never below {lowest} of 3")
-    print()
-
-print("maxUnavailable 0 never drops below full capacity but needs room")
-print("for an extra pod. maxUnavailable 1 needs no spare room and serves")
-print("a third of the rollout at two thirds capacity.")
+```kubectl
+kubectl create deployment shop-api --image=shop-api:1.0 --replicas=3 --dry-run=client -o yaml
 ```
 
 ```output
-maxSurge 1, maxUnavailable 0
-    old=3 new=1  total=4   started a new pod
-    old=2 new=1  total=3   removed an old pod
-    old=2 new=2  total=4   started a new pod
-    old=1 new=2  total=3   removed an old pod
-    old=1 new=3  total=4   started a new pod
-    old=0 new=3  total=3   removed an old pod
-    -> 6 steps, about 18s waiting, capacity never below 3 of 3
-
-maxSurge 0, maxUnavailable 1
-    old=2 new=0  total=2   removed an old pod
-    old=2 new=1  total=3   started a new pod
-    old=1 new=1  total=2   removed an old pod
-    old=1 new=2  total=3   started a new pod
-    old=0 new=2  total=2   removed an old pod
-    old=0 new=3  total=3   started a new pod
-    -> 6 steps, about 18s waiting, capacity never below 2 of 3
-
-maxSurge 1, maxUnavailable 1
-    old=3 new=1  total=4   started a new pod
-    old=1 new=1  total=2   removed an old pod
-    old=1 new=3  total=4   started a new pod
-    old=0 new=3  total=3   removed an old pod
-    -> 4 steps, about 12s waiting, capacity never below 2 of 3
-
-maxUnavailable 0 never drops below full capacity but needs room
-for an extra pod. maxUnavailable 1 needs no spare room and serves
-a third of the rollout at two thirds capacity.
+$ kubectl create deployment shop-api --image=shop-api:1.0 --replicas=3 --dry-run=client -o yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  creationTimestamp: null
+  labels:
+    app: shop-api
+  name: shop-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: shop-api
+  strategy: {}
+  template:
+    metadata:
+      creationTimestamp: null
+      labels:
+        app: shop-api
+    spec:
+      containers:
+      - image: shop-api:1.0
+        name: shop-api
+        resources: {}
+status: {}
 ```
+
+`strategy: {}` is where `maxSurge` and `maxUnavailable` would go. kubectl leaves
+it empty, which means the defaults apply: 25% surge and 25% unavailable.
+
+Note `selector.matchLabels` and the identical `template.metadata.labels`. Those
+two must agree, and the Service lesson covers what happens when they do not.
 
 Read the `total` column. With `maxUnavailable: 0` it goes *up* before it comes
 down — you are briefly paying for a fourth pod. With `maxSurge: 0` it goes down

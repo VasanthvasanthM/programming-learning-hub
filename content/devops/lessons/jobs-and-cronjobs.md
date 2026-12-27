@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 42
-runtime: python
-version: Python 3.13
+runtime: kubectl
+version: kubectl 1.32
 tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A Job runs pods until a set number complete successfully, which is right for migrations and batch work. A CronJob creates a Job on a schedule. Deployments restart their pods forever, so anything meant to finish must be a Job rather than a Deployment.
 faq:
   - question: Why not run a batch task as a Deployment?
@@ -26,7 +26,7 @@ faq:
 A Deployment keeps pods running forever. That is wrong for work that is supposed
 to **finish**: a database migration, a nightly report, a one-off backfill.
 
-Run those as a **Job** — pods that run until a set number exit successfully — or
+Run those as a **Job**: pods that run until a set number exit successfully. Or as
 a **CronJob**, which creates a Job on a schedule.
 
 On this page you will learn how to:
@@ -320,92 +320,87 @@ during an incident.
 How long a Job takes and how many pods it creates both follow from three
 numbers. Worth computing, because `parallelism` is usually chosen by guesswork:
 
-```python
-import math
+There is no cluster here, so the arithmetic is a worked example. Twelve units of
+work, twenty seconds each:
 
-def run_job(completions, parallelism, seconds_each):
-    """Waves of pods, each wave limited by parallelism."""
-    waves = math.ceil(completions / parallelism)
-    remaining, elapsed, schedule = completions, 0.0, []
-    for wave in range(1, waves + 1):
-        in_wave = min(parallelism, remaining)
-        start = elapsed
-        elapsed += seconds_each
-        schedule.append((wave, in_wave, start, elapsed))
-        remaining -= in_wave
-    return schedule, elapsed
+```text
+   parallelism   waves   wall clock   pods at once
+   ------------------------------------------------
+         1        12        240s           1
+         2         6        120s           2
+         4         3         60s           4
+        12         1         20s          12
+```
 
-print("12 units of work, 20s each:\n")
-print(f"{'parallelism':>12} {'waves':>6} {'total':>8}   {'pods at once':>12}")
-print("-" * 46)
-for parallelism in [1, 2, 4, 6, 12]:
-    schedule, total = run_job(12, parallelism, 20)
-    print(f"{parallelism:>12} {len(schedule):>6} {total:>7.0f}s   {parallelism:>12}")
+`completions` is how many must succeed; `parallelism` is how many run at once.
+Wall clock is roughly `completions / parallelism` waves.
 
-print("\nthe waves at parallelism 4:")
-schedule, total = run_job(12, 4, 20)
-for wave, pods, start, end in schedule:
-    print(f"  wave {wave}: {pods} pods, {start:>3.0f}s -> {end:>3.0f}s")
+:::warning
+`backoffLimit` counts **retries across the whole Job**, not per pod. The default
+of 6 means a Job whose every pod fails gives up after six attempts.
 
-# Retry timing: the delay doubles, capped at 6 minutes.
-print("\nbackoffLimit 6, retry delays:")
-delay, elapsed, delays = 10, 0, []
-for attempt in range(1, 8):
-    if attempt > 1:
-        elapsed += delay
-        delays.append(delay)
-        delay = min(delay * 2, 360)
-    label = "first attempt" if attempt == 1 else f"retry {attempt - 1}"
-    print(f"  {label:14} at {elapsed // 60:>2}m {elapsed % 60:02d}s")
-print(f"  -> Job marked Failed after {elapsed // 60}m {elapsed % 60:02d}s")
-print(f"  -> {attempt} pods kept, so every attempt's logs survive")
+Those attempts are spread over an exponential backoff, so a broken Job can sit
+`Active` for several minutes before it is marked `Failed`.
+:::
 
-# The overlap problem, counted.
-print("\nA CronJob every 5 minutes whose run takes 7 minutes:")
-period, duration = 5, 7
-for policy in ["Allow", "Forbid", "Replace"]:
-    if policy == "Allow":
-        concurrent = math.ceil(duration / period)
-        note = f"{concurrent} running at once, growing"
-    elif policy == "Forbid":
-        note = "1 running; every other run skipped"
-    else:
-        note = "1 running; the previous one killed mid-work"
-    print(f"  concurrencyPolicy {policy:8} -> {note}")
+Both objects are verifiable locally:
+
+```kubectl
+kubectl create job migrate --image=shop-api:1.0 --dry-run=client -o yaml
+kubectl create cronjob nightly-report --image=shop-api:1.0 --schedule="0 2 * * *" --dry-run=client -o yaml
 ```
 
 ```output
-12 units of work, 20s each:
-
- parallelism  waves    total   pods at once
-----------------------------------------------
-           1     12     240s              1
-           2      6     120s              2
-           4      3      60s              4
-           6      2      40s              6
-          12      1      20s             12
-
-the waves at parallelism 4:
-  wave 1: 4 pods,   0s ->  20s
-  wave 2: 4 pods,  20s ->  40s
-  wave 3: 4 pods,  40s ->  60s
-
-backoffLimit 6, retry delays:
-  first attempt  at  0m 00s
-  retry 1        at  0m 10s
-  retry 2        at  0m 30s
-  retry 3        at  1m 10s
-  retry 4        at  2m 30s
-  retry 5        at  5m 10s
-  retry 6        at 10m 30s
-  -> Job marked Failed after 10m 30s
-  -> 7 pods kept, so every attempt's logs survive
-
-A CronJob every 5 minutes whose run takes 7 minutes:
-  concurrencyPolicy Allow    -> 2 running at once, growing
-  concurrencyPolicy Forbid   -> 1 running; every other run skipped
-  concurrencyPolicy Replace  -> 1 running; the previous one killed mid-work
+$ kubectl create job migrate --image=shop-api:1.0 --dry-run=client -o yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  creationTimestamp: null
+  name: migrate
+spec:
+  template:
+    metadata:
+      creationTimestamp: null
+    spec:
+      containers:
+      - image: shop-api:1.0
+        name: migrate
+        resources: {}
+      restartPolicy: Never
+status: {}
+$ kubectl create cronjob nightly-report --image=shop-api:1.0 --schedule="0 2 * * *" --dry-run=client -o yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  creationTimestamp: null
+  name: nightly-report
+spec:
+  jobTemplate:
+    metadata:
+      creationTimestamp: null
+      name: nightly-report
+    spec:
+      template:
+        metadata:
+          creationTimestamp: null
+        spec:
+          containers:
+          - image: shop-api:1.0
+            name: nightly-report
+            resources: {}
+          restartPolicy: OnFailure
+  schedule: 0 2 * * *
+status: {}
 ```
+
+Two things to read off that.
+
+`restartPolicy: Never` on the Job's pod template is required — a Job cannot use
+`Always`, and kubectl fills it in for you.
+
+The CronJob wraps a `jobTemplate`, which wraps a pod template. That nesting is
+why CronJob manifests look so deep, and why a field set one level off is such a
+common mistake.
 
 Three things that output settles.
 
@@ -427,10 +422,11 @@ concurrent copies immediately, and the count only grows if the run gets slower.
 
 **"Our migration ran four times."**
 
-`backoffLimit` retried it. If the migration is not idempotent, that is a data
-problem rather than a Kubernetes problem — but `backoffLimit: 0` stops the
-retries, and the right fix is a migration tool that records which migrations have
-been applied.
+`backoffLimit` retried it. A migration that is not idempotent is a data problem,
+not a Kubernetes one.
+
+`backoffLimit: 0` stops the retries. The real fix is a migration tool that
+records which migrations have already been applied.
 
 **"The Job finished but the pod is still listed."**
 
@@ -445,10 +441,11 @@ template.
 
 **"The nightly job runs at the wrong hour."**
 
-No `timeZone` set, so it uses the control plane's. Set it explicitly, and
-remember that cron schedules do not shift with daylight saving — a job at 02:30
-local time either runs twice or not at all on the changeover days, which is why
-`Etc/UTC` is the safer choice for anything important.
+No `timeZone` set, so it uses the control plane's. Set it explicitly.
+
+Cron schedules do not shift with daylight saving. A job at 02:30 local time
+either runs twice or not at all on the changeover days, which is why `Etc/UTC` is
+safer for anything important.
 
 **"A run was missed entirely and never caught up."**
 
@@ -499,14 +496,12 @@ plus six retries — and the exponential backoff means a single failing Job take
 around ten minutes to give up. So six runs an hour × seven pods is **about 42
 pods**, all in `Error`, all retained.
 
-Worse, because the backoff pushes each Job close to ten minutes, runs begin
-overlapping under `Allow`, so you also have several Jobs active at once competing
-for the same resource.
+Worse, the backoff pushes each Job close to ten minutes. Under `Allow`, runs then
+overlap, so several Jobs compete for the same resource at once.
 
 Two changes. **`concurrencyPolicy: Forbid`** stops runs piling on top of each
-other. **A lower `backoffLimit`** — 1 or 2 — makes a broken job fail fast instead
-of retrying for ten minutes, which matters because a job that fails immediately
-and identically every time is never going to succeed on retry 6. Add
+other. **A lower `backoffLimit`**, 1 or 2, makes a broken job fail fast. A job that
+fails immediately and identically every time will not succeed on retry 6. Add
 `ttlSecondsAfterFinished` and `failedJobsHistoryLimit` so the evidence is kept
 briefly rather than forever.
 

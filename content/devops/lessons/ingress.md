@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 35
-runtime: python
-version: Python 3.13
+runtime: kubectl
+version: kubectl 1.32
 tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: An Ingress routes outside HTTP traffic to Services by hostname and path, so one load balancer serves many applications. It does nothing on its own — you must install an ingress controller, which is the proxy that reads your Ingress objects and implements them.
 faq:
   - question: Why does my Ingress do nothing after I apply it?
@@ -248,84 +248,72 @@ shop-edge   nginx   shop.example.com   203.0.113.40   80, 443   3m
 
 ## Why it works — longest match wins
 
-Routing is a matching problem, and the resolution order is worth being precise
-about, because a catch-all rule that swallows everything is a common and
+Routing is a matching problem, and the order is worth being precise about. A
+catch-all rule that swallows everything is a common and
 confusing outage.
 
-```python
-# The rules from a realistic Ingress, in the order they appear in the YAML.
-rules = [
-    {"host": "shop.example.com",  "path": "/api/v2", "type": "Prefix", "service": "shop-api-v2"},
-    {"host": "shop.example.com",  "path": "/api",    "type": "Prefix", "service": "shop-api"},
-    {"host": "shop.example.com",  "path": "/health", "type": "Exact",  "service": "shop-probe"},
-    {"host": "shop.example.com",  "path": "/",       "type": "Prefix", "service": "shop-web"},
-    {"host": "admin.example.com", "path": "/",       "type": "Prefix", "service": "shop-admin"},
-]
+There is no cluster here, so routing is a worked example. Two rules on one host,
+`/` to `shop-web` and `/api` to `shop-api`:
 
-def matches(rule, host, path):
-    if rule["host"] and rule["host"] != host:
-        return False
-    if rule["type"] == "Exact":
-        return rule["path"] == path
-    # Prefix compares whole segments, so /api does not match /apifoo.
-    wanted = [s for s in rule["path"].split("/") if s]
-    actual = [s for s in path.split("/") if s]
-    return actual[:len(wanted)] == wanted
+```text
+   request                      routed to    on prefix
+   ---------------------------------------------------
+   shop.example.com/            shop-web     /
+   shop.example.com/about       shop-web     /
+   shop.example.com/api         shop-api     /api
+   shop.example.com/api/users   shop-api     /api
+```
 
-def route(host, path):
-    candidates = [r for r in rules if matches(r, host, path)]
-    if not candidates:
-        return None, []
-    # Longest path wins; Exact beats Prefix at the same length.
-    best = max(candidates, key=lambda r: (len(r["path"]), r["type"] == "Exact"))
-    return best, candidates
+The **longest matching prefix** wins, which is why `/api/users` goes to
+`shop-api` and not to the `/` rule that also matches it.
 
-requests = [
-    ("shop.example.com",  "/"),
-    ("shop.example.com",  "/about"),
-    ("shop.example.com",  "/api"),
-    ("shop.example.com",  "/api/users"),
-    ("shop.example.com",  "/api/v2/users"),
-    ("shop.example.com",  "/apifoo"),
-    ("shop.example.com",  "/health"),
-    ("shop.example.com",  "/health/deep"),
-    ("admin.example.com", "/settings"),
-    ("other.example.com", "/"),
-]
+:::warning
+`pathType` decides what "matching" means. `Prefix` matches on path *segments*, so
+`/api` matches `/api/users` but not `/apifoo`. `Exact` matches the whole path and
+nothing else. Omitting it is invalid in `networking.k8s.io/v1`.
+:::
 
-print(f"{'request':42} {'routed to':14} matched")
-print("-" * 72)
-for host, path in requests:
-    best, candidates = route(host, path)
-    target = best["service"] if best else "404 (no rule)"
-    print(f"{host + path:42} {target:14} {len(candidates)}")
+The object is verifiable locally:
 
-print()
-print("Note /apifoo -> shop-web, not shop-api: Prefix matches whole")
-print("segments, so /api never matches /apifoo.")
-print("Note /health/deep -> shop-web too: the /health rule is Exact,")
-print("so it covers that one path and nothing underneath it.")
+```kubectl
+kubectl create ingress shop --rule="shop.example.com/*=shop-api:80" --dry-run=client -o yaml
 ```
 
 ```output
-request                                    routed to      matched
-------------------------------------------------------------------------
-shop.example.com/                          shop-web       1
-shop.example.com/about                     shop-web       1
-shop.example.com/api                       shop-api       2
-shop.example.com/api/users                 shop-api       2
-shop.example.com/api/v2/users              shop-api-v2    3
-shop.example.com/apifoo                    shop-web       1
-shop.example.com/health                    shop-probe     2
-shop.example.com/health/deep               shop-web       1
-admin.example.com/settings                 shop-admin     1
-other.example.com/                         404 (no rule)  0
-
-Note /apifoo -> shop-web, not shop-api: Prefix matches whole
-segments, so /api never matches /apifoo.
-Note /health/deep -> shop-web too: the /health rule is Exact,
-so it covers that one path and nothing underneath it.
+$ kubectl create ingress shop --rule="shop.example.com/*=shop-api:80" --dry-run=client -o yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  creationTimestamp: null
+  name: shop
+spec:
+  rules:
+  - host: shop.example.com
+    http:
+      paths:
+      - backend:
+          service:
+            name: shop-api
+            port:
+              number: 80
+        path: /
+        pathType: Prefix
+status:
+  loadBalancer: {}
 ```
+
+Note what `/*` in the rule became: `path: /` with `pathType: Prefix`. kubectl
+turned the shorthand into the two fields the API takes, choosing the prefix match
+that makes sub-paths work.
+
+The nesting is worth reading once. A rule has a host, a host has paths, and each
+path has a `backend.service.name` and a `backend.service.port.number`.
+
+That depth is why Ingress manifests are so often wrong by one indent level.
+
+An Ingress also does nothing on its own. It is a description that an ingress
+controller reads, so with no controller installed the object exists and no
+traffic is routed.
 
 Three results in that table are the ones worth remembering.
 
@@ -376,10 +364,11 @@ production that header comes from DNS; while testing, pass it yourself.
 **"502 Bad Gateway."**
 
 The controller matched a rule and could not reach the backend.
-`kubectl describe ingress` shows the resolved endpoints — if they are empty, it
-is a Service selector problem, so go back to `kubectl get endpoints`. If they are
-present, the port is usually wrong: the Ingress names the **Service** port, not
-the container port.
+`kubectl describe ingress` shows the resolved endpoints. If they are empty, it is
+a Service selector problem, so go back to `kubectl get endpoints`.
+
+If they are present, the port is usually wrong. The Ingress names the **Service**
+port, not the container port.
 
 **"The certificate is not issued."**
 

@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 44
-runtime: python
-version: Python 3.13
+runtime: kubectl
+version: kubectl 1.32
 tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A namespace groups objects and scopes their names, so two teams can both have a service called api. A ResourceQuota caps what a namespace may request in total, a LimitRange supplies per-pod defaults, and RBAC decides which accounts may perform which verbs on which resources.
 faq:
   - question: Does a namespace isolate anything by itself?
@@ -172,9 +172,9 @@ useful thing here: when a deploy starts failing, it tells you which dimension ra
 out.
 :::
 
-`services.loadbalancers: "1"` is worth noticing — quotas cap *object counts* as well
-as compute, which is how you stop a team accidentally creating twelve cloud load
-balancers.
+`services.loadbalancers: "1"` is worth noticing. Quotas cap *object counts* as
+well as compute. That is how you stop a team creating twelve cloud load
+balancers by accident.
 
 :::warning
 Once a quota caps `requests.cpu` or `requests.memory`, every pod in that namespace
@@ -353,114 +353,77 @@ Admission is two independent gates: RBAC decides whether you may *ask*, and the
 quota decides whether the cluster can *afford* it. Running both over a set of
 requests shows where each one bites:
 
-```python
-# --- the quota gate ---
-quota = {"requests.cpu": 4000, "requests.memory": 8192, "pods": 20}   # millicores, Mi
-used  = {"requests.cpu": 1200, "requests.memory": 2304, "pods": 7}
+There is no cluster here, so admission is a worked example. A quota of
+`requests.cpu: 4000m` and `pods: 20`, with 7 pods and 1200m already in use:
 
-limitrange_defaults = {"cpu": 100, "memory": 128}
+```text
+   request              decision
+   ----------------------------------------------------------
+   shop-web   x3        admitted
+   shop-worker x2       admitted (defaults supplied by LimitRange)
+   shop-batch x8        REFUSED: requests.cpu 1200 + 3200 > 4000
+   shop-many  x14       REFUSED: pods 7 + 14 > 20
+```
 
-def admit(name, replicas, cpu, memory):
-    """Would this Deployment's pods be admitted?"""
-    if cpu is None or memory is None:
-        if limitrange_defaults:
-            cpu = cpu if cpu is not None else limitrange_defaults["cpu"]
-            memory = memory if memory is not None else limitrange_defaults["memory"]
-            note = "(defaults from LimitRange)"
-        else:
-            return False, "forbidden: must specify requests", ""
-    else:
-        note = ""
-    wants = {"requests.cpu": cpu * replicas,
-             "requests.memory": memory * replicas,
-             "pods": replicas}
-    for key, amount in wants.items():
-        if used[key] + amount > quota[key]:
-            return False, f"exceeded quota on {key}: " \
-                          f"{used[key]}+{amount} > {quota[key]}", note
-    return True, "admitted", note
+A quota is checked at **admission**, so the refusal arrives when the pod is
+created, not later.
 
-requests = [
-    ("shop-web",     3, 200, 256),
-    ("shop-worker",  2, None, None),     # declares nothing
-    ("shop-batch",   8, 400, 512),       # too much cpu
-    ("shop-many",   14, 10,  16),        # too many pods
-]
+:::warning
+Once a ResourceQuota sets `requests.cpu`, every pod in that namespace **must**
+declare one. A pod with no requests is refused outright unless a `LimitRange`
+supplies a default, which is why the two are almost always deployed together.
+:::
 
-print("quota gate")
-for name, replicas, cpu, memory in requests:
-    ok, reason, note = admit(name, replicas, cpu, memory)
-    mark = "OK " if ok else "NO "
-    print(f"  {mark} {name:12} x{replicas:<3} {reason} {note}")
+RBAC is the same shape of rule. A Role lists verbs and resources, a RoleBinding
+attaches it to a subject, and anything not listed is denied. There is no deny
+rule, because there is nothing to deny.
 
-print(f"\n  without a LimitRange, shop-worker would be refused instead,")
-print(f"  and the message appears on the ReplicaSet, not the Deployment")
+The objects are verifiable locally:
 
-# --- the RBAC gate ---
-# The deploy-manager Role from above, exactly as written.
-role_rules = [
-    {"apiGroups": ["apps"], "resources": ["deployments"],
-     "verbs": ["get", "list", "watch", "create", "update", "patch"]},
-    {"apiGroups": [""], "resources": ["pods", "pods/log"],
-     "verbs": ["get", "list", "watch"]},
-    {"apiGroups": [""], "resources": ["configmaps"],
-     "verbs": ["get", "list"]},
-]
-
-def can_i(verb, resource, group=""):
-    for rule in role_rules:
-        if group not in rule["apiGroups"] and "*" not in rule["apiGroups"]:
-            continue
-        if resource not in rule["resources"] and "*" not in rule["resources"]:
-            continue
-        if verb in rule["verbs"] or "*" in rule["verbs"]:
-            return True
-    return False
-
-checks = [
-    ("create", "deployments", "apps"),
-    ("delete", "deployments", "apps"),
-    ("get",    "pods",        ""),
-    ("get",    "pods/log",    ""),
-    ("list",   "configmaps",  ""),
-    ("delete", "configmaps",  ""),
-    ("get",    "secrets",     ""),
-]
-
-print("\nRBAC gate -- kubectl auth can-i")
-for verb, resource, group in checks:
-    allowed = "yes" if can_i(verb, resource, group) else "no"
-    shown = f"{resource}.{group}" if group else resource
-    print(f"  {verb:7} {shown:20} {allowed}")
-
-print("\nRBAC is purely additive: there is no 'deny' rule, so a permission")
-print("is granted if ANY binding allows it. Removing access means removing")
-print("the binding, never adding a deny.")
+```kubectl
+kubectl create namespace shop --dry-run=client -o yaml
+kubectl create quota shop-quota --hard=cpu=2,memory=4Gi,pods=10 --dry-run=client -o yaml
+kubectl create serviceaccount shop-api --dry-run=client -o yaml
 ```
 
 ```output
-quota gate
-  OK  shop-web     x3   admitted
-  OK  shop-worker  x2   admitted (defaults from LimitRange)
-  NO  shop-batch   x8   exceeded quota on requests.cpu: 1200+3200 > 4000
-  NO  shop-many    x14  exceeded quota on pods: 7+14 > 20
-
-  without a LimitRange, shop-worker would be refused instead,
-  and the message appears on the ReplicaSet, not the Deployment
-
-RBAC gate -- kubectl auth can-i
-  create  deployments.apps     yes
-  delete  deployments.apps     no
-  get     pods                 yes
-  get     pods/log             yes
-  list    configmaps           yes
-  delete  configmaps           no
-  get     secrets              no
-
-RBAC is purely additive: there is no 'deny' rule, so a permission
-is granted if ANY binding allows it. Removing access means removing
-the binding, never adding a deny.
+$ kubectl create namespace shop --dry-run=client -o yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  creationTimestamp: null
+  name: shop
+spec: {}
+status: {}
+$ kubectl create quota shop-quota --hard=cpu=2,memory=4Gi,pods=10 --dry-run=client -o yaml
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  creationTimestamp: null
+  name: shop-quota
+spec:
+  hard:
+    cpu: "2"
+    memory: 4Gi
+    pods: "10"
+status: {}
+$ kubectl create serviceaccount shop-api --dry-run=client -o yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  creationTimestamp: null
+  name: shop-api
 ```
+
+Three objects, no cluster. Note that `quota` renders its numbers as **strings**:
+`cpu: "2"` and `pods: "10"`.
+
+Kubernetes quantities are strings, which is why an unquoted number in a
+hand-written quota is a frequent complaint.
+
+`kubectl create role` is the one generator here that does **not** work offline.
+It contacts the API server to resolve `--resource=pods` to an API group, so the
+Role manifest below is hand-written.
 
 Three things that output settles.
 
@@ -508,8 +471,10 @@ subject from it.
 **"Deleting a namespace is stuck in `Terminating`."**
 
 Something in it has a finalizer that is not completing, often a custom resource
-whose controller is gone. `kubectl get all -n <ns>` and
-`kubectl api-resources --verbs=list --namespaced -o name` to find what remains.
+whose controller is gone.
+
+Find what remains with `kubectl get all -n <ns>`, then
+`kubectl api-resources --verbs=list --namespaced -o name`.
 :::warning
 Forcibly clearing finalizers is a last resort and leaves orphaned cloud resources
 behind.
@@ -517,9 +482,8 @@ behind.
 
 **"Staging reached production and nobody noticed."**
 
-Namespaces do not isolate the network. Add a NetworkPolicy, and confirm your CNI
-actually enforces it — test it with a pod rather than trusting that the object
-exists.
+Namespaces do not isolate the network. Add a NetworkPolicy, then confirm your CNI
+enforces it. Test with a pod rather than trusting that the object exists.
 
 **"Which ServiceAccount is my pod using?"**
 
@@ -558,10 +522,9 @@ They see it only by looking one level down:
 reports nothing useful, which is why this wastes so much time.
 
 Two fixes, and you want both. Add a **LimitRange** with `defaultRequest`, so
-manifests that omit resources still get sensible values — that solves it for
-everyone, not just this team. And set requests explicitly in the Deployment,
-because the right value for *this* workload is a decision somebody should make
-rather than inherit from a namespace default.
+manifests that omit resources still get sensible values. That solves it for
+everyone, not just this team. Then set requests explicitly in the Deployment. The right value for *this*
+workload is a decision somebody should make, not inherit.
 
 :::keypoints
 - A namespace scopes **names** and gives the other two something to attach to. It enforces nothing by itself.

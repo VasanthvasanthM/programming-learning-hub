@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 36
-runtime: python
-version: Python 3.13
+runtime: kubectl
+version: kubectl 1.32
 tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: A ConfigMap holds non-secret configuration and a Secret holds sensitive values. Both can be consumed as environment variables or mounted as files. A Secret is only base64-encoded, not encrypted, so anyone who can read it in the API has the plain value.
 faq:
   - question: Is a Kubernetes Secret encrypted?
@@ -285,78 +285,56 @@ This is the most important thing on the page, and the most widely
 misunderstood. A Secret's values are base64. Base64 is reversible by anyone, with
 no key.
 
-```python
-import base64
+This one needs no cluster at all. The generator prints exactly what the object
+will store, so the claim can be checked directly:
 
-# Exactly what kubectl get secret -o yaml shows you.
-secret_yaml_data = {
-    "DATABASE_PASSWORD": "cFY4eFEybUw5dFJ3",
-    "STRIPE_API_KEY": "c2tfbGl2ZV80RHQwbEYyeFFhSjltQjd2",
-}
-
-print("what the object stores:\n")
-for key, encoded in secret_yaml_data.items():
-    print(f"  {key:18} {encoded}")
-
-print("\nwhat anyone who can read it sees, with no key and no password:\n")
-for key, encoded in secret_yaml_data.items():
-    plain = base64.b64decode(encoded).decode()
-    print(f"  {key:18} {plain}")
-
-print("\nand it round-trips both ways, which is what 'encoding' means:")
-value = "pV8xQ2mL9tRw"
-encoded = base64.b64encode(value.encode()).decode()
-print(f"  encode('{value}') -> {encoded}")
-print(f"  decode('{encoded}') -> {base64.b64decode(encoded).decode()}")
-print(f"  survives a round trip: {base64.b64decode(encoded).decode() == value}")
-
-print()
-print("Compare what each object type actually protects:\n")
-protections = {
-    "hidden from kubectl describe":       {"ConfigMap": False, "Secret": True},
-    "hidden from kubectl get -o yaml":    {"ConfigMap": False, "Secret": False},
-    "encrypted in etcd by default":       {"ConfigMap": False, "Secret": False},
-    "kept out of node disk where possible": {"ConfigMap": False, "Secret": True},
-    "covered by separate RBAC rules":     {"ConfigMap": True,  "Secret": True},
-}
-print(f"{'':40} {'ConfigMap':>10} {'Secret':>8}")
-for claim, values in protections.items():
-    fmt = lambda v: "yes" if v else "no"
-    print(f"{claim:40} {fmt(values['ConfigMap']):>10} {fmt(values['Secret']):>8}")
-
-print()
-print("So a Secret buys you RBAC separation and less accidental exposure.")
-print("It does not buy you secrecy from anyone who can read the object.")
+```kubectl
+kubectl create configmap shop-config --from-literal=LOG_LEVEL=debug --from-literal=REGION=eu-west-1 --dry-run=client -o yaml
+kubectl create secret generic shop-db --from-literal=password=hunter2 --dry-run=client -o yaml
 ```
 
 ```output
-what the object stores:
-
-  DATABASE_PASSWORD  cFY4eFEybUw5dFJ3
-  STRIPE_API_KEY     c2tfbGl2ZV80RHQwbEYyeFFhSjltQjd2
-
-what anyone who can read it sees, with no key and no password:
-
-  DATABASE_PASSWORD  pV8xQ2mL9tRw
-  STRIPE_API_KEY     sk_live_4Dt0lF2xQaJ9mB7v
-
-and it round-trips both ways, which is what 'encoding' means:
-  encode('pV8xQ2mL9tRw') -> cFY4eFEybUw5dFJ3
-  decode('cFY4eFEybUw5dFJ3') -> pV8xQ2mL9tRw
-  survives a round trip: True
-
-Compare what each object type actually protects:
-
-                                          ConfigMap   Secret
-hidden from kubectl describe                     no      yes
-hidden from kubectl get -o yaml                  no       no
-encrypted in etcd by default                     no       no
-kept out of node disk where possible             no      yes
-covered by separate RBAC rules                  yes      yes
-
-So a Secret buys you RBAC separation and less accidental exposure.
-It does not buy you secrecy from anyone who can read the object.
+$ kubectl create configmap shop-config --from-literal=LOG_LEVEL=debug --from-literal=REGION=eu-west-1 --dry-run=client -o yaml
+apiVersion: v1
+data:
+  LOG_LEVEL: debug
+  REGION: eu-west-1
+kind: ConfigMap
+metadata:
+  creationTimestamp: null
+  name: shop-config
+$ kubectl create secret generic shop-db --from-literal=password=hunter2 --dry-run=client -o yaml
+apiVersion: v1
+data:
+  password: aHVudGVyMg==
+kind: Secret
+metadata:
+  creationTimestamp: null
+  name: shop-db
 ```
+
+Look at the Secret. `password: aHVudGVyMg==` is `hunter2` in base64, and
+base64 has no key — anyone who can read the object can read the value.
+
+| | ConfigMap | Secret |
+| --- | --- | --- |
+| Stored as | Plain text under `data:` | **base64** under `data:` |
+| Encrypted at rest | No | Only if the cluster enables it |
+| Readable by anyone with get access | Yes | Yes |
+
+:::warning
+base64 is an **encoding**, not encryption. `echo aHVudGVyMg== | base64 -d`
+prints `hunter2` on any machine. A Secret is a Secret because of RBAC and
+encryption-at-rest, not because of the encoding.
+:::
+
+:::note
+`stringData:` takes plain text and lets the API server encode it. That is what
+`--from-literal` used above.
+
+A hand-written manifest using `data:` must supply base64 itself. Getting that
+wrong is a common cause of a pod starting with an empty variable.
+:::
 
 :::warning
 Read that table rather than the name of the object. A Secret is not secret from
@@ -416,9 +394,10 @@ Events:
   Warning  Failed  12s  kubelet  Error: configmap "shop-config" not found
 ```
 
-The reference names something that does not exist — a typo, or the wrong
-namespace, since ConfigMaps and Secrets are namespaced and never shared across
-namespaces. Mark it `optional: true` if the pod should start regardless.
+The reference names something that does not exist: a typo, or the wrong
+namespace. ConfigMaps and Secrets are namespaced and never shared across them.
+
+Mark it `optional: true` if the pod should start regardless.
 
 **"I changed the Secret and nothing happened."**
 
@@ -468,15 +447,16 @@ Duplicate it, or use a tool that replicates it for you.
 A colleague says "the password is safe, it is in a Secret and base64-encoded".
 What do you tell them, and what would actually make it safe?
 
-Base64 is an encoding, not encryption — `base64 -d` reverses it with no key, so
-anyone who can run `kubectl get secret` in that namespace has the password. The
-encoding exists so that binary values survive YAML, not to protect anything.
+Base64 is an encoding, not encryption. `base64 -d` reverses it with no key, so
+anyone who can run `kubectl get secret` in that namespace has the password.
+
+The encoding exists so binary values survive YAML, not to protect anything.
 
 What genuinely helps is three separate things. **Encryption at rest** in etcd, so
 a stolen backup is not a list of credentials. **RBAC** that does not hand out
 `get` on secrets, since that permission is equivalent to the values themselves.
-And for anything high-value, an **external secret manager**, so the cluster holds
-a reference and the audit trail of who read what lives somewhere that records it.
+And for anything high-value, an **external secret manager**. The cluster then
+holds only a reference, and the audit trail lives somewhere that records it.
 
 The useful framing for the conversation: a Secret is about *access control*, not
 *secrecy*. It gives you a separate object to write rules about — which is worth
