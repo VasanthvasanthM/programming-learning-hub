@@ -31,6 +31,7 @@
  * example in two. Everything before the first marker is directives:
  *
  *   // route: /blog/hello     which route to render (default `/`)
+ *   // query: q=socks&page=2   the searchParams to render with (default none)
  *
  * THREE MODES, AND THE DEFAULT RUNS NO BUILD
  *
@@ -211,6 +212,14 @@ const FILE_MARKER = /^\/\/\s*file:\s*(\S+)\s*$/;
 const ROUTE_MARKER = /^\/\/\s*route:\s*(\S+)\s*$/;
 
 /**
+ * `// query: q=socks&page=2` — the search parameters mode 1 renders with.
+ *
+ * Without this a page reading `searchParams` could only ever show its
+ * fallbacks, which is the one thing such a page must not do.
+ */
+const QUERY_MARKER = /^\/\/\s*query:\s*(\S+)\s*$/;
+
+/**
  * Split one block into the project it describes.
  *
  * Paths are validated rather than trusted: this writes files to disk, and a
@@ -220,6 +229,7 @@ function parseExample(source) {
   const lines = source.replace(/\r\n/g, '\n').split('\n');
   const files = [];
   let route = '/';
+  let query = {};
   let current = null;
 
   for (const line of lines) {
@@ -238,6 +248,17 @@ function parseExample(source) {
       const declared = ROUTE_MARKER.exec(line);
       if (declared) {
         route = declared[1];
+        continue;
+      }
+      const declaredQuery = QUERY_MARKER.exec(line);
+      if (declaredQuery) {
+        // Repeated keys become an array, exactly as Next hands them over.
+        for (const [key, value] of new URLSearchParams(declaredQuery[1])) {
+          const existing = query[key];
+          if (existing === undefined) query[key] = value;
+          else if (Array.isArray(existing)) existing.push(value);
+          else query[key] = [existing, value];
+        }
         continue;
       }
       // Anything else before the first marker is a comment or a blank line.
@@ -269,7 +290,7 @@ function parseExample(source) {
     file.code = `${file.lines.join('\n').replace(/^\n+/, '').replace(/\s+$/, '')}\n`;
   }
 
-  return { files, route };
+  return { files, route, query };
 }
 
 /** Write the parsed project into a directory. */
@@ -571,7 +592,7 @@ function compile(work, entry) {
  * 15 and later. An example that awaits them is correct, and one that reads
  * them synchronously should fail here exactly as it fails in a real project.
  */
-function harnessSource({ page, levels, params, notFound }) {
+function harnessSource({ page, levels, params, notFound, query = {} }) {
   const strip = (path) => path.replace(/\.tsx$/, '');
   const imports = [
     "import { createElement, Suspense } from 'react';",
@@ -606,6 +627,7 @@ function harnessSource({ page, levels, params, notFound }) {
   return `${imports.join('\n')}
 
 const params = ${JSON.stringify(params)};
+const query = ${JSON.stringify(query)};
 
 async function main() {
   const shared = { params: Promise.resolve(params) };
@@ -614,7 +636,7 @@ async function main() {
   // error in the HARNESS rather than in the example.
   let tree: unknown = createElement(Page as never, {
     ...shared,
-    searchParams: Promise.resolve({}),
+    searchParams: Promise.resolve(query),
   } as never);
 ${wrap.join('\n')}
 
@@ -684,23 +706,24 @@ main().catch(rescue);
  * Those are the mechanism a streaming lesson is about, so they stay exactly as
  * React wrote them.
  *
- * Matched on the runtime's own globals ($RB, $RC, $RT, $RV) rather than on
+ * Matched on the runtime's own globals ($RB, $RC, $RT, $RV, plus
+ * $$reactFormReplay for the <form action={fn}> shim) rather than on
  * "any script", so a script an example writes itself is left alone.
  */
 function maskHydrationRuntime(html) {
   return html.replace(/<script(?: id="_R_")?>((?:(?!<\/script>)[\s\S])*)<\/script>/g, (whole, body) =>
-    /\$R[BCTV]|\$RC\(|requestAnimationFrame\(function\(\)\{\$RT/.test(body)
+    /\$R[BCTV]|\$RC\(|requestAnimationFrame\(function\(\)\{\$RT|\$\$reactFormReplay/.test(body)
       ? '<script>[react hydration runtime]</script>'
       : whole,
   );
 }
 
 function renderOnServer(work, source) {
-  const { files, route } = parseExample(source);
+  const { files, route, query } = parseExample(source);
   writeProject(work, files);
 
   const resolved = resolveRoute(files, route);
-  writeFileSync(join(work, 'harness.tsx'), harnessSource(resolved), 'utf8');
+  writeFileSync(join(work, 'harness.tsx'), harnessSource({ ...resolved, query }), 'utf8');
 
   const built = compile(work, 'harness.tsx');
   // Node decides module format from the extension plus the nearest
