@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: D · CI/CD
 order: 30
-runtime: python
-version: Python 3.13
+runtime: bash
+version: bash 5.2
 tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A skipped step counts as success, continue-on-error turns a failure into a pass, and a test runner that finds no tests exits zero. All three produce a green check mark with nothing verified, so the only reliable signal is a count of assertions actually executed.
 faq:
   - question: Does a skipped step fail the job?
@@ -63,81 +63,87 @@ to the run. `skipped` is not a failure at any level, and `continue-on-error`
 rewrites `failure` to `success` before the roll-up. Here is that audit over five
 runs that all reported success:
 
-```python
-runs = [
-    # label                          cond   exit  swallow  executed  failed
-    ("tests ran and passed",         True,     0,   False,     418,      0),
-    ("step skipped by if:",          False, None,   False,       0,      0),
-    ("failure swallowed",            True,     1,    True,     418,      3),
-    ("runner found no test files",   True,     0,   False,       0,      0),
-    ("piped to tee, no pipefail",    True,     0,   False,     418,      3),
-]
+Four of those are plain shell, so here they are for real. Every command below
+reports success:
 
-def conclusion(cond, exit_code, swallow):
-    """How Actions decides a step's conclusion."""
-    if not cond:
-        return "skipped"          # not a failure at any level
-    if exit_code == 0:
-        return "success"
-    return "success" if swallow else "failure"
+```shell
+#!/usr/bin/env bash
+# Four ways a pipeline step reports success while proving nothing.
 
-print(f"{'run':30} {'step':9} {'job':8} {'ran':>5}  {'failed':>6}  verdict")
-print("-" * 78)
+echo "--- 1. the failure is swallowed by || true ---"
+false || true
+echo "exit after '|| true':        $?"
 
-green_but_empty = 0
-green_but_broken = 0
+echo
+echo "--- 2. the failure is hidden by a pipe ---"
+false | tee build.log > /dev/null
+echo "exit of 'false | tee':       $?"
 
-for label, cond, exit_code, swallow, executed, failed in runs:
-    step = conclusion(cond, exit_code, swallow)
-    # A skipped step still rolls up to a passing job.
-    job = "failure" if step == "failure" else "success"
-    if job == "success" and executed == 0:
-        verdict = "GREEN, nothing verified"
-        green_but_empty += 1
-    elif job == "success" and failed > 0:
-        verdict = "GREEN, failures hidden"
-        green_but_broken += 1
-    else:
-        verdict = "green, genuinely"
-    shown = "-" if exit_code is None else exit_code
-    print(f"{label:30} {step:9} {job:8} {executed:>5}  {failed:>6}  {verdict}")
+set -o pipefail
+false | tee build.log > /dev/null
+echo "exit with pipefail set:      $?"
+set +o pipefail
 
-print()
-print(f"{len(runs)} runs, {sum(1 for r in runs if conclusion(r[1], r[2], r[3]) != 'failure')} green")
-print(f"  {green_but_empty} verified nothing")
-print(f"  {green_but_broken} had failing assertions behind the tick")
-print(f"  {len(runs) - green_but_empty - green_but_broken} actually proved something")
+echo
+echo "--- 3. the test runner matched no files ---"
+matched=$(find . -name '*_test.sh' | wc -l)
+echo "test files found:            $matched"
+if [ "$matched" -eq 0 ]; then
+  echo "ran 0 tests"
+fi
+echo "exit of the 'test' step:     $?"
 
-print()
-# The same roll-up at workflow level: a run where every job is skipped.
-jobs = {"build": "skipped", "test": "skipped", "deploy": "skipped"}
-run_conclusion = "failure" if "failure" in jobs.values() else "success"
-print("a run where every job was skipped:")
-for name, state in jobs.items():
-    print(f"  {name:8} {state}")
-print(f"  run      {run_conclusion}   <- this is what the branch protection rule sees")
+echo
+echo "--- 4. the step was skipped entirely ---"
+run_tests=false
+if [ "$run_tests" = true ]; then
+  echo "running tests"
+fi
+echo "exit of the skipped step:    $?"
 ```
 
 ```output
-run                            step      job        ran  failed  verdict
-------------------------------------------------------------------------------
-tests ran and passed           success   success    418       0  green, genuinely
-step skipped by if:            skipped   success      0       0  GREEN, nothing verified
-failure swallowed              success   success    418       3  GREEN, failures hidden
-runner found no test files     success   success      0       0  GREEN, nothing verified
-piped to tee, no pipefail      success   success    418       3  GREEN, failures hidden
+--- 1. the failure is swallowed by || true ---
+exit after '|| true':        0
 
-5 runs, 5 green
-  2 verified nothing
-  2 had failing assertions behind the tick
-  1 actually proved something
+--- 2. the failure is hidden by a pipe ---
+exit of 'false | tee':       0
+exit with pipefail set:      1
 
-a run where every job was skipped:
-  build    skipped
-  test     skipped
-  deploy   skipped
-  run      success   <- this is what the branch protection rule sees
+--- 3. the test runner matched no files ---
+test files found:            0
+ran 0 tests
+exit of the 'test' step:     0
+
+--- 4. the step was skipped entirely ---
+exit of the skipped step:    0
+$ echo $?
+0
 ```
+
+Every one of those exit codes is `0`, and the script as a whole exits `0`.
+A pipeline running any of them reports a green tick.
+
+| What happened | Exit code | What was verified |
+| --- | --- | --- |
+| `false \|\| true` | 0 | Nothing. The failure was swallowed deliberately |
+| `false \| tee build.log` | 0 | Nothing. Only `tee`'s exit code was reported |
+| The same, with `set -o pipefail` | **1** | The failure is visible again |
+| A runner that matched 0 test files | 0 | Nothing. It had nothing to run |
+| A step skipped by a condition | 0 | Nothing. It never ran |
+
+:::warning
+The pipe case is the one that catches people, because adding `| tee` to keep
+a log silently discards the exit code of the command you care about. Only the
+last stage of a pipeline is reported unless `pipefail` is set.
+:::
+
+:::tip
+The fix for all four is the same shape: make the pipeline assert something
+positive rather than merely not fail. A test count, a coverage floor, an
+artefact that must exist. "Did not fail" and "passed" are different claims,
+and only one of them is worth a tick.
+:::
 
 Only one of those five runs proved anything. Two reported success having executed
 zero assertions, and two reported success while assertions were failing inside

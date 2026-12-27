@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: D · CI/CD
 order: 29
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A matrix is the cartesian product of its lists, so two keys with three values each become nine jobs. exclude removes combinations from that product and include adds or extends entries afterwards, which is why include can both expand existing jobs and append new ones.
 faq:
   - question: How many jobs does a matrix create?
@@ -26,6 +23,15 @@ faq:
 One job definition, many runners. A matrix is how you test three Node versions
 on three operating systems without writing nine jobs — and how people
 accidentally start 48 runners for a small change.
+
+:::note
+There is no captured output on this page. A GitHub Actions run needs GitHub, so
+nothing here can be executed locally.
+
+The tables below are worked examples, and the workflow files and logs are
+transcripts. Where a claim comes down to plain shell behaviour it is shown for
+real instead — see the green-pipeline lesson, which runs its exit codes.
+:::
 
 On this page you will learn how to:
 
@@ -131,74 +137,10 @@ removes `exclude` matches, and *then* applies `include` — which is why `includ
 can both decorate an existing job and create one that the product never
 contained.
 
-```python
-from itertools import product
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-base = {
-    "os":   ["ubuntu-latest", "windows-latest", "macos-latest"],
-    "node": [18, 20, 22],
-}
-
-exclude = [
-    {"os": "macos-latest",   "node": 18},
-    {"os": "windows-latest", "node": 18},
-]
-
-include = [
-    {"os": "ubuntu-latest", "node": 22, "coverage": True},      # matches an existing job
-    {"os": "ubuntu-latest", "node": 23, "experimental": True},  # matches nothing
-]
-
-# 1. The cartesian product, in the order Actions produces it.
-keys = list(base)
-jobs = [dict(zip(keys, values)) for values in product(*base.values())]
-print(f"1. product of {' x '.join(f'{k}({len(v)})' for k, v in base.items())}"
-      f" = {len(jobs)} jobs")
-
-# 2. exclude removes any job matching every key given.
-def excluded(job):
-    return any(all(job.get(k) == v for k, v in rule.items()) for rule in exclude)
-
-jobs = [j for j in jobs if not excluded(j)]
-print(f"2. after exclude          = {len(jobs)} jobs")
-
-# 3. include runs last: extend a matching job, or append a new one.
-for rule in include:
-    original = {k: v for k, v in rule.items() if k in keys}
-    matched = [j for j in jobs if all(j.get(k) == v for k, v in original.items())]
-    if matched:
-        for j in matched:
-            j.update(rule)
-    else:
-        jobs.append(rule)
-print(f"3. after include          = {len(jobs)} jobs")
-
-print()
-print("the actual job list:")
-for j in jobs:
-    extras = {k: v for k, v in j.items() if k not in keys}
-    tail = f"   + {extras}" if extras else ""
-    print(f"  test ({j['os']}, {j['node']}){tail}")
-
-print()
-# What fail-fast does to that list when one job fails.
-failing = {"os": "windows-latest", "node": 22}
-runtimes = {"ubuntu-latest": 70, "macos-latest": 120, "windows-latest": 225}
-fails_at = 48  # seconds into the windows/22 job
-
-print("if", f"test ({failing['os']}, {failing['node']})", f"fails at {fails_at}s:")
-for mode, keep in [("fail-fast: true (default)", False), ("fail-fast: false", True)]:
-    finished = sum(
-        1 for j in jobs
-        if keep or runtimes[j["os"]] <= fails_at or (j["os"], j["node"]) == (failing["os"], failing["node"])
-    )
-    print(f"  {mode:26} {finished}/{len(jobs)} jobs report a result")
-print()
-print("the difference is how many broken combinations you learn about")
-print("per push -- one, or all of them.")
-```
-
-```output
+```text
 1. product of os(3) x node(3) = 9 jobs
 2. after exclude          = 7 jobs
 3. after include          = 8 jobs

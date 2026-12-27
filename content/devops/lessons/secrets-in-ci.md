@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: D · CI/CD
 order: 27
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: Store secrets in the repository or environment settings and read them as secrets.NAME. A pull request from a fork gets no secrets at all, which is deliberate. Prefer OIDC over long-lived cloud keys, and never check out untrusted code under pull_request_target.
 faq:
   - question: Why can a contributor's pull request not read our secrets?
@@ -26,6 +23,15 @@ faq:
 CI needs credentials: a registry password, a cloud key, a deploy token. It also
 runs code that strangers can propose. Those two facts are in tension, and the
 rules GitHub applies follow from it.
+
+:::note
+There is no captured output on this page. A GitHub Actions run needs GitHub, so
+nothing here can be executed locally.
+
+The tables below are worked examples, and the workflow files and logs are
+transcripts. Where a claim comes down to plain shell behaviour it is shown for
+real instead — see the green-pipeline lesson, which runs its exit codes.
+:::
 
 On this page you will learn how to:
 
@@ -151,66 +157,10 @@ past the log masking, because the base64 of a secret is not the secret.
 
 So GitHub varies what a run receives by **who it came from**:
 
-```python
-# What a workflow run can reach, by the event that started it.
-contexts = {
-    "push to main (maintainer)": {
-        "secrets": True, "token": "write", "code": "repository",
-        "note": "fully trusted",
-    },
-    "pull_request from a branch in the repo": {
-        "secrets": True, "token": "write", "code": "repository",
-        "note": "the author already has write access",
-    },
-    "pull_request from a FORK": {
-        "secrets": False, "token": "read", "code": "the fork",
-        "note": "untrusted code, so no credentials",
-    },
-    "pull_request_target from a FORK": {
-        "secrets": True, "token": "write", "code": "the BASE repo",
-        "note": "DANGEROUS if you check out the fork's code",
-    },
-    "workflow_dispatch": {
-        "secrets": True, "token": "write", "code": "repository",
-        "note": "a human with access triggered it",
-    },
-    "schedule": {
-        "secrets": True, "token": "write", "code": "default branch",
-        "note": "default branch only",
-    },
-}
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-print(f"{'event':44} {'secrets':>8} {'token':>6}  code that runs")
-print("-" * 92)
-for event, c in contexts.items():
-    print(f"{event:44} {('yes' if c['secrets'] else 'NO'):>8} "
-          f"{c['token']:>6}  {c['code']}")
-
-print()
-print("why each one is set that way:")
-for event, c in contexts.items():
-    print(f"  {event:44} {c['note']}")
-
-print()
-
-# The exfiltration that log masking does not stop.
-secret = "ghp_4Dt0lF2xQaJ9mB7vK1pZcR8y"
-import base64
-leaked = base64.b64encode(secret.encode()).decode()
-print("why a fork gets nothing, concretely. A pull request could add:")
-print('    run: echo "${{ secrets.DEPLOY_TOKEN }}" | base64')
-print()
-print(f"  the secret            {secret}")
-print(f"  what the log shows    {'*' * len(secret)}   (masked)")
-print(f"  what base64 shows     {leaked}")
-print(f"  reversible?           {base64.b64decode(leaked).decode() == secret}")
-print()
-print("GitHub masks exact matches of the value. It cannot mask every")
-print("transformation of it -- so the only safe answer for untrusted code")
-print("is to supply no secret at all.")
-```
-
-```output
+```text
 event                                         secrets  token  code that runs
 --------------------------------------------------------------------------------------------
 push to main (maintainer)                         yes  write  repository

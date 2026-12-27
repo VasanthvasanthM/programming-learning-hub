@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: D · CI/CD
 order: 28
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A cache is keyed by a hash of your lockfile, so an exact key match restores it and a changed lockfile misses. restore-keys give a partial fallback from an older cache, which is faster than nothing but still requires the install step to reconcile the difference.
 faq:
   - question: Why does my build still install everything when the cache restored?
@@ -27,6 +24,15 @@ Installing dependencies is usually the slowest step in a pipeline and the one
 that changes least often. Caching it is the single biggest speedup available —
 and the mechanism has one behaviour that makes it look broken when it is working
 as designed.
+
+:::note
+There is no captured output on this page. A GitHub Actions run needs GitHub, so
+nothing here can be executed locally.
+
+The tables below are worked examples, and the workflow files and logs are
+transcripts. Where a claim comes down to plain shell behaviour it is shown for
+real instead — see the green-pipeline lesson, which runs its exit codes.
+:::
 
 On this page you will learn how to:
 
@@ -127,68 +133,10 @@ unreliable.
 
 Here is that resolution run over a sequence of commits:
 
-```python
-import hashlib
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def hash_files(content):
-    """What hashFiles() does: a hash of the file contents."""
-    return hashlib.sha256(content.encode()).hexdigest()[:16]
-
-# Caches already stored, newest first.
-stored = [
-    "Linux-node-" + hash_files("lockfile-v2"),
-    "Linux-node-" + hash_files("lockfile-v1"),
-    "Windows-node-" + hash_files("lockfile-v2"),
-]
-
-def lookup(key, restore_keys):
-    """actions/cache: exact key first, then each restore-key as a prefix."""
-    if key in stored:
-        return "HIT", key, "restored exactly; nothing new is saved"
-    for prefix in restore_keys:
-        for candidate in stored:
-            if candidate.startswith(prefix):
-                return "partial", candidate, "restored from an older cache"
-    return "MISS", None, "nothing restored; a new cache is saved at the end"
-
-scenarios = [
-    ("lockfile unchanged",        "lockfile-v2", "Linux"),
-    ("lockfile edited",           "lockfile-v3", "Linux"),
-    ("a different runner OS",     "lockfile-v2", "macOS"),
-    ("back to an older lockfile", "lockfile-v1", "Linux"),
-]
-
-print(f"{'situation':28} {'result':9} restored from")
-print("-" * 74)
-for label, lockfile, os_name in scenarios:
-    key = f"{os_name}-node-{hash_files(lockfile)}"
-    result, restored, note = lookup(key, [f"{os_name}-node-"])
-    shown = restored if restored else "—"
-    print(f"{label:28} {result:9} {shown}")
-    print(f"{'':28} {'':9} {note}")
-
-print()
-
-# What each result costs, which is the point.
-install_cold = 95          # seconds, no cache at all
-install_from_partial = 24  # the old cache is unpacked, then reconciled
-install_from_hit = 3       # dependencies already correct
-
-print("what each one costs:")
-for result, seconds, why in [
-        ("HIT", install_from_hit, "node_modules already matches the lockfile"),
-        ("partial", install_from_partial, "old tree unpacked, then reconciled"),
-        ("MISS", install_cold, "downloaded from the registry")]:
-    print(f"  {result:9} {seconds:>3}s   {why}")
-
-print()
-print(f"a partial restore is {install_cold / install_from_partial:.1f}x faster than nothing,")
-print(f"and {install_from_partial / install_from_hit:.0f}x slower than a real hit --")
-print("which is why 'the cache restored but it still installed' is")
-print("a partial restore, working exactly as designed.")
-```
-
-```output
+```text
 situation                    result    restored from
 --------------------------------------------------------------------------
 lockfile unchanged           HIT       Linux-node-d1355cde238fcec2

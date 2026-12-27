@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: A · Linux and networking
 order: 4
-runtime: python
-version: Python 3.13
+runtime: bash
+version: bash 5.2
 tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: A bash script is a file of commands with a #!/usr/bin/env bash line at the top, made executable with chmod +x. Start every script with set -euo pipefail so it stops on the first error instead of carrying on with bad data, and always quote your variables.
 faq:
   - question: What does set -euo pipefail do?
@@ -337,57 +337,81 @@ command is sensible: you typed something wrong, you fix it, you continue. A
 The difference is easiest to see counted out. Take a five-step backup where the
 first step fails:
 
-```python
-# A five-step backup. Step 1 fails, and everything after it then runs in
-# whatever directory the script happened to start in.
-steps = [
-    ("cd /var/backups/shop",    1),   # fails: no such directory
-    ("rm -rf ./old",            0),
-    ("pg_dump shop > shop.sql", 0),
-    ("gzip shop.sql",           0),
-    ("echo Backup complete",    0),
-]
+Here are five steps where the first one fails, run for real. First without
+`set -e`:
 
-def run(stop_on_error):
-    ran = []
-    for command, code in steps:
-        ran.append((command, code))
-        if code != 0 and stop_on_error:
-            # set -e: the script exits with the failing command's code.
-            return ran, code
-    # Without set -e the script's exit code is simply the LAST command's.
-    return ran, ran[-1][1]
-
-for label, stop in [("without set -e", False), ("with set -e", True)]:
-    ran, exit_code = run(stop)
-    print(f"{label}")
-    print(f"  commands run : {len(ran)} of {len(steps)}")
-    print(f"  exit code    : {exit_code}  ({'success' if exit_code == 0 else 'failure'})")
-    if exit_code == 0:
-        after_failure = [c for c, code in ran[1:]]
-        print(f"  but {len(after_failure)} commands ran after the failure, "
-              f"starting with:")
-        print(f"      {after_failure[0]}   <- in the wrong directory")
-    print()
-
-print("That is the trap: cron, CI and monitoring read only the exit code,")
-print("so the first version is reported as a successful backup every night.")
+```shell
+#!/usr/bin/env bash
+# A five-step backup, WITHOUT set -e. Step 1 fails.
+echo "step 1: cd into the data directory"
+cd /no/such/directory
+echo "step 2: archive"
+echo "step 3: upload"
+echo "step 4: verify"
+echo "step 5: delete yesterday's archive"
+echo "exit code will be:"
 ```
 
 ```output
-without set -e
-  commands run : 5 of 5
-  exit code    : 0  (success)
-  but 4 commands ran after the failure, starting with:
-      rm -rf ./old   <- in the wrong directory
-
-with set -e
-  commands run : 1 of 5
-  exit code    : 1  (failure)
-
-That is the trap: cron, CI and monitoring read only the exit code,
-so the first version is reported as a successful backup every night.
+step 1: cd into the data directory
+example.sh: line 4: cd: /no/such/directory: No such file or directory
+step 2: archive
+step 3: upload
+step 4: verify
+step 5: delete yesterday's archive
+exit code will be:
+$ echo $?
+0
 ```
+
+Steps 2 to 5 all ran after the failure, and the script reported **exit code
+0**. Cron, CI and monitoring read only that number, so this is a backup that
+is reported as succeeding every night while doing nothing.
+
+The same script with `set -euo pipefail` at the top:
+
+```shell
+#!/usr/bin/env bash
+set -euo pipefail
+# The same five steps, WITH set -e.
+echo "step 1: cd into the data directory"
+cd /no/such/directory
+echo "step 2: archive"
+echo "step 3: upload"
+echo "step 4: verify"
+echo "step 5: delete yesterday's archive"
+```
+
+```output
+step 1: cd into the data directory
+example.sh: line 5: cd: /no/such/directory: No such file or directory
+$ echo $?
+1
+```
+
+It stops at the failure and exits **1**. Nothing after step 1 ran, and the
+exit code now matches what happened.
+
+:::note
+The `$ echo $?` lines are added by the harness that captured this, because
+the exit code is the whole point and a transcript ending at the last line of
+output would not show it. Everything above them is what bash printed.
+:::
+
+What each flag does:
+
+| Flag | Effect |
+| --- | --- |
+| `set -e` | Stop at the first command that fails |
+| `set -u` | Treat an unset variable as an error, instead of an empty string |
+| `set -o pipefail` | A pipeline fails if **any** stage fails, not just the last |
+
+:::warning
+`set -e` has exceptions worth knowing. A command in an `if` test, anything
+followed by `||`, and every stage of a pipeline except the last are all
+allowed to fail silently. `pipefail` fixes the pipeline case; the others are
+deliberate, because a test that cannot fail would be useless.
+:::
 
 Four of the five steps ran on a false assumption, and the script still reported
 success. `set -e` turns that into a stop at step one with a failure code.

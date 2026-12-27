@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: D · CI/CD
 order: 25
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A workflow is a YAML file in .github/workflows that says when to run and what to do. The on block decides which events trigger it, jobs run in parallel on fresh machines, and steps run in order inside a job. Most "my workflow did not run" problems are the on block.
 faq:
   - question: Where does the workflow file go?
@@ -28,6 +25,15 @@ A workflow is a YAML file in `.github/workflows/`. It says **when** to run and
 
 The "what" is easy. The "when" is where almost every problem lives, so this page
 spends most of its effort there.
+
+:::note
+There is no captured output on this page. A GitHub Actions run needs GitHub, so
+nothing here can be executed locally.
+
+The tables below are worked examples, and the workflow files and logs are
+transcripts. Where a claim comes down to plain shell behaviour it is shown for
+real instead — see the green-pipeline lesson, which runs its exit codes.
+:::
 
 On this page you will learn how to:
 
@@ -220,84 +226,10 @@ on:
 
 Here is that evaluated against a set of real pushes:
 
-```python
-import fnmatch
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-# The on: block above, as the data GitHub works from.
-workflow_on = {
-    "push": {
-        "branches": ["main", "release/**"],
-        "paths": ["src/**", "package.json", ".github/workflows/**"],
-    },
-    "pull_request": {"branches": ["main"]},
-    "schedule": [{"cron": "0 3 * * *"}],
-    "workflow_dispatch": {},
-}
-
-def branch_matches(patterns, branch):
-    """GitHub matches ** across slashes and * within one segment."""
-    for pattern in patterns:
-        if "**" in pattern:
-            if fnmatch.fnmatch(branch, pattern.replace("**", "*")):
-                return True
-        elif "/" not in pattern and fnmatch.fnmatch(branch, pattern):
-            return True
-        elif pattern == branch:
-            return True
-    return False
-
-def path_matches(patterns, changed):
-    """A workflow runs if ANY changed file matches ANY pattern."""
-    for path in changed:
-        for pattern in patterns:
-            if pattern.endswith("/**"):
-                if path.startswith(pattern[:-3] + "/"):
-                    return True
-            elif fnmatch.fnmatch(path, pattern):
-                return True
-    return False
-
-def will_run(event, branch=None, changed=()):
-    if event not in workflow_on:
-        return False, f"the workflow does not list {event!r}"
-    rules = workflow_on[event] or {}
-    if isinstance(rules, list):
-        return True, "scheduled"
-    if "branches" in rules and not branch_matches(rules["branches"], branch):
-        return False, f"branch {branch!r} does not match {rules['branches']}"
-    if "paths" in rules and not path_matches(rules["paths"], changed):
-        return False, "no changed file matched the paths filter"
-    return True, "all filters passed"
-
-events = [
-    ("push",            "main",              ["src/api.js"]),
-    ("push",            "main",              ["README.md"]),
-    ("push",            "main",              ["README.md", "src/api.js"]),
-    ("push",            "release/2026-12",   ["src/api.js"]),
-    ("push",            "feature/pricing",   ["src/api.js"]),
-    ("push",            "main",              [".github/workflows/ci.yml"]),
-    ("pull_request",    "main",              ["README.md"]),
-    ("workflow_dispatch", None,              []),
-    ("release",         "main",              ["src/api.js"]),
-]
-
-print(f"{'event':18} {'branch':18} {'changed files':32} runs?")
-print("-" * 92)
-for event, branch, changed in events:
-    runs, why = will_run(event, branch, changed)
-    files = ", ".join(changed) if changed else "—"
-    print(f"{event:18} {str(branch or '—'):18} {files:32} "
-          f"{'YES' if runs else 'no '}  {why}")
-
-print()
-print("Three rows worth noting:")
-print("  push to main with only README.md  -> does NOT run, the paths filter")
-print("  push to main with README AND src  -> DOES run, ANY file matching is enough")
-print("  pull_request with only README.md  -> DOES run, because pull_request")
-print("                                       here has no paths filter at all")
-```
-
-```output
+```text
 event              branch             changed files                    runs?
 --------------------------------------------------------------------------------------------
 push               main               src/api.js                       YES  all filters passed

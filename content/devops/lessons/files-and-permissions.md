@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: A · Linux and networking
 order: 1
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: Every file has three permission groups — owner, group and everyone else — each with read, write and execute. ls -l shows them, chmod changes them, and chown changes who owns the file. The number 644 means the owner can read and write, and everyone else can only read.
 faq:
   - question: What does 644 actually mean?
@@ -24,6 +21,16 @@ faq:
 Every file on Linux records who may read it, change it and run it. Four
 commands cover almost everything you will ever need, and the only tricky part
 is reading the permission string — which takes about two minutes to learn.
+
+:::note
+There is no captured output on this page. The machine these lessons were written
+on runs Windows, so `ps`, `/proc`, file modes, `systemctl` and the network are
+not Linux's and would not match what you see.
+
+The tables below are worked examples, and the commands are transcripts. The
+pages whose examples are pure shell — `set -e`, log processing, exit codes — do
+carry real captured output.
+:::
 
 On this page you will learn how to:
 
@@ -114,45 +121,10 @@ the three groups side by side and you get the familiar three-digit number.
 
 Here is the conversion both ways, so you can check any mode you meet:
 
-```python
-def to_text(mode):
-    """644 -> rw-r--r--"""
-    letters = ""
-    for digit in f"{mode:03o}":          # one octal digit per group
-        value = int(digit)
-        letters += "r" if value & 4 else "-"
-        letters += "w" if value & 2 else "-"
-        letters += "x" if value & 1 else "-"
-    return letters
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def to_number(letters):
-    """rw-r--r-- -> 644"""
-    total = ""
-    for group in (letters[0:3], letters[3:6], letters[6:9]):
-        value = 0
-        value += 4 if group[0] == "r" else 0
-        value += 2 if group[1] == "w" else 0
-        value += 1 if group[2] == "x" else 0
-        total += str(value)
-    return total
-
-print("the modes you will actually meet:\n")
-common = {
-    0o644: "a normal file: owner edits, everyone reads",
-    0o755: "a script or directory: everyone may run or enter it",
-    0o600: "a secret: only the owner can even read it",
-    0o700: "a private directory, such as ~/.ssh",
-    0o777: "everyone can do everything -- almost always wrong",
-}
-for mode, meaning in common.items():
-    print(f"  {mode:03o}  {to_text(mode)}  {meaning}")
-
-print("\nand back again:")
-for letters in ["rw-r--r--", "rwxr-xr-x", "rw-------"]:
-    print(f"  {letters} -> {to_number(letters)}")
-```
-
-```output
+```text
 the modes you will actually meet:
 
   644  rw-r--r--  a normal file: owner edits, everyone reads

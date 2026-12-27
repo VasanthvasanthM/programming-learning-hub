@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: A · Linux and networking
 order: 6
-runtime: python
-version: Python 3.13
+runtime: bash
+version: bash 5.2
 tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: Use tail -f to watch a log as it happens, grep to find the lines that matter, and journalctl -u for anything systemd runs. When a log shows response times, read the 95th percentile rather than the average, because an average hides the slow requests users actually complain about.
 faq:
   - question: Where are the logs on a Linux server?
@@ -202,76 +202,94 @@ nothing about the experience people complain about.
 Here is a realistic minute of traffic, parsed from log lines, with both figures
 side by side:
 
-```python
-log = """
-2026-03-01T11:13:58Z INFO  GET /products 200 42ms
-2026-03-01T11:13:59Z INFO  GET /products 200 38ms
-2026-03-01T11:14:00Z INFO  GET /products 200 45ms
-2026-03-01T11:14:01Z INFO  GET /products/812 200 38ms
-2026-03-01T11:14:02Z WARN  slow query: products_by_category took 1840ms
-2026-03-01T11:14:03Z ERROR GET /checkout 500 2104ms
-2026-03-01T11:14:04Z INFO  GET /products 200 41ms
-2026-03-01T11:14:05Z INFO  POST /cart 201 61ms
-2026-03-01T11:14:06Z INFO  GET /products 200 39ms
-2026-03-01T11:14:07Z INFO  GET /products 200 44ms
-2026-03-01T11:14:08Z INFO  GET /products 200 40ms
-2026-03-01T11:14:09Z INFO  GET /products 200 43ms
-2026-03-01T11:14:10Z INFO  GET /products 200 37ms
-2026-03-01T11:14:11Z INFO  GET /products 200 46ms
-2026-03-01T11:14:12Z INFO  GET /products 200 42ms
-2026-03-01T11:14:13Z INFO  GET /products 200 39ms
-2026-03-01T11:14:14Z INFO  GET /products 200 41ms
-2026-03-01T11:14:15Z INFO  GET /products 200 48ms
-2026-03-01T11:14:16Z ERROR GET /checkout 500 2088ms
-2026-03-01T11:14:17Z INFO  GET /products 200 40ms
-"""
+Here is a small access log, really processed. Nineteen requests, with the
+path, the status and the time in milliseconds:
 
-requests = []
-for line in log.strip().split("\n"):
-    parts = line.split()
-    if parts[2] in ("GET", "POST") and parts[-1].endswith("ms"):
-        requests.append({
-            "path": parts[3],
-            "status": int(parts[4]),
-            "ms": int(parts[5].removesuffix("ms")),
-        })
+```shell
+#!/usr/bin/env bash
+# A small access log: path, status, milliseconds.
+cat > access.log <<'LOG'
+/            200   31
+/            200   38
+/products    200   44
+/            200   29
+/products    200   51
+/            200   35
+/products    200   47
+/            200   33
+/checkout    500 2104
+/products    200   42
+/            200   36
+/products    200   49
+/checkout    500 2088
+/            200   40
+/products    200   45
+/            200   37
+/products    200   52
+/            200   41
+/products    200   48
+LOG
 
-def percentile(values, p):
-    """The value below which p percent of requests fall."""
-    ordered = sorted(values)
-    index = min(int(len(ordered) * p / 100), len(ordered) - 1)
-    return ordered[index]
+echo "requests:        $(wc -l < access.log)"
+echo "failed:          $(awk '$2 >= 500' access.log | wc -l)"
+echo
 
-times = [r["ms"] for r in requests]
-failed = [r for r in requests if r["status"] >= 500]
+echo "slowest 3:"
+sort -k3 -rn access.log | head -3
 
-print(f"requests      {len(requests)}")
-print(f"failed        {len(failed)}  ({len(failed) / len(requests):.0%})")
-print()
-print(f"average       {sum(times) / len(times):>6.0f} ms   <- looks fine")
-print(f"median (p50)  {percentile(times, 50):>6} ms   <- what a typical user sees")
-print(f"p95           {percentile(times, 95):>6} ms   <- the slowest 1 in 20")
-print(f"slowest       {max(times):>6} ms")
-print()
-print(f"the slow requests are {len(failed) / len(requests):.0%} of the traffic, "
-      f"and all of them failed:")
-for request in failed:
-    print(f"  {request['path']:12} {request['status']}  {request['ms']} ms")
+echo
+sort -n -k3 access.log | awk -v n="$(wc -l < access.log)" '
+  { ms[NR] = $3 }
+  END {
+    printf "average:  %6.0f ms\n", avg()
+    printf "median:   %6.0f ms\n", ms[int((n + 1) / 2)]
+    printf "p95:      %6.0f ms\n", ms[int(n * 0.95 + 0.5)]
+    printf "slowest:  %6.0f ms\n", ms[n]
+  }
+  function avg(  i, t) { for (i = 1; i <= n; i++) t += ms[i]; return t / n }'
 ```
 
 ```output
-requests      19
-failed        2  (11%)
+requests:        19
+failed:          2
 
-average          259 ms   <- looks fine
-median (p50)      42 ms   <- what a typical user sees
-p95             2104 ms   <- the slowest 1 in 20
-slowest         2104 ms
+slowest 3:
+/checkout    500 2104
+/checkout    500 2088
+/products    200   52
 
-the slow requests are 11% of the traffic, and all of them failed:
-  /checkout    500  2104 ms
-  /checkout    500  2088 ms
+average:     257 ms
+median:       42 ms
+p95:        2088 ms
+slowest:    2104 ms
+$ echo $?
+0
 ```
+
+Read the four numbers at the bottom against each other.
+
+| Number | Value | What it tells you |
+| --- | --- | --- |
+| average | 257 ms | Nothing useful. Two outliers dragged it up by a factor of six |
+| median | 42 ms | What a typical request actually took |
+| p95 | 2088 ms | What the slowest 1 in 20 took |
+| slowest | 2104 ms | The worst single request |
+
+:::warning
+The average is the trap. At 257 ms this service looks acceptable, and no
+typical user has ever waited that long. The median says 42 ms and the p95
+says 2088 ms, so the truth is "fast for almost everyone, unusable for some".
+An average cannot express that, and an average is what most dashboards show
+by default.
+:::
+
+Both slow requests are `/checkout`, and both returned 500. That is the whole
+finding, and `sort -k3 -rn | head -3` found it in one line.
+
+:::tip
+Sort by duration before you do anything else. The slowest handful of requests
+usually share a path or a status code, and that shared field is the bug.
+:::
 
 The average says 259 ms, which nobody would investigate — it reads as a slightly
 sluggish but healthy service. The median says 42 ms, so a typical request is

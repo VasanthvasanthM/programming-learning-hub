@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: D · CI/CD
 order: 24
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: Continuous integration means a machine builds and tests your code on every push, rather than someone doing it by hand before a release. The value is the speed of the feedback — a bug found two minutes after you wrote it costs a fraction of one found in production.
 faq:
   - question: What is the difference between CI, continuous delivery and continuous deployment?
@@ -28,6 +25,15 @@ you push**, instead of somebody doing it by hand before a release.
 
 That is the whole idea. The rest of this block is the mechanics of making it
 happen on GitHub. This page is about why it is worth the setup.
+
+:::note
+There is no captured output on this page. A GitHub Actions run needs GitHub, so
+nothing here can be executed locally.
+
+The tables below are worked examples, and the workflow files and logs are
+transcripts. Where a claim comes down to plain shell behaviour it is shown for
+real instead — see the green-pipeline lesson, which runs its exit codes.
+:::
 
 On this page you will learn how to:
 
@@ -128,59 +134,10 @@ The argument for CI is not thoroughness, it is **when** you find out. A defect
 costs more at every stage it survives, because the cost is mostly the time of
 the person who has to understand it again.
 
-```python
-# How long it takes a developer to fix one defect, by where it was found.
-# The minutes are dominated by re-establishing context, not by typing.
-stages = [
-    ("while typing, in the editor",     1,   "the code is in your head"),
-    ("CI, two minutes after the push",  10,  "you still remember the change"),
-    ("code review, next morning",       45,  "you reload the context"),
-    ("staging, a week later",           240, "someone else investigates"),
-    ("production, a month later",      1200, "incident, rollback, root cause"),
-]
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-print(f"{'found in':34} {'minutes':>8}  {'vs editor':>9}  why")
-print("-" * 86)
-base = stages[0][1]
-for where, minutes, why in stages:
-    print(f"{where:34} {minutes:>8}  {minutes // base:>8}x  {why}")
-
-print()
-
-# What that means for one team over a year.
-defects_per_week = 12
-caught_without_ci = 0.35          # share caught before staging, reviewing by hand
-caught_with_ci = 0.85             # share caught in the editor or in CI
-weeks = 48
-
-def yearly_minutes(share_caught_early):
-    early = defects_per_week * share_caught_early
-    late = defects_per_week * (1 - share_caught_early)
-    return (early * stages[1][1] + late * stages[3][1]) * weeks
-
-without = yearly_minutes(caught_without_ci)
-with_ci = yearly_minutes(caught_with_ci)
-
-print(f"{defects_per_week} defects a week, {weeks} weeks:")
-print(f"  without CI, 35% caught early   {without / 60:>7.0f} hours a year")
-print(f"  with CI,    85% caught early   {with_ci / 60:>7.0f} hours a year")
-print(f"  difference                     {(without - with_ci) / 60:>7.0f} hours a year")
-print()
-
-# And the thing that decides whether anyone uses it: how long it takes.
-print("But none of that happens if the pipeline is slow:")
-for minutes, behaviour in [
-        (2,  "you wait and watch it"),
-        (10, "you switch tasks and come back"),
-        (25, "you start something else and forget"),
-        (45, "you stop waiting, and merge on a hope")]:
-    print(f"  a {minutes:>2}-minute pipeline -> {behaviour}")
-print()
-print("A fast pipeline that people trust is worth more than a thorough")
-print("one they have learned to ignore.")
-```
-
-```output
+```text
 found in                            minutes  vs editor  why
 --------------------------------------------------------------------------------------
 while typing, in the editor               1         1x  the code is in your head

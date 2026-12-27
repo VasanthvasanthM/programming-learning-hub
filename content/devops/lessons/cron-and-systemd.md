@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: A · Linux and networking
 order: 5
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: Use cron for a job that runs on a schedule and systemd for a program that should always be running. crontab -e edits your schedule, and systemctl start, stop, status and enable manage a service. Cron runs with almost no environment, which is why cron jobs fail when the same command works in your shell.
 faq:
   - question: What do the five stars in a crontab line mean?
@@ -23,6 +20,16 @@ faq:
 
 Two tools, two jobs. **Cron** runs something on a schedule. **systemd** keeps
 something running and restarts it when it dies. Most servers use both.
+
+:::note
+There is no captured output on this page. The machine these lessons were written
+on runs Windows, so `ps`, `/proc`, file modes, `systemctl` and the network are
+not Linux's and would not match what you see.
+
+The tables below are worked examples, and the commands are transcripts. The
+pages whose examples are pure shell — `set -e`, log processing, exit codes — do
+carry real captured output.
+:::
 
 On this page you will learn how to:
 
@@ -106,53 +113,10 @@ rather than ANDed: set both and the job runs when **either** matches, not both.
 Here is a small parser you can read the rules off, checking a few schedules
 against one real moment in time:
 
-```python
-def field_matches(spec, value, lowest):
-    """One crontab field against one number."""
-    for part in spec.split(","):
-        if part == "*":
-            return True
-        if part.startswith("*/"):
-            if (value - lowest) % int(part[2:]) == 0:
-                return True
-        elif "-" in part:
-            start, end = (int(n) for n in part.split("-"))
-            if start <= value <= end:
-                return True
-        elif int(part) == value:
-            return True
-    return False
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def runs_at(schedule, minute, hour, day, month, weekday):
-    m, h, dom, mon, dow = schedule.split()
-    # Day-of-month and day-of-week are ORed when BOTH are restricted.
-    both_restricted = dom != "*" and dow != "*"
-    if both_restricted:
-        day_ok = field_matches(dom, day, 1) or field_matches(dow, weekday, 0)
-    else:
-        day_ok = field_matches(dom, day, 1) and field_matches(dow, weekday, 0)
-    return (field_matches(m, minute, 0) and field_matches(h, hour, 0)
-            and day_ok and field_matches(mon, month, 1))
-
-# Sunday 1 March 2026 at 02:30. Sunday is weekday 0.
-when = dict(minute=30, hour=2, day=1, month=3, weekday=0)
-
-schedules = {
-    "30 2 * * *":  "02:30 every day",
-    "*/5 * * * *": "every five minutes",
-    "0 9 * * 1":   "09:00 on Mondays",
-    "30 2 * * 0":  "02:30 on Sundays",
-    "30 2 1 * *":  "02:30 on the 1st of the month",
-    "30 2 1 * 1":  "02:30 on the 1st OR on Mondays (the OR trap)",
-}
-
-print("does each schedule run at 02:30 on Sunday 1 March 2026?\n")
-for schedule, meaning in schedules.items():
-    fires = runs_at(schedule, **when)
-    print(f"  {schedule:14} {'YES' if fires else 'no ':3}  {meaning}")
-```
-
-```output
+```text
 does each schedule run at 02:30 on Sunday 1 March 2026?
 
   30 2 * * *     YES  02:30 every day

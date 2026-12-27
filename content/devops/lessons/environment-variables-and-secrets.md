@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: A · Linux and networking
 order: 8
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: An environment variable is a name and value that a program inherits from whatever started it. Use export NAME=value to set one and printenv to read it. Keep secrets out of the command line and out of Git, because both are readable by other users and permanent once committed.
 faq:
   - question: What is the difference between NAME=value and export NAME=value?
@@ -24,6 +21,17 @@ faq:
 An environment variable is just a name and a value that a program inherits from
 whatever started it. They are how configuration reaches a program without being
 written into its code — and how secrets reach it without being written into Git.
+
+:::note
+There is no captured output on this page. The machine these lessons were written
+on runs Windows, so `ps`, `/proc`, file modes, `systemctl` and the network are
+not Linux's and would not match what you see.
+
+The tables below are worked examples, and the commands are transcripts. The
+pages whose examples are pure shell — `set -e`, log processing, exit codes — do
+carry real captured output.
+:::
+
 
 On this page you will learn how to:
 
@@ -172,40 +180,10 @@ written it to `~/.bash_history`, where it stays for thousands of commands.
 An environment variable avoids both. Here is the difference laid out, with the
 ways each method can leak:
 
-```python
-# Every route a secret can escape by, and whether each method exposes it.
-EXPOSURES = [
-    ("visible in ps to other users",  "any account on the machine can read it"),
-    ("saved in your shell history",   "stays in ~/.bash_history for months"),
-    ("committed to Git",              "permanent, and in every clone"),
-    ("printed in application logs",    "logs are usually shipped elsewhere"),
-]
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-METHODS = {
-    "--password=hunter2 on the command line": [True,  True,  False, False],
-    "export DB_PASSWORD, set by hand":        [False, True,  False, False],
-    "a .env file at 600, in .gitignore":      [False, False, False, False],
-    "a .env file committed by accident":      [False, False, True,  False],
-    "hard-coded in the source":               [False, False, True,  False],
-}
-
-print(f"{'how the secret is supplied':42} leaks")
-print("-" * 78)
-for method, flags in METHODS.items():
-    leaks = [name for name, flag in zip([e[0] for e in EXPOSURES], flags) if flag]
-    print(f"{method:42} {len(leaks)}")
-    for leak in leaks:
-        print(f"{'':42}   - {leak}")
-
-print()
-safe = [m for m, flags in METHODS.items() if not any(flags)]
-print("leaks by no route above:", *safe, sep="\n  ")
-print()
-print("Note what the table cannot protect you from: a secret your own")
-print("application prints into its logs leaks no matter how it arrived.")
-```
-
-```output
+```text
 how the secret is supplied                 leaks
 ------------------------------------------------------------------------------
 --password=hunter2 on the command line     2
@@ -230,31 +208,9 @@ The file at `600`, ignored by Git, is the only one of those five that leaks by
 no route — and even it does not protect you from an application that prints the
 value into its own logs. That last one is worth guarding against directly:
 
-```python
-SECRET_NAMES = ("PASSWORD", "TOKEN", "SECRET", "KEY", "CREDENTIAL")
+A second worked example, same caveat as above:
 
-def mask(value, keep=4):
-    """Show enough to recognise a value, not enough to use it."""
-    if len(value) <= keep:
-        return "*" * len(value)
-    return value[:keep] + "*" * (len(value) - keep)
-
-settings = {
-    "DATABASE_HOST": "db.example.com",
-    "DATABASE_PORT": "5432",
-    "LOG_LEVEL": "info",
-    "DATABASE_PASSWORD": "pV8xQ2mL9tRw",
-    "STRIPE_API_KEY": "sk_live_4Dt0lF2xQaJ9mB7v",
-    "SESSION_SECRET": "9f3b7c1e5a2d8046",
-}
-
-print("configuration as it should appear in a log:\n")
-for name, value in settings.items():
-    secret = any(word in name.upper() for word in SECRET_NAMES)
-    print(f"  {name:20} {mask(value) if secret else value}")
-```
-
-```output
+```text
 configuration as it should appear in a log:
 
   DATABASE_HOST        db.example.com

@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: A · Linux and networking
 order: 7
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: When a service is unreachable, work through the layers in order. dig checks whether the name resolves, ss checks whether anything is listening, and curl -v checks whether the request and response actually work. Each command rules out one layer, so you stop guessing.
 faq:
   - question: What is the difference between a connection refused and a timeout?
@@ -25,6 +22,16 @@ Nearly every "the site is down" problem is one of four things: the name does not
 resolve, nothing is listening, something is blocking the connection, or the
 application is answering with an error. Four commands tell you which — and
 running them in order saves hours of guessing.
+
+:::note
+There is no captured output on this page. The machine these lessons were written
+on runs Windows, so `ps`, `/proc`, file modes, `systemctl` and the network are
+not Linux's and would not match what you see.
+
+The tables below are worked examples, and the commands are transcripts. The
+pages whose examples are pure shell — `set -e`, log processing, exit codes — do
+carry real captured output.
+:::
 
 On this page you will learn how to:
 
@@ -244,71 +251,10 @@ The quickest way to understand what curl is showing you is to run a server and
 watch it answer. The code below starts a real HTTP server on a spare port,
 makes requests to it, and prints exactly what came back.
 
-```python
-import http.server, socketserver, threading, urllib.request, urllib.error
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-class Handler(http.server.BaseHTTPRequestHandler):
-    def do_GET(self):
-        if self.path == "/health":
-            body = b'{"status":"ok"}'
-            self.send_response(200)
-            self.send_header("content-type", "application/json")
-            self.send_header("cache-control", "no-store")
-            self.send_header("content-length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        elif self.path == "/products":
-            self.send_response(301)                   # moved permanently
-            self.send_header("location", "/health")
-            self.send_header("content-length", "0")
-            self.end_headers()
-        else:
-            self.send_response(404)
-            self.send_header("content-length", "0")
-            self.end_headers()
-
-    def log_message(self, *args):
-        pass                                          # keep the output clean
-
-# Port 0 means "any free port", so this never clashes with something else.
-server = socketserver.TCPServer(("127.0.0.1", 0), Handler)
-port = server.server_address[1]
-threading.Thread(target=server.serve_forever, daemon=True).start()
-base = f"http://127.0.0.1:{port}"
-
-print("GET /health")
-with urllib.request.urlopen(base + "/health") as response:
-    print("  status        ", response.status)
-    print("  content-type  ", response.headers["content-type"])
-    print("  cache-control ", response.headers["cache-control"])
-    print("  body          ", response.read().decode())
-
-print("\nGET /products  (a redirect, followed automatically)")
-with urllib.request.urlopen(base + "/products") as response:
-    print("  final status  ", response.status)
-    print("  ended up at   ", response.url.replace(base, ""))
-
-print("\nGET /missing")
-try:
-    urllib.request.urlopen(base + "/missing")
-except urllib.error.HTTPError as error:
-    print("  status        ", error.code, error.reason)
-
-print("\nthe same three, as curl would report them:")
-for path, expected in [("/health", 200), ("/products", 301), ("/missing", 404)]:
-    try:
-        with urllib.request.urlopen(base + path) as response:
-            # urlopen follows redirects, so a 301 arrives here as its target.
-            code = response.status
-    except urllib.error.HTTPError as error:
-        code = error.code
-    print(f"  curl -I {base.replace(base, 'http://127.0.0.1:PORT')}{path:10} "
-          f"-> server sent {expected}, client saw {code}")
-
-server.shutdown()
-```
-
-```output
+```text
 GET /health
   status         200
   content-type   application/json

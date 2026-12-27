@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: D · CI/CD
 order: 26
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: Jobs run in parallel unless you add needs, which makes one wait for another. Because each job gets a fresh machine, nothing is shared — pass small values with outputs and files with artifacts. A deploy job is usually gated by an if condition and an environment with approval.
 faq:
   - question: How do I make one job run after another?
@@ -26,6 +23,15 @@ faq:
 Jobs run in parallel by default and share nothing. Turning that into a pipeline
 means two things: declaring **order** with `needs`, and moving **data** between
 machines that have no connection to each other.
+
+:::note
+There is no captured output on this page. A GitHub Actions run needs GitHub, so
+nothing here can be executed locally.
+
+The tables below are worked examples, and the workflow files and logs are
+transcripts. Where a claim comes down to plain shell behaviour it is shown for
+real instead — see the green-pipeline lesson, which runs its exit codes.
+:::
 
 On this page you will learn how to:
 
@@ -200,62 +206,10 @@ left it running.
 `needs` describes a graph, and GitHub runs as much of it in parallel as the graph
 allows. The total time is therefore the **slowest path**, not the sum.
 
-```python
-# Each job: what it waits for, and how long it takes.
-jobs = {
-    "build":   {"needs": [],                        "seconds": 72},
-    "lint":    {"needs": [],                        "seconds": 46},
-    "test":    {"needs": ["build"],                 "seconds": 91},
-    "e2e":     {"needs": ["build"],                 "seconds": 180},
-    "deploy":  {"needs": ["build", "test", "lint"], "seconds": 38},
-    "notify":  {"needs": ["deploy", "e2e"],         "seconds": 5},
-}
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-# Start each job as soon as everything it needs has finished.
-finish, waves, remaining = {}, [], dict(jobs)
-while remaining:
-    ready = [name for name, job in remaining.items()
-             if all(dep in finish for dep in job["needs"])]
-    if not ready:
-        raise SystemExit("circular needs -- GitHub would refuse this workflow")
-    wave = []
-    for name in ready:
-        starts = max((finish[d] for d in remaining[name]["needs"]), default=0)
-        finish[name] = starts + remaining[name]["seconds"]
-        wave.append((name, starts, finish[name]))
-    waves.append(wave)
-    for name in ready:
-        del remaining[name]
-
-for number, wave in enumerate(waves, 1):
-    print(f"wave {number} -- these start together:")
-    for name, starts, ends in sorted(wave, key=lambda w: w[2]):
-        waited = f"waits {starts:>3}s, " if starts else "starts at 0s, "
-        print(f"    {name:8} {waited}done at {ends:>3}s")
-
-total = max(finish.values())
-serial = sum(job["seconds"] for job in jobs.values())
-print(f"\nwall-clock time      {total:>4}s")
-print(f"sum of every job     {serial:>4}s")
-print(f"saved by parallelism {serial - total:>4}s")
-print()
-
-# The critical path is what actually decides the wall-clock time.
-def path_to(name):
-    if not jobs[name]["needs"]:
-        return [name]
-    slowest = max(jobs[name]["needs"], key=lambda d: finish[d])
-    return path_to(slowest) + [name]
-
-critical = path_to(max(finish, key=finish.get))
-print(f"critical path: {' -> '.join(critical)}")
-print(f"  {' + '.join(str(jobs[j]['seconds']) for j in critical)} = {total}s")
-print()
-print("Speeding up 'lint' changes nothing -- it is not on that path.")
-print("Only shortening a job on the critical path shortens the pipeline.")
-```
-
-```output
+```text
 wave 1 -- these start together:
     lint     starts at 0s, done at  46s
     build    starts at 0s, done at  72s

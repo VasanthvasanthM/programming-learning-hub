@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: A · Linux and networking
 order: 2
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: A process is a running program with a number called a PID. Use ps or pgrep to find it and kill to stop it. Plain kill sends a polite request the program can clean up after; kill -9 removes it immediately with no chance to save anything, so try the polite one first.
 faq:
   - question: What is the difference between kill and kill -9?
@@ -24,6 +21,16 @@ faq:
 A process is simply a running program. Linux gives each one a number, the
 **PID**, and almost everything you do with processes comes down to finding that
 number and sending the process a signal.
+
+:::note
+There is no captured output on this page. The machine these lessons were written
+on runs Windows, so `ps`, `/proc`, file modes, `systemctl` and the network are
+not Linux's and would not match what you see.
+
+The tables below are worked examples, and the commands are transcripts. The
+pages whose examples are pure shell — `set -e`, log processing, exit codes — do
+carry real captured output.
+:::
 
 On this page you will learn how to:
 
@@ -187,34 +194,10 @@ That is why `-9` should be your last resort rather than your first. Here is
 what the two actually cost, with a worked example of a server holding 40 open
 requests and a 2,000-row batch half written:
 
-```python
-# What survives a shutdown, depending on which signal arrives.
-in_flight_requests = 40
-rows_written = 1200
-rows_total = 2000
-unflushed_log_lines = 350
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-print("a server is shut down while busy\n")
-
-print("kill  (SIGTERM) -- the program handles it:")
-print(f"  {in_flight_requests} in-flight requests  -> finished and answered")
-print("  the half-written batch -> rolled back, so the next run can redo it")
-print(f"  {unflushed_log_lines} buffered log lines -> written to disk")
-print("  lost: nothing")
-
-print("\nkill -9 (SIGKILL) -- the kernel removes it:")
-print(f"  {in_flight_requests} in-flight requests  -> dropped, clients see a reset")
-print(f"  the batch -> left at row {rows_written} of {rows_total}, "
-      f"{rows_written / rows_total:.0%} done and not marked")
-print(f"  {unflushed_log_lines} buffered log lines -> gone, including any error")
-print(f"  lost: {in_flight_requests} responses and the evidence of why it died")
-
-print("\nand that last point is the real cost:")
-print("  the log lines explaining the problem are usually the ones still")
-print("  in the buffer when you reach for -9.")
-```
-
-```output
+```text
 a server is shut down while busy
 
 kill  (SIGTERM) -- the program handles it:

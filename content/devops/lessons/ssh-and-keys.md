@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: A · Linux and networking
 order: 3
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: SSH logs you into a remote machine over an encrypted connection. Make a key pair with ssh-keygen, copy the public half to the server with ssh-copy-id, and keep the private half secret at permission 600. The server never sees your private key, which is why keys are safer than passwords.
 faq:
   - question: Which file do I give to the server?
@@ -24,6 +21,16 @@ faq:
 SSH gives you a shell on another machine over an encrypted connection. You can
 log in with a password, but almost nobody does: keys are both safer and less
 work once set up.
+
+:::note
+There is no captured output on this page. The machine these lessons were written
+on runs Windows, so `ps`, `/proc`, file modes, `systemctl` and the network are
+not Linux's and would not match what you see.
+
+The tables below are worked examples, and the commands are transcripts. The
+pages whose examples are pure shell — `set -e`, log processing, exit codes — do
+carry real captured output.
+:::
 
 On this page you will learn how to:
 
@@ -233,45 +240,10 @@ That silent fallback to a password is why the real cause is easy to miss.
 
 The rule is not the same for every file, which is the part worth knowing:
 
-```python
-# SSH does not apply one rule to everything. A private key must not be
-# READABLE by anyone else; the other files only must not be WRITABLE by
-# anyone else, because changing them is what would let someone in.
-CHECKS = {
-    #                   rule          recommended
-    ".ssh":            ("no-write",   0o700),
-    "id_ed25519":      ("no-read",    0o600),   # the secret itself
-    "id_ed25519.pub":  ("none",       0o644),   # safe for anyone to read
-    "authorized_keys": ("no-write",   0o600),   # who may log in
-    "config":          ("no-write",   0o600),
-}
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-# What was actually found on this machine.
-found = {
-    ".ssh":            0o700,
-    "id_ed25519":      0o644,
-    "id_ed25519.pub":  0o644,
-    "authorized_keys": 0o600,
-    "config":          0o644,
-}
-
-print(f"{'file':17} {'mode':>4}   verdict")
-print("-" * 62)
-for name, (rule, recommended) in CHECKS.items():
-    mode = found[name]
-    group_other = mode & 0o077                 # the last two digits
-
-    if rule == "no-read" and group_other:
-        verdict = f"REFUSED -- chmod {recommended:o} {name}"
-    elif rule == "no-write" and group_other & 0o022:
-        verdict = f"REFUSED -- chmod {recommended:o} {name}"
-    else:
-        verdict = "accepted"
-
-    print(f"{name:17} {mode:04o}   {verdict}")
-```
-
-```output
+```text
 file              mode   verdict
 --------------------------------------------------------------
 .ssh              0700   accepted
