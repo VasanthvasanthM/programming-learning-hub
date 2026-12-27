@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: G · Terraform
 order: 53
-runtime: python
-version: Python 3.13
+runtime: terraform
+version: Terraform 1.15
 tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: Infrastructure as code means your servers, networks and databases are described in files you commit, rather than created by hand. The gain is that infrastructure becomes reviewable, repeatable and recoverable. The cost is a state file to look after and a new failure mode called drift.
 faq:
   - question: What is drift?
@@ -23,8 +23,8 @@ faq:
     answer: The state file. It is a real artefact that has to be stored, shared, locked and protected, and most serious Terraform problems are state problems rather than configuration problems.
 ---
 
-Infrastructure created by clicking in a console has three problems: nobody can
-review it, nobody can reproduce it, and nobody can tell you what changed.
+Infrastructure created by clicking in a console has three problems. Nobody can
+review it, nobody can reproduce it, and nobody can say what changed.
 
 Infrastructure as code means the servers, networks, databases and DNS records are
 described in files you commit to Git. The files are the source of truth, and a
@@ -138,118 +138,205 @@ Three ways they diverge:
 | A provider changed a default | Nothing you wrote. A new provider version computes a field differently | A plan showing a change you did not make |
 
 :::tip
-`terraform plan` is how you detect all three, which is why running it on a
-schedule — not only before a deploy — is a genuinely useful practice. A
-non-empty plan that nobody requested is the clearest drift signal there is.
+`terraform plan` detects all three. That is why running it on a schedule, not
+only before a deploy, is a genuinely useful practice. A non-empty plan nobody
+requested is the clearest drift signal there is.
 :::
 
 ## Why it works — a plan is a three-way comparison
 
 Terraform does not diff your files against the cloud. It compares
-**configuration against state** to find what you changed, and **state against
-reality** to find what somebody else changed. The action it proposes depends on
-both answers.
+**configuration against state** to find what you changed. It compares **state
+against reality** to find what somebody else changed. The action it proposes
+depends on both answers.
 
 Here is that decision table, worked over a small estate:
 
-```python
-# Each resource: what the config asks for, what state recorded, what exists.
-resources = {
-    "aws_instance.api": {
-        "config": {"type": "t3.small"},
-        "state":  {"type": "t3.small"},
-        "actual": {"type": "t3.small"},
-    },
-    "aws_instance.worker": {
-        "config": {"type": "t3.medium"},   # we edited the file
-        "state":  {"type": "t3.small"},
-        "actual": {"type": "t3.small"},
-    },
-    "aws_db_instance.main": {
-        "config": {"size": 20},
-        "state":  {"size": 20},
-        "actual": {"size": 100},           # somebody resized it by hand
-    },
-    "aws_s3_bucket.backups": {
-        "config": None,                    # removed from the files
-        "state":  {"versioning": True},
-        "actual": {"versioning": True},
-    },
-    "aws_s3_bucket.rogue": {
-        "config": None,
-        "state":  None,
-        "actual": {"versioning": False},   # created outside Terraform
-    },
+Three of the four possible answers can be run locally, with Terraform's
+built-in resource and no cloud account:
+
+```terraform
+cat > main.tf <<'HCL'
+resource "terraform_data" "api" {
+  input = { size = "small" }
 }
 
-def decide(config, state, actual):
-    if config is None and state is None:
-        return "ignored", "Terraform has no record of it and will not touch it"
-    if config is None:
-        return "destroy", "removed from the configuration"
-    if state is None:
-        return "create", "in the configuration and not in state"
-    if config != actual:
-        if state == actual:
-            return "update", "the configuration changed"
-        return "update", "DRIFT -- reality no longer matches state"
-    if state != actual:
-        return "no change", "DRIFT -- state is stale but config already matches"
-    return "no change", "configuration, state and reality agree"
-
-print(f"{'resource':26} {'action':10} why")
-print("-" * 78)
-counts = {}
-for name, r in resources.items():
-    action, why = decide(r["config"], r["state"], r["actual"])
-    counts[action] = counts.get(action, 0) + 1
-    print(f"{name:26} {action:10} {why}")
-
-print()
-adds = counts.get("create", 0)
-changes = counts.get("update", 0)
-destroys = counts.get("destroy", 0)
-print(f"Plan: {adds} to add, {changes} to change, {destroys} to destroy")
-print()
-print("The two rows worth staring at:")
-print("  aws_db_instance.main  -- somebody resized it by hand. Terraform will")
-print("                           put it BACK to 20 GB, because the file wins.")
-print("  aws_s3_bucket.rogue   -- created outside Terraform, so it is invisible.")
-print("                           No plan mentions it and no destroy removes it.")
+resource "terraform_data" "backups" {
+  input = { retention = "30d" }
+}
+HCL
+terraform init
+terraform apply -auto-approve
+terraform plan
+cat > main.tf <<'HCL'
+resource "terraform_data" "api" {
+  input = { size = "large" }
+}
+HCL
+terraform plan
 ```
 
 ```output
-resource                   action     why
-------------------------------------------------------------------------------
-aws_instance.api           no change  configuration, state and reality agree
-aws_instance.worker        update     the configuration changed
-aws_db_instance.main       update     DRIFT -- reality no longer matches state
-aws_s3_bucket.backups      destroy    removed from the configuration
-aws_s3_bucket.rogue        ignored    Terraform has no record of it and will not touch it
+$ cat > main.tf <<'HCL'
+resource "terraform_data" "api" {
+  input = { size = "small" }
+}
 
-Plan: 0 to add, 2 to change, 1 to destroy
+resource "terraform_data" "backups" {
+  input = { retention = "30d" }
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+- terraform.io/builtin/terraform is built in to Terraform
 
-The two rows worth staring at:
-  aws_db_instance.main  -- somebody resized it by hand. Terraform will
-                           put it BACK to 20 GB, because the file wins.
-  aws_s3_bucket.rogue   -- created outside Terraform, so it is invisible.
-                           No plan mentions it and no destroy removes it.
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # terraform_data.api will be created
+  + resource "terraform_data" "api" {
+      + id     = (known after apply)
+      + input  = {
+          + size = "small"
+        }
+      + output = (known after apply)
+    }
+
+  # terraform_data.backups will be created
+  + resource "terraform_data" "backups" {
+      + id     = (known after apply)
+      + input  = {
+          + retention = "30d"
+        }
+      + output = (known after apply)
+    }
+
+Plan: 2 to add, 0 to change, 0 to destroy.
+terraform_data.api: Creating...
+terraform_data.api: Creation complete after ...s [id=...]
+terraform_data.backups: Creating...
+terraform_data.backups: Creation complete after ...s [id=...]
+
+Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
+$ terraform plan
+terraform_data.api: Refreshing state... [id=...]
+terraform_data.backups: Refreshing state... [id=...]
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+$ cat > main.tf <<'HCL'
+resource "terraform_data" "api" {
+  input = { size = "large" }
+}
+HCL
+$ terraform plan
+terraform_data.api: Refreshing state... [id=...]
+terraform_data.backups: Refreshing state... [id=...]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  ~ update in-place
+  - destroy
+
+Terraform will perform the following actions:
+
+  # terraform_data.api will be updated in-place
+  ~ resource "terraform_data" "api" {
+        id     = "..."
+      ~ input  = {
+          ~ size = "small" -> "large"
+        }
+      ~ output = {
+          - size = "small"
+        } -> (known after apply)
+    }
+
+  # terraform_data.backups will be destroyed
+  # (because terraform_data.backups is not in configuration)
+  - resource "terraform_data" "backups" {
+      - id     = "..." -> null
+      - input  = {
+          - retention = "30d"
+        } -> null
+      - output = {
+          - retention = "30d"
+        } -> null
+    }
+
+Plan: 0 to add, 1 to change, 1 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.
 ```
 
-Those last two rows are the whole of what drift costs you.
+Three rows of the decision table, each from that output:
+
+| Resource | Action | Why |
+| --- | --- | --- |
+| `terraform_data.api`, first plan | `No changes` | Configuration, state and reality agree |
+| `terraform_data.api`, second plan | `~ update in-place` | The configuration changed: `size = "small" -> "large"` |
+| `terraform_data.backups` | `- destroy` | Removed from the configuration — Terraform says so: `# (because terraform_data.backups is not in configuration)` |
+
+The fourth answer needs a real provider, because it needs reality to change
+behind Terraform's back. Against AWS it looks like this:
+
+```bash
+$ terraform plan
+
+Note: Objects have changed outside of Terraform
+
+  # aws_db_instance.main has changed
+  ~ resource "aws_db_instance" "main" {
+      ~ allocated_storage = 20 -> 100
+    }
+
+Terraform will perform the following actions:
+
+  # aws_db_instance.main will be updated in-place
+  ~ resource "aws_db_instance" "main" {
+      ~ allocated_storage = 100 -> 20
+    }
+
+Plan: 0 to add, 1 to change, 0 to destroy.
+```
 
 :::warning
-The hand-resized database gets reverted. Terraform is not asking whose change is
-better — the configuration is the source of truth, so the next apply quietly
-shrinks a production database back to 20 GB. That is correct behaviour and a
-genuinely dangerous surprise.
+Read that twice. Terraform noticed the database had grown to 100 GB, then
+proposed to put it **back** to 20.
+
+It is not asking whose change was better. The configuration is the source of
+truth, so the next apply quietly shrinks a production database.
 :::
 
 :::warning
-The resource created outside Terraform is invisible. It is not in the
-configuration and not in state, so no plan mentions it, no `destroy` removes it,
-and it accrues cost indefinitely. Finding these is a separate exercise — cloud
-provider inventory against `terraform state list`.
+And one thing never appears in any plan. A resource created outside Terraform is
+in neither the configuration nor state.
+
+So no plan mentions it, no `destroy` removes it, and it accrues cost
+indefinitely. Finding those means comparing the provider's own inventory against
+`terraform state list`.
 :::
 
 ## When it is worth it
@@ -328,21 +415,21 @@ changed the code. What does the next `terraform plan` say, and what should you
 do?
 
 The plan says `~ update in-place` and proposes taking the storage **back down to
-20 GB** — because the configuration is the source of truth and reality no longer
-matches it. Run `apply` without reading the plan and you shrink a production
-database that filled up for a reason.
+20 GB**. The configuration is the source of truth, and reality no longer matches
+it. Run `apply` without reading the plan and you shrink a database that filled
+up for a reason.
 
-What to do is a process answer rather than a technical one. The colleague's
-change was almost certainly correct, so the fix is to **put 100 GB in the code**,
-commit it, and let the next plan report no changes. Then ask why the change was
-made by hand: if the answer is "the pipeline takes too long" or "I did not have
-access", that is the actual problem, and it will produce the same incident again
-next month.
+What to do is a process answer, not a technical one. The colleague's change was
+almost certainly correct, so **put 100 GB in the code**, commit it, and let the
+next plan report no changes.
+
+Then ask why the change was made by hand. If the answer is "the pipeline takes
+too long" or "I did not have access", that is the real problem. It will produce
+the same incident next month.
 
 The habit this suggests is running `terraform plan` on a schedule and alerting
-when it is not empty. A non-empty plan that nobody requested is the clearest
-drift signal you can get, and it finds this kind of thing within a day rather
-than at the next deploy.
+when it is not empty. That finds this kind of thing within a day, rather than at
+the next deploy.
 
 :::keypoints
 - Infrastructure as code makes infrastructure reviewable, reproducible and recoverable, at the cost of a state file.
