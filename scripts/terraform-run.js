@@ -68,6 +68,7 @@
  *   cd <dir>          mkdir [-p] <dir>     ls [dir]        tree
  *   cat <file>        rm [-r] [-f] <file>  printf '<fmt>' [>|>>] <file>
  *   cat > <file> <<'EOF' ... EOF           terraform <args>...
+ *   NAME=value terraform <args>...         (applies to that command only)
  *
  * The heredoc is the one piece of real shell syntax implemented in full,
  * because a 20-line configuration written as `printf` escapes is unreadable in
@@ -437,6 +438,23 @@ function main() {
       const command = piece.trim();
       if (command === '') continue;
       const words = tokenise(command);
+
+      /**
+       * A leading `NAME=value` applies to THIS command only, as in any shell.
+       *
+       * The variables-and-outputs page needs it: TF_VAR_ precedence is the
+       * subject, and `TF_VAR_environment=x terraform apply` is how a reader
+       * would really write it. Exporting it for the whole session instead
+       * would change every later command in the transcript and make the
+       * precedence demonstration meaningless.
+       */
+      const extraEnv = {};
+      while (words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[0])) {
+        const assignment = words.shift();
+        const at = assignment.indexOf('=');
+        extraEnv[assignment.slice(0, at)] = assignment.slice(at + 1);
+      }
+
       const [name, ...args] = words;
 
       if (name === 'terraform') {
@@ -453,7 +471,11 @@ function main() {
         const fd = openSync(capture, 'w');
         let result;
         try {
-          result = spawnSync(terraform, args, { cwd, env, stdio: ['ignore', fd, fd] });
+          result = spawnSync(terraform, args, {
+            cwd,
+            env: { ...env, ...extraEnv },
+            stdio: ['ignore', fd, fd],
+          });
         } finally {
           closeSync(fd);
         }

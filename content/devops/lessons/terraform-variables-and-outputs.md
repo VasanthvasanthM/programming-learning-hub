@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: G · Terraform
 order: 55
-runtime: python
-version: Python 3.13
+runtime: terraform
+version: Terraform 1.15
 tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A variable is an input with a type and an optional default, a local is a computed value, and an output is a result. Values are layered from defaults upward, and the command line wins over everything — but TF_VAR_ environment variables rank near the bottom, below any tfvars file.
 faq:
   - question: What is the order of precedence for Terraform variables?
@@ -56,9 +56,219 @@ Terraform will prompt for it.
 | `output` | A result, printed and readable by other configurations |
 | `data` | Something read from a provider rather than created |
 
-## variable — declaring an input
+| Argument on `variable` | What it does |
+| --- | --- |
+| `type` | `string` `number` `bool` `list(...)` `map(...)` `object({...})` |
+| `default` | Makes the variable optional |
+| `description` | Documentation, shown in errors and docs |
+| `sensitive` | Redact it from plan and output |
+| `validation` | Reject bad values with your own message |
+| `nullable = false` | Refuse an explicit null |
 
-```hcl
+:::warning
+A variable with no `default` is required, and Terraform prompts for it
+interactively — which hangs a pipeline. Always pass required variables explicitly
+in automation, and add `-input=false` so a missing one fails fast.
+:::
+
+## Why it works — the override order, measured
+
+Terraform layers values from lowest priority to highest. One entry in that order
+is consistently got wrong, so here it is measured. One source is added at a time,
+with an apply after each:
+
+
+```terraform
+cat > main.tf <<'HCL'
+variable "environment" {
+  type    = string
+  default = "from-default"
+}
+
+output "environment" {
+  value = var.environment
+}
+HCL
+terraform init
+terraform apply -auto-approve
+printf 'environment = "from-terraform.tfvars"\n' > terraform.tfvars
+terraform apply -auto-approve
+printf 'environment = "from-auto.tfvars"\n' > extra.auto.tfvars
+terraform apply -auto-approve
+TF_VAR_environment=from-TF_VAR_ terraform apply -auto-approve
+printf 'environment = "from--var-file"\n' > custom.tfvars
+terraform apply -auto-approve -var-file=custom.tfvars
+terraform apply -auto-approve -var environment=from--var
+rm terraform.tfvars extra.auto.tfvars
+TF_VAR_environment=from-TF_VAR_ terraform apply -auto-approve
+```
+
+```output
+$ cat > main.tf <<'HCL'
+variable "environment" {
+  type    = string
+  default = "from-default"
+}
+
+output "environment" {
+  value = var.environment
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Changes to Outputs:
+  + environment = "from-default"
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = "from-default"
+$ printf 'environment = "from-terraform.tfvars"\n' > terraform.tfvars
+$ terraform apply -auto-approve
+
+Changes to Outputs:
+  ~ environment = "from-default" -> "from-terraform.tfvars"
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = "from-terraform.tfvars"
+$ printf 'environment = "from-auto.tfvars"\n' > extra.auto.tfvars
+$ terraform apply -auto-approve
+
+Changes to Outputs:
+  ~ environment = "from-terraform.tfvars" -> "from-auto.tfvars"
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = "from-auto.tfvars"
+$ TF_VAR_environment=from-TF_VAR_ terraform apply -auto-approve
+
+No changes. Your infrastructure matches the configuration.
+
+Terraform has compared your real infrastructure against your configuration
+and found no differences, so no changes are needed.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = "from-auto.tfvars"
+$ printf 'environment = "from--var-file"\n' > custom.tfvars
+$ terraform apply -auto-approve -var-file=custom.tfvars
+
+Changes to Outputs:
+  ~ environment = "from-auto.tfvars" -> "from--var-file"
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = "from--var-file"
+$ terraform apply -auto-approve -var environment=from--var
+
+Changes to Outputs:
+  ~ environment = "from--var-file" -> "from--var"
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = "from--var"
+$ rm terraform.tfvars extra.auto.tfvars
+$ TF_VAR_environment=from-TF_VAR_ terraform apply -auto-approve
+
+Changes to Outputs:
+  ~ environment = "from--var" -> "from-TF_VAR_"
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = "from-TF_VAR_"
+```
+
+Follow the `environment = ` line after each apply:
+
+| Sources present | Value that won |
+| --- | --- |
+| `default` only | `from-default` |
+| `+ terraform.tfvars` | `from-terraform.tfvars` |
+| `+ extra.auto.tfvars` | `from-auto.tfvars` |
+| `+ TF_VAR_environment` | `from-auto.tfvars` — **unchanged** |
+| `+ -var-file=custom.tfvars` | `from--var-file` |
+| `+ -var environment=...` | `from--var` |
+| tfvars files removed, `TF_VAR_` still set | `from-TF_VAR_` |
+
+So the real order, lowest priority first:
+
+| Priority | Source | Notes |
+| --- | --- | --- |
+| 1 — lowest | `default` in the `variable` block | Used only when nothing else sets the value |
+| 2 | `TF_VAR_<name>` environment variable | **Loses to every tfvars file.** This is the one people get wrong |
+| 3 | `terraform.tfvars` | Loaded automatically, along with `terraform.tfvars.json` |
+| 4 | `*.auto.tfvars` | Loaded automatically, **alphabetically** — so `z.auto.tfvars` beats `a.auto.tfvars` |
+| 5 — highest | `-var-file` and `-var` | Command line. The last one named wins |
+
+:::warning
+Read the fourth row. With `terraform.tfvars` and `extra.auto.tfvars` present,
+setting `TF_VAR_environment` changed nothing — the apply printed no change at
+all. The last row proves the variable was being read, because once the files are
+removed it takes effect. Using `TF_VAR_` to override a committed `terraform.tfvars`
+quietly fails.
+:::
+
+:::note
+A filename deciding your configuration is a fragile arrangement. If you have more
+than one `.auto.tfvars` file, prefer one explicit `-var-file` per environment.
+:::
+
+## validation and sensitive
+
+**What they do.** `validation` rejects a bad value with your own message, at plan
+time. `sensitive` redacts a value from the terminal.
+
+
+```terraform
+cat > main.tf <<'HCL'
 variable "environment" {
   description = "Which environment this is"
   type        = string
@@ -70,37 +280,118 @@ variable "environment" {
   }
 }
 
-variable "instance_count" {
-  type    = number
-  default = 2
+variable "db_password" {
+  type      = string
+  sensitive = true
+  default   = "hunter2"
 }
 
-variable "tags" {
-  type    = map(string)
-  default = {}
+output "environment" {
+  value = var.environment
+}
+
+output "password" {
+  value     = var.db_password
+  sensitive = true
+}
+HCL
+terraform init
+terraform apply -auto-approve -var environment=prod
+terraform apply -auto-approve
+terraform output
+terraform output -raw password
+```
+
+```output
+$ cat > main.tf <<'HCL'
+variable "environment" {
+  description = "Which environment this is"
+  type        = string
+  default     = "staging"
+
+  validation {
+    condition     = contains(["staging", "production"], var.environment)
+    error_message = "environment must be staging or production."
+  }
 }
 
 variable "db_password" {
   type      = string
   sensitive = true
+  default   = "hunter2"
 }
+
+output "environment" {
+  value = var.environment
+}
+
+output "password" {
+  value     = var.db_password
+  sensitive = true
+}
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve -var environment=prod
+
+Changes to Outputs:
+  + password = (sensitive value)
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+╷
+│ Error: Invalid value for variable
+│
+│   on main.tf line 1:
+│    1: variable "environment" {
+│     ├────────────────
+│     │ var.environment is "prod"
+│
+│ environment must be staging or production.
+│
+│ This was checked by the validation rule at main.tf:6,3-13.
+╵
+$ terraform apply -auto-approve
+
+Changes to Outputs:
+  + environment = "staging"
+  + password    = (sensitive value)
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+environment = "staging"
+password = <sensitive>
+$ terraform output
+environment = "staging"
+password = <sensitive>
+$ terraform output -raw password
+hunter2
 ```
 
-| Argument | What it does |
-| --- | --- |
-| `type` | `string` `number` `bool` `list(...)` `map(...)` `object({...})` |
-| `default` | Makes the variable optional |
-| `description` | Documentation, shown in errors and docs |
-| `sensitive` | Redact it from plan and output |
-| `validation` | Reject bad values with your own message |
-| `nullable = false` | Refuse an explicit null |
+Three things that output settles.
 
-:::warning
-A variable with no `default` is required, and Terraform prompts for it
-interactively — which hangs a pipeline. Always pass required variables
-explicitly in automation, and add `-input=false` so a missing one fails fast
-instead of waiting forever.
-:::
+**`validation` fired before anything else happened.** The message is the one
+written in the variable block. Terraform also named the rule's own location,
+`main.tf:6,3-13`, and the offending value.
 
 :::tip
 `validation` is underused and worth the three lines. It turns "the apply failed
@@ -108,134 +399,18 @@ somewhere deep in a provider" into "environment must be staging or production",
 at plan time.
 :::
 
-## Why it works — the override order, measured
+**`sensitive` redacted the value everywhere it would be displayed** — as
+`(sensitive value)` in the plan and `<sensitive>` in the outputs.
 
-Terraform layers values from lowest priority to highest. The documented order
-has one entry people consistently get wrong, so here it is measured by running
-the real tool.
-
-```python
-import os, re, subprocess, tempfile
-
-work = tempfile.mkdtemp()
-
-def tf(*args, env=None):
-    done = subprocess.run(["terraform", *args, "-no-color"], cwd=work,
-                          capture_output=True, text=True,
-                          env={**os.environ, **(env or {})})
-    return (done.stdout + done.stderr).replace("\r\n", "\n")
-
-def write(name, text):
-    with open(os.path.join(work, name), "w", newline="\n") as fh:
-        fh.write(text)
-
-def remove(name):
-    path = os.path.join(work, name)
-    if os.path.exists(path):
-        os.remove(path)
-
-write("main.tf", '''variable "environment" {
-  type    = string
-  default = "from-default"
-}
-
-output "environment" {
-  value = var.environment
-}
-''')
-write("custom.tfvars", 'environment = "from--var-file"\n')
-tf("init")
-
-def winner(**kwargs):
-    """Run a plan and report which source the value came from."""
-    out = tf("plan", *kwargs.get("args", ()), env=kwargs.get("env"))
-    line = [l for l in out.split("\n") if "environment =" in l][0]
-    return line.split("=", 1)[1].strip()
-
-print(f"{'sources present':54} value wins")
-print("-" * 76)
-
-print(f"{'default only':54} {winner()}")
-
-write("terraform.tfvars", 'environment = "from-terraform.tfvars"\n')
-print(f"{'+ terraform.tfvars':54} {winner()}")
-
-write("extra.auto.tfvars", 'environment = "from-auto.tfvars"\n')
-print(f"{'+ extra.auto.tfvars':54} {winner()}")
-
-env = {"TF_VAR_environment": "from-TF_VAR_"}
-print(f"{'+ TF_VAR_environment  <- note this one':54} {winner(env=env)}")
-
-print(f"{'+ -var-file=custom.tfvars':54} "
-      f"{winner(env=env, args=('-var-file=custom.tfvars',))}")
-
-print(f"{'+ -var environment=from--var':54} "
-      f"{winner(env=env, args=('-var-file=custom.tfvars', '-var', 'environment=from--var'))}")
-
-# And with the files removed, the environment variable does take effect.
-remove("terraform.tfvars")
-remove("extra.auto.tfvars")
-print(f"{'TF_VAR_ with no tfvars files present':54} {winner(env=env)}")
-
-print()
-print("So the real order, lowest priority first:")
-for i, source in enumerate([
-        "default in the variable block",
-        "TF_VAR_<name> environment variable",
-        "terraform.tfvars",
-        "*.auto.tfvars, alphabetically",
-        "-var-file and -var, last one named wins"], 1):
-    print(f"  {i}. {source}")
-print()
-print("The surprise is line 2: an environment variable loses to any tfvars")
-print("file. People reach for TF_VAR_ to override a committed file, and it")
-print("silently does nothing.")
-```
-
-```output
-sources present                                        value wins
-----------------------------------------------------------------------------
-default only                                           "from-default"
-+ terraform.tfvars                                     "from-terraform.tfvars"
-+ extra.auto.tfvars                                    "from-auto.tfvars"
-+ TF_VAR_environment  <- note this one                 "from-auto.tfvars"
-+ -var-file=custom.tfvars                              "from--var-file"
-+ -var environment=from--var                           "from--var"
-TF_VAR_ with no tfvars files present                   "from-TF_VAR_"
-
-So the real order, lowest priority first:
-  1. default in the variable block
-  2. TF_VAR_<name> environment variable
-  3. terraform.tfvars
-  4. *.auto.tfvars, alphabetically
-  5. -var-file and -var, last one named wins
-
-The surprise is line 2: an environment variable loses to any tfvars
-file. People reach for TF_VAR_ to override a committed file, and it
-silently does nothing.
-```
-
-The order that measurement establishes, lowest priority first:
-
-| Priority | Source | Notes |
-| --- | --- | --- |
-| 1 — lowest | `default` in the `variable` block | Used only when nothing else sets the value |
-| 2 | `TF_VAR_<name>` environment variable | **Loses to every tfvars file.** This is the one people get wrong |
-| 3 | `terraform.tfvars` | Loaded automatically, along with `terraform.tfvars.json` |
-| 4 | `*.auto.tfvars` | Loaded automatically, **alphabetically** — so `z.auto.tfvars` beats `a.auto.tfvars` |
-| 5 — highest | `-var-file` and `-var` | Command line. The last one named wins |
+**`terraform output -raw password` printed `hunter2` in plain text.** That is the
+whole limit of `sensitive` in one line.
 
 :::warning
-Read line four of the output. With `terraform.tfvars` and `extra.auto.tfvars`
-present, setting `TF_VAR_environment` changed nothing — and the last row proves
-the variable was being read, because once the files are removed it takes effect.
-Using `TF_VAR_` to override a committed `terraform.tfvars` quietly fails.
-:::
+`sensitive` hides the value from the terminal. It does not hide it from `-raw`,
+from `-json`, or from the state file, where it sits in plain text.
 
-:::note
-A filename deciding your configuration is a fragile arrangement. If you have
-more than one `.auto.tfvars` file, prefer one explicit `-var-file` per
-environment instead.
+It prevents shoulder-surfing and accidental pasting into a chat. It is not
+encryption.
 :::
 
 ## locals — naming an expression
@@ -261,65 +436,132 @@ locals {
 | --- | --- | --- |
 | Settable from outside | Yes | No |
 | Has a type and validation | Yes | No — it is whatever the expression returns |
-| Use it when | A caller should be able to change it | An expression appears more than once, or a nested conditional needs a name to be readable |
+| Use it when | A caller should be able to change it | An expression appears more than once |
 | Appears in `-var` and tfvars | Yes | Never |
 
 ## Expressions and functions
 
 **What they do.** HCL has a small expression language and a large function
-library. Here they are evaluated by the real `terraform console`:
+library. Here are the ones worth knowing, each evaluated by Terraform itself. The
+outputs are named `a_` to `l_` so the printed order matches the listing:
 
-```python
-import os, subprocess, tempfile
 
-work = tempfile.mkdtemp()
-with open(os.path.join(work, "main.tf"), "w", newline="\n") as fh:
-    fh.write('locals {\n  unused = 1\n}\n')
-subprocess.run(["terraform", "init", "-no-color"], cwd=work, capture_output=True)
+```terraform
+cat > main.tf <<'HCL'
+locals {
+  instance_types = { dev = "t3.small", prod = "t3.large" }
+  services       = ["api", "web"]
+}
 
-def console(expression):
-    """Evaluate one expression the way terraform console does."""
-    done = subprocess.run(["terraform", "console", "-no-color"], cwd=work,
-                          input=expression, capture_output=True, text=True)
-    return (done.stdout + done.stderr).replace("\r\n", "\n").strip()
-
-expressions = [
-    'upper("shop")',
-    'length(["api", "web", "worker"])',
-    'join("-", ["shop", "api", "prod"])',
-    'lookup({dev = "t3.small", prod = "t3.large"}, "prod", "t3.micro")',
-    'lookup({dev = "t3.small"}, "prod", "t3.micro")',
-    'merge({owner = "platform"}, {tier = "backend"})',
-    'cidrsubnet("10.0.0.0/16", 8, 3)',
-    '[for name in ["api", "web"] : "shop-${name}"]',
-    '{ for n in ["api", "web"] : n => upper(n) }',
-    'coalesce("", null, "fallback")',
-    'can(tonumber("12"))',
-    'can(tonumber("abc"))',
-]
-
-for expression in expressions:
-    result = console(expression).replace("\n", " ")
-    result = " ".join(result.split())
-    print(f"  {expression:58} -> {result}")
+output "a_upper"        { value = upper("shop") }
+output "b_length"       { value = length(["api", "web", "worker"]) }
+output "c_join"         { value = join("-", ["shop", "api", "prod"]) }
+output "d_lookup_hit"   { value = lookup(local.instance_types, "prod", "t3.micro") }
+output "e_lookup_miss"  { value = lookup({ dev = "t3.small" }, "prod", "t3.micro") }
+output "f_merge"        { value = merge({ owner = "platform" }, { tier = "backend" }) }
+output "g_cidrsubnet"   { value = cidrsubnet("10.0.0.0/16", 8, 3) }
+output "h_for_list"     { value = [for name in local.services : "shop-${name}"] }
+output "i_for_map"      { value = { for n in local.services : n => upper(n) } }
+output "j_coalesce"     { value = coalesce("", null, "fallback") }
+output "k_can_number"   { value = can(tonumber("12")) }
+output "l_can_not"      { value = can(tonumber("abc")) }
+HCL
+terraform init
+terraform apply -auto-approve
 ```
 
 ```output
-  upper("shop")                                              -> "SHOP"
-  length(["api", "web", "worker"])                           -> 3
-  join("-", ["shop", "api", "prod"])                         -> "shop-api-prod"
-  lookup({dev = "t3.small", prod = "t3.large"}, "prod", "t3.micro") -> "t3.large"
-  lookup({dev = "t3.small"}, "prod", "t3.micro")             -> "t3.micro"
-  merge({owner = "platform"}, {tier = "backend"})            -> { "owner" = "platform" "tier" = "backend" }
-  cidrsubnet("10.0.0.0/16", 8, 3)                            -> "10.0.3.0/24"
-  [for name in ["api", "web"] : "shop-${name}"]              -> [ "shop-api", "shop-web", ]
-  { for n in ["api", "web"] : n => upper(n) }                -> { "api" = "API" "web" = "WEB" }
-  coalesce("", null, "fallback")                             -> "fallback"
-  can(tonumber("12"))                                        -> true
-  can(tonumber("abc"))                                       -> false
+$ cat > main.tf <<'HCL'
+locals {
+  instance_types = { dev = "t3.small", prod = "t3.large" }
+  services       = ["api", "web"]
+}
+
+output "a_upper"        { value = upper("shop") }
+output "b_length"       { value = length(["api", "web", "worker"]) }
+output "c_join"         { value = join("-", ["shop", "api", "prod"]) }
+output "d_lookup_hit"   { value = lookup(local.instance_types, "prod", "t3.micro") }
+output "e_lookup_miss"  { value = lookup({ dev = "t3.small" }, "prod", "t3.micro") }
+output "f_merge"        { value = merge({ owner = "platform" }, { tier = "backend" }) }
+output "g_cidrsubnet"   { value = cidrsubnet("10.0.0.0/16", 8, 3) }
+output "h_for_list"     { value = [for name in local.services : "shop-${name}"] }
+output "i_for_map"      { value = { for n in local.services : n => upper(n) } }
+output "j_coalesce"     { value = coalesce("", null, "fallback") }
+output "k_can_number"   { value = can(tonumber("12")) }
+output "l_can_not"      { value = can(tonumber("abc")) }
+HCL
+$ terraform init
+Initializing provider plugins found in the configuration...
+
+Initializing the backend...
+
+
+
+Terraform has been successfully initialized!
+
+You may now begin working with Terraform. Try running "terraform plan" to see
+any changes that are required for your infrastructure. All Terraform commands
+should now work.
+
+If you ever set or change modules or backend configuration for Terraform,
+rerun this command to reinitialize your working directory. If you forget, other
+commands will detect it and remind you to do so if necessary.
+$ terraform apply -auto-approve
+
+Changes to Outputs:
+  + a_upper       = "SHOP"
+  + b_length      = 3
+  + c_join        = "shop-api-prod"
+  + d_lookup_hit  = "t3.large"
+  + e_lookup_miss = "t3.micro"
+  + f_merge       = {
+      + owner = "platform"
+      + tier  = "backend"
+    }
+  + g_cidrsubnet  = "10.0.3.0/24"
+  + h_for_list    = [
+      + "shop-api",
+      + "shop-web",
+    ]
+  + i_for_map     = {
+      + api = "API"
+      + web = "WEB"
+    }
+  + j_coalesce    = "fallback"
+  + k_can_number  = true
+  + l_can_not     = false
+
+You can apply this plan to save these new output values to the Terraform
+state, without changing any real infrastructure.
+
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+a_upper = "SHOP"
+b_length = 3
+c_join = "shop-api-prod"
+d_lookup_hit = "t3.large"
+e_lookup_miss = "t3.micro"
+f_merge = {
+  "owner" = "platform"
+  "tier" = "backend"
+}
+g_cidrsubnet = "10.0.3.0/24"
+h_for_list = [
+  "shop-api",
+  "shop-web",
+]
+i_for_map = {
+  "api" = "API"
+  "web" = "WEB"
+}
+j_coalesce = "fallback"
+k_can_number = true
+l_can_not = false
 ```
 
-The ones worth knowing from that list:
+The ones worth remembering from that list:
 
 | Function | Why |
 | --- | --- |
@@ -333,48 +575,8 @@ The ones worth knowing from that list:
 
 :::note
 `for` expressions are how you avoid repeating yourself without reaching for
-`count`. They return a list or a map depending on the brackets — `[` for a list,
-`{` for a map.
-:::
-
-## output — returning a value
-
-```hcl
-output "server_name" {
-  description = "The generated name of the server"
-  value       = terraform_data.server.output.name
-}
-
-output "db_connection" {
-  value     = "postgres://user:${var.db_password}@${local.db_host}/shop"
-  sensitive = true
-}
-```
-
-```bash
-$ terraform output
-server_name = "shop-staging"
-db_connection = <sensitive>
-$ terraform output -json | python -m json.tool
-{
-    "db_connection": {
-        "sensitive": true,
-        "type": "string",
-        "value": "postgres://user:hunter2@db.internal/shop"
-    },
-    "server_name": {
-        "sensitive": false,
-        "type": "string",
-        "value": "shop-staging"
-    }
-}
-```
-
-:::warning
-`sensitive` hides the value from the terminal and not from `-json`, and not from
-the state file, where it is stored in plain text. It prevents shoulder-surfing
-and accidental pasting into a chat; it is not encryption. The state lesson
-covers what that means in practice.
+`count`. They return a list or a map depending on the brackets: `[` for a list,
+`{` for a map. Both appear in the output above.
 :::
 
 ## Real-world scenarios
@@ -386,9 +588,8 @@ Use `-var` to override a file, or remove the value from the file.
 
 **"CI hangs waiting for input."**
 
-A variable with no default and no value supplied — Terraform is prompting. Pass
-it with `-var`, a `-var-file`, or `TF_VAR_`, and use `-input=false` in automation
-so it fails fast instead of waiting forever.
+A variable with no default and no value supplied, so Terraform is prompting. Pass
+it with `-var`, a `-var-file`, or `TF_VAR_`, and use `-input=false` in automation.
 
 **"Which values did this apply actually use?"**
 
@@ -400,18 +601,12 @@ and the reason a plan file is sensitive.
 
 A `local` with `common_tags`, then `tags = merge(local.common_tags, { Name = ... })`
 on each resource. Many providers also support `default_tags` on the provider
-block, which applies them to everything automatically.
+block.
 
 **"A bad value produced an incomprehensible provider error."**
 
-Add a `validation` block to the variable. Turning a deep API error into a clear
-message at plan time is three lines and saves the next person an hour.
-
-**"Can a module read a variable from its parent automatically?"**
-
-No. Module inputs are explicit — you pass each one. That verbosity is
-deliberate, and it is why `local` blocks and well-named variables matter in
-modules.
+Add a `validation` block to the variable, as above. Turning a deep API error into
+a clear message at plan time is three lines.
 
 ## Common mistakes
 
@@ -419,11 +614,11 @@ modules.
 | --- | --- | --- |
 | Expecting `TF_VAR_` to beat a tfvars file | The committed file wins and the environment variable is ignored entirely | `-var` or `-var-file` on the command line, or remove the value from the file |
 | Relying on `.auto.tfvars` load order | A filename decides your configuration — `z.auto.tfvars` beats `a.auto.tfvars` | Use one explicit `-var-file` per environment |
-| A required variable in automation with no `-input=false` | The pipeline hangs on a prompt nobody can answer | Pass every required variable, and add `-input=false` so it fails fast |
-| Treating `sensitive` as encryption | The value is still in `terraform output -json` and in state in plain text | Use it to prevent shoulder-surfing; protect state separately |
+| A required variable in automation with no `-input=false` | The pipeline hangs on a prompt nobody can answer | Pass every required variable, and add `-input=false` |
+| Treating `sensitive` as encryption | The value is still in `terraform output -raw`, in `-json`, and in state in plain text | Use it to prevent shoulder-surfing; protect state separately |
 | Using a `variable` where a `local` belongs | Callers can set something nobody should be able to set | A `local` says "computed here, not an input" |
 | Skipping `validation` | The error arrives from the provider API, far from the cause | Three lines of `validation` with your own `error_message` |
-| Repeating the same tag block in every resource | Forty places to edit, and one of them is always missed | One `local` of `common_tags`, then `merge(local.common_tags, { Name = ... })` |
+| Repeating the same tag block in every resource | Forty places to edit, and one of them is always missed | One `local` of `common_tags`, then `merge(...)` |
 
 ## Practice
 
@@ -438,26 +633,25 @@ $ terraform plan
 The plan shows staging resources. Why, and what are two correct fixes?
 
 `TF_VAR_environment` ranks **below** `terraform.tfvars` in the precedence order,
-so the committed file wins and the environment variable is ignored entirely. The
-measurement above shows exactly this: the variable only took effect once the
+so the committed file wins and the environment variable is ignored entirely.
+
+The measurement above shows exactly this. The variable only took effect once the
 tfvars files were removed.
 
 Two fixes. The quick one is `terraform plan -var environment=production`, because
-`-var` is the highest priority and beats every file. The better one is a
-**per-environment values file** — `prod.tfvars` passed as
-`-var-file=prod.tfvars` — so the intent is in a reviewable file rather than in
-one person's shell.
+the command line beats every file. The durable one is a `-var-file` per
+environment — `prod.tfvars`, `staging.tfvars` — passed explicitly, with nothing
+loaded automatically by filename.
 
-There is a third thing worth doing regardless: a `validation` block on
-`environment`, and separate state per environment. Overriding one variable from a
-laptop is how a staging apply reaches production, and the state lesson covers why
-keeping their state files apart is the real protection.
+The second is better because it leaves a record. A reviewer can see which file was
+applied; nobody can see an environment variable that was exported in somebody
+else's shell.
 
 :::keypoints
-- `variable` is an input a caller sets, `local` is computed inside and cannot be set from outside, `output` is a result.
-- The precedence order, lowest first: default, `TF_VAR_`, `terraform.tfvars`, `*.auto.tfvars` alphabetically, then `-var-file` and `-var`.
-- `TF_VAR_` ranks **below** every tfvars file, so it silently fails to override a committed one.
-- A variable with no `default` is required, and in automation it hangs the pipeline — pass it and use `-input=false`.
-- `validation` turns a deep provider error into a clear message at plan time, for three lines of code.
-- `sensitive` redacts the terminal only. The value is in `-json` output and in state, in plain text.
+- Precedence, lowest first: `default`, `TF_VAR_`, `terraform.tfvars`, `*.auto.tfvars`, then `-var-file` and `-var`.
+- `TF_VAR_` **loses** to any tfvars file. Measured above, and it is the one people get wrong.
+- `.auto.tfvars` files load alphabetically, so a filename decides the result.
+- A variable with no default prompts, which hangs a pipeline. Use `-input=false`.
+- `validation` turns a deep provider error into your own message at plan time.
+- `sensitive` hides a value from the terminal, not from `-raw`, `-json` or state.
 :::
