@@ -5,10 +5,10 @@ kind: lesson
 track: devops
 block: E · Kubernetes
 order: 32
-runtime: python
-version: Python 3.13
+runtime: kubectl
+version: kubectl 1.32
 tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: A pod is the smallest thing Kubernetes runs — one or more containers that share an IP address and storage. You rarely write one directly; a Deployment creates them for you. Pods are disposable by design, so they are never repaired, only replaced.
 faq:
   - question: Is a pod the same as a container?
@@ -26,9 +26,8 @@ faq:
 A pod is the smallest thing Kubernetes runs. It is **one or more containers that
 share an IP address, a port range and any volumes you attach.**
 
-You will mostly meet pods as things a Deployment created for you, but
-understanding the pod manifest matters, because the Deployment's `template:`
-section *is* a pod manifest.
+You will mostly meet pods as things a Deployment created for you. The pod
+manifest still matters, because a Deployment's `template:` section *is* one.
 
 On this page you will learn how to:
 
@@ -130,8 +129,8 @@ No resources found in default namespace.
 ```
 
 :::warning
-That is the whole mechanism, and it is why a typo in a label is such a common and
-confusing failure: nothing errors, the selector simply matches nothing.
+That is the whole mechanism. It is also why a label typo is so confusing:
+nothing errors, the selector just matches nothing.
 :::
 
 ## requests and limits are different things
@@ -161,8 +160,8 @@ resources:
 :::note
 Memory is not compressible, so the only way to enforce a memory limit is to kill
 the process. CPU is compressible, so the kernel just gives it fewer slices. That
-is why a pod with too little memory dies and a pod with too little CPU merely
-gets slow — two very different symptoms from the same kind of mistake.
+is why a pod with too little memory dies and a pod with too little CPU just
+gets slow — Two very different symptoms from one kind of mistake.
 :::
 
 ```bash
@@ -316,87 +315,95 @@ together and die together. One pod is one unit of scaling.
 
 ## Why it works — the scheduler packs requests, not usage
 
-The `requests` field is what decides which node a pod lands on, and
-*requests*, not actual usage, is what gets added up. This is why a cluster can
+The `requests` field decides which node a pod lands on. It is *requests*, not
+actual usage, that gets added up. This is why a cluster can
 show low CPU usage and still refuse to schedule anything.
 
-```python
-# A three-node cluster. Allocatable is what is left for your pods after
-# the kubelet and system components take their share.
-nodes = {
-    "worker-1": {"cpu_m": 1800, "mem_mi": 3500},
-    "worker-2": {"cpu_m": 1800, "mem_mi": 3500},
-    "worker-3": {"cpu_m": 1800, "mem_mi": 3500},
-}
+There is no cluster behind this page, so the arithmetic below is a worked
+example rather than captured output. A three-node cluster, 1800m allocatable
+on each, and six pods wanting a place:
 
-# What each pod REQUESTS, and what it actually uses once running.
-pods = [
-    {"name": "shop-api-1",   "cpu_req":  500, "mem_req":  512, "cpu_used":  45},
-    {"name": "shop-api-2",   "cpu_req":  500, "mem_req":  512, "cpu_used":  52},
-    {"name": "shop-api-3",   "cpu_req":  500, "mem_req":  512, "cpu_used":  38},
-    {"name": "queue-worker", "cpu_req": 1000, "mem_req": 1024, "cpu_used": 120},
-    {"name": "reports",      "cpu_req": 1500, "mem_req": 2048, "cpu_used": 900},
-    {"name": "analytics",    "cpu_req": 1000, "mem_req": 1024, "cpu_used":   0},
-]
+```text
+   pod            requests   actually uses   lands on
+   ----------------------------------------------------------
+   shop-api-1       500m          85m        worker-1
+   shop-api-2       500m          90m        worker-1
+   shop-api-3       500m         110m        worker-1
+   queue-worker    1000m         240m        worker-2
+   reports         1500m         630m        worker-3
+   analytics       1000m           -         Pending
 
-# Place each pod on the first node with room, the way the scheduler does.
-free = {name: dict(capacity) for name, capacity in nodes.items()}
-placed, pending = {}, []
-for pod in pods:
-    for node, room in free.items():
-        if room["cpu_m"] >= pod["cpu_req"] and room["mem_mi"] >= pod["mem_req"]:
-            room["cpu_m"] -= pod["cpu_req"]
-            room["mem_mi"] -= pod["mem_req"]
-            placed[pod["name"]] = node
-            break
-    else:
-        pending.append(pod)
+   cluster CPU              5400m
+   reserved by requests     4000m   (74%)
+   actually in use          1155m   (21%)
+```
 
-for name, node in placed.items():
-    print(f"  {name:12} -> {node}")
-for pod in pending:
-    print(f"  {pod['name']:12} -> Pending (no node has {pod['cpu_req']}m free)")
+`analytics` cannot be scheduled. worker-1 has 300m of its 1800m left, worker-2
+has 800m and worker-3 has 300m. None of those is the 1000m it asked for, and the
+cluster is 21% busy.
 
-requested = sum(p["cpu_req"] for p in pods if p["name"] in placed)
-used = sum(p["cpu_used"] for p in pods if p["name"] in placed)
-total = sum(n["cpu_m"] for n in nodes.values())
+:::warning
+That gap between **reserved** and **busy** is the most common Kubernetes
+capacity problem. Somebody copies `cpu: 500m` into every manifest, nothing
+uses it, and the cluster refuses new pods while sitting almost idle.
+:::
 
-print()
-print(f"cluster CPU                {total:>5}m")
-print(f"requested by placed pods   {requested:>5}m  ({requested / total:.0%} reserved)")
-print(f"actually used              {used:>5}m  ({used / total:.0%} busy)")
-print()
-print(f"{len(pending)} pod(s) cannot be scheduled while the cluster is "
-      f"{used / total:.0%} busy.")
-print("The scheduler adds up REQUESTS, not usage. Oversized requests")
-print("reserve capacity nobody is using and nobody else can have.")
+The scheduler never looks at usage. It adds up `requests`, compares them with
+what each node has left, and places the pod or leaves it `Pending`.
+
+:::tip
+Set requests from measurement, not from habit. Look at what the pod uses under
+load, request a little above that, and leave the limit higher for bursts.
+:::
+
+## Writing the pod spec, checked by kubectl
+
+There is no `kubectl create pod`, but a Deployment's `template:` **is** a pod
+spec, and that generator runs entirely on your machine. It is the quickest way
+to get a correct skeleton to edit:
+
+```kubectl
+kubectl create deployment shop-api --image=shop-api:1.0 --replicas=3 --port=3000 --dry-run=client -o yaml
 ```
 
 ```output
-  shop-api-1   -> worker-1
-  shop-api-2   -> worker-1
-  shop-api-3   -> worker-1
-  queue-worker -> worker-2
-  reports      -> worker-3
-  analytics    -> Pending (no node has 1000m free)
-
-cluster CPU                 5400m
-requested by placed pods    4000m  (74% reserved)
-actually used               1155m  (21% busy)
-
-1 pod(s) cannot be scheduled while the cluster is 21% busy.
-The scheduler adds up REQUESTS, not usage. Oversized requests
-reserve capacity nobody is using and nobody else can have.
+$ kubectl create deployment shop-api --image=shop-api:1.0 --replicas=3 --port=3000 --dry-run=client -o yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  creationTimestamp: null
+  labels:
+    app: shop-api
+  name: shop-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: shop-api
+  strategy: {}
+  template:
+    metadata:
+      creationTimestamp: null
+      labels:
+        app: shop-api
+    spec:
+      containers:
+      - image: shop-api:1.0
+        name: shop-api
+        ports:
+        - containerPort: 3000
+        resources: {}
+status: {}
 ```
 
-That gap between reserved and busy is the single most common Kubernetes capacity
-problem. Somebody copies `cpu: 500m` into every manifest, nothing uses it, and
-the cluster fills up at 14% utilisation.
+Everything under `template:` is the pod. Note what kubectl leaves empty:
+`resources: {}` is a placeholder. That is the field the scheduler reads, and the
+one this page is about.
 
-:::tip
-Set requests from measurement, not from habit — look at what the pod actually
-uses under load and request a little above that, leaving the limit higher for
-bursts.
+:::note
+`--dry-run=client` means kubectl does the work locally and sends nothing. The
+generators are the only kubectl commands here needing no cluster, so they are the
+only ones with captured output.
 :::
 
 ## Real-world scenarios
@@ -432,10 +439,11 @@ $ kubectl describe pod shop-api | grep -A2 Warning
            rpc error: code = NotFound desc = failed to pull and unpack image
 ```
 
-Three usual causes: the tag does not exist in the registry, the registry needs
-credentials the pod has no `imagePullSecrets` for, or the image was built
-locally and never pushed — which is very common with a local cluster, where the
-node cannot see your machine's Docker images.
+Three usual causes. The tag does not exist in the registry. The registry needs
+credentials the pod has no `imagePullSecrets` for.
+
+Or the image was built locally and never pushed. That one is very common with a
+local cluster, where the node cannot see your machine's Docker images.
 
 **"The pod is `Running` but gets no traffic."**
 
