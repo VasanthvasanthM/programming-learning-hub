@@ -371,8 +371,14 @@ function normalise(text, dir) {
       // did not match — a drive letter in different case, say. Captured output
       // only ever names Program.cs as the temporary file, so collapsing any
       // path in front of it is safe here.
-      .replace(/[\\/]+Program\.cs/g, 'Program.cs')
+      // ORDER MATTERS. The greedy rule must run FIRST. Collapsing the
+      // separator before it leaves `...\run_probeProgram.cs`, which the greedy
+      // rule can then no longer match, because the separator it anchors on is
+      // gone. A cached assembly carries the build directory of whichever run
+      // compiled it, so this is the rule that keeps a stack trace stable when
+      // the same source is later built from somewhere else.
       .replace(/\S*[\\/]Program\.cs/g, 'Program.cs')
+      .replace(/[\\/]+Program\.cs/g, 'Program.cs')
       // Addresses, should a dump ever carry one.
       .replace(/0x[0-9a-fA-F]{6,}/g, '0x...')
       .split('\n')
