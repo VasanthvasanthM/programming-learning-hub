@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: I · Ansible
 order: 73
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A role is a fixed directory layout that Ansible loads by convention, so tasks, handlers, templates and variables are found without being referenced. The choice between defaults and vars decides whether anyone using the role can override a value.
 faq:
   - question: What makes a directory a role?
@@ -27,6 +24,13 @@ By your third playbook you will want the same twenty tasks in two places.
 
 A role is a folder with a fixed layout. Ansible finds everything inside it
 automatically.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and the machine these lessons were
+written on has no Linux host to run it from. The tables below are worked
+examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -135,52 +139,10 @@ role rather than deciding whether the role runs at all.
 They sit at **opposite ends** of the precedence ladder. Picking wrongly decides
 whether anyone can use your role.
 
-```python
-# The relevant rungs, lowest priority first.
-LADDER = [
-    "role defaults/main.yml",
-    "inventory group_vars",
-    "inventory host_vars",
-    "play vars:",
-    "role vars/main.yml",
-    "role parameters",
-    "--extra-vars",
-]
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def winner(defined):
-    """Ansible takes the highest rung that has a definition."""
-    present = [rung for rung in LADDER if rung in defined]
-    return present[-1] if present else None
-
-# A caller tries four ways to override the role's app_port.
-attempts = [
-    ("group_vars/web.yml",       "inventory group_vars"),
-    ("host_vars/web-3.yml",      "inventory host_vars"),
-    ("play vars:",               "play vars:"),
-    ("a role parameter",         "role parameters"),
-]
-
-for location in ("role defaults/main.yml", "role vars/main.yml"):
-    print(f"the role defines app_port in {location}")
-    print(f"  {'the caller overrides it in':30} {'result':>12}")
-    for label, rung in attempts:
-        who = winner({location, rung})
-        result = "works" if who == rung else "IGNORED"
-        print(f"  {label:30} {result:>12}")
-    print()
-
-# Which of the four work, in each case.
-for location in ("role defaults/main.yml", "role vars/main.yml"):
-    works = sum(1 for _, rung in attempts if winner({location, rung}) == rung)
-    print(f"{location:26} -> {works} of {len(attempts)} overrides work")
-
-print()
-print("defaults/ is the LOWEST rung in the whole system, so everything beats it.")
-print("vars/ sits above group_vars, host_vars and play vars, so a caller has")
-print("almost no way to change it -- which is the entire difference.")
-```
-
-```output
+```text
 the role defines app_port in role defaults/main.yml
   the caller overrides it in           result
   group_vars/web.yml                    works

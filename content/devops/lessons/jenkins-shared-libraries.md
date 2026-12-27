@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: H · Jenkins
 order: 66
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A shared library is a repository whose vars directory becomes pipeline steps, so a file named deploy.groovy gives every pipeline a deploy step. The version you load is a git reference, and a branch name resolves at build time, which makes the build depend on whatever that branch contains today.
 faq:
   - question: How does a file become a step?
@@ -27,6 +24,13 @@ By your fifth pipeline you will have copied the same twenty lines of deploy logi
 five times. A shared library is how you stop doing that: it is a repository of
 pipeline code that any Jenkinsfile can load and call as if the steps were built
 into Jenkins.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service on this machine
+cannot be started without elevation. The tables below are worked examples, and
+the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -119,76 +123,10 @@ Two things are resolved when a build starts: which file becomes which step, and
 which *version* of the library those files come from. The first is mechanical. The
 second is where builds stop being reproducible.
 
-```python
-# The library repository's files, and what each one provides.
-files = [
-    "vars/deployToKubernetes.groovy",
-    "vars/notifySlack.groovy",
-    "vars/standardPipeline.groovy",
-    "src/com/example/VersionNumber.groovy",
-    "resources/com/example/deployment.yaml",
-]
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-print("what each file provides:")
-for path in files:
-    top = path.split("/")[0]
-    name = path.split("/")[-1].removesuffix(".groovy")
-    if top == "vars":
-        provides = f"a step: {name}()"
-    elif top == "src":
-        package = "/".join(path.split("/")[1:-1]).replace("/", ".")
-        provides = f"a class: import {package}.{name}"
-    else:
-        provides = f"a resource: libraryResource('{'/'.join(path.split('/')[1:])}')"
-    print(f"  {path:42} {provides}")
-
-print()
-
-# What each @Library version string resolves to, and when.
-# A branch is resolved at BUILD time, so its content can change under you.
-repository = {
-    "v3.2.0":  "a1b2c3d",          # a tag: frozen
-    "v3.1.0":  "9f8e7d6",
-    "main":    "4c5d6e7",          # a branch: moves
-    "develop": "8b9a0c1",
-}
-
-requests = [
-    ("@Library('shared@v3.2.0')",  "v3.2.0"),
-    ("@Library('shared@main')",    "main"),
-    ("@Library('shared@a1b2c3d')", None),
-    ("@Library('shared')",         "main"),      # no version: the configured default
-]
-
-print(f"{'written in the Jenkinsfile':30} {'resolves to':10} reproducible?")
-print("-" * 70)
-for written, ref in requests:
-    if ref is None:
-        commit, kind = "a1b2c3d", "a commit"
-    else:
-        commit, kind = repository[ref], ("a tag" if ref.startswith("v") else "a branch")
-    reproducible = kind in ("a tag", "a commit")
-    verdict = "yes" if reproducible else "NO -- resolves fresh every build"
-    print(f"{written:30} {commit:10} {verdict}")
-
-print()
-# What happens when somebody pushes to the branch you did not pin.
-print("somebody pushes one commit to main:")
-repository["main"] = "7a8b9c0"
-for written, ref in requests:
-    if ref is None:
-        continue
-    print(f"  {written:30} now loads {repository[ref]}")
-
-print()
-pinned = sum(1 for _, ref in requests if ref is None or ref.startswith("v"))
-print(f"{pinned} of {len(requests)} forms are reproducible.")
-print("the two that are not will quietly run different library code")
-print("tomorrow, with no change to the Jenkinsfile and no record of it")
-print("in the build.")
-```
-
-```output
+```text
 what each file provides:
   vars/deployToKubernetes.groovy             a step: deployToKubernetes()
   vars/notifySlack.groovy                    a step: notifySlack()

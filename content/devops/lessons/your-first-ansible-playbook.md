@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: I · Ansible
 order: 68
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A playbook describes the state a machine should be in, so running it twice should report changes the first time and none the second. Tasks using command or shell break that, because Ansible cannot inspect an arbitrary command and therefore always reports it as changed.
 faq:
   - question: What does idempotent mean here?
@@ -30,6 +27,13 @@ Not the steps. The result.
 You write "nginx is installed". You do not write "run the installer".
 
 That difference is what makes a playbook safe to run again and again.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and the machine these lessons were
+written on has no Linux host to run it from. The tables below are worked
+examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -168,72 +172,10 @@ So the second run should report `changed=0`.
 That second run is also how you find broken tasks. Here is a play with eight
 tasks, run twice:
 
-```python
-# The machine's state, as Ansible would find it.
-host = {"packages": set(), "files": {}, "dirs": set(), "services": {}}
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def package(name):
-    if name in host["packages"]:
-        return "ok"
-    host["packages"].add(name)
-    return "changed"
-
-def copy(dest, content):
-    if host["files"].get(dest) == content:
-        return "ok"
-    host["files"][dest] = content
-    return "changed"
-
-def directory(path):
-    if path in host["dirs"]:
-        return "ok"
-    host["dirs"].add(path)
-    return "changed"
-
-def service(name, state, enabled):
-    if host["services"].get(name) == (state, enabled):
-        return "ok"
-    host["services"][name] = (state, enabled)
-    return "changed"
-
-def command(_cmd):
-    # Ansible cannot inspect an arbitrary command, so it assumes it changed
-    # something. This is the whole reason command tasks break idempotence.
-    return "changed"
-
-tasks = [
-    ("Gathering Facts",         lambda: "ok"),
-    ("Install nginx",           lambda: package("nginx")),
-    ("Create /srv/shop-api",    lambda: directory("/srv/shop-api")),
-    ("Write the site config",   lambda: copy("/etc/nginx/conf.d/shop-api.conf", "listen 8080;")),
-    ("Write the unit override", lambda: copy("/etc/systemd/system/shop-api.conf", "Restart=always")),
-    ("Start and enable nginx",  lambda: service("nginx", "started", True)),
-    ("Stamp the deploy time",   lambda: command("date > /srv/shop-api/DEPLOYED")),
-    ("Reload systemd",          lambda: command("systemctl daemon-reload")),
-]
-
-for run in (1, 2):
-    results = [(name, action()) for name, action in tasks]
-    changed = [name for name, result in results if result == "changed"]
-    ok_total = len(results)          # changed is a SUBSET of ok
-
-    print(f"run {run}")
-    for name, result in results:
-        print(f"  {result:8} {name}")
-    print(f"  PLAY RECAP   ok={ok_total}  changed={len(changed)}")
-    if run == 2:
-        print()
-        print(f"  the second run should be changed=0. It is {len(changed)}.")
-        print(f"  the tasks that are not idempotent:")
-        for name in changed:
-            print(f"    - {name}")
-    print()
-
-print("both offenders are command tasks. Every other task compared the")
-print("machine with the request and found nothing to do.")
-```
-
-```output
+```text
 run 1
   ok       Gathering Facts
   changed  Install nginx

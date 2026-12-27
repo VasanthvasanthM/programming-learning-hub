@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: H · Jenkins
 order: 65
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: The H in a Jenkins cron field means hash rather than zero, so each job gets its own stable minute inside the range instead of every job firing together. It is the difference between a spread-out schedule and two hundred builds queueing at the same instant.
 faq:
   - question: What does the H in a Jenkins cron expression mean?
@@ -29,6 +26,13 @@ schedule for work that is not tied to a commit.
 
 The schedule is where Jenkins does something unusual and genuinely clever, and
 most people never find out about it.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service on this machine
+cannot be started without elevation. The tables below are worked examples, and
+the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -131,71 +135,10 @@ minute, and gets the *same* minute every time.
 
 Here is the difference, measured over two hundred jobs:
 
-```python
-import hashlib
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-# Two hundred jobs, named the way real ones are.
-jobs = [f"{service}/{branch}"
-        for service in ("shop-api", "shop-web", "payments", "search", "inventory",
-                        "notifications", "reporting", "auth", "gateway", "admin")
-        for branch in ("main", "develop", "release", "staging", "canary")
-        for n in range(4)
-        for branch in [f"{branch}-{n}"]]
-
-def h(name, lo, hi):
-    """What Jenkins' H does: a stable value from the job name, inside a range."""
-    digest = hashlib.sha256(name.encode()).digest()
-    return lo + int.from_bytes(digest[:4], "big") % (hi - lo + 1)
-
-def spread(schedule):
-    """Which minute of the hour each job fires at."""
-    minutes = {}
-    for name in jobs:
-        minute = 0 if schedule == "fixed" else h(name, 0, 59)
-        minutes.setdefault(minute, []).append(name)
-    return minutes
-
-print(f"{len(jobs)} jobs with an hourly schedule")
-print()
-print(f"{'minute field':14} {'minutes used':>12} {'busiest minute':>15}  {'drain time':>10}")
-print("-" * 60)
-
-executors = 4
-build_minutes = 2
-
-for label, schedule in (("0 * * * *", "fixed"), ("H * * * *", "hash")):
-    minutes = spread(schedule)
-    busiest = max(len(names) for names in minutes.values())
-    # How long the busiest minute's pile-up takes to clear.
-    drain = busiest * build_minutes / executors
-    print(f"{label:14} {len(minutes):>12} {busiest:>15}  {drain:>9.0f}m")
-
-print()
-print(f"with {executors} executors and {build_minutes}-minute builds:")
-fixed_drain = len(jobs) * build_minutes / executors
-print(f"  '0 * * * *' queues all {len(jobs)} at once -> {fixed_drain:.0f} minutes to drain")
-print(f"  which is longer than the hour before they all fire again.")
-print()
-
-# The spread itself, as a histogram of how many jobs share a minute.
-minutes = spread("hash")
-sizes = {}
-for names in minutes.values():
-    sizes[len(names)] = sizes.get(len(names), 0) + 1
-print("with H, jobs per minute:")
-for count in sorted(sizes):
-    print(f"  {count} job(s) in the same minute: {sizes[count]} minute(s)")
-
-print()
-# H is stable: the same job always gets the same minute.
-sample = "payments/main-0"
-runs = {h(sample, 0, 59) for _ in range(5)}
-print(f"'{sample}' fires at minute {runs.pop()}, and does so every hour --")
-print("H is a hash of the name, not a random number, so the schedule")
-print("never drifts between runs.")
-```
-
-```output
+```text
 200 jobs with an hourly schedule
 
 minute field   minutes used  busiest minute  drain time

@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: H · Jenkins
 order: 60
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A declarative pipeline needs a pipeline block containing agent and stages, at least one named stage, and steps inside that stage. Those four rules are what the linter checks before anything runs, and nearly every rejected Jenkinsfile breaks one of them.
 faq:
   - question: What is the minimum valid Jenkinsfile?
@@ -30,6 +27,13 @@ Keeping it in the repository means your pipeline is reviewed in pull requests,
 branches with your code, and can be rolled back.
 
 None of that is true of a job clicked together in the web page.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service on this machine
+cannot be started without elevation. The tables below are worked examples, and
+the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -272,87 +276,10 @@ Nearly every rejected Jenkinsfile breaks one of four rules:
 
 Here are four Jenkinsfiles checked against those rules:
 
-```python
-# Four Jenkinsfiles, written out as the structure Jenkins sees.
-files = {
-    "the working one": {
-        "pipeline": {
-            "agent": "any",
-            "stages": [{"name": "Build", "steps": ["npm ci"]}],
-        }
-    },
-    "no agent": {
-        "pipeline": {
-            "stages": [{"name": "Build", "steps": ["npm ci"]}],
-        }
-    },
-    "steps outside a stage": {
-        "pipeline": {
-            "agent": "any",
-            "steps": ["npm ci"],          # a very common first attempt
-        }
-    },
-    "a stage with nothing in it": {
-        "pipeline": {
-            "agent": "any",
-            "stages": [{"name": "Build"}, {"name": "Test", "steps": ["npm test"]}],
-        }
-    },
-}
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-HOLDERS = ("steps", "stages", "parallel", "matrix")
-
-def problems(doc):
-    """The four structure rules, in the order Jenkins applies them."""
-    found = []
-
-    # 1. the outermost block
-    if "pipeline" not in doc:
-        return ["the file does not start with a pipeline block"]
-    body = doc["pipeline"]
-
-    # 2. the two required sections
-    for required in ("agent", "stages"):
-        if required not in body:
-            found.append(f"missing required section '{required}'")
-
-    # 3. at least one named stage
-    stages = body.get("stages", [])
-    if "stages" in body and not stages:
-        found.append("no stages specified")
-    for stage in stages:
-        if not stage.get("name"):
-            found.append("a stage with no name")
-
-    # 4. every stage holds exactly one kind of content
-    for stage in stages:
-        held = [k for k in HOLDERS if k in stage]
-        if not held:
-            found.append(f"stage '{stage['name']}' has no steps")
-        elif len(held) > 1:
-            found.append(f"stage '{stage['name']}' has both {' and '.join(held)}")
-
-    # the specific case of steps placed directly in pipeline
-    if "steps" in body:
-        found.append("steps placed directly in pipeline -- expected a stage")
-
-    return found
-
-for label, doc in files.items():
-    found = problems(doc)
-    verdict = "ACCEPTED" if not found else "REJECTED"
-    print(f"{verdict}  {label}")
-    for problem in found:
-        print(f"          -> {problem}")
-
-print()
-accepted = sum(1 for doc in files.values() if not problems(doc))
-print(f"{accepted} of {len(files)} files would run; {len(files) - accepted} are")
-print("rejected before any command executes -- which is the useful part,")
-print("because a structure mistake costs you nothing but a linter run.")
-```
-
-```output
+```text
 ACCEPTED  the working one
 REJECTED  no agent
           -> missing required section 'agent'

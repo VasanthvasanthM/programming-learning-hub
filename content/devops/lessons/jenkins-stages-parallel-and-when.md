@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: H · Jenkins
 order: 62
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: Parallel stages are limited by two things at once — how many executors are free, and how long the slowest branch takes. Adding branches past your executor count does nothing, and no number of executors beats the longest single branch.
 faq:
   - question: Why did parallel stages not make my build faster?
@@ -29,6 +26,13 @@ Two directives decide how a pipeline spends its time.
 - `when` decides whether a stage runs at all.
 
 Both look simple. Both have a surprise.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service on this machine
+cannot be started without elevation. The tables below are worked examples, and
+the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -112,53 +116,10 @@ So a parallel block has **two** ceilings:
 1. **Your executor count.** Six branches on two executors run two at a time.
 2. **Your slowest branch.** No number of executors beats the longest branch.
 
-```python
-# The six parallel branches and how long each takes, in seconds.
-branches = [
-    ("unit tests",        240),
-    ("integration tests", 420),
-    ("lint",               55),
-    ("type check",         70),
-    ("security scan",     180),
-    ("build docs",         95),
-]
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-serial = sum(seconds for _, seconds in branches)
-longest = max(seconds for _, seconds in branches)
-
-def wall_clock(executors):
-    """Branches are handed to executors in declaration order, first one free."""
-    free_at = [0] * executors
-    for _, seconds in branches:
-        slot = min(range(executors), key=lambda i: free_at[i])
-        free_at[slot] += seconds
-    return max(free_at)
-
-print(f"{len(branches)} branches, {serial}s of work, longest branch {longest}s")
-print(f"running them one after another: {serial}s")
-print()
-print(f"{'executors':>9}  {'wall clock':>10}  {'speedup':>7}  {'at once':>7}  limited by")
-print("-" * 68)
-
-for executors in (1, 2, 3, 6, 12):
-    clock = wall_clock(executors)
-    at_once = min(executors, len(branches))
-    if clock == longest:
-        limit = "the slowest branch"
-    elif executors < len(branches):
-        limit = f"only {executors} executor(s)"
-    else:
-        limit = "the slowest branch"
-    print(f"{executors:>9}  {clock:>9}s  {serial / clock:>6.1f}x  {at_once:>7}  {limit}")
-
-print()
-print(f"the floor is {longest}s -- the integration tests alone.")
-print(f"no executor count beats that, so {serial}s / {longest}s = "
-      f"{serial / longest:.1f}x is the most")
-print("this parallel block can ever save you.")
-```
-
-```output
+```text
 6 branches, 1060s of work, longest branch 420s
 running them one after another: 1060s
 

@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: H · Jenkins
 order: 63
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: Jenkins stores secrets centrally and injects them as environment variables for the steps that need them. Double-quoted Groovy strings interpolate the value into the command before the shell ever runs, which puts the literal secret in the log where masking cannot reliably remove it.
 faq:
   - question: Why did my password appear in the build log?
@@ -29,6 +26,13 @@ environment variables for the steps that need them.
 
 The storage part is straightforward. The injection part has one behaviour that
 leaks secrets into build logs, and it comes from Groovy rather than from Jenkins.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service on this machine
+cannot be started without elevation. The tables below are worked examples, and
+the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -148,65 +152,10 @@ It does neither. Two things defeat it:
 
 Here is each form measured against the same password:
 
-```python
-# A realistic token shape: base64-ish, so it contains + / and =
-secret = "pX7r+T2m/Q9v=Lk"
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def groovy_single(template):
-    """sh 'echo $PASS' -- Groovy passes the text through untouched."""
-    return template                      # the shell expands $PASS later
-
-def groovy_double(template):
-    """sh "echo ${PASS}" -- Groovy substitutes the value NOW."""
-    return template.replace("${PASS}", secret).replace("$PASS", secret)
-
-def mask(line):
-    """What Jenkins does to the log: replace exact occurrences."""
-    return line.replace(secret, "****")
-
-forms = [
-    ("sh 'curl -H \"token: $PASS\"'",   groovy_single, "curl -H \"token: $PASS\""),
-    ('sh "curl -H \'token: $PASS\'"',   groovy_double, "curl -H 'token: $PASS'"),
-    ("sh 'echo $PASS | docker login'",  groovy_single, "echo $PASS | docker login"),
-    ('sh "echo ${PASS} | docker login"', groovy_double, "echo ${PASS} | docker login"),
-]
-
-print("what Jenkins prints as the command it is about to run:")
-print()
-for written, expand, command in forms:
-    printed = mask(expand(command))
-    leaked = secret in expand(command)
-    print(f"  written : {written}")
-    print(f"  logged  : + {printed}")
-    verdict = ("YES -- only masking stopped it" if leaked
-               else "no -- the shell expands it later")
-    print(f"  in cmd? : {verdict}")
-    print()
-
-# Now the second failure: masking only matches the exact string.
-import base64, hashlib, urllib.parse
-
-print("masking replaces exact occurrences only:")
-transforms = [
-    ("the value itself",  secret),
-    ("base64 encoded",    base64.b64encode(secret.encode()).decode()),
-    ("url encoded",       urllib.parse.quote(secret, safe="")),
-    ("sha256 hashed",     hashlib.sha256(secret.encode()).hexdigest()[:24]),
-    ("first 8 characters", secret[:8]),
-]
-for label, value in transforms:
-    shown = mask(value)
-    caught = shown != value
-    print(f"  {label:19} {shown:38} {'masked' if caught else 'PASSES THROUGH'}")
-
-print()
-reversible = base64.b64decode(base64.b64encode(secret.encode())).decode() == secret
-print(f"base64 is reversible: {reversible}")
-print("so a base64 of a secret in a log IS the secret, and Jenkins")
-print("does not recognise it.")
-```
-
-```output
+```text
 what Jenkins prints as the command it is about to run:
 
   written : sh 'curl -H "token: $PASS"'

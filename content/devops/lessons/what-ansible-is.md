@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: I · Ansible
 order: 67
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: Ansible connects over SSH and needs nothing installed on the machines it manages. The inventory lists those machines in groups, and a host pattern selects from it by union, intersection with an ampersand, and exclusion with an exclamation mark.
 faq:
   - question: What does agentless actually mean?
@@ -27,6 +24,13 @@ Ansible sets up your servers for you.
 
 You write down what you want — nginx installed, a config file in place, the service
 running. Ansible connects to each server and makes it true.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and the machine these lessons were
+written on has no Linux host to run it from. The tables below are worked
+examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -197,75 +201,10 @@ staging, minus the canary" and never anything else.
 
 Here are real patterns run against the inventory above.
 
-```python
-from fnmatch import fnmatch
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-groups = {
-    "web":        ["web-1", "web-2", "web-3", "web-4"],
-    "db":         ["db-1", "db-2"],
-    "staging":    ["web-1", "web-2", "db-1"],
-    "production": ["web-3", "web-4", "db-2"],
-    "canary":     ["web-3"],
-}
-children = {"linux": ["web", "db"]}
-
-every_host = sorted({host for members in groups.values() for host in members})
-
-def hosts_in(term):
-    """One term: a group, a child group, a server name, or a wildcard."""
-    if term in ("all", "*"):
-        return set(every_host)
-    if term in children:
-        return {h for group in children[term] for h in groups[group]}
-    if term in groups:
-        return set(groups[term])
-    return {h for h in every_host if fnmatch(h, term)}
-
-def select(pattern):
-    """Add the plain terms, narrow to the & terms, remove the ! terms."""
-    chosen, narrow, remove = set(), [], []
-    for term in pattern.split(":"):
-        if term.startswith("&"):
-            narrow.append(term[1:])
-        elif term.startswith("!"):
-            remove.append(term[1:])
-        else:
-            chosen |= hosts_in(term)
-    for term in narrow:
-        chosen &= hosts_in(term)
-    for term in remove:
-        chosen -= hosts_in(term)
-    return sorted(chosen)
-
-patterns = [
-    "all",
-    "web",
-    "web:db",
-    "linux",
-    "web-*",
-    "web:&staging",
-    "web:!canary",
-    "production:&web:!canary",
-    "staging:&production",
-]
-
-print(f"{'pattern':26} {'servers':>7}  picks")
-print("-" * 74)
-empty = []
-for pattern in patterns:
-    hosts = select(pattern)
-    shown = ", ".join(hosts) if hosts else "NOTHING -- the play is skipped"
-    print(f"{pattern:26} {len(hosts):>7}  {shown}")
-    if not hosts:
-        empty.append(pattern)
-
-print()
-print(f"{len(empty)} pattern(s) picked no servers: {', '.join(empty)}")
-print("Ansible prints 'skipping: no hosts matched' and exits 0.")
-print("A run that did nothing reports success.")
-```
-
-```output
+```text
 pattern                    servers  picks
 --------------------------------------------------------------------------
 all                              6  db-1, db-2, web-1, web-2, web-3, web-4

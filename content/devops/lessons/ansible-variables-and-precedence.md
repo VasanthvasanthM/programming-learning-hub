@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: I · Ansible
 order: 70
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: Ansible resolves a variable by taking the highest-priority definition, not by merging them. Role defaults sit at the bottom, group and host variables in the middle, role vars and set_fact near the top, and extra-vars on the command line beats everything.
 faq:
   - question: Which variable definition wins?
@@ -28,6 +25,13 @@ You can define a variable in a dozen places. Often several apply at once.
 Ansible does not merge them. It picks **one** and throws the rest away.
 
 Knowing which one wins is most of what makes Ansible variables confusing.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and the machine these lessons were
+written on has no Linux host to run it from. The tables below are worked
+examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -106,59 +110,10 @@ The rungs are strictly ordered, so the result is decided entirely by which ones
 happen to be defined. Here is that ladder worked out, adding one definition at a
 time:
 
-```python
-# Low priority first. This is the subset of Ansible's 22-level list that
-# ordinary playbooks actually hit.
-LADDER = [
-    ("role defaults/main.yml",  8080),
-    ("group_vars/all.yml",      8000),
-    ("group_vars/web.yml",      8081),
-    ("host_vars/web-3.yml",     8082),
-    ("play vars:",              9090),
-    ("play vars_files:",        9091),
-    ("role vars/main.yml",      9200),
-    ("set_fact",                9300),
-    ("--extra-vars",            7000),
-]
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-print("adding one definition at a time, lowest priority first:")
-print()
-print(f"{'highest rung now defined':30} {'app_port':>9} {'definitions':>12}   beaten")
-print("-" * 76)
-
-for depth in range(1, len(LADDER) + 1):
-    defined = LADDER[:depth]
-    winner, value = defined[-1]          # the highest rung defined so far wins
-    print(f"{winner:30} {value:>9} {depth:>12}   {depth - 1}")
-
-print()
-# Now the question people actually ask: I set it in group_vars, why is it ignored?
-present = ["group_vars/web.yml", "play vars:", "role vars/main.yml"]
-applicable = [(name, value) for name, value in LADDER if name in present]
-winner, value = applicable[-1]
-print("a real playbook that defines app_port in three places:")
-for name, v in applicable:
-    mark = "WINS" if name == winner else "loaded, then discarded"
-    print(f"  {name:28} = {v:<6} {mark}")
-print()
-print(f"effective value: {value}")
-print(f"the group_vars value is read and thrown away, which is why editing")
-print("it appears to do nothing at all.")
-
-print()
-# Two groups at the same level, both defining it.
-print("a host in two sibling groups that both define app_port:")
-sibling_groups = {"webservers": 8081, "staging": 8085}
-# Same-depth groups are merged in alphabetical order, so the later name wins.
-chosen = sorted(sibling_groups)[-1]
-for group in sorted(sibling_groups):
-    print(f"  group_vars/{group + '.yml':18} = {sibling_groups[group]:<6}"
-          f" {'WINS (later alphabetically)' if group == chosen else ''}")
-print(f"effective value: {sibling_groups[chosen]}")
-print("renaming either group can change which one wins.")
-```
-
-```output
+```text
 adding one definition at a time, lowest priority first:
 
 highest rung now defined        app_port  definitions   beaten

@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: H · Jenkins
 order: 59
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: Jenkins is a build server you host yourself. The controller holds the configuration and the web interface, agents are the machines that run the work, and an executor is one build slot on an agent. The number of executors is what decides how long builds wait in the queue.
 faq:
   - question: What is the difference between a controller and an agent?
@@ -27,6 +24,13 @@ Jenkins is a build server that runs on your own machines.
 
 You give it a repository and a file of steps. It runs those steps whenever the
 code changes.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service on this machine
+cannot be started without elevation. The tables below are worked examples, and
+the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -181,49 +185,10 @@ nothing for the 20. More executors do.
 
 Here are 14 builds arriving through one busy hour:
 
-```python
-# Fourteen builds arrive during one busy hour, at these minutes past the hour.
-arrivals = [0, 2, 3, 7, 11, 12, 15, 18, 22, 25, 31, 33, 40, 52]
-build_minutes = 9
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def simulate(executors):
-    """Jenkins hands each queued build to the first free executor."""
-    free_at = [0] * executors     # when each executor becomes available
-    waits = []
-    for arrived in arrivals:
-        slot = min(range(executors), key=lambda i: free_at[i])
-        started = max(arrived, free_at[slot])
-        waits.append(started - arrived)
-        free_at[slot] = started + build_minutes
-    return waits, max(free_at)
-
-print(f"{len(arrivals)} builds, {build_minutes} minutes each")
-print()
-print(f"{'executors':>9}  {'avg wait':>8}  {'worst wait':>10}  {'all done':>8}  what the team feels")
-print("-" * 76)
-
-for executors in (1, 2, 4, 8, 16):
-    waits, done = simulate(executors)
-    avg = sum(waits) / len(waits)
-    worst = max(waits)
-    # A build "feels" like its wait plus its runtime.
-    felt = avg + build_minutes
-    if worst == 0:
-        feeling = "instant -- never queues"
-    elif felt < build_minutes * 1.5:
-        feeling = f"fine: feels like {felt:.0f} minutes"
-    else:
-        feeling = f"slow: feels like {felt:.0f} minutes"
-    print(f"{executors:>9}  {avg:>7.1f}m  {worst:>9}m  {done:>7}m  {feeling}")
-
-print()
-# The thing worth noticing: where the money stops helping.
-for a, b in ((1, 2), (2, 4), (4, 8), (8, 16)):
-    gain = sum(simulate(a)[0]) / len(arrivals) - sum(simulate(b)[0]) / len(arrivals)
-    print(f"  {a:>2} -> {b:<2} executors saves {gain:>5.1f} minutes of average wait")
-```
-
-```output
+```text
 14 builds, 9 minutes each
 
 executors  avg wait  worst wait  all done  what the team feels

@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: I · Ansible
 order: 72
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A handler runs once at the end of a play, only if a task that notified it actually reported changed. That is what makes a restart happen when configuration changes and not otherwise, and it is also why a failure later in the play can stop the handler running at all.
 faq:
   - question: Why did my handler not run?
@@ -30,6 +27,13 @@ Three directives do most of the work in a real playbook:
 - `notify` saves work for the end
 
 Handlers are the one that changes how you write playbooks.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and the machine these lessons were
+written on has no Linux host to run it from. The tables below are worked
+examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -171,69 +175,10 @@ once, after all of it has changed.
 
 Here is a play with three config tasks and two handlers, in five situations:
 
-```python
-# handlers, in the order they are DEFINED -- which is the order they run in.
-HANDLERS = ["Reload nginx", "Restart shop-api"]
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def play(task_results, fails_at=None, force_handlers=False):
-    """task_results: list of (task name, result, [handlers notified])."""
-    notified, log, failed = [], [], False
-    for index, (name, result, notifies) in enumerate(task_results):
-        if failed:
-            log.append((name, "never ran"))
-            continue
-        if index == fails_at:
-            log.append((name, "FAILED"))
-            failed = True
-            continue
-        log.append((name, result))
-        if result == "changed":
-            for handler in notifies:
-                if handler not in notified:      # notifying twice runs once
-                    notified.append(handler)
-    run_handlers = (not failed) or force_handlers
-    fired = [h for h in HANDLERS if h in notified] if run_handlers else []
-    return log, notified, fired
-
-tasks_all_changed = [
-    ("Write nginx.conf",    "changed", ["Reload nginx"]),
-    ("Write shop-api.conf", "changed", ["Reload nginx", "Restart shop-api"]),
-    ("Write the unit file", "changed", ["Restart shop-api"]),
-    ("Ensure it is running", "ok",     []),
-]
-tasks_none_changed = [(n, "ok", h) for n, _, h in tasks_all_changed]
-tasks_one_changed = [
-    ("Write nginx.conf",    "ok",      ["Reload nginx"]),
-    ("Write shop-api.conf", "changed", ["Reload nginx", "Restart shop-api"]),
-    ("Write the unit file", "ok",      ["Restart shop-api"]),
-    ("Ensure it is running", "ok",     []),
-]
-
-situations = [
-    ("first run: everything changed",  tasks_all_changed, None,  False),
-    ("second run: nothing changed",    tasks_none_changed, None, False),
-    ("one config file edited",         tasks_one_changed, None,  False),
-    ("a later task fails",             tasks_all_changed, 3,     False),
-    ("same, with force_handlers",      tasks_all_changed, 3,     True),
-]
-
-for label, tasks, fails_at, force in situations:
-    log, notified, fired = play(tasks, fails_at, force)
-    print(label)
-    for name, result in log:
-        print(f"  {result:10} {name}")
-    print(f"  notified: {notified if notified else 'nothing'}")
-    print(f"  HANDLERS RUN: {fired if fired else 'none'}")
-    print()
-
-print("three things to notice:")
-print("  1. 'Reload nginx' was notified twice in run 1 and ran once.")
-print("  2. nothing changed in run 2, so no handler ran at all.")
-print("  3. a failure before the end threw away handlers that were already")
-print("     notified -- the config changed and the service was never reloaded.")
-```
-
-```output
+```text
 first run: everything changed
   changed    Write nginx.conf
   changed    Write shop-api.conf

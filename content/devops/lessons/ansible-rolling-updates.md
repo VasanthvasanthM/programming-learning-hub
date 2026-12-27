@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: I · Ansible
 order: 74
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: serial splits a play into batches that each complete every task before the next begins, so a broken change damages one batch rather than the fleet. max_fail_percentage aborts the play when the failed share of the current batch exceeds it, which leaves the untouched hosts on the old version.
 faq:
   - question: What is the difference between serial and forks?
@@ -27,6 +24,13 @@ Updating every server at once is fine — until the update is broken.
 
 `serial` makes the play roll through your fleet in batches. A bad change then
 reaches a few servers instead of all of them.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and the machine these lessons were
+written on has no Linux host to run it from. The tables below are worked
+examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -124,69 +128,10 @@ Two separate questions, two separate answers:
 | How much damage can a broken release do? | `serial` | The *first batch size* is your blast radius |
 | When does the play stop? | `max_fail_percentage` | Compares the failed share of the **current batch**, and aborts only when that share is **strictly greater** than your number |
 
-```python
-hosts = [f"web-{n}" for n in range(1, 11)]
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def batches(host_list, serial):
-    """serial may be an int or a list that grows."""
-    sizes = serial if isinstance(serial, list) else [serial]
-    out, index, step = [], 0, 0
-    while index < len(host_list):
-        size = sizes[min(step, len(sizes) - 1)]
-        out.append(host_list[index:index + size])
-        index += size
-        step += 1
-    return out
-
-def deploy(serial, failing, threshold):
-    """Returns (updated, failed, never touched)."""
-    updated, failed = [], []
-    for batch in batches(hosts, serial):
-        batch_failed = [h for h in batch if h in failing]
-        updated += [h for h in batch if h not in failing]
-        failed += batch_failed
-        share = len(batch_failed) / len(batch) * 100
-        if threshold is not None and share > threshold:   # STRICTLY greater
-            break
-    touched = set(updated) | set(failed)
-    return updated, failed, [h for h in hosts if h not in touched]
-
-print("A BROKEN CHANGE: every host it reaches fails. threshold 0.")
-print(f"{'serial':>10} {'batch size':>11} {'damaged':>8} {'untouched':>10}")
-print("-" * 44)
-for serial in (1, 2, 5, 10, [1, 5, 10]):
-    updated, failed, untouched = deploy(serial, set(hosts), 0)
-    size = batches(hosts, serial)[0]
-    print(f"{str(serial):>10} {len(size):>11} {len(failed):>8} {len(untouched):>10}")
-
-print()
-print("the first batch size is the blast radius. nothing else about the")
-print("play changes it.")
-print()
-
-print("ONE BAD HOST: web-5 fails. serial 2, so its batch is 50% failed.")
-print(f"{'max_fail_percentage':>21} {'aborts?':>9} {'updated':>8} {'failed':>7} {'untouched':>10}")
-print("-" * 60)
-for threshold in (0, 25, 50, 75, None):
-    updated, failed, untouched = deploy(2, {"web-5"}, threshold)
-    aborted = "yes" if untouched else "no"
-    shown = "unset" if threshold is None else str(threshold)
-    print(f"{shown:>21} {aborted:>9} {len(updated):>8} {len(failed):>7} {len(untouched):>10}")
-
-print()
-print("50% failed is NOT greater than a threshold of 50, so that row")
-print("continues. the boundary is strict, and 25 vs 50 is the difference")
-print("between stopping and finishing.")
-print()
-updated, failed, untouched = deploy(2, {"web-5"}, 25)
-print(f"when it does abort at threshold 25:")
-print(f"  {len(updated)} hosts on the NEW version: {', '.join(updated)}")
-print(f"  {len(failed)} host failed:              {', '.join(failed)}")
-print(f"  {len(untouched)} hosts on the OLD version: {', '.join(untouched)}")
-print("  -- a split fleet, which is the state you have to plan for.")
-```
-
-```output
+```text
 A BROKEN CHANGE: every host it reaches fails. threshold 0.
     serial  batch size  damaged  untouched
 --------------------------------------------

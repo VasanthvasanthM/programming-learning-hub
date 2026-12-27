@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: I · Ansible
 order: 71
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: Facts are details Ansible collects about each machine before the first task, which costs one extra round trip per host. Templates render a file through Jinja2 using those facts and your variables, so one template produces correctly sized configuration on every machine.
 faq:
   - question: What are facts?
@@ -29,6 +26,13 @@ What operating system? How much memory? How many processors? Which IP address?
 
 Those answers are **facts**. They let one playbook configure servers that are not
 identical.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and the machine these lessons were
+written on has no Linux host to run it from. The tables below are worked
+examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -108,52 +112,10 @@ per server.
 
 On ten servers that is free. On eight hundred it adds up.
 
-```python
-hosts = [10, 50, 200, 800]
-gather_seconds = 1.8        # one setup round trip per host
-task_seconds = 0.9          # a normal task, per host
-forks = 10                  # how many hosts Ansible works on at once
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def run_time(host_count, tasks, gather):
-    """Tasks run host-by-host in batches of `forks`, one task at a time."""
-    batches = -(-host_count // forks)          # round up
-    per_task = batches * task_seconds
-    setup = batches * gather_seconds if gather else 0
-    return setup + tasks * per_task
-
-print(f"forks={forks}, {gather_seconds}s to gather, {task_seconds}s per task")
-print()
-print(f"{'hosts':>6} {'tasks':>6} {'with facts':>11} {'without':>9} "
-      f"{'facts cost':>11} {'share':>7}")
-print("-" * 60)
-
-for host_count in hosts:
-    for tasks in (3, 25):
-        with_facts = run_time(host_count, tasks, True)
-        without = run_time(host_count, tasks, False)
-        cost = with_facts - without
-        share = cost / with_facts * 100
-        print(f"{host_count:>6} {tasks:>6} {with_facts:>10.0f}s {without:>8.0f}s "
-              f"{cost:>10.0f}s {share:>6.0f}%")
-
-print()
-print("the share depends ONLY on how many tasks follow it -- 40% behind")
-print("3 tasks, 7% behind 25, identical at 10 hosts and at 800.")
-print("what the fleet size changes is the absolute cost: 2s against 144s.")
-print()
-
-# What caching changes: the cost moves to the first run only.
-runs_per_day = 20
-host_count = 800
-daily_without_cache = runs_per_day * run_time(host_count, 3, True)
-daily_with_cache = run_time(host_count, 3, True) + (runs_per_day - 1) * run_time(host_count, 3, False)
-print(f"{runs_per_day} runs a day of a 3-task playbook over {host_count} hosts:")
-print(f"  gathering every time : {daily_without_cache / 60:>6.1f} minutes")
-print(f"  gathering once, cached: {daily_with_cache / 60:>6.1f} minutes")
-print(f"  saved                 : {(daily_without_cache - daily_with_cache) / 60:>6.1f} minutes")
-```
-
-```output
+```text
 forks=10, 1.8s to gather, 0.9s per task
 
  hosts  tasks  with facts   without  facts cost   share

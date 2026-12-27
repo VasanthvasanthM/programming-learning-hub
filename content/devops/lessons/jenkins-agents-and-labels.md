@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: H · Jenkins
 order: 61
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A label expression is boolean algebra over the labels your agents carry, and Jenkins runs the build on any agent that satisfies it. An expression matching no agent is not an error — the build simply waits in the queue forever, which is the single most confusing failure in Jenkins.
 faq:
   - question: Why is my build stuck in the queue with no error?
@@ -31,6 +28,13 @@ Get it wrong the other way and your build waits in the queue **forever**, with n
 error at all.
 
 That second one is why this page exists.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service on this machine
+cannot be started without elevation. The tables below are worked examples, and
+the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -109,69 +113,10 @@ That assumption is reasonable and it means a typo produces no error. It produces
 silence. There is no log to read, because the build never started.
 :::
 
-```python
-import re
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-# The agents and the labels each one carries.
-agents = {
-    "build-1": {"linux", "docker", "fast"},
-    "build-2": {"linux", "docker", "fast"},
-    "build-3": {"linux", "slow"},
-    "mac-1":   {"macos", "fast"},
-    "win-1":   {"windows", "fast"},
-    "gpu-1":   {"linux", "docker", "gpu", "slow"},
-}
-
-def matches(expression, labels):
-    """A Jenkins label expression is boolean algebra over label names."""
-    names = set(re.findall(r"[A-Za-z_]\w*", expression))
-    env = {name: (name in labels) for name in names}
-    python_form = (expression
-                   .replace("&&", " and ")
-                   .replace("||", " or ")
-                   .replace("!", " not "))
-    return eval(python_form, {"__builtins__": {}}, env)
-
-expressions = [
-    "linux",
-    "linux && docker",
-    "linux && docker && !slow",
-    "macos || windows",
-    "(linux || macos) && fast",
-    "linux && gpu && fast",        # gpu-1 is slow, so nothing matches
-    "docker && windows",           # no Windows agent has docker
-    "linux && dcoker",             # a typo
-]
-
-print(f"{'expression':28} {'agents':>6}  which ones")
-print("-" * 72)
-
-stuck = []
-for expression in expressions:
-    eligible = [name for name, labels in agents.items() if matches(expression, labels)]
-    shown = ", ".join(eligible) if eligible else "NONE -- queues forever"
-    print(f"{expression:28} {len(eligible):>6}  {shown}")
-    if not eligible:
-        stuck.append(expression)
-
-print()
-print(f"{len(stuck)} of {len(expressions)} expressions match no agent.")
-print("Jenkins reports none of them as an error. Each one is a build")
-print("that sits in the queue until somebody notices.")
-
-print()
-# How fast narrowing happens: each extra && cuts the pool.
-print("each requirement you add removes agents:")
-narrowing = "linux"
-for extra in ("docker", "fast", "gpu"):
-    eligible = [n for n, l in agents.items() if matches(narrowing, l)]
-    print(f"  {narrowing:34} -> {len(eligible)} agent(s)")
-    narrowing += f" && {extra}"
-eligible = [n for n, l in agents.items() if matches(narrowing, l)]
-print(f"  {narrowing:34} -> {len(eligible)} agent(s)")
-```
-
-```output
+```text
 expression                   agents  which ones
 ------------------------------------------------------------------------
 linux                             4  build-1, build-2, build-3, gpu-1

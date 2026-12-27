@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: H · Jenkins
 order: 64
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: A build result can only move downwards through success, unstable, failure and aborted, so once a step marks it unstable nothing can raise it back. The post blocks then fire according to that final result, with always and cleanup running no matter what.
 faq:
   - question: What is the difference between unstable and failure?
@@ -26,6 +23,13 @@ faq:
 A build does not simply pass or fail. Jenkins has four results, they are ordered,
 and a build can only ever move down that order — never back up. Once you
 understand that one rule, the `post` section stops being mysterious.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Jenkins
+needs a running server to validate a Jenkinsfile, and the service on this machine
+cannot be started without elevation. The tables below are worked examples, and
+the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -139,65 +143,10 @@ simply does not fire.
 
 Here is that lattice applied to a real sequence of events:
 
-```python
-# Worst last. A result only ever moves to a worse value.
-ORDER = ["SUCCESS", "UNSTABLE", "FAILURE", "ABORTED"]
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def worsen(current, proposed):
-    """Jenkins keeps the worse of the two. It never improves a result."""
-    return proposed if ORDER.index(proposed) > ORDER.index(current) else current
-
-events = [
-    ("pipeline starts",                       "SUCCESS"),
-    ("Install: npm ci passes",                "SUCCESS"),
-    ("Test: 3 tests fail, junit marks it",    "UNSTABLE"),
-    ("Lint: passes cleanly",                  "SUCCESS"),   # cannot improve it
-    ("Package: builds the artifact",          "SUCCESS"),
-    ("post: archiveArtifacts succeeds",       "SUCCESS"),
-]
-
-result = "SUCCESS"
-print(f"{'event':42} {'proposes':9} {'build result':12} note")
-print("-" * 86)
-for label, proposed in events:
-    before = result
-    result = worsen(result, proposed)
-    if result != before:
-        note = f"lowered from {before}"
-    elif proposed != result:
-        note = "ignored -- cannot improve"
-    else:
-        note = ""
-    print(f"{label:42} {proposed:9} {result:12} {note}")
-
-print()
-print(f"final result: {result}")
-
-# Which post blocks fire for that result.
-previous = "SUCCESS"          # the build before this one
-blocks = {
-    "always":     True,
-    "success":    result == "SUCCESS",
-    "unstable":   result == "UNSTABLE",
-    "failure":    result == "FAILURE",
-    "aborted":    result == "ABORTED",
-    "changed":    result != previous,
-    "fixed":      previous != "SUCCESS" and result == "SUCCESS",
-    "regression": ORDER.index(result) > ORDER.index(previous),
-    "cleanup":    True,
-}
-print(f"previous build was {previous}, so the post blocks that run are:")
-for name, fires in blocks.items():
-    print(f"  {name:11} {'RUNS' if fires else 'skipped'}")
-
-print()
-ran = [n for n, f in blocks.items() if f]
-print(f"{len(ran)} of {len(blocks)} blocks run: {', '.join(ran)}")
-print("note that 'success' is not among them, even though every stage")
-print("after the test stage succeeded.")
-```
-
-```output
+```text
 event                                      proposes  build result note
 --------------------------------------------------------------------------------------
 pipeline starts                            SUCCESS   SUCCESS

@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: I · Ansible
 order: 69
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-23
+reviewed: 2026-12-27
 answer: Most playbooks are built from package, file, copy, template, service, user, lineinfile and get_url. The state value you pass decides whether a task is idempotent, and latest, touch, restarted and reloaded all report changed every time by design.
 faq:
   - question: Which state values break idempotence?
@@ -27,6 +24,13 @@ Ansible has hundreds of modules. You will use about eight.
 
 What really matters is the `state:` value you give them. That is what decides
 whether your playbook is safe to run again.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. Ansible is
+not supported as a control node on Windows, and the machine these lessons were
+written on has no Linux host to run it from. The tables below are worked
+examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -289,83 +293,10 @@ new version.
 
 Here are the common states over three runs. A new nginx comes out before run 2:
 
-```python
-# What the machine already has.
-host = {"packages": {}, "paths": set(), "mtimes": {}, "services": {}}
-upstream = {"nginx": "1.24.0"}        # newest version available today
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def package(name, state):
-    if state == "present":
-        if name in host["packages"]:
-            return "ok"
-        host["packages"][name] = upstream[name]
-        return "changed"
-    if state == "latest":
-        if host["packages"].get(name) == upstream[name]:
-            return "ok"
-        host["packages"][name] = upstream[name]
-        return "changed"
-    return "ok"
-
-def file_(path, state, clock):
-    if state == "directory":
-        if path in host["paths"]:
-            return "ok"
-        host["paths"].add(path)
-        return "changed"
-    if state == "touch":
-        host["mtimes"][path] = clock      # the timestamp always moves
-        return "changed"
-    return "ok"
-
-def service(name, state):
-    if state in ("restarted", "reloaded"):
-        return "changed"                  # unconditional, by definition
-    if host["services"].get(name) == state:
-        return "ok"
-    host["services"][name] = state
-    return "changed"
-
-tasks = [
-    ("package  state=present",   lambda c: package("nginx", "present")),
-    ("package  state=latest",    lambda c: package("nginx", "latest")),
-    ("file     state=directory", lambda c: file_("/srv/shop-api", "directory", c)),
-    ("file     state=touch",     lambda c: file_("/srv/shop-api/STAMP", "touch", c)),
-    ("service  state=started",   lambda c: service("nginx", "started")),
-    ("service  state=restarted", lambda c: service("nginx", "restarted")),
-]
-
-print(f"{'task':26} {'run 1':>8} {'run 2':>8} {'run 3':>8}   verdict")
-print("-" * 74)
-
-results = {name: [] for name, _ in tasks}
-for run in (1, 2, 3):
-    if run == 2:
-        upstream["nginx"] = "1.26.1"      # upstream publishes a new version
-    for name, action in tasks:
-        results[name].append(action(run))
-
-for name, runs in results.items():
-    repeats = runs[1:].count("changed")   # changes after the first run
-    if repeats == 0:
-        verdict = "idempotent"
-    elif repeats == len(runs) - 1:
-        verdict = "NEVER idempotent"
-    else:
-        verdict = "changes when upstream does"
-    print(f"{name:26} {runs[0]:>8} {runs[1]:>8} {runs[2]:>8}   {verdict}")
-
-print()
-never = [n for n, r in results.items() if r[1:].count("changed") == len(r) - 1]
-print(f"{len(never)} task(s) report changed on every run:")
-for name in never:
-    print(f"  {name}")
-print()
-print("a task that always reports changed notifies its handlers on every")
-print("run -- so these are the tasks that restart your service for no reason.")
-```
-
-```output
+```text
 task                          run 1    run 2    run 3   verdict
 --------------------------------------------------------------------------
 package  state=present      changed       ok       ok   idempotent
