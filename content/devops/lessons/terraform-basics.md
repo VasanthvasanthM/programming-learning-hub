@@ -224,7 +224,7 @@ Plan: 1 to add, 0 to change, 0 to destroy.
 Changes to Outputs:
   + server_name = (known after apply)
 terraform_data.server: Creating...
-terraform_data.server: Creation complete after 0s [id=...]
+terraform_data.server: Creation complete after ...s [id=...]
 
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 
@@ -267,7 +267,7 @@ Plan: 0 to add, 0 to change, 1 to destroy.
 Changes to Outputs:
   - server_name = "shop-staging" -> null
 terraform_data.server: Destroying... [id=...]
-terraform_data.server: Destruction complete after 0s
+terraform_data.server: Destruction complete after ...s
 
 Destroy complete! Resources: 1 destroyed.
 ```

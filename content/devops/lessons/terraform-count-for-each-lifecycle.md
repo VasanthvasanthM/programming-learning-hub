@@ -201,17 +201,17 @@ Terraform will perform the following actions:
 
 Plan: 6 to add, 0 to change, 0 to destroy.
 terraform_data.by_count[0]: Creating...
-terraform_data.by_count[0]: Creation complete after 0s [id=...]
+terraform_data.by_count[0]: Creation complete after ...s [id=...]
 terraform_data.by_count[1]: Creating...
-terraform_data.by_count[1]: Creation complete after 0s [id=...]
+terraform_data.by_count[1]: Creation complete after ...s [id=...]
 terraform_data.by_count[2]: Creating...
-terraform_data.by_count[2]: Creation complete after 0s [id=...]
+terraform_data.by_count[2]: Creation complete after ...s [id=...]
 terraform_data.by_each["api"]: Creating...
-terraform_data.by_each["api"]: Creation complete after 0s [id=...]
+terraform_data.by_each["api"]: Creation complete after ...s [id=...]
 terraform_data.by_each["web"]: Creating...
-terraform_data.by_each["web"]: Creation complete after 0s [id=...]
+terraform_data.by_each["web"]: Creation complete after ...s [id=...]
 terraform_data.by_each["worker"]: Creating...
-terraform_data.by_each["worker"]: Creation complete after 0s [id=...]
+terraform_data.by_each["worker"]: Creation complete after ...s [id=...]
 
 Apply complete! Resources: 6 added, 0 changed, 0 destroyed.
 $ terraform state list
@@ -395,7 +395,7 @@ Terraform will perform the following actions:
 
 Plan: 1 to add, 0 to change, 0 to destroy.
 terraform_data.server: Creating...
-terraform_data.server: Creation complete after 0s [id=...]
+terraform_data.server: Creation complete after ...s [id=...]
 
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 $ terraform plan -var version_tag=1.1
@@ -514,7 +514,7 @@ Terraform will perform the following actions:
 
 Plan: 1 to add, 0 to change, 0 to destroy.
 terraform_data.database: Creating...
-terraform_data.database: Creation complete after 0s [id=...]
+terraform_data.database: Creation complete after ...s [id=...]
 
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 $ terraform destroy -auto-approve

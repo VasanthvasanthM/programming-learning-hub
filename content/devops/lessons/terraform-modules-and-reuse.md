@@ -255,9 +255,9 @@ Changes to Outputs:
       + worker = (known after apply)
     }
 module.api.terraform_data.this: Creating...
-module.api.terraform_data.this: Creation complete after 0s [id=...]
+module.api.terraform_data.this: Creation complete after ...s [id=...]
 module.worker.terraform_data.this: Creating...
-module.worker.terraform_data.this: Creation complete after 0s [id=...]
+module.worker.terraform_data.this: Creation complete after ...s [id=...]
 
 Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
 
@@ -523,9 +523,9 @@ Changes to Outputs:
       + worker = (known after apply)
     }
 module.service["api"].terraform_data.this: Creating...
-module.service["api"].terraform_data.this: Creation complete after 0s [id=...]
+module.service["api"].terraform_data.this: Creation complete after ...s [id=...]
 module.service["worker"].terraform_data.this: Creating...
-module.service["worker"].terraform_data.this: Creation complete after 0s [id=...]
+module.service["worker"].terraform_data.this: Creation complete after ...s [id=...]
 
 Apply complete! Resources: 2 added, 0 changed, 0 destroyed.
 

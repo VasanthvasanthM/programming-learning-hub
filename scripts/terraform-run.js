@@ -52,6 +52,10 @@
  * One thing is REORDERED: the per-resource progress lines of a multi-resource
  * apply, whose order Terraform does not define. See canonicaliseProgress.
  *
+ * Two more are NORMALISED: the elapsed time in a progress line, and the
+ * lock-acquisition notice that appears only when the lock is slow. See
+ * maskTimings, and the warning there about how long the first of those hid.
+ *
  * `terraform version` is deliberately NOT masked. The version IS the subject on
  * any page that mentions one, and masking it is how a page comes to attest to a
  * Terraform nobody has installed. It is recorded in the page's front matter
@@ -247,6 +251,36 @@ function maskGeneratedIds(text) {
     /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g,
     '...',
   );
+}
+
+/**
+ * Two more things that vary between identical runs, both found the same way:
+ * by running one session five times and diffing, not by reading the output
+ * once and believing it.
+ *
+ * 1. THE ELAPSED TIME in a progress line. `Creation complete after 0s`
+ *    becomes `after 2s` when the machine is busy. Single-resource examples
+ *    happened to print `0s` every time, which is exactly how this hid: four
+ *    pages were committed showing a literal `after 0s` before a two-resource
+ *    session finally produced a `2s`. A page asserting `0s` is asserting the
+ *    author's machine was idle.
+ *
+ * 2. `Acquiring state lock. This may take a few moments...`, which Terraform
+ *    prints only when taking the lock is slow enough to be worth mentioning.
+ *    It appeared in one run out of five. It is a progress notice about this
+ *    machine's disk, not about the command, so it is dropped -- the same
+ *    reasoning git-run.js applies to carriage-return progress redraws.
+ *
+ * The duration is replaced rather than removed, so the shape of the line a
+ * reader will see is preserved and the elision is visible, matching the
+ * `[id=...]` the same lines already carry.
+ */
+function maskTimings(text) {
+  return text
+    .split('\n')
+    .filter((line) => !line.startsWith('Acquiring state lock.'))
+    .join('\n')
+    .replace(/ after (?:\d+m)?\d+s/g, ' after ...s');
 }
 
 /**
@@ -457,7 +491,7 @@ function main() {
    *    the same reason.
    */
   const say = (text) => {
-    const cleaned = canonicaliseProgress(maskGeneratedIds(stripAnsi(text)))
+    const cleaned = canonicaliseProgress(maskTimings(maskGeneratedIds(stripAnsi(text))))
       .replace(/\r\n/g, '\n')
       .replace(/\r/g, '\n')
       .split('\n')

@@ -157,7 +157,7 @@ Plan: 1 to add, 0 to change, 0 to destroy.
 Changes to Outputs:
   + db_name = (known after apply)
 terraform_data.database: Creating...
-terraform_data.database: Creation complete after 0s [id=...]
+terraform_data.database: Creation complete after ...s [id=...]
 
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 
@@ -344,7 +344,7 @@ Terraform will perform the following actions:
 
 Plan: 1 to add, 0 to change, 0 to destroy.
 terraform_data.old_name: Creating...
-terraform_data.old_name: Creation complete after 0s [id=...]
+terraform_data.old_name: Creation complete after ...s [id=...]
 
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 $ terraform state list
@@ -506,7 +506,7 @@ Terraform will perform the following actions:
 
 Plan: 1 to add, 0 to change, 0 to destroy.
 terraform_data.old_name: Creating...
-terraform_data.old_name: Creation complete after 0s [id=...]
+terraform_data.old_name: Creation complete after ...s [id=...]
 
 Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
 $ cat > main.tf <<'HCL'
