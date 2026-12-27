@@ -32,6 +32,9 @@
  *
  *   // route: /blog/hello     which route to render (default `/`)
  *   // query: q=socks&page=2   the searchParams to render with (default none)
+ *   // show: head             on a ```next-build example, report the
+ *                             prerendered <head> instead of the route
+ *                             table — the only place metadata is visible
  *
  * THREE MODES, AND THE DEFAULT RUNS NO BUILD
  *
@@ -212,6 +215,15 @@ const FILE_MARKER = /^\/\/\s*file:\s*(\S+)\s*$/;
 const ROUTE_MARKER = /^\/\/\s*route:\s*(\S+)\s*$/;
 
 /**
+ * `// show: head` — report the prerendered <head> instead of the route table.
+ *
+ * Only meaningful on a ```next-build example. Metadata is injected by Next
+ * during the build and appears in no other output, so without this the whole
+ * metadata block would be unverifiable prose.
+ */
+const SHOW_MARKER = /^\/\/\s*show:\s*(\S+)\s*$/;
+
+/**
  * `// query: q=socks&page=2` — the search parameters mode 1 renders with.
  *
  * Without this a page reading `searchParams` could only ever show its
@@ -230,6 +242,7 @@ function parseExample(source) {
   const files = [];
   let route = '/';
   let query = {};
+  let show = null;
   let current = null;
 
   for (const line of lines) {
@@ -248,6 +261,14 @@ function parseExample(source) {
       const declared = ROUTE_MARKER.exec(line);
       if (declared) {
         route = declared[1];
+        continue;
+      }
+      const declaredShow = SHOW_MARKER.exec(line);
+      if (declaredShow) {
+        if (declaredShow[1] !== 'head') {
+          bail(`\`// show: ${declaredShow[1]}\` is not a thing. Only \`head\` is.`);
+        }
+        show = declaredShow[1];
         continue;
       }
       const declaredQuery = QUERY_MARKER.exec(line);
@@ -290,7 +311,7 @@ function parseExample(source) {
     file.code = `${file.lines.join('\n').replace(/^\n+/, '').replace(/\s+$/, '')}\n`;
   }
 
-  return { files, route, query };
+  return { files, route, query, show };
 }
 
 /** Write the parsed project into a directory. */
@@ -981,12 +1002,66 @@ function maskBuild(text, work) {
   );
 }
 
+/**
+ * The <head> Next really wrote for a prerendered route.
+ *
+ * Metadata is injected during the build and appears in no other output, so
+ * this reads the prerendered HTML out of .next/server/app and reports the head
+ * from it. Only a route that was PRERENDERED has one: a dynamic route has no
+ * file, and this says so rather than printing nothing.
+ *
+ * TWO THINGS ARE REMOVED, both build artefacts rather than metadata:
+ *
+ *   - script and preload tags pointing at /_next/static/chunks/. Those
+ *     filenames are content hashes, so they differ between builds and between
+ *     machines, and no lesson is about them.
+ *   - Nothing else. Every meta, title, canonical link and openGraph tag Next
+ *     produced is kept exactly as written.
+ *
+ * The remaining tags are printed ONE PER LINE. That is a presentation choice,
+ * recorded here because it changes the captured bytes: a head is a list of
+ * independent tags with no meaningful whitespace between them, and a single
+ * 400-character line teaches nobody anything.
+ */
+function prerenderedHead(work, route) {
+  const clean = route.replace(/^\/+|\/+$/g, '');
+  const file = join(work, '.next', 'server', 'app', clean === '' ? 'index.html' : `${clean}.html`);
+
+  if (!existsSync(file)) {
+    bail(
+      `${route} was not prerendered, so it has no HTML to read. A dynamic ` +
+        'route is rendered per request; `// show: head` needs a static one.',
+    );
+  }
+
+  const html = readFileSync(file, 'utf8');
+  const head = /<head>([\s\S]*?)<\/head>/.exec(html);
+  if (!head) bail(`the prerendered HTML for ${route} has no <head>`);
+
+  const tags = head[1]
+    // Whole elements first. Splitting on >< would otherwise cut a script
+    // tag into an opening tag that matches the filter and a closing tag
+    // that does not, leaving a page full of stray </script> lines.
+    .replace(/<script[^>]*\/_next\/static\/[\s\S]*?<\/script>/g, '')
+    .replace(/<link[^>]*\/_next\/static\/[^>]*>/g, '')
+    .replace(/></g, '>\n<')
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .filter((tag) => !/\/_next\/static\//.test(tag));
+
+  if (tags.length === 0) {
+    bail(`the prerendered <head> for ${route} held nothing but build artefacts`);
+  }
+  return tags.join('\n');
+}
+
 function build(source, { diagnosticsAreOutput }) {
   const version = nextVersion();
   const root = cacheRoot(version);
   provision(root, version);
 
-  const { files } = parseExample(source);
+  const { files, route, show } = parseExample(source);
   const key = createHash('sha256')
     .update(version)
     .update(String.fromCharCode(0))
@@ -1032,6 +1107,8 @@ function build(source, { diagnosticsAreOutput }) {
           `be a lie. Next said:\n${out}`,
       );
     }
+
+    if (show === 'head') return prerenderedHead(work, route);
     return out;
   } finally {
     if (claim.temporary) rmSync(work, { recursive: true, force: true });
