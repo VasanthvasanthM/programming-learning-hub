@@ -279,6 +279,25 @@ function maskGeneratedIds(text) {
  * This is why single-resource examples are preferred where a page has the
  * choice: then there is one ordering and nothing to canonicalise.
  */
+/**
+ * `terraform init` lists the module CALLS in an unordered way too.
+ *
+ *   Initializing modules...
+ *   - api in modules/service
+ *   - worker in modules/service
+ *
+ * Eight runs of the modules example were compared: three printed `api` first and
+ * two printed `worker` first. This was missed on the first pass because the
+ * pattern below only matched per-resource progress lines, and the page verified
+ * green three times before failing -- a reminder that one clean run proves
+ * nothing about ordering.
+ *
+ * The pattern is deliberately narrow: `- <word> in <word>` and nothing else, so
+ * it cannot catch init's provider line, which reads
+ * `- terraform.io/builtin/terraform is built in to Terraform`.
+ */
+const MODULE_LINE = /^- \S+ in \S+$/;
+
 const PROGRESS_LINE =
   /^\S.*: (Creating|Creation complete|Destroying|Destruction complete|Modifying|Modifications complete|Refreshing state|Reading|Read complete|Still creating|Still destroying)/;
 
@@ -291,7 +310,7 @@ function canonicaliseProgress(text) {
     run = [];
   };
   for (const line of lines) {
-    if (PROGRESS_LINE.test(line)) run.push(line);
+    if (PROGRESS_LINE.test(line) || MODULE_LINE.test(line)) run.push(line);
     else {
       flush();
       out.push(line);
@@ -341,6 +360,7 @@ function inside(root, cwd, name) {
 function tree(dir, prefix = '') {
   const lines = [];
   for (const entry of readdirSync(dir).sort()) {
+    if (entry === '.capture') continue;
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
       lines.push(`${prefix}${entry}/`);
@@ -375,25 +395,40 @@ function main() {
   const script = readFileSync(source, 'utf8').replace(/\r\n/g, '\n');
 
   // A home of its own, so nothing the author configured can reach the example.
-  const root = mkdtempSync(join(tmpdir(), 'plh-tf-'));
-  mkdirSync(join(root, 'plugin-cache'), { recursive: true });
+  /**
+   * TWO directories, not one.
+   *
+   * `home` holds this runner's own bookkeeping -- the empty terraformrc and
+   * the plugin cache. `root` is the session's working directory, one level
+   * down, and is the only thing the sandbox allows a command to reach.
+   *
+   * They were the same directory until `tree .` on the modules page printed
+   * `plugin-cache/` and `terraformrc` alongside the chart's own files. An
+   * `ls` filter had been hiding them, which only concealed the leak until a
+   * second listing command existed. Putting them outside the sandbox means
+   * no present or future listing can see them, and no filter is needed.
+   */
+  const home = mkdtempSync(join(tmpdir(), 'plh-tf-'));
+  mkdirSync(join(home, 'plugin-cache'), { recursive: true });
+  const root = join(home, 'work');
+  mkdirSync(root, { recursive: true });
   // The file must EXIST, not merely be named. Pointed at a missing path,
   // Terraform prints a two-paragraph "Unable to open CLI configuration file"
   // warning before EVERY command, and that warning quotes the path. The
   // transcript then carries a warning no reader will ever see, naming a
   // directory that does not outlive the run.
-  writeFileSync(join(root, 'terraformrc'), '', 'utf8');
+  writeFileSync(join(home, 'terraformrc'), '', 'utf8');
 
   const env = {
     ...process.env,
-    HOME: root,
-    USERPROFILE: root,
+    HOME: home,
+    USERPROFILE: home,
     // Terraform otherwise reads the author's own ~/.terraformrc, which can pin
     // a provider mirror or carry a dev_overrides block. That changes behaviour
     // on one machine and nowhere else -- the same class of defect as a CSP hash
     // that depends on the checkout's line endings.
-    TF_CLI_CONFIG_FILE: join(root, 'terraformrc'),
-    TF_PLUGIN_CACHE_DIR: join(root, 'plugin-cache'),
+    TF_CLI_CONFIG_FILE: join(home, 'terraformrc'),
+    TF_PLUGIN_CACHE_DIR: join(home, 'plugin-cache'),
     // Stop the version check. Left on, Terraform contacts HashiCorp and appends
     // a notice when a newer release exists, so the same command prints
     // different text depending on the network and the day.
@@ -576,7 +611,7 @@ function main() {
         const where = args.find((a) => !a.startsWith('-'));
         const dir = where ? inside(root, cwd, where) : cwd;
         const names = readdirSync(dir)
-          .filter((entry) => entry !== 'plugin-cache' && entry !== 'terraformrc' && entry !== '.capture')
+          .filter((entry) => entry !== '.capture')
           .sort();
         say(names.join('  '));
         continue;
@@ -606,7 +641,7 @@ function main() {
     }
   }
 
-  rmSync(root, { recursive: true, force: true });
+  rmSync(home, { recursive: true, force: true });
   process.stdout.write(`${transcript.join('\n')}\n`);
 }
 
