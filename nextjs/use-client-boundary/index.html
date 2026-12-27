@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The &#39;use client&#39; boundary · Learn Hub</title>
+    <meta name="description" content="Why Next.js rejects useState in a server component, what the &#39;use client&#39; directive really marks, and how to keep one client wrapper from swallowing your whole app." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The &#39;use client&#39; boundary" />
+    <meta property="og:description" content="Why Next.js rejects useState in a server component, what the &#39;use client&#39; directive really marks, and how to keep one client wrapper from swallowing your whole app." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/nextjs/" aria-current="page">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/nextjs/">Learn Next.js</a><p class="side__count" data-progress-for="nextjs">1 lessons</p><div class="side__bar"><i data-progress-bar="nextjs"></i></div><h3 class="side__block">B · Components</h3><ul class="side__list"><li class="is-current"><a href="/nextjs/use-client-boundary/" data-lesson="/nextjs/use-client-boundary/">The &#39;use client&#39; boundary</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/nextjs/">Learn Next.js</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">The &#39;use client&#39; boundary</span></nav><h1>The &#39;use client&#39; boundary</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Next.js 16.5.3</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>&#39;use client&#39; marks where the client bundle STARTS. That file and everything it imports are sent to the browser. A server component cannot call useState because it never gets there, so the fix is to mark the smallest leaf that needs state — not the page above it.</p></div>
+<div class="prose"><p><code>'use client'</code> marks where the <strong>client bundle starts</strong>. It is a boundary, not
+a label on one file.</p>
+<p>Everything that file imports goes to the browser with it.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-string">&#x27;use client&#x27;</span>;   <span class="hljs-comment">// the FIRST line of the file, before every import</span>
+
+<span class="hljs-keyword">import</span> { useState } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;react&#x27;</span>;</code></pre></figure>
+<p>One string, at the top. Not in the middle, not after an import.</p>
+</div>
+<h2 id="example">Example</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/page.tsx
+import { LikeButton } from &#39;./like-button&#39;;
+
+export default async function Page() {
+  const post = await Promise.resolve({ title: &#39;Server components&#39;, likes: 3 });
+
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;{post.title}&lt;/h1&gt;
+      &lt;LikeButton initial={post.likes} /&gt;
+    &lt;/main&gt;
+  );
+}
+
+// file: app/like-button.tsx
+&#39;use client&#39;;
+
+import { useState } from &#39;react&#39;;
+
+export function LikeButton({ initial }: { initial: number }) {
+  const [likes, setLikes] = useState(initial);
+  return &lt;button onClick={() =&gt; setLikes(likes + 1)}&gt;{likes} likes&lt;/button&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;h1&gt;Server components&lt;/h1&gt;&lt;button&gt;3&lt;!-- --&gt; likes&lt;/button&gt;&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;</pre></div>
+<p>The page is a server component. It awaits data and sends HTML.</p>
+<p>The button is a client component. Its markup is in that HTML too, with the
+initial <code>3</code> already filled in.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>what the directive marks, and what &quot;client&quot; actually means</li>
+<li>the exact error Next gives when a hook is on the wrong side</li>
+<li>why moving the directive upwards is the wrong fix</li>
+<li>which props can cross the boundary and which cannot</li>
+</ul>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>&lt;!-- --&gt;</code> is React's separator between two adjacent text nodes. It is really
+in the HTML, on every React server render, and hydration needs it.</p>
+</div>
+<h2 id="what-the-directive-marks">What the directive marks</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Server component (the default)</th>
+<th>Client component</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where it renders</td>
+<td>server only</td>
+<td>server, then again in the browser</td>
+</tr>
+<tr>
+<td>Sent to the browser</td>
+<td>no</td>
+<td>yes, as JavaScript</td>
+</tr>
+<tr>
+<td><code>useState</code>, <code>useEffect</code></td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>onClick</code> and friends</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>await</code> a database or a file</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Needs the directive</td>
+<td>no</td>
+<td>yes, on the file that starts the boundary</td>
+</tr>
+</tbody>
+</table></div><p>In <code>app/</code>, a component is a <strong>server component unless something says
+otherwise</strong>. That is the opposite of every React tutorial written before 2023,
+and it is the single assumption worth changing.</p>
+<h2 id="the-error">The error</h2>
+<p>Here is the same project with the directive removed.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-errors</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-errors">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/page.tsx
+import { LikeButton } from &#39;./like-button&#39;;
+
+export default function Page() {
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Server components&lt;/h1&gt;
+      &lt;LikeButton initial={3} /&gt;
+    &lt;/main&gt;
+  );
+}
+
+// file: app/like-button.tsx
+import { useState } from &#39;react&#39;;
+
+export function LikeButton({ initial }: { initial: number }) {
+  const [likes, setLikes] = useState(initial);
+  return &lt;button onClick={() =&gt; setLikes(likes + 1)}&gt;{likes} likes&lt;/button&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+
+&gt; Build error occurred
+Error: Turbopack build failed with 1 error:
+./app/like-button.tsx:1:10
+Error: You&#39;re importing a module that depends on `useState` into a React Server Component module. This API is only available in Client Components. To fix, mark the file (or its parent) with the `&quot;use client&quot;` directive.
+    Learn more: https://nextjs.org/docs/app/api-reference/directives/use-client
+&gt; 1 | import { useState } from &#39;react&#39;;
+    |          ^^^^^^^^
+  2 |
+  3 | export function LikeButton({ initial }: { initial: number }) {
+  4 |   const [likes, setLikes] = useState(initial);
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./app/like-button.tsx
+    ./app/page.tsx</pre></div>
+<p>Read the <strong>import trace</strong> from the bottom up. It names the chain, and the file
+at the top is the one to mark.</p>
+<p>Three things in that message are worth noticing:</p>
+<ul>
+<li>It blames the <strong>import</strong>, on line 1, not the <code>useState</code> call below it.</li>
+<li>It says &quot;or its parent&quot;, which is where the bad fix comes from.</li>
+<li>It appears at <strong>build</strong> time. Nothing warns you while you type.</li>
+</ul>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Most search results quote an older wording: <em>&quot;You're importing a component
+that needs useState. It only works in a Client Component but none of its
+parents are marked with 'use client'.&quot;</em> That was Next 13 and 14. The message
+above is Next 16.5.3, captured from a real build. Same cause, new words.</p>
+</div>
+<h2 id="do-not-move-the-directive-upwards">Do not move the directive upwards</h2>
+<p>The message says &quot;or its parent&quot;, so the quick fix is to put <code>'use client'</code> at
+the top of <code>app/page.tsx</code>.</p>
+<p>That works, and it costs you the server.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Directive on</th>
+<th>What ships to the browser</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app/like-button.tsx</code></td>
+<td>one button</td>
+</tr>
+<tr>
+<td><code>app/page.tsx</code></td>
+<td>the page, the button, and every future import</td>
+</tr>
+</tbody>
+</table></div><p>A page marked <code>'use client'</code> cannot <code>await</code> a database. It cannot read a file.
+It cannot keep an API key.</p>
+<p>Push the boundary <strong>down</strong> to the smallest thing that needs it. When a
+component needs both state and server data, pass the server part in as
+<code>children</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/page.tsx
+import { Panel } from &#39;./panel&#39;;
+import { Stats } from &#39;./stats&#39;;
+
+export default function Page() {
+  return (
+    &lt;main&gt;
+      &lt;Panel title=&quot;Today&quot;&gt;
+        &lt;Stats /&gt;
+      &lt;/Panel&gt;
+    &lt;/main&gt;
+  );
+}
+
+// file: app/panel.tsx
+&#39;use client&#39;;
+
+import { useState } from &#39;react&#39;;
+
+export function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(true);
+
+  return (
+    &lt;section&gt;
+      &lt;button onClick={() =&gt; setOpen(!open)}&gt;{title}&lt;/button&gt;
+      {open ? &lt;div&gt;{children}&lt;/div&gt; : null}
+    &lt;/section&gt;
+  );
+}
+
+// file: app/stats.tsx
+export async function Stats() {
+  const rows = await Promise.resolve([&#39;9 signups&#39;, &#39;4 refunds&#39;]);
+
+  return (
+    &lt;ul&gt;
+      {rows.map((row) =&gt; (
+        &lt;li key={row}&gt;{row}&lt;/li&gt;
+      ))}
+    &lt;/ul&gt;
+  );
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;section&gt;&lt;button&gt;Today&lt;/button&gt;&lt;div&gt;&lt;ul&gt;&lt;li&gt;9 signups&lt;/li&gt;&lt;li&gt;4 refunds&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;/section&gt;&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;</pre></div>
+<p><code>Panel</code> holds the state. <code>Stats</code> awaited its data on the server. The list is
+inside the panel in the HTML, and <code>Stats</code> never entered the client bundle.</p>
+<p>The rule it follows: a client component may <strong>render</strong> a server component
+passed as <code>children</code>. It may not <strong>import</strong> one.</p>
+<h2 id="what-can-cross-the-boundary">What can cross the boundary</h2>
+<p>Props going from a server component into a client component are serialised.
+So they have to be data, not behaviour.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Prop</th>
+<th>Crosses?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>string, number, boolean, null</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>array, plain object, <code>Map</code>, <code>Set</code>, <code>Date</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td>JSX passed as <code>children</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td>a function</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>a class instance</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>a <code>Symbol</code></td>
+<td><strong>no</strong></td>
+</tr>
+</tbody>
+</table></div><p>Passing a function gives you a different error — <em>&quot;Event handlers cannot be
+passed to Client Component props&quot;</em> — and the same cause: it tried to cross.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Next builds <strong>two module graphs</strong> from the same <code>app/</code> directory.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">server graph   every file, starting at app/layout.tsx
+client graph   every file reachable from a &#x27;use client&#x27; file</code></pre></figure>
+<p>The directive is the only door between them. Importing a hook into the server
+graph is what the build rejects, so the error is about an <strong>import</strong>, not
+about a call.</p>
+<p>That explains every behaviour on this page:</p>
+<ul>
+<li><strong>The directive is at the top of the file.</strong> The bundler reads it before any
+import, because it has to know which graph the file belongs to.</li>
+<li><strong>Marking an already-marked file does nothing.</strong> It is already in the client
+graph; a second door into the same room is just a door.</li>
+<li><strong>Marking the page pulls everything in.</strong> The graph follows imports, and the
+page imports the rest of your app.</li>
+<li><strong><code>children</code> is different.</strong> It is not an import. The server renders the
+child and passes finished output, so the child never joins the client graph.</li>
+</ul>
+<p>The boundary is therefore an <strong>import-graph</strong> fact, not a runtime one. That is
+why a build catches it and typing does not.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A hook in a file with no directive</td>
+<td>the build fails with the import error above</td>
+<td>mark that file, not its parent</td>
+</tr>
+<tr>
+<td><code>'use client'</code> on <code>app/page.tsx</code> to silence it</td>
+<td>builds fine, ships the whole page, loses server data access</td>
+<td>move the directive down to the leaf</td>
+</tr>
+<tr>
+<td>The directive after an import</td>
+<td>ignored, and the same error returns</td>
+<td>it must be the first line in the file</td>
+</tr>
+<tr>
+<td><code>'use client'</code> repeated in every file</td>
+<td>no effect, and it hides where the real boundary is</td>
+<td>mark the entry point only</td>
+</tr>
+<tr>
+<td>Passing <code>onSelect={handler}</code> from a server component</td>
+<td>&quot;Event handlers cannot be passed to Client Component props&quot;</td>
+<td>pass data; keep the handler inside the client component</td>
+</tr>
+<tr>
+<td>Importing a server component into a client component</td>
+<td>it joins the client graph and its server code breaks</td>
+<td>pass it as <code>children</code> instead</td>
+</tr>
+<tr>
+<td>Expecting the editor to flag it</td>
+<td>there is no type error; a server component and a client component have the same type</td>
+<td>run <code>next build</code></td>
+</tr>
+<tr>
+<td>Assuming &quot;client&quot; means browser-only</td>
+<td>it also renders on the server for the initial HTML</td>
+<td>treat <code>'use client'</code> as &quot;also sent to the browser&quot;</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Put a theme provider around the whole app without making the whole app a client component.</summary>
+<p>A provider needs <code>useState</code>, so it must be a client component. The pages under
+it must stay on the server.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+import { Theme } from &#39;./theme&#39;;
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;
+        &lt;Theme&gt;{children}&lt;/Theme&gt;
+      &lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/theme.tsx
+&#39;use client&#39;;
+
+import { createContext, useState } from &#39;react&#39;;
+
+export const ThemeContext = createContext(&#39;light&#39;);
+
+export function Theme({ children }: { children: React.ReactNode }) {
+  const [theme] = useState(&#39;light&#39;);
+  return &lt;ThemeContext value={theme}&gt;{children}&lt;/ThemeContext&gt;;
+}
+
+// file: app/page.tsx
+export default async function Page() {
+  const orders = await Promise.resolve(4);
+  return &lt;p&gt;{orders} orders today&lt;/p&gt;;
+}
+
+// file: app/orders/[id]/page.tsx
+export default async function Order({ params }: { params: Promise&lt;{ id: string }&gt; }) {
+  const { id } = await params;
+  return &lt;p&gt;Order {id}&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+  Generating static pages using &lt;workers&gt; workers (0/3) ...
+✓ Generating static pages using &lt;workers&gt; workers (3/3) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ƒ /orders/[id]
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand</pre></div>
+<p>It builds, and both pages are still server components — <code>/</code> is prerendered and
+<code>/orders/[id]</code> is server-rendered on demand.</p>
+<p>Two choices make this work:</p>
+<ul>
+<li><strong>The layout is not marked.</strong> It imports <code>Theme</code> and renders it, which is
+allowed; importing is only a problem in the other direction.</li>
+<li><strong><code>children</code> is passed through, not imported.</strong> <code>Theme</code> never learns what is
+inside it, so nothing under it joins the client graph.</li>
+</ul>
+<p>Durations and worker counts are masked above: they are this machine's, not the
+example's. The route list is not masked, because that is the claim.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>'use client'</code> marks where the client bundle <strong>starts</strong> — that file and everything it imports.</li>
+<li>In <code>app/</code>, a component is a server component unless a directive says otherwise.</li>
+<li>The error names the <strong>import</strong>, on line 1, and appears at build time only.</li>
+<li>&quot;Mark the parent&quot; is the message's advice and usually the wrong fix.</li>
+<li>Push the boundary to the smallest leaf; pass server content in as <code>children</code>.</li>
+<li>A client component may render a server component as <code>children</code>, never import one.</li>
+<li>Props crossing the boundary are serialised, so functions and class instances cannot cross.</li>
+<li>&quot;Client&quot; means also sent to the browser — it is still rendered on the server first.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does &#39;use client&#39; mean the component only runs in the browser?</summary><p>No. A client component is still rendered on the server for the initial HTML. It then runs again in the browser to attach its event handlers. &quot;Client&quot; means it is sent to the browser, not that the server skips it.</p></details><details class="faq__item"><summary>Do I need &#39;use client&#39; in every file that uses a hook?</summary><p>Only in the file that starts the boundary. Every module it imports is already in the client bundle, so adding the directive again changes nothing. It is harmless, and it is noise.</p></details><details class="faq__item"><summary>Why not put &#39;use client&#39; at the top of app/page.tsx and be done?</summary><p>Because the whole page and everything it imports then ship to the browser. You lose server-only data access, and the bundle grows with every import you add later.</p></details><details class="faq__item"><summary>Can a client component render a server component?</summary><p>Yes, as children. A server component passed in as children is rendered on the server and arrives as finished output. A client component cannot import one directly.</p></details><details class="faq__item"><summary>Why does my error message differ from the one on this page?</summary><p>Next rewords this diagnostic between versions. This page was checked against Next.js 16.5.3. Older guides quote the Next 13 and 14 wording, which mentioned parents marked with &#39;use client&#39;.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Next.js 16.5.3</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20The%20'use%20client'%20boundary">Report an error on this page</a></div>
+</main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#example">Example</a><a class="toc__link" href="#what-the-directive-marks">What the directive marks</a><a class="toc__link" href="#the-error">The error</a><a class="toc__link" href="#do-not-move-the-directive-upwards">Do not move the directive upwards</a><a class="toc__link" href="#what-can-cross-the-boundary">What can cross the boundary</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"The 'use client' boundary"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#webpage","url":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/","name":"The 'use client' boundary","description":"Why Next.js rejects useState in a server component, what the 'use client' directive really marks, and how to keep one client wrapper from swallowing your whole app.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Next.js","item":"https://programming-learning-hub.pages.dev/nextjs/"},{"@type":"ListItem","position":3,"name":"The 'use client' boundary","item":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#faq-1","name":"Does 'use client' mean the component only runs in the browser?","acceptedAnswer":{"@type":"Answer","text":"No. A client component is still rendered on the server for the initial HTML. It then runs again in the browser to attach its event handlers. \"Client\" means it is sent to the browser, not that the server skips it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#faq-2","name":"Do I need 'use client' in every file that uses a hook?","acceptedAnswer":{"@type":"Answer","text":"Only in the file that starts the boundary. Every module it imports is already in the client bundle, so adding the directive again changes nothing. It is harmless, and it is noise."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#faq-3","name":"Why not put 'use client' at the top of app/page.tsx and be done?","acceptedAnswer":{"@type":"Answer","text":"Because the whole page and everything it imports then ship to the browser. You lose server-only data access, and the bundle grows with every import you add later."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#faq-4","name":"Can a client component render a server component?","acceptedAnswer":{"@type":"Answer","text":"Yes, as children. A server component passed in as children is rendered on the server and arrives as finished output. A client component cannot import one directly."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/use-client-boundary/#faq-5","name":"Why does my error message differ from the one on this page?","acceptedAnswer":{"@type":"Answer","text":"Next rewords this diagnostic between versions. This page was checked against Next.js 16.5.3. Older guides quote the Next 13 and 14 wording, which mentioned parents marked with 'use client'."}}]}]}</script>
+</body>
+</html>

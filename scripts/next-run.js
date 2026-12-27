@@ -1,0 +1,922 @@
+/**
+ * Run one Next.js example and print what Next actually produced.
+ *
+ *   node scripts/next-run.js <file.tsx>            # server render, in Node
+ *   node scripts/next-run.js --build <file.tsx>    # real `next build`
+ *   node scripts/next-run.js --errors <file.tsx>   # real build, must FAIL
+ *
+ * This is a SEPARATE track from React, with its own content directory and its
+ * own runner, and it is built on the design of scripts/react-run.js one layer
+ * down: three modes, server rendering as the default because it is honest and
+ * cheap, and a browser never launched for something a string can show.
+ *
+ * AN EXAMPLE IS A PROJECT, NOT A FILE
+ *
+ * That is the whole difference from React. A Next example's PATHS are the
+ * lesson — `app/blog/[slug]/page.tsx` is not a filename, it is the route — so
+ * a block has to be able to declare several files. verify-examples.js writes
+ * exactly one file per example, so the files are declared INSIDE that one
+ * block with a marker line:
+ *
+ *   // file: app/page.tsx
+ *   import { Counter } from './counter';
+ *   export default function Page() { return <Counter />; }
+ *
+ *   // file: app/counter.tsx
+ *   'use client';
+ *   ...
+ *
+ * The marker is explicit (`// file:`) rather than a bare path comment, so an
+ * ordinary comment that happens to look like a path cannot silently split an
+ * example in two. Everything before the first marker is directives:
+ *
+ *   // route: /blog/hello     which route to render (default `/`)
+ *
+ * THREE MODES, AND THE DEFAULT RUNS NO BUILD
+ *
+ *   ```next          The route is rendered to an HTML string in Node, with
+ *                    every layout above it composed exactly as Next composes
+ *                    them. No build, no browser, ~3s. This is the initial
+ *                    HTML the server sends, and it covers most of the track.
+ *
+ *   ```next-build    A real `next build`. The output is the ROUTE TABLE,
+ *                    which is the only part of it that is a claim about the
+ *                    example rather than about this machine.
+ *
+ *   ```next-errors   A real `next build` that is expected to FAIL. The
+ *                    DIAGNOSTICS are the output, and a clean build is a
+ *                    FAILURE — the same contract as ```react-errors and
+ *                    ```ts-errors, for the same reason.
+ *
+ * WHAT MODE 1 DOES AND DOES NOT PROVE
+ *
+ * It proves the HTML. It does not enforce the server/client boundary, because
+ * `'use client'` is an inert string literal to Node: the whole tree renders in
+ * one process. That is not a gap being papered over — it is exactly what the
+ * boundary pages are about, and it is why mode 3 exists. A page claiming that
+ * an arrangement is REJECTED must show a real build rejecting it.
+ *
+ * WHY renderToReadableStream AND NOT renderToStaticMarkup
+ *
+ * Measured, not assumed. react-run.js uses renderToStaticMarkup, which cannot
+ * render an async component: a server component that awaits anything throws
+ * "A component suspended while responding to synchronous input". Async server
+ * components are the normal case in this track, so the whole track would have
+ * been limited to the synchronous half of the framework.
+ *
+ * renderToReadableStream renders async components, nested async components and
+ * Suspense boundaries, and produces the same HTML shape Next produces —
+ * including React's `<!-- -->` separators between adjacent text nodes, which
+ * are really in Next's output and which hydration depends on.
+ *
+ * THE COST OF A BUILD, MEASURED BEFORE ANY OF THIS WAS DESIGNED
+ *
+ * On this machine, Next 16.5.3, a three-route app:
+ *
+ *   cold `next build`          42s
+ *   warm `next build`          29s   (.next/cache kept)
+ *   mode 1, server render       3s
+ *
+ * Forty seconds an example would make verify-examples.js unusable, so the
+ * design follows from the measurement rather than the other way round:
+ *
+ *   - mode 1 is the default and is used wherever a string can show the point
+ *   - the BUILD is cached, keyed on the example's bytes plus the pinned Next
+ *     version, exactly as go-run.js and csharp-run.js cache compilation: the
+ *     work directory for a given key keeps its `.next`, so an unchanged page
+ *     rebuilds warm
+ *   - the OUTPUT is never cached. Every build mode example is really built on
+ *     every run and compared byte-for-byte. Reusing Next's incremental cache
+ *     is what Next already does for the reader; reusing an output would void
+ *     the only promise this site makes.
+ *
+ * WHY node_modules IS COPIED RATHER THAN LINKED
+ *
+ * Turbopack is the default bundler in Next 16 and it refuses to compile
+ * anything outside the workspace root, where "outside" includes the real path
+ * behind a junction. A junctioned node_modules — which is how react-run.js and
+ * ts-run.js give a temporary directory its dependencies — fails with
+ * "Could not find the Next.js package", whatever `turbopack.root` is set to.
+ * Three layouts were tried before this one; the error is recorded here so the
+ * fourth person does not try them again.
+ *
+ * So the build modes get a real node_modules, copied once per Next version
+ * into a cache root under the OS temp directory (22s, measured) and reused by
+ * every later run. Each example then builds in a subdirectory of that root,
+ * which is where its `.next` lives too.
+ *
+ * `next build --webpack` does work through a junction, and was rejected: the
+ * banner line and the failure line both name the bundler, so every error page
+ * would show a reader output they cannot reproduce with the default command.
+ *
+ * VOLATILE OUTPUT
+ *
+ * Masked the way scripts/k6-run.js masks k6's summary, and for the same
+ * reason: the numbers that differ between two identical runs are hidden, and
+ * everything that is a claim about the example is compared exactly.
+ *
+ *   masked   build durations, TypeScript durations, static-generation
+ *            durations, and the WORKER COUNT, which is this machine's CPU
+ *            count and nothing to do with the example
+ *   kept     every route path, every route-type marker, the static/dynamic
+ *            legend, the page counts, and every word of every diagnostic
+ *
+ * Next 16.5.3's route table carries no sizes at all — the First Load JS column
+ * that older guides show was removed — so there is nothing to mask there. That
+ * is version-specific, which is why the version is pinned and stated on every
+ * page. If a future version brings the sizes back, they must be masked, and
+ * the PADDING they determine must be collapsed with them: k6-run.js hit that
+ * exact bug, where a masked number left behind column alignment whose width
+ * came from the number that was no longer visible.
+ *
+ * A RUNNER MUST NOT CRASH INTO ITS OWN OUTPUT CHANNEL
+ *
+ * Every failure of this script itself is reported with a `next-run:` prefix,
+ * which neither Next nor a running example produces. A Node stack trace
+ * captured as a page's expected output verifies green forever, because the
+ * checker sees a code block rather than a crash.
+ */
+
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const MODULES = join(ROOT, 'node_modules');
+const TSC = join(MODULES, 'typescript', 'lib', 'tsc.js');
+const NEXT_BIN = join(MODULES, 'next', 'dist', 'bin', 'next');
+const NEXT_PKG = join(MODULES, 'next', 'package.json');
+
+// Generous on purpose, like react-run.js: four windows build this repo at
+// once, and a build that normally takes thirty seconds can take far longer
+// under contention. A timeout here surfaces as "next could not be started",
+// which reads as a broken example rather than a busy machine.
+const TSC_TIMEOUT = 90_000;
+const RENDER_TIMEOUT = 60_000;
+const BUILD_TIMEOUT = 300_000;
+const COPY_TIMEOUT = 300_000;
+
+function bail(message) {
+  process.stdout.write(`next-run: Error: ${message}\n`);
+  process.exit(1);
+}
+
+function nextVersion() {
+  if (!existsSync(NEXT_PKG)) bail('next is not installed. Run npm install.');
+  try {
+    return JSON.parse(readFileSync(NEXT_PKG, 'utf8')).version;
+  } catch (error) {
+    bail(`could not read next/package.json: ${error.message}`);
+    return '';
+  }
+}
+
+// ---------------------------------------------------------------------------
+// The example format
+// ---------------------------------------------------------------------------
+
+/** `// file: app/page.tsx` — the one marker that splits a block into files. */
+const FILE_MARKER = /^\/\/\s*file:\s*(\S+)\s*$/;
+
+/** `// route: /blog/hello` — which route mode 1 renders. */
+const ROUTE_MARKER = /^\/\/\s*route:\s*(\S+)\s*$/;
+
+/**
+ * Split one block into the project it describes.
+ *
+ * Paths are validated rather than trusted: this writes files to disk, and a
+ * `..` segment in a page's code block would write outside the work directory.
+ */
+function parseExample(source) {
+  const lines = source.replace(/\r\n/g, '\n').split('\n');
+  const files = [];
+  let route = '/';
+  let current = null;
+
+  for (const line of lines) {
+    const marker = FILE_MARKER.exec(line);
+    if (marker) {
+      const path = marker[1].replace(/\\/g, '/').replace(/^\.\//, '');
+      if (path.startsWith('/') || path.split('/').includes('..') || /^[A-Za-z]:/.test(path)) {
+        bail(`"${marker[1]}" is not a project-relative path`);
+      }
+      current = { path, lines: [] };
+      files.push(current);
+      continue;
+    }
+
+    if (current === null) {
+      const declared = ROUTE_MARKER.exec(line);
+      if (declared) {
+        route = declared[1];
+        continue;
+      }
+      // Anything else before the first marker is a comment or a blank line.
+      // A block with CODE up there is a block whose author forgot the marker,
+      // and silently discarding it would publish a page whose output came
+      // from less code than it shows.
+      if (line.trim() !== '' && !line.trim().startsWith('//')) {
+        bail(
+          'this example has code before its first `// file:` marker. A Next ' +
+            'example is a project, so every line belongs to a named file.',
+        );
+      }
+      continue;
+    }
+
+    current.lines.push(line);
+  }
+
+  if (files.length === 0) {
+    bail(
+      'this example declares no files. Mark each one with `// file: app/page.tsx`.',
+    );
+  }
+
+  const seen = new Set();
+  for (const file of files) {
+    if (seen.has(file.path)) bail(`${file.path} is declared twice`);
+    seen.add(file.path);
+    file.code = `${file.lines.join('\n').replace(/^\n+/, '').replace(/\s+$/, '')}\n`;
+  }
+
+  return { files, route };
+}
+
+/** Write the parsed project into a directory. */
+function writeProject(dir, files) {
+  for (const file of files) {
+    const target = join(dir, file.path);
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(target, file.code, 'utf8');
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Route resolution — the part that makes the PATHS checkable
+// ---------------------------------------------------------------------------
+
+/**
+ * Walk `app/` the way Next walks it, and report which files serve a route.
+ *
+ * This is the piece that lets most of the routing block be verified with no
+ * build at all: a page claiming that `app/blog/[slug]/page.tsx` serves
+ * `/blog/hello`, under two layouts, is a claim this resolves and renders.
+ *
+ * Supported, because each one is a lesson:
+ *   app/about/page.tsx          a static segment
+ *   app/blog/[slug]/page.tsx    a dynamic segment
+ *   app/shop/[...rest]/page.tsx a catch-all
+ *   app/(marketing)/page.tsx    a route group, which consumes NO segment
+ *
+ * Not supported, and loud about it rather than silently resolving to the
+ * wrong file: parallel routes (@slot) and intercepting routes ((..)). Those
+ * have their own pages and their own way of being shown.
+ */
+function resolveRoute(files, route) {
+  const paths = new Set(files.map((file) => file.path));
+  const wanted = route.split('/').filter(Boolean);
+
+  for (const path of paths) {
+    const segment = path.split('/').find((part) => part.startsWith('@') || /^\(\.\.?\.?\)/.test(part));
+    if (segment) {
+      bail(
+        `${path} uses ${segment}, which this runner does not resolve. Parallel ` +
+          'and intercepting routes need a ```next-build example instead.',
+      );
+    }
+  }
+
+  /** Directory names directly under `dir` in the declared project. */
+  function childrenOf(dir) {
+    const prefix = dir === '' ? '' : `${dir}/`;
+    const names = new Set();
+    for (const path of paths) {
+      if (!path.startsWith(prefix)) continue;
+      const rest = path.slice(prefix.length).split('/');
+      if (rest.length > 1) names.add(rest[0]);
+    }
+    return [...names].sort();
+  }
+
+  const params = {};
+  const layouts = [];
+  let dir = 'app';
+  let index = 0;
+
+  if (paths.has('app/layout.tsx')) layouts.push('app/layout.tsx');
+
+  // Route groups are transparent, so descending into one must not consume a
+  // segment. Resolved depth-first with the groups tried last, so a real
+  // segment always wins over a group that happens to contain the same name.
+  function descend() {
+    while (index < wanted.length || true) {
+      const names = childrenOf(dir);
+      const segment = wanted[index];
+
+      let next = segment && names.includes(segment) ? segment : null;
+      if (!next && segment) {
+        next = names.find((name) => /^\[[^.\]]+\]$/.test(name)) || null;
+        if (next) {
+          params[next.slice(1, -1)] = segment;
+          // A dynamic segment consumes exactly one.
+        }
+      }
+      if (!next && segment) {
+        const catchAll = names.find((name) => /^\[\.\.\..+\]$/.test(name));
+        if (catchAll) {
+          params[catchAll.slice(4, -1)] = wanted.slice(index);
+          index = wanted.length;
+          dir = `${dir}/${catchAll}`;
+          const layout = `${dir}/layout.tsx`;
+          if (paths.has(layout)) layouts.push(layout);
+          return;
+        }
+      }
+
+      if (next) {
+        index += 1;
+        dir = `${dir}/${next}`;
+        const layout = `${dir}/layout.tsx`;
+        if (paths.has(layout)) layouts.push(layout);
+        continue;
+      }
+
+      // No segment matched. A route group may still stand between here and
+      // the page, and it consumes nothing.
+      const group = childrenOf(dir).find(
+        (name) => /^\(.+\)$/.test(name) && !/^\(\.\.?\.?\)/.test(name),
+      );
+      if (group) {
+        dir = `${dir}/${group}`;
+        const layout = `${dir}/layout.tsx`;
+        if (paths.has(layout)) layouts.push(layout);
+        continue;
+      }
+
+      return;
+    }
+  }
+
+  descend();
+
+  const page = `${dir}/page.tsx`;
+  if (!paths.has(page)) {
+    bail(
+      `nothing serves ${route} in this example. Looked for ${page}. ` +
+        'Declare the route with `// route: /some/path`, or add the page file.',
+    );
+  }
+
+  if (index < wanted.length) {
+    bail(`${route} has segments this example declares no directory for: /${wanted.slice(index).join('/')}`);
+  }
+
+  return { page, layouts, params };
+}
+
+// ---------------------------------------------------------------------------
+// Shared plumbing
+// ---------------------------------------------------------------------------
+
+function step(command, args, cwd, timeout, env = {}) {
+  const result = spawnSync(command, args, {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+    timeout,
+    cwd,
+    maxBuffer: 64 * 1024 * 1024,
+    env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0', ...env },
+  });
+  if (result.error) bail(`${command} could not be started: ${result.error.message}`);
+  if (result.signal) bail(`${command} was killed (signal ${result.signal})`);
+  return { text: `${result.stdout || ''}${result.stderr || ''}`, code: result.status };
+}
+
+/** Strip this machine, and this run, out of anything printed. */
+function normalise(text, dirs = []) {
+  const BACKSLASH = String.fromCharCode(92);
+  let out = text
+    .split(BACKSLASH)
+    .join('/')
+    // Chalk and Turbopack both colour their output; NO_COLOR covers most of
+    // it and not all, and a stray escape sequence in a page's output block is
+    // invisible in a diff and impossible to type.
+    // eslint-disable-next-line no-control-regex
+    .replace(/\[[0-9;]*m/g, '')
+    .replace(/file:\/\/+/g, '');
+
+  // The work directory first, and as a plain string: whatever is left is a
+  // path the example really named, and reducing those to /path/to keeps one
+  // machine's folders out of 35 pages.
+  for (const dir of dirs) {
+    const slashed = dir.split(BACKSLASH).join('/');
+    out = out.split(slashed).join('').split(`${slashed}/`).join('');
+  }
+
+  return out
+    .replace(/'[^']*\/node_modules\/([^']+)'/g, "'/node_modules/$1'")
+    .replace(/[A-Za-z]:\/[^\s'"()]*\/node_modules\//g, '/node_modules/')
+    .replace(/[A-Za-z]:\/[^\s'"()]*\/next-run-[A-Za-z0-9]+\//g, '')
+    .split('\n')
+    .filter((line) => !/^\s+at (node:|async )/.test(line) && !/^\s+at .*\(node:/.test(line))
+    .filter((line) => !/^\s+at /.test(line))
+    .filter((line) => !/^Node\.js v\d/.test(line))
+    // A libuv teardown abort inside Next's OWN process, on Windows, after a
+    // failed Turbopack build:
+    //
+    //   Assertion failed: !(handle->flags & UV_HANDLE_CLOSING), file
+    //   src/win/async.c, line 94
+    //
+    // It is printed by the C runtime while the process is exiting, after the
+    // diagnostic the page is about, and it appears on SOME runs and not
+    // others — three identical runs of one example gave it twice. So a page
+    // that captured it would verify green on the run that captured it and
+    // fail intermittently forever after, which is the worst failure mode
+    // available: it looks like a flaky example rather than a flaky teardown.
+    // It carries nothing about the example, and the exit status is non-zero
+    // with or without it.
+    .filter((line) => !/^Assertion failed: .*, file src\/win\/[a-z]+\.c, line \d+$/.test(line))
+    .map((line) => line.replace(/\s+$/, ''))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/\n+$/, '');
+}
+
+/**
+ * Compile the example, failing loudly rather than publishing a broken one.
+ *
+ * A Next example that does not typecheck is as broken as a TypeScript one, and
+ * `next build` typechecks too — so a page showing rendered HTML for code Next
+ * would reject is a page lying about its own code.
+ */
+function compile(work, entry) {
+  const tsconfig = {
+    compilerOptions: {
+      strict: true,
+      target: 'es2022',
+      // CommonJS, deliberately. The examples import the way a Next project
+      // imports — `from './counter'`, with no extension — and Node's ESM
+      // loader requires the extension, so an ESM emit fails with
+      // ERR_MODULE_NOT_FOUND on code that is correct for the reader.
+      module: 'commonjs',
+      moduleResolution: 'bundler',
+      jsx: 'react-jsx',
+      skipLibCheck: true,
+      lib: ['es2023', 'dom'],
+      // react and react-dom ship no types of their own; these are the pinned
+      // @types packages, named explicitly because tsc will not auto-discover
+      // @types through the junction below.
+      types: ['node', 'react', 'react-dom'],
+      outDir: 'out',
+    },
+    include: [entry, 'app/**/*.tsx', 'app/**/*.ts'],
+  };
+  writeFileSync(join(work, 'tsconfig.json'), JSON.stringify(tsconfig, null, 2), 'utf8');
+
+  const link = join(work, 'node_modules');
+  if (!existsSync(link)) {
+    if (!existsSync(MODULES)) bail('node_modules is missing. Run npm install.');
+    try {
+      symlinkSync(MODULES, link, 'junction');
+    } catch (error) {
+      bail(`could not link node_modules: ${error.message}`);
+    }
+  }
+
+  const checked = step(process.execPath, [TSC, '-p', '.', '--pretty', 'false'], work, TSC_TIMEOUT);
+  if (checked.code !== 0) {
+    bail(
+      'this Next example does not typecheck, so its output would be a lie. ' +
+        `Diagnostics:\n${normalise(checked.text, [work])}`,
+    );
+  }
+
+  const built = join(work, 'out', entry.replace(/\.tsx$/, '.js'));
+  // tsc emits nothing when there is nothing to emit, and a missing artefact
+  // must never reach `node` as the string "undefined": that crashes inside the
+  // example's own process, where the next-run: prefix cannot reach, and the
+  // crash gets captured as the page's expected output.
+  if (!existsSync(built)) bail(`tsc reported success but emitted no out/${entry}`);
+  return built;
+}
+
+// ---------------------------------------------------------------------------
+// Mode 1 — render the route to a string, in Node
+// ---------------------------------------------------------------------------
+
+/**
+ * The harness that composes the route exactly as Next composes it.
+ *
+ * Generated rather than written by the author, for the same reason react-run.js
+ * owns mounting: the page should show an idiomatic `export default function
+ * Page()` with no test scaffolding in view.
+ *
+ * `params` and `searchParams` are PROMISES, because they are promises in Next
+ * 15 and later. An example that awaits them is correct, and one that reads
+ * them synchronously should fail here exactly as it fails in a real project.
+ */
+function harnessSource({ page, layouts, params }) {
+  // `layouts` is annotated in the generated source rather than inferred. An
+  // example with no layout at all leaves it empty, and noImplicitAny then
+  // reports an any[] in the HARNESS — two diagnostics about generated code,
+  // printed above the one real diagnostic the author is trying to read.
+  const imports = [
+    "import { createElement } from 'react';",
+    "import { renderToReadableStream } from 'react-dom/server';",
+    `import Page from './${page.replace(/\.tsx$/, '')}';`,
+    ...layouts.map(
+      (layout, i) => `import Layout${i} from './${layout.replace(/\.tsx$/, '')}';`,
+    ),
+  ];
+
+  return `${imports.join('\n')}
+
+const params = ${JSON.stringify(params)};
+const layouts: unknown[] = [${layouts.map((_, i) => `Layout${i}`).join(', ')}];
+
+async function main() {
+  const props = {
+    params: Promise.resolve(params),
+    searchParams: Promise.resolve({}),
+  };
+
+  let tree = createElement(Page as never, props as never);
+  for (let i = layouts.length - 1; i >= 0; i -= 1) {
+    tree = createElement(
+      layouts[i] as never,
+      { params: Promise.resolve(params), children: tree } as never,
+    );
+  }
+
+  const stream = await renderToReadableStream(tree, {
+    onError(error: unknown) {
+      // Rethrown below by the stream itself; printing here as well would
+      // double every message a page is about.
+      void error;
+    },
+  });
+  const html = await new Response(stream as never).text();
+  process.stdout.write(html + '\\n');
+}
+
+main().catch((error: unknown) => {
+  const message = error instanceof Error ? error.message : String(error);
+  process.stdout.write('render failed: ' + message + '\\n');
+  process.exitCode = 1;
+});
+`;
+}
+
+function renderOnServer(work, source) {
+  const { files, route } = parseExample(source);
+  writeProject(work, files);
+
+  const resolved = resolveRoute(files, route);
+  writeFileSync(join(work, 'harness.tsx'), harnessSource(resolved), 'utf8');
+
+  const built = compile(work, 'harness.tsx');
+  // Node decides module format from the extension plus the nearest
+  // package.json, and the repo's own package.json says `"type": "module"`.
+  // Without this file the emitted CommonJS is loaded as ESM and every example
+  // fails on `exports is not defined`.
+  writeFileSync(join(work, 'out', 'package.json'), JSON.stringify({ type: 'commonjs' }), 'utf8');
+
+  const ran = step(process.execPath, ['--no-warnings', built], work, RENDER_TIMEOUT);
+  let out = normalise(ran.text, [work]);
+  if (ran.code !== 0 && !out.startsWith('render failed:')) {
+    out += `${out ? '\n' : ''}[exit status ${ran.code}]`;
+  }
+  if (!out) bail('the example rendered nothing and reported no error.');
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// Modes 2 and 3 — a real `next build`
+// ---------------------------------------------------------------------------
+
+/**
+ * One cache root per Next version, holding a REAL node_modules.
+ *
+ * Under the OS temp directory rather than inside the repo: build output must
+ * not become something a content commit could accidentally carry, and this
+ * project's .gitignore deliberately does not ignore generated files. It is
+ * also several hundred megabytes, which has no business inside OneDrive.
+ */
+function cacheRoot(version) {
+  return join(tmpdir(), `plh-next-${version}`);
+}
+
+/**
+ * Copy node_modules into the cache root, once.
+ *
+ * The marker file is written AFTER the copy finishes, so a copy interrupted by
+ * a timeout is retried rather than leaving a half-populated node_modules that
+ * every later run treats as ready. go-run.js learned the same lesson with a
+ * truncated binary that poisoned its cache permanently.
+ */
+function provision(root, version) {
+  const ready = join(root, `.ready-${version}`);
+  if (existsSync(ready)) return;
+
+  mkdirSync(root, { recursive: true });
+
+  // robocopy, because it is multithreaded and this is 320 MB: 22s measured,
+  // against minutes for a naive recursive copy of ~40 packages. Exit codes
+  // below 8 are success (1 = files copied, 2 = extra files, 3 = both).
+  const copied = spawnSync(
+    'robocopy',
+    [MODULES, join(root, 'node_modules'), '/E', '/NFL', '/NDL', '/NJH', '/NJS', '/MT:16', '/R:1', '/W:1'],
+    { encoding: 'utf8', timeout: COPY_TIMEOUT, windowsHide: true },
+  );
+  if (copied.error && copied.error.code === 'ENOENT') {
+    // Not Windows. cpSync is slower but correct, and the build modes are a
+    // minority of the track.
+    bail(
+      'robocopy was not found, so the build cache cannot be provisioned. ' +
+        'This runner currently supports Windows for the ```next-build and ' +
+        '```next-errors modes; ```next examples work anywhere.',
+    );
+  }
+  if (copied.error) bail(`node_modules could not be copied: ${copied.error.message}`);
+  if ((copied.status ?? 16) >= 8) {
+    bail(`robocopy failed with status ${copied.status}: ${(copied.stdout || '').trim()}`);
+  }
+  if (!existsSync(join(root, 'node_modules', 'next', 'package.json'))) {
+    bail('node_modules was copied but next is not in it.');
+  }
+
+  // A lockfile at the root is what pins Turbopack's workspace-root detection
+  // here rather than somewhere up the tree. Without it Next walks up to the
+  // home directory, finds a stray package-lock.json, warns about it by full
+  // path, and that path lands in a page's output block.
+  writeFileSync(join(root, 'package-lock.json'), '{}\n', 'utf8');
+  writeFileSync(
+    join(root, 'package.json'),
+    `${JSON.stringify({ name: 'plh-next-cache', private: true, version: '0.0.0' }, null, 2)}\n`,
+    'utf8',
+  );
+  writeFileSync(ready, `${version}\n`, 'utf8');
+}
+
+/**
+ * Where this example builds, and whether we own that directory exclusively.
+ *
+ * Keyed on the source bytes plus the Next version, so an unchanged page finds
+ * its own `.next` and rebuilds warm (29s against 42s, measured). A second
+ * process building the SAME example at the same time would corrupt that cache,
+ * so the directory is claimed with a lock whose owner is checked for life —
+ * four windows build this repo at once, and a stale lock from a killed run
+ * must not wedge the next one forever.
+ */
+function claimWorkDir(root, key) {
+  const shared = join(root, `w-${key}`);
+  const lock = join(shared, '.owner');
+
+  mkdirSync(shared, { recursive: true });
+
+  if (existsSync(lock)) {
+    const owner = Number(readFileSync(lock, 'utf8').trim());
+    let alive = false;
+    try {
+      process.kill(owner, 0);
+      alive = owner !== process.pid;
+    } catch {
+      alive = false;
+    }
+    if (alive) {
+      const private_ = join(root, `w-${key}-p${process.pid}`);
+      mkdirSync(private_, { recursive: true });
+      return { dir: private_, temporary: true };
+    }
+  }
+
+  writeFileSync(lock, `${process.pid}\n`, 'utf8');
+  return { dir: shared, temporary: false };
+}
+
+/** Clear the example's source files without touching `.next`. */
+function clearProject(dir) {
+  for (const entry of readdirSync(dir)) {
+    if (entry === '.next' || entry === '.owner') continue;
+    rmSync(join(dir, entry), { recursive: true, force: true });
+  }
+}
+
+/**
+ * The `tsconfig.json` and `next.config.mjs` the work directory needs.
+ *
+ * Both are written by the harness, and both exist for determinism rather than
+ * for the example:
+ *
+ *   tsconfig.json    Next GENERATES one when a project has TypeScript and no
+ *                    tsconfig, and prints "We detected TypeScript in your
+ *                    project and created a tsconfig.json file for you" while
+ *                    doing it. That line appears on a cold build and not on a
+ *                    warm one, so without this file the same example has two
+ *                    different outputs. The contents are what create-next-app
+ *                    writes, so the example is checked the way a reader's
+ *                    project checks it.
+ *
+ *   next.config.mjs  Pins the workspace root. See provision() for what Next
+ *                    prints without it.
+ *
+ * Next prints `✓ Running next.config.mjs took 220ms` when a config exists, and
+ * that line is DROPPED from the captured output. It is the only emulation this
+ * runner performs and it is recorded here because an undocumented one is how a
+ * runner starts quietly lying: the config is the harness's, not the example's,
+ * so attributing it to the example would be the bigger lie of the two.
+ */
+function writeProjectConfig(dir, root) {
+  writeFileSync(
+    join(dir, 'package.json'),
+    `${JSON.stringify({ name: 'example', private: true, version: '0.0.0' }, null, 2)}\n`,
+    'utf8',
+  );
+
+  const slashed = root.split(String.fromCharCode(92)).join('/');
+  writeFileSync(
+    join(dir, 'next.config.mjs'),
+    `const nextConfig = {\n` +
+      `  turbopack: { root: ${JSON.stringify(slashed)} },\n` +
+      `  outputFileTracingRoot: ${JSON.stringify(slashed)},\n` +
+      `};\n\nexport default nextConfig;\n`,
+    'utf8',
+  );
+
+  writeFileSync(
+    join(dir, 'tsconfig.json'),
+    `${JSON.stringify(
+      {
+        compilerOptions: {
+          target: 'ES2017',
+          lib: ['dom', 'dom.iterable', 'esnext'],
+          allowJs: true,
+          skipLibCheck: true,
+          strict: true,
+          noEmit: true,
+          incremental: true,
+          module: 'esnext',
+          esModuleInterop: true,
+          moduleResolution: 'bundler',
+          resolveJsonModule: true,
+          isolatedModules: true,
+          jsx: 'react-jsx',
+          plugins: [{ name: 'next' }],
+        },
+        include: [
+          'next-env.d.ts',
+          '.next/types/**/*.ts',
+          '.next/dev/types/**/*.ts',
+          '**/*.ts',
+          '**/*.tsx',
+        ],
+        exclude: ['node_modules'],
+      },
+      null,
+      2,
+    )}\n`,
+    'utf8',
+  );
+}
+
+/**
+ * Mask what differs between two identical builds, and nothing else.
+ *
+ * Narrow on purpose. A broad "mask every number" would also hide the page
+ * counts and the route list, which are the part worth asserting.
+ */
+function maskBuild(text, work) {
+  const BACKSLASH = String.fromCharCode(92);
+  const slashed = work.split(BACKSLASH).join('/');
+  const segment = slashed.split('/').pop();
+
+  return (
+    normalise(text, [work])
+      // The work directory is a sibling of node_modules inside the cache root,
+      // so Turbopack prints paths relative to the ROOT and every one of them
+      // carries the work directory's name. The reader's project has that
+      // directory as its root, so the segment goes and `./app/page.tsx` is
+      // left — which is what they would see.
+      .split(`./${segment}/`)
+      .join('./')
+      .split(`${segment}/`)
+      .join('')
+      // The harness's own config line. See writeProjectConfig().
+      .split('\n')
+      .filter((line) => !/Running next\.config\.mjs took/.test(line))
+      .join('\n')
+      // Build, typecheck and prerender durations.
+      .replace(/\bin \d+(?:\.\d+)?m?s\b/g, 'in <time>')
+      .replace(/\btook \d+(?:\.\d+)?m?s\b/g, 'took <time>')
+      // The worker count is this machine's CPU count. The (3/3) beside it is
+      // the page count, which IS a claim about the example and stays.
+      .replace(/\busing \d+ workers\b/g, 'using <workers> workers')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+  );
+}
+
+function build(source, { diagnosticsAreOutput }) {
+  const version = nextVersion();
+  const root = cacheRoot(version);
+  provision(root, version);
+
+  const { files } = parseExample(source);
+  const key = createHash('sha256')
+    .update(version)
+    .update(String.fromCharCode(0))
+    .update(files.map((file) => `${file.path}\n${file.code}`).join(String.fromCharCode(0)))
+    .digest('hex')
+    .slice(0, 24);
+
+  const claim = claimWorkDir(root, key);
+  const work = claim.dir;
+
+  try {
+    clearProject(work);
+    writeProjectConfig(work, root);
+    writeProject(work, files);
+
+    const built = step(
+      process.execPath,
+      [join(root, 'node_modules', 'next', 'dist', 'bin', 'next'), 'build'],
+      work,
+      BUILD_TIMEOUT,
+    );
+
+    const out = maskBuild(built.text, work);
+
+    if (diagnosticsAreOutput) {
+      // ```next-errors: the page claims this project is REJECTED, so a clean
+      // build means the example demonstrates nothing — the same guard
+      // ts-run.js and react-run.js apply, for the same reason.
+      if (built.code === 0) {
+        bail(
+          'this ```next-errors example built cleanly. It was supposed to be ' +
+            'rejected, so it demonstrates nothing. Fix the example, or move ' +
+            'it to a ```next-build block.',
+        );
+      }
+      if (!out) bail(`next build exited ${built.code} but printed nothing`);
+      return out;
+    }
+
+    if (built.code !== 0) {
+      bail(
+        'this ```next-build example does not build, so its route table would ' +
+          `be a lie. Next said:\n${out}`,
+      );
+    }
+    return out;
+  } finally {
+    if (claim.temporary) rmSync(work, { recursive: true, force: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+const args = process.argv.slice(2);
+const mode = args[0] === '--build' ? 'build' : args[0] === '--errors' ? 'errors' : 'render';
+const target = mode === 'render' ? args[0] : args[1];
+
+if (!target) bail('usage: node scripts/next-run.js [--build|--errors] <file.tsx>');
+if (!existsSync(target)) bail(`${target} does not exist`);
+if (!existsSync(TSC)) bail('typescript is not installed. Run npm install.');
+if (!existsSync(NEXT_BIN)) bail('next is not installed. Run npm install.');
+
+let source;
+try {
+  source = readFileSync(target, 'utf8');
+} catch (error) {
+  bail(`${target} could not be read: ${error.message}`);
+}
+
+if (mode === 'render') {
+  const work = mkdtempSync(join(tmpdir(), 'next-run-'));
+  try {
+    process.stdout.write(`${renderOnServer(work, source)}\n`);
+  } catch (error) {
+    bail(error && error.message ? error.message : String(error));
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+} else {
+  try {
+    process.stdout.write(`${build(source, { diagnosticsAreOutput: mode === 'errors' })}\n`);
+  } catch (error) {
+    bail(error && error.message ? error.message : String(error));
+  }
+}
