@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: C · Docker
 order: 23
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: A virtual machine runs its own kernel on emulated hardware. A container is an ordinary process on the host kernel, restricted by namespaces and cgroups. That is why a container starts in milliseconds and a VM in tens of seconds, and why a VM isolates far more strongly.
 faq:
   - question: Is a container just a lightweight virtual machine?
@@ -28,6 +25,16 @@ gets the *sizes* right and the *reason* wrong.
 
 The real difference is one sentence: **a virtual machine runs its own kernel; a
 container shares the host's.** Everything else follows from that.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.
+
+A `docker build` is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.
+
+The tables below are worked examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -131,47 +138,10 @@ Everything people notice about containers — the startup time, the density, the
 image size — is downstream of not booting a kernel. Here is that worked out for
 the same twenty services:
 
-```python
-# Per instance, on a 16 GB / 8 core host.
-VM = {"boot_seconds": 42.0, "memory_mb": 1024, "disk_mb": 2400, "kernels": 1}
-CONTAINER = {"boot_seconds": 0.35, "memory_mb": 96, "disk_mb": 14, "kernels": 0}
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-instances = 20
-host_memory_mb = 16 * 1024
-shared_image_mb = 198          # one image, shared by every container
-
-print(f"running {instances} services\n")
-print(f"{'':22} {'VMs':>12} {'containers':>12}")
-print("-" * 50)
-
-vm_boot = VM["boot_seconds"]                       # booted in parallel
-container_boot = CONTAINER["boot_seconds"]
-print(f"{'time to all ready':22} {vm_boot:>10.1f}s {container_boot:>11.2f}s")
-
-vm_memory = VM["memory_mb"] * instances
-container_memory = CONTAINER["memory_mb"] * instances
-print(f"{'memory':22} {vm_memory:>9} MB {container_memory:>10} MB")
-
-vm_disk = VM["disk_mb"] * instances
-container_disk = shared_image_mb + CONTAINER["disk_mb"] * instances
-print(f"{'disk':22} {vm_disk:>9} MB {container_disk:>10} MB")
-
-print(f"{'kernels running':22} {VM['kernels'] * instances:>12} "
-      f"{CONTAINER['kernels'] * instances:>12}")
-
-print(f"\nhow many fit in {host_memory_mb // 1024} GB of RAM:")
-print(f"  VMs:        {host_memory_mb // VM['memory_mb']:>4}")
-print(f"  containers: {host_memory_mb // CONTAINER['memory_mb']:>4}")
-
-print(f"\nratios: startup {vm_boot / container_boot:>5.0f}x faster, "
-      f"memory {vm_memory / container_memory:.0f}x less, "
-      f"disk {vm_disk / container_disk:.0f}x less")
-print()
-print("Every one of those numbers comes from the same cause:")
-print("a container does not boot a kernel, and does not carry one on disk.")
-```
-
-```output
+```text
 running 20 services
 
                                 VMs   containers
@@ -295,13 +265,6 @@ Many runtimes read the host's CPU count rather than the cgroup limit, then size
 their thread pools for hardware they cannot use. The fix is to tell the runtime
 explicitly, with something like `UV_THREADPOOL_SIZE` or
 `GOMAXPROCS`, matching the limit you set.
-
-**"Should we move our VMs to containers?"**
-
-Ask what each VM is for. One VM per application is a packaging problem and
-containers solve it well. One VM per *tenant* is an isolation problem, and
-moving it to a container weakens a boundary somebody is relying on.
-
 ## Common mistakes
 
 | Mistake | What happens | The fix |

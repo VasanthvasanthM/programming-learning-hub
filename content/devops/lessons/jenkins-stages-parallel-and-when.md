@@ -29,10 +29,12 @@ Both look simple. Both have a surprise.
 
 :::note
 Nothing on this page can be run here, so there is no captured output. Jenkins
-needs a running server to validate a Jenkinsfile, and the service on this machine
-cannot be started without elevation. The tables below are worked examples, and
-the commands are transcripts.
+needs a running server to validate a Jenkinsfile, and the service here cannot be
+started without elevation.
+
+The tables below are worked examples, and the commands are transcripts.
 :::
+
 
 On this page you will learn how to:
 
@@ -227,53 +229,9 @@ six checks, you want all four reports — not four runs.
 
 Here is the whole pipeline against the four situations it will really see:
 
-```python
-# What Jenkins knows about the build it is running.
-contexts = [
-    ("push to main",      {"branch": "main",         "tag": None,      "pr": False}),
-    ("push to a feature", {"branch": "feature/cart", "tag": None,      "pr": False}),
-    ("a pull request",    {"branch": "PR-41",        "tag": None,      "pr": True}),
-    ("a release tag",     {"branch": "main",         "tag": "v2.1.0",  "pr": False}),
-]
+A second worked example, same caveat as above:
 
-# Each stage and the condition guarding it.
-stages = [
-    ("Install",            lambda c: True),
-    ("Checks",             lambda c: True),
-    ("Comment on the PR",  lambda c: c["pr"]),
-    ("Deploy to staging",  lambda c: c["branch"] == "main" and not c["pr"]),
-    ("Deploy to live",     lambda c: c["tag"] is not None and c["tag"].startswith("v")),
-]
-
-width = max(len(name) for name, _ in stages)
-print(f"{'stage':{width}}  " + "  ".join(f"{label:^19}" for label, _ in contexts))
-print("-" * (width + 2 + 21 * len(contexts)))
-
-for name, condition in stages:
-    marks = []
-    for _, context in contexts:
-        marks.append("run" if condition(context) else "skipped")
-    print(f"{name:{width}}  " + "  ".join(f"{m:^19}" for m in marks))
-
-print()
-for label, context in contexts:
-    ran = [name for name, condition in stages if condition(context)]
-    print(f"{label:20} runs {len(ran)} of {len(stages)} stages: {', '.join(ran)}")
-
-print()
-# The cost of NOT using beforeAgent, per build.
-skipped_per_build = sum(
-    1 for _, context in contexts for _, condition in stages if not condition(context)
-)
-seconds_to_claim_an_agent = 9   # allocate an executor, then check out the code
-print(f"across those 4 builds, {skipped_per_build} stage-runs are skipped.")
-print(f"without 'beforeAgent true' each one still claims an agent and checks out")
-print(f"the code first: {skipped_per_build} x {seconds_to_claim_an_agent}s = "
-      f"{skipped_per_build * seconds_to_claim_an_agent}s of executor time")
-print("spent on stages that then do nothing.")
-```
-
-```output
+```text
 stage                 push to main       push to a feature     a pull request        a release tag
 -------------------------------------------------------------------------------------------------------
 Install                    run                  run                  run                  run

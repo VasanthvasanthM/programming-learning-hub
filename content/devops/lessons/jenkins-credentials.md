@@ -29,9 +29,10 @@ leaks secrets into build logs, and it comes from Groovy rather than from Jenkins
 
 :::note
 Nothing on this page can be run here, so there is no captured output. Jenkins
-needs a running server to validate a Jenkinsfile, and the service on this machine
-cannot be started without elevation. The tables below are worked examples, and
-the commands are transcripts.
+needs a running server to validate a Jenkinsfile, and the service here cannot be
+started without elevation.
+
+The tables below are worked examples, and the commands are transcripts.
 :::
 
 On this page you will learn how to:

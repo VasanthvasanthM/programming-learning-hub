@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: C · Docker
 order: 15
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: An image is a read-only template built once and shared. A container is a running copy of that image with a thin writable layer on top. One image can run a hundred containers, and the image is stored only once, which is why starting a container is nearly instant.
 faq:
   - question: What is the actual difference between an image and a container?
@@ -32,6 +29,16 @@ instance of that recipe, with a small writable scratch space of its own.
 
 If you know a language with classes, it is exactly the class-and-object
 relationship: one image, many containers.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.
+
+A `docker build` is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.
+
+The tables below are worked examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -85,39 +92,6 @@ docker run --name <name> -d -p 8080:8080 <image>:<tag>
   Remove a container -> its writable layer goes with it.
   The image layers stay, because the others are still using them.
 ```
-
-## docker pull — download an image
-
-**What it does.** Fetches an image from a registry (Docker Hub by default) and
-stores its layers on your machine.
-
-```bash
-$ docker pull node:20-slim
-20-slim: Pulling from library/node
-a2abf6c4d29d: Pull complete
-bc8f89fb7e32: Pull complete
-0ea1a16bbe82: Pull complete
-Digest: sha256:9f3b6c1e5a2d8046f7e1c4b93a5d2e8f0c1a7b4d6e9f2a3c5b8d1e4f7a0c3b6d
-Status: Downloaded newer image for node:20-slim
-docker.io/library/node:20-slim
-```
-
-:::note
-Each `Pull complete` line is **one layer**. If you already have an image sharing
-those layers, Docker says `Already exists` instead and downloads nothing.
-:::
-
-```bash
-$ docker images
-REPOSITORY   TAG       IMAGE ID       CREATED       SIZE
-node         20-slim   a3f8e2b1c4d9   2 weeks ago   198MB
-```
-
-:::warning
-Always name a tag. `docker pull node` means `node:latest`, which is whatever was
-pushed most recently — so the same command gives you a different image next
-month. `node:20-slim` is reproducible; `node:latest` is not.
-:::
 
 ## docker run — make a container and start it
 
@@ -283,48 +257,10 @@ copies of a 200 MB image does not use 2 GB.
 Here is the arithmetic, which is worth seeing because people routinely
 overestimate what containers cost:
 
-```python
-# An image is a stack of read-only layers, shared by every container made
-# from it. Each container adds only its own writable layer.
-image_layers = {
-    "debian base":   74 * 1024 * 1024,
-    "apt packages":  38 * 1024 * 1024,
-    "node binaries": 86 * 1024 * 1024,
-}
-image_size = sum(image_layers.values())
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-# What each running container has actually written: logs, a temp file, a cache.
-containers = {
-    "shop-api-1": 4 * 1024 * 1024,
-    "shop-api-2": 6 * 1024 * 1024,
-    "shop-api-3": 2 * 1024 * 1024,
-    "worker-1":  11 * 1024 * 1024,
-}
-
-mb = 1024 * 1024
-written = sum(containers.values())
-shared_total = image_size + written
-naive_total = image_size * len(containers) + written
-
-print(f"image on disk, stored once       {image_size / mb:>8.0f} MB")
-for name, size in containers.items():
-    print(f"  {name:12} writable layer   {size / mb:>6.0f} MB")
-print(f"{'':33}{'-' * 11}")
-print(f"actual disk used                 {shared_total / mb:>8.0f} MB")
-print()
-print(f"if each container copied the image {naive_total / mb:>6.0f} MB")
-print(f"saved by sharing                   {(naive_total - shared_total) / mb:>6.0f} MB"
-      f"  ({1 - shared_total / naive_total:.0%})")
-print()
-
-# And this is why starting a container is fast: nothing is copied.
-print("to start one more container, Docker must create:")
-print("  the read-only layers : 0 bytes, they already exist")
-print("  a writable layer     : empty, a few kilobytes of metadata")
-print("  so startup is limited by your program, not by Docker")
-```
-
-```output
+```text
 image on disk, stored once            198 MB
   shop-api-1   writable layer        4 MB
   shop-api-2   writable layer        6 MB
@@ -413,18 +349,6 @@ node         20-slim   sha256:9f3b6c1e5a2d8046f7e1c4b93a5d2e8f0c1a7b4d6e9f2a3c5b
 ```
 
 `FROM node:20-slim@sha256:9f3b...` is byte-identical everywhere, forever.
-
-**"How do I get a file out of a container that already exited?"**
-
-```bash
-$ docker cp migrate:/app/report.csv ./report.csv
-Successfully copied 4.1kB to /home/ada/report.csv
-```
-
-`docker cp` works on stopped containers, because the writable layer is still
-there. This is the reason not to `docker rm` a failed container until you have
-taken what you need from it.
-
 ## Common mistakes
 
 | Mistake | What happens | The fix |

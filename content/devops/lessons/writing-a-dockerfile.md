@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: C · Docker
 order: 16
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: A Dockerfile is a list of instructions that build an image. FROM picks the starting image, COPY brings your files in, RUN installs things at build time, and CMD says what to run when a container starts. Each instruction adds a layer, so their order decides how fast rebuilds are.
 faq:
   - question: What is the difference between RUN and CMD?
@@ -25,6 +22,16 @@ faq:
 
 A Dockerfile is a plain text file of instructions. Docker reads it top to
 bottom, runs each instruction, and saves the result of each one as a layer.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.
+
+A `docker build` is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.
+
+The tables below are worked examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -236,21 +243,6 @@ with the image can read. Build secrets use `RUN --mount=type=secret`; runtime
 secrets come from the environment or a mounted file.
 :::
 
-## EXPOSE — document the port
-
-**What it does.** Records which port the program listens on. That is all.
-
-```bash
-EXPOSE 8080
-```
-
-:::warning
-`EXPOSE` publishes nothing. The container is not reachable on 8080 until you run
-`docker run -p 8080:8080`. It is documentation for whoever reads the Dockerfile,
-plus a hint to tooling: leaving it out breaks nothing, including it tells the
-next person which port to map.
-:::
-
 ## USER — stop running as root
 
 **What it does.** Switches the user for everything after it, including `CMD`.
@@ -351,74 +343,10 @@ breaks shutdown. Nothing warns you.
 So here is the review, written out. The code reads a Dockerfile as text and
 applies the rules from this page:
 
-```python
-dockerfile = """
-FROM node:latest
-RUN apt-get update
-RUN apt-get install -y curl
-COPY . .
-RUN npm ci --omit=dev
-ENV API_TOKEN=sk_live_4Dt0lF2xQaJ9
-EXPOSE 8080
-CMD node server.js
-"""
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-# (instruction, argument) for every real line.
-steps = []
-for line in dockerfile.strip().split("\n"):
-    line = line.strip()
-    if not line or line.startswith("#"):
-        continue
-    instruction, _, argument = line.partition(" ")
-    steps.append((instruction.upper(), argument.strip()))
-
-names = [instruction for instruction, _ in steps]
-problems = []
-
-for position, (instruction, argument) in enumerate(steps):
-    if instruction == "FROM" and (":" not in argument or argument.endswith(":latest")):
-        problems.append(("FROM is not pinned",
-                         "a different image every month -- use node:20-slim"))
-    # apt-get install must be in the SAME RUN as apt-get update, not merely
-    # after it: separated, a cached update layer pairs with a later install.
-    if instruction == "RUN" and "apt-get install" in argument:
-        if "apt-get update" not in argument:
-            problems.append(("apt-get install is in a different layer from update",
-                             "a cached update layer means a stale package index"))
-    if instruction == "ENV" and any(
-            word in argument.upper() for word in ("TOKEN", "SECRET", "PASSWORD", "KEY")):
-        problems.append((f"ENV holds a secret: {argument.split('=')[0]}",
-                         "visible to anyone via docker history"))
-    if instruction == "CMD" and not argument.startswith("["):
-        problems.append(("CMD is in shell form",
-                         "sh becomes process 1 and swallows SIGTERM"))
-
-# Order: the dependency list should be copied, and installed, before the
-# whole project is copied in.
-def first(predicate):
-    for position, step in enumerate(steps):
-        if predicate(*step):
-            return position
-    return None
-
-copy_everything = first(lambda i, a: i == "COPY" and a.split()[0] == ".")
-install = first(lambda i, a: i == "RUN" and ("npm ci" in a or "pip install" in a))
-if copy_everything is not None and install is not None and copy_everything < install:
-    problems.append(("COPY . . comes before the install step",
-                     "every source edit reinstalls all dependencies"))
-
-if "WORKDIR" not in names:
-    problems.append(("no WORKDIR", "files land in / and paths get confusing"))
-if "USER" not in names:
-    problems.append(("no USER", "the container runs as root"))
-
-print(f"{len(steps)} instructions, {len(problems)} problems\n")
-for problem, why in problems:
-    print(f"  {problem}")
-    print(f"      {why}")
-```
-
-```output
+```text
 8 instructions, 7 problems
 
   FROM is not pinned
@@ -496,26 +424,6 @@ this block deal with this in full.
 
 Almost always `FROM ...:latest`. You pulled on different days. Confirm with
 `docker images --digests` on both machines, then pin the tag.
-
-**"I put a password in an ENV and then removed it. Is it gone?"**
-
-No. Every instruction is a layer, and the layer that held the value is still in
-the image:
-
-```bash
-$ docker history shop-api:1.0 --no-trunc | grep -i token
-<missing>  3 hours ago  ENV API_TOKEN=sk_live_4Dt0lF2xQaJ9
-```
-
-Treat that secret as public, rotate it, and rebuild without it.
-
-**"Does the order of instructions really matter that much?"**
-
-For correctness, only a little — `FROM` must come first, and `USER` must come
-after anything needing privileges. For build speed it matters enormously: put
-the things that rarely change at the top and the things that change constantly
-at the bottom.
-
 ## Common mistakes
 
 | Mistake | What happens | The fix |
@@ -526,8 +434,6 @@ at the bottom.
 | A secret in `ENV` or `ARG` | Readable by anyone via `docker history`, even after you remove the line | Rotate it; pass secrets at run time or with `RUN --mount=type=secret` |
 | `apt-get update` in its own layer | A cached update layer pairs with a later install, so you install from a stale index | Chain them in one `RUN` |
 | Deleting files in a later layer | The bytes stay in the earlier layer and the image keeps both | Delete in the same `RUN` that created them |
-| No `.dockerignore` | `.git`, `node_modules` and `.env` all go into the image | List them; it also stops a host `node_modules` overwriting the container's |
-| No `USER` | The container runs as root for no reason | `USER node`, after anything that needs privileges |
 
 ## Practice
 

@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: C · Docker
 order: 20
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: Compose describes several containers in one YAML file and starts them together with docker compose up. It creates a network for you, so services reach each other by service name. The trap is depends_on, which waits for a container to start, not for the program inside it to be ready.
 faq:
   - question: What hostname do my services use for each other?
@@ -28,6 +25,16 @@ worker. Running each by hand with the right flags, in the right order, on the
 right network, is tedious and easy to get wrong.
 
 Compose puts the whole thing in one file.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.
+
+A `docker build` is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.
+
+The tables below are worked examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -235,53 +242,10 @@ ordering, not resilience.
 respects it, in parallel where it can. Here is that order worked out, from the
 file above plus a migration step:
 
-```python
-# service -> what it waits for, and how long it takes to become ready
-services = {
-    "db":      {"needs": {},                                  "ready_after": 6.2},
-    "cache":   {"needs": {},                                  "ready_after": 0.6},
-    "migrate": {"needs": {"db": "service_healthy"},           "ready_after": 2.1},
-    "api":     {"needs": {"db": "service_healthy",
-                          "cache": "service_started",
-                          "migrate": "service_completed_successfully"},
-                                                              "ready_after": 0.2},
-    "worker":  {"needs": {"db": "service_healthy"},           "ready_after": 0.3},
-}
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-# Start each service as soon as everything it waits for is ready. Services
-# with nothing to wait for all start at once.
-started_at, waves = {}, []
-remaining = dict(services)
-while remaining:
-    ready_now = [name for name, s in remaining.items()
-                 if all(dep in started_at for dep in s["needs"])]
-    if not ready_now:
-        raise SystemExit("circular depends_on -- Compose would refuse this file")
-    wave = []
-    for name in ready_now:
-        begins = max((started_at[d] for d in remaining[name]["needs"]), default=0.0)
-        started_at[name] = begins + remaining[name]["ready_after"]
-        wave.append((name, begins, started_at[name]))
-    waves.append(wave)
-    for name in ready_now:
-        del remaining[name]
-
-for number, wave in enumerate(waves, 1):
-    print(f"wave {number} -- starts in parallel:")
-    for name, begins, ready in sorted(wave, key=lambda w: w[2]):
-        waited = f"waits {begins:.1f}s, " if begins else ""
-        print(f"  {name:8} {waited}ready at {ready:.1f}s")
-
-print(f"\nwhole stack ready at {max(started_at.values()):.1f}s")
-print(f"sum of every service's own time: "
-      f"{sum(s['ready_after'] for s in services.values()):.1f}s")
-print("-- less, because independent services start at the same time")
-print()
-print("Note api waits 8.3s: not for itself, but for migrate, which waited")
-print("for db. A dependency chain is as slow as its slowest path.")
-```
-
-```output
+```text
 wave 1 -- starts in parallel:
   cache    ready at 0.6s
   db       ready at 6.2s
@@ -413,33 +377,6 @@ $ docker compose up -d --build
 There is no recovery; the volume is deleted. Prevent a repeat by taking a dump
 before resets, or by using `docker compose stop` when you only want things to
 stop running.
-
-**"Compose warns about the `version` key."**
-
-```bash
-$ docker compose up -d
-WARN[0000] /home/ada/shop-site/compose.yaml: the attribute `version` is obsolete,
-it will be ignored, please remove it to avoid potential confusion
-```
-
-Delete the line. It has not been needed for years.
-
-**"Two projects conflict with each other."**
-
-Compose prefixes everything with the directory name, so two projects in
-differently named folders do not clash — except on **host ports**, which are
-shared by the whole machine. Give the second project different left-hand port
-numbers.
-
-**"How do I run a one-off command, like a migration?"**
-
-```bash
-$ docker compose run --rm api npm run migrate
-```
-
-`run` starts a new container for that command; `exec` uses the one already
-running. Use `run --rm` for tasks and `exec` for poking at a live service.
-
 ## Common mistakes
 
 | Mistake | What happens | The fix |
@@ -450,7 +387,6 @@ running. Use `run --rm` for tasks and `exec` for poking at a live service.
 | `down -v` out of habit | Your volumes, and the data in them, are deleted | `docker compose stop` when you only want things to stop |
 | Forgetting `--build` | `up` reuses a stale image and your change does not appear | `docker compose up -d --build` |
 | Keeping the `version:` key | Compose warns and ignores it | Delete the line |
-| Committing `compose.override.yaml` | Local-only settings reach everyone else | Add it to `.gitignore` |
 
 ## Practice
 

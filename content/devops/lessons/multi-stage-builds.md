@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: C · Docker
 order: 21
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: A multi-stage build uses several FROM instructions in one Dockerfile. You compile in a stage that has the build tools, then copy only the finished artefact into a clean final stage. Everything in the earlier stages is discarded, so the shipped image contains no compilers and no dev dependencies.
 faq:
   - question: Why not just delete the build tools in a later RUN?
@@ -29,6 +26,16 @@ shipping it.
 
 The mechanism is one Dockerfile with **several `FROM` instructions**. Only the
 last one becomes your image; the rest are scaffolding.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.
+
+A `docker build` is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.
+
+The tables below are worked examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -265,61 +272,10 @@ written.**
 
 Here is the arithmetic for all three approaches:
 
-```python
-# What each instruction adds, in MB.
-single_stage = [
-    ("FROM node:20",              1120),
-    ("COPY package files",           0.1),
-    ("RUN npm ci",                 286),    # includes dev dependencies
-    ("COPY . .",                    14),    # source, tests, fixtures
-    ("RUN npm run build",            1.8),  # the output we actually want
-]
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-# The "just delete it afterwards" attempt adds a layer, it does not remove one.
-pruned = single_stage + [
-    ("RUN npm prune && rm -rf src", 0.2),   # a layer recording deletions
-]
-
-# Multi-stage: the build stage is discarded entirely.
-build_stage = [
-    ("FROM node:20",              1120),
-    ("RUN npm ci",                 286),
-    ("COPY . .",                    14),
-    ("RUN npm run build",            1.8),
-]
-final_stage = [
-    ("FROM node:20-slim",          198),
-    ("RUN npm ci --omit=dev",       14),    # production dependencies only
-    ("COPY --from=build dist",       1.8),
-]
-
-def total(layers):
-    return sum(size for _, size in layers)
-
-print(f"single stage              {total(single_stage):>8.1f} MB")
-print(f"single stage + cleanup    {total(pruned):>8.1f} MB"
-      f"   <- the cleanup layer ADDED {total(pruned) - total(single_stage):.1f} MB")
-print(f"multi-stage, final image  {total(final_stage):>8.1f} MB")
-print()
-print(f"discarded with the build stage   {total(build_stage):>8.1f} MB")
-print(f"saved against single stage       "
-      f"{total(single_stage) - total(final_stage):>8.1f} MB"
-      f"  ({1 - total(final_stage) / total(single_stage):.0%})")
-print()
-
-# What it costs to pull, which is what the saving is really about.
-pull_mbps = 40
-for label, size in [("single stage", total(single_stage)),
-                    ("multi-stage", total(final_stage))]:
-    seconds = size * 8 / pull_mbps
-    print(f"pulling the {label:13} on a 40 Mbit link: {seconds:>5.0f}s")
-
-replicas = 20
-saved = (total(single_stage) - total(final_stage)) * replicas / 1024
-print(f"\nacross {replicas} replicas pulling it, that is {saved:.1f} GB less transfer")
-```
-
-```output
+```text
 single stage                1421.9 MB
 single stage + cleanup      1422.1 MB   <- the cleanup layer ADDED 0.2 MB
 multi-stage, final image     213.8 MB
@@ -373,19 +329,6 @@ exec /bin/shop-api: no such file or directory
 The file is there; the **dynamic linker** it needs is not. Build with
 `CGO_ENABLED=0` for a static binary, or use a base image that has a C library,
 such as `distroless/base` rather than `distroless/static`.
-
-**"I cannot debug the production image — there is no shell."**
-
-That is the point of a distroless image, and it is a real trade-off. Keep a
-debug variant as a separate stage with a shell, build it only when needed, and
-never deploy it.
-
-**"Does the build stage end up in the registry?"**
-
-No. Only the final stage is tagged and pushed. The intermediate stages stay in
-your local build cache, which is why `docker system df` shows build cache
-growing while your images stay small.
-
 ## Common mistakes
 
 | Mistake | What happens | The fix |

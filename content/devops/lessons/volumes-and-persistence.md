@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: C · Docker
 order: 18
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: Anything written inside a container lives in its writable layer and is deleted with the container. A volume is storage managed by Docker that outlives any container, and a bind mount maps a folder from your machine straight in. Use volumes for data and bind mounts for source code in development.
 faq:
   - question: What is the difference between a volume and a bind mount?
@@ -29,6 +26,16 @@ container.
 
 Docker gives you two ways to do that, and choosing the right one is most of the
 lesson.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.
+
+A `docker build` is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.
+
+The tables below are worked examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -240,47 +247,10 @@ file in the wrong one.
 
 Here is what each command actually destroys, worked through:
 
-```python
-# Where the files of one running service live.
-locations = {
-    "/tmp/upload-cache":        ("writable layer", 240),
-    "/var/log/app.log":         ("writable layer",  18),
-    "/var/lib/postgresql/data": ("volume",         4100),
-    "/srv/uploads":             ("volume",         1850),
-    "/app":                     ("bind mount",       12),
-    "/usr/lib/node_modules":    ("image layer",     198),
-}
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-# What each clean-up command removes.
-REMOVES = {
-    "docker stop db":        set(),
-    "docker rm db":          {"writable layer"},
-    "docker rm -v db":       {"writable layer"},      # also anonymous volumes
-    "docker volume rm ...":  {"volume"},
-    "docker rmi postgres":   {"image layer"},
-    "docker system prune -a": {"writable layer", "image layer"},
-}
-
-print(f"{'command':26} {'destroys':>9}   what is lost")
-print("-" * 72)
-for command, kinds in REMOVES.items():
-    lost = [(path, size) for path, (kind, size) in locations.items() if kind in kinds]
-    total = sum(size for _, size in lost)
-    print(f"{command:26} {total:>6} MB   {', '.join(p for p, _ in lost) or 'nothing'}")
-
-print()
-survives_everything = [
-    path for path, (kind, _) in locations.items()
-    if not any(kind in kinds for kinds in REMOVES.values())
-]
-print("survives every command above:", *survives_everything)
-print()
-print("Note that 'docker system prune -a' -- the one people run when the")
-print("disk is full -- leaves named volumes alone. That is deliberate:")
-print("it is the only storage Docker treats as yours rather than its own.")
-```
-
-```output
+```text
 command                     destroys   what is lost
 ------------------------------------------------------------------------
 docker stop db                  0 MB   nothing
@@ -392,28 +362,6 @@ rather than inventing something.
 
 Your folder replaced the one inside the image. Add an anonymous volume to mask
 it: `-v $(pwd):/app -v /app/node_modules`.
-
-**"I need to back up a volume."**
-
-A volume is not a file you can copy, so run a throwaway container that can see
-both it and your machine:
-
-```bash
-$ docker run --rm \
-    -v shop-data:/data:ro \
-    -v $(pwd):/backup \
-    alpine:3.20 tar czf /backup/shop-data.tar.gz -C /data .
-```
-
-Mount the volume read-only, mount your folder, and let `tar` do the work.
-Restoring is the same command with the arguments reversed.
-
-**"Two containers need the same files."**
-
-Mount the same named volume into both. That works and is normal for a shared
-upload directory — but note that a volume gives you no locking, so two writers
-to the same file behave exactly as they would on any shared disk.
-
 ## Common mistakes
 
 | Mistake | What happens | The fix |

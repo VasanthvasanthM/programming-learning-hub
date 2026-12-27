@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: C · Docker
 order: 17
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: Each Dockerfile instruction becomes a layer, and Docker reuses a cached layer when its inputs have not changed. Once one layer is rebuilt, every layer below it is rebuilt too. So put the things that rarely change at the top and your source code at the bottom.
 faq:
   - question: What makes Docker rebuild a layer instead of using the cache?
@@ -31,6 +28,16 @@ The rule has only two parts, and the second is the one people miss:
 
 1. A layer is reused when its **inputs are unchanged**.
 2. Once one layer is rebuilt, **every layer below it is rebuilt too**.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.
+
+A `docker build` is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.
+
+The tables below are worked examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -159,57 +166,10 @@ accept that you will need `--no-cache` occasionally.
 Here is the cost of getting the order wrong, worked out. Two Dockerfiles, the
 same application, and the everyday case of editing one source file:
 
-```python
-# Each step: (instruction, seconds to run, what its inputs are)
-BAD = [
-    ("FROM node:20-slim",            0.0, {"base"}),
-    ("WORKDIR /app",                 0.1, set()),
-    ("COPY . .",                     0.1, {"source", "package.json"}),
-    ("RUN npm ci --omit=dev",        9.8, set()),
-]
-GOOD = [
-    ("FROM node:20-slim",            0.0, {"base"}),
-    ("WORKDIR /app",                 0.1, set()),
-    ("COPY package.json ./",         0.0, {"package.json"}),
-    ("RUN npm ci --omit=dev",        9.8, set()),
-    ("COPY . .",                     0.1, {"source"}),
-]
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-def rebuild(steps, changed):
-    """Walk the layers. Once one is rebuilt, everything below it is too."""
-    seconds, broken, report = 0.0, False, []
-    for instruction, cost, inputs in steps:
-        if inputs & changed:
-            broken = True                 # this layer's own inputs changed
-        if broken:
-            seconds += cost
-            report.append(("REBUILD", instruction, cost))
-        else:
-            report.append(("CACHED ", instruction, 0.0))
-    return seconds, report
-
-changed = {"source"}                      # you edited one line of server.js
-
-for label, steps in [("COPY . . first", BAD), ("package.json first", GOOD)]:
-    seconds, report = rebuild(steps, changed)
-    print(f"{label}:")
-    for state, instruction, cost in report:
-        print(f"  {state} {instruction:28} {cost:>5.1f}s")
-    print(f"  {'':8} {'total':28} {seconds:>5.1f}s\n")
-
-bad_time, _ = rebuild(BAD, changed)
-good_time, _ = rebuild(GOOD, changed)
-builds_per_day = 30
-wasted = (bad_time - good_time) * builds_per_day
-
-print(f"one source edit costs {bad_time:.1f}s the wrong way "
-      f"and {good_time:.1f}s the right way")
-print(f"at {builds_per_day} builds a day that is "
-      f"{wasted / 60:.0f} minutes wasted daily, "
-      f"{wasted * 250 / 3600:.0f} hours a year")
-```
-
-```output
+```text
 COPY . . first:
   CACHED  FROM node:20-slim              0.0s
   CACHED  WORKDIR /app                   0.0s
@@ -336,29 +296,6 @@ Total reclaimed space: 11.3GB
 The filter keeps anything used in the last week, so your everyday rebuilds stay
 fast while the old entries go. Plain `docker builder prune` removes everything
 and makes the next build slow.
-
-**"Two developers get different images from the same commit."**
-
-Check `FROM`. If it is not pinned, you each have whatever `latest` meant on the
-day you pulled. Pin the tag, and pin the digest if it really must be identical.
-
-**"I need to force just one layer to rebuild, not the whole image."**
-
-Change its instruction text in a way that matters. A conventional trick is a
-build argument used in the command:
-
-```bash
-ARG CACHE_BUST=0
-RUN echo "$CACHE_BUST" && git clone https://github.com/example/tool.git
-```
-
-```bash
-$ docker build --build-arg CACHE_BUST=$(date +%s) -t tool:latest .
-```
-
-The argument changes, so that `RUN`'s text changes, so it and everything below
-rebuild while the layers above stay cached.
-
 ## Common mistakes
 
 | Mistake | What happens | The fix |

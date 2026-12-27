@@ -27,9 +27,10 @@ reaches a few servers instead of all of them.
 
 :::note
 Nothing on this page can be run here, so there is no captured output. Ansible is
-not supported as a control node on Windows, and the machine these lessons were
-written on has no Linux host to run it from. The tables below are worked
-examples, and the commands are transcripts.
+not supported as a control node on Windows, and this machine has no Linux host to
+run it from.
+
+The tables below are worked examples, and the commands are transcripts.
 :::
 
 On this page you will learn how to:

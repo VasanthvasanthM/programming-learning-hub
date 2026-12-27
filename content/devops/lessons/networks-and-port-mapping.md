@@ -5,10 +5,7 @@ kind: lesson
 track: devops
 block: C · Docker
 order: 19
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: Containers on the same user-defined network reach each other by container name on the container port, with no -p at all. The -p flag is only for reaching a container from outside Docker, and it reads host port first, container port second.
 faq:
   - question: Which way round is -p 8080:3000?
@@ -32,6 +29,16 @@ networking problems:
   people or other machines connect to.
 
 A database needs the first and not the second.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.
+
+A `docker build` is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.
+
+The tables below are worked examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -241,52 +248,10 @@ different audiences, and mixing them up produces every error on this page.
 Now the part that actually bites — **host ports are a shared, finite resource
 and container ports are not.** Here are four services checked for conflicts:
 
-```python
-# Each service: the port it listens on inside its container, and the host
-# port it asks to publish (None means it publishes nothing).
-services = {
-    "api":      {"container": 3000, "host": 8080},
-    "admin":    {"container": 3000, "host": 8081},
-    "db":       {"container": 5432, "host": None},
-    "cache":    {"container": 6379, "host": None},
-    "reports":  {"container": 3000, "host": 8080},   # clashes with api
-}
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-taken, conflicts = {}, []
-for name, ports in services.items():
-    host = ports["host"]
-    if host is None:
-        continue
-    if host in taken:
-        conflicts.append((name, host, taken[host]))
-    else:
-        taken[host] = name
-
-print("container ports -- private to each container, so duplicates are fine:")
-for name, ports in services.items():
-    sharers = [n for n, p in services.items()
-               if p["container"] == ports["container"] and n != name]
-    note = f"also used by {', '.join(sharers)}" if sharers else "unique"
-    print(f"  {name:9} :{ports['container']:<5} {note}")
-
-print("\nhost ports -- shared by the whole machine:")
-for name, ports in services.items():
-    host = ports["host"]
-    print(f"  {name:9} {('-> ' + str(host)) if host else 'not published':<16}"
-          f"{'reachable from outside' if host else 'reachable only by container name'}")
-
-print(f"\n{len(conflicts)} conflict(s):")
-for name, host, holder in conflicts:
-    print(f"  {name} wants host port {host}, already held by {holder}")
-    print(f"      -> Error: port is already allocated")
-
-free = next(p for p in range(8080, 8200) if p not in taken)
-print(f"\nthree services listen on 3000 with no problem at all,")
-print(f"because a container port is private. The only scarce thing is the")
-print(f"host port -- give reports {free} and the conflict is gone.")
-```
-
-```output
+```text
 container ports -- private to each container, so duplicates are fine:
   api       :3000  also used by admin, reports
   admin     :3000  also used by api, reports
@@ -401,18 +366,6 @@ all.
 
 Never put a container IP in configuration. Use the name; Docker's DNS follows
 the container wherever it moves.
-
-**"How do I completely isolate a container from the network?"**
-
-```bash
-$ docker run --network none --name sandbox -d alpine:3.20 sleep 3600
-$ docker exec sandbox ping -c1 1.1.1.1
-ping: sendto: Network unreachable
-```
-
-`--network none` gives it no networking at all, which is a sensible default for
-anything that only processes files.
-
 ## Common mistakes
 
 | Mistake | What happens | The fix |

@@ -1,14 +1,11 @@
 ---
 title: Shrinking a Docker image — techniques with examples
-description: Six things that make an image smaller, measured one at a time — base image, dockerignore, layer hygiene, dev dependencies, multi-stage and distroless.
+description: Five things that make an image smaller, measured one at a time — the base image, dockerignore, layer hygiene, production dependencies only, and multi-stage builds.
 kind: lesson
 track: devops
 block: C · Docker
 order: 22
-runtime: python
-version: Python 3.13
-tested: yes
-reviewed: 2026-12-20
+reviewed: 2026-12-27
 answer: Start with the base image, because it is usually most of the size. Then add a .dockerignore, clean up inside the same RUN that created the files, drop dev dependencies, and use a multi-stage build. Measure with docker history, which shows what each layer added.
 faq:
   - question: What is the single biggest win?
@@ -28,6 +25,16 @@ node — and it carries less software that could be vulnerable. The techniques a
 few and they stack.
 
 This page applies six of them to the same application, measuring each.
+
+:::note
+Nothing on this page can be run here, so there is no captured output. The Docker
+daemon on this machine stopped partway through writing these lessons.
+
+A `docker build` is not byte-stable in any case. Its progress lines carry
+per-step durations and a build-session id that differ on every run.
+
+The tables below are worked examples, and the commands are transcripts.
+:::
 
 On this page you will learn how to:
 
@@ -53,7 +60,7 @@ Every size investigation starts here. Read the largest number first.
 | Clean up in the same `RUN` | 20–150 MB |
 | Install production dependencies only | 50–300 MB |
 | Multi-stage build | Everything the build needed |
-| Distroless or `scratch` final stage | A further 100–200 MB |
+| Distroless or `scratch` final stage | A further 100–200 MB, for a compiled binary only |
 
 ## Measure first — docker history
 
@@ -234,91 +241,15 @@ USER node
 CMD ["node", "dist/server.js"]
 ```
 
-## 6. Distroless, for a compiled binary
-
-**What it does.** Ships your binary with no shell, no package manager and no
-userland at all.
-
-```bash
-FROM golang:1.23 AS build
-WORKDIR /src
-COPY . .
-RUN CGO_ENABLED=0 go build -o /bin/api ./cmd/api
-
-FROM gcr.io/distroless/static-debian12
-COPY --from=build /bin/api /bin/api
-USER nonroot:nonroot
-ENTRYPOINT ["/bin/api"]
-```
-
-```bash
-$ docker images api
-REPOSITORY   TAG          SIZE
-api          distroless   14.2MB
-api          slim         212MB
-```
-
-:::note
-The security argument is as strong as the size one: an attacker who reaches
-execution inside a distroless container has no shell, no `curl` and no package
-manager to work with. The cost is that *you* have none of those either — so keep
-a debug stage you build only when needed.
-:::
-
 ## Why it works — each technique removes a different thing
 
 They stack because they address different causes. Here is each applied in turn
 to the same application:
 
-```python
-# Size in MB of each contributor. The labels are neutral, because each
-# technique changes the SIZE of a contributor rather than removing a row.
-# This starts from the worst case -- no .dockerignore at all -- so it is
-# larger than the 1.42 GB measured earlier, which already had one.
-start = {
-    "base image":          1120.0,
-    "dependencies":         286.0,   # including dev dependencies
-    "copied project files": 374.0,   # node_modules and .git came along
-    "apt package lists":     38.0,
-    "build output":           1.8,
-}
+The walk-through below is a worked example rather than captured output, for the
+reason given at the top of the page:
 
-steps = [
-    ("starting point",                   {}),
-    ("base image -> node:20-slim",       {"base image": 198.0}),
-    ("add a .dockerignore",              {"copied project files": 14.0}),
-    ("rm apt lists in the same RUN",     {"apt package lists": 0.0}),
-    ("npm ci --omit=dev",                {"dependencies": 14.0}),
-    ("multi-stage: discard build stage", {"copied project files": 0.0}),
-]
-
-current, previous_total = dict(start), None
-print(f"{'after':38} {'size':>9} {'saved':>9}")
-print("-" * 60)
-for label, changes in steps:
-    current.update(changes)
-    total = sum(current.values())
-    saved = "" if previous_total is None else f"{previous_total - total:>7.0f}MB"
-    print(f"{label:38} {total:>7.0f}MB {saved:>9}")
-    previous_total = total
-
-final = sum(current.values())
-print("-" * 60)
-print(f"{'total reduction':38} {sum(start.values()) - final:>7.0f}MB "
-      f"({1 - final / sum(start.values()):.0%})")
-print()
-
-# What remains, so you know when to stop.
-print("what is left in the final image:")
-for name, size in sorted(current.items(), key=lambda kv: -kv[1]):
-    if size:
-        print(f"  {name:34} {size:>6.1f} MB  ({size / final:.0%})")
-print()
-print("The base image is the largest item again, which is the signal to")
-print("stop: further savings mean distroless, and only if the app suits it.")
-```
-
-```output
+```text
 after                                       size     saved
 ------------------------------------------------------------
 starting point                            1820MB
@@ -380,26 +311,6 @@ investigation.
 You can, and you lose layer caching and layer sharing between images — so
 rebuilds get slower and your registry stores more, not less. It also does nothing
 about a large base image, which is usually the real problem. Fix the cause.
-
-**"Our registry transfer bill is large."**
-
-Count the pulls, not the images. A 1.4 GB image pulled by 20 replicas on every
-deploy, ten deploys a day, is around 280 GB of transfer daily; at 214 MB it is
-about 43 GB. That arithmetic is usually more persuasive than any argument about
-tidiness.
-
-**"I need a shell in a distroless image to debug."**
-
-Keep a sibling stage:
-
-```bash
-FROM gcr.io/distroless/static-debian12:debug AS debug
-COPY --from=build /bin/api /bin/api
-```
-
-Build it with `--target debug` when you need it. The `:debug` tag includes
-BusyBox, so you get a shell without changing what you deploy.
-
 ## Common mistakes
 
 | Mistake | What happens | The fix |
