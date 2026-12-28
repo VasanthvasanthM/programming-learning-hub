@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Error handling in practice · Learn Hub</title>
+    <meta name="description" content="How to define one error type for a whole program, what main really prints when it returns an Err, and where the line between a Result and a panic falls." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/error-handling/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Error handling in practice" />
+    <meta property="og:description" content="How to define one error type for a whole program, what main really prints when it returns an Err, and where the line between a Result and a panic falls." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/error-handling/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">25 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li class="is-current"><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Error handling in practice</span></nav><h1>Error handling in practice</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Define one error enum for your program, implement Display and the Error trait on it, and add a From impl for each foreign error so the question mark operator converts into it. Return a Result from the work, and let main turn that error into words and an exit status.</p></div>
+<div class="prose"><p>One error type for the program. <code>Display</code> for the wording, <code>Error</code> for the
+cause, and a <code>From</code> impl per foreign error.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::error::Error;
+<span class="hljs-keyword">use</span> std::fmt;
+<span class="hljs-keyword">use</span> std::num::ParseIntError;
+
+<span class="hljs-comment">// One enum for everything this program can fail at.</span>
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">ConfigError</span> {
+    <span class="hljs-title function_ invoke__">Missing</span>(<span class="hljs-type">String</span>),
+    <span class="hljs-title function_ invoke__">BadNumber</span>(ParseIntError),
+}
+
+<span class="hljs-comment">// What a USER reads.</span>
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">fmt</span>::Display <span class="hljs-keyword">for</span> <span class="hljs-title class_">ConfigError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">fmt</span>(&amp;<span class="hljs-keyword">self</span>, f: &amp;<span class="hljs-keyword">mut</span> fmt::Formatter) <span class="hljs-punctuation">-&gt;</span> fmt::<span class="hljs-type">Result</span> {
+        <span class="hljs-keyword">match</span> <span class="hljs-keyword">self</span> {
+            ConfigError::<span class="hljs-title function_ invoke__">Missing</span>(key) =&gt; <span class="hljs-built_in">write!</span>(f, <span class="hljs-string">&quot;setting `{key}` is missing&quot;</span>),
+            ConfigError::<span class="hljs-title function_ invoke__">BadNumber</span>(_) =&gt; <span class="hljs-built_in">write!</span>(f, <span class="hljs-string">&quot;that setting is not a number&quot;</span>),
+        }
+    }
+}
+
+<span class="hljs-comment">// What makes it a real error: Debug + Display + source().</span>
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Error</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">ConfigError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">source</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;&amp;(<span class="hljs-keyword">dyn</span> Error + <span class="hljs-symbol">&#x27;static</span>)&gt; {
+        <span class="hljs-keyword">match</span> <span class="hljs-keyword">self</span> {
+            ConfigError::<span class="hljs-title function_ invoke__">Missing</span>(_) =&gt; <span class="hljs-literal">None</span>,
+            ConfigError::<span class="hljs-title function_ invoke__">BadNumber</span>(inner) =&gt; <span class="hljs-title function_ invoke__">Some</span>(inner),
+        }
+    }
+}
+
+<span class="hljs-comment">// This is the line that makes `?` work on a ParseIntError.</span>
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">From</span>&lt;ParseIntError&gt; <span class="hljs-keyword">for</span> <span class="hljs-title class_">ConfigError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">from</span>(inner: ParseIntError) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-keyword">Self</span> {
+        ConfigError::<span class="hljs-title function_ invoke__">BadNumber</span>(inner)
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">replicas</span>(<span class="hljs-keyword">raw</span>: <span class="hljs-type">Option</span>&lt;&amp;<span class="hljs-type">str</span>&gt;) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u32</span>, ConfigError&gt; {
+    <span class="hljs-comment">// Our own variant, constructed by hand.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span> = <span class="hljs-keyword">raw</span>.<span class="hljs-title function_ invoke__">ok_or_else</span>(|| ConfigError::<span class="hljs-title function_ invoke__">Missing</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;replicas&quot;</span>)))?;
+
+    <span class="hljs-comment">// Someone else&#x27;s error, converted by the From impl above.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">count</span>: <span class="hljs-type">u32</span> = text.<span class="hljs-title function_ invoke__">parse</span>()?;
+
+    <span class="hljs-title function_ invoke__">Ok</span>(count)
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">input</span> <span class="hljs-keyword">in</span> [<span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-string">&quot;3&quot;</span>), <span class="hljs-literal">None</span>, <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-string">&quot;three&quot;</span>)] {
+        <span class="hljs-keyword">match</span> <span class="hljs-title function_ invoke__">replicas</span>(input) {
+            <span class="hljs-title function_ invoke__">Ok</span>(count) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;ok: {count}&quot;</span>),
+            <span class="hljs-title function_ invoke__">Err</span>(error) =&gt; {
+                <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;error: {error}&quot;</span>);
+                <span class="hljs-keyword">if</span> <span class="hljs-keyword">let</span> <span class="hljs-variable">Some</span>(cause) = error.<span class="hljs-title function_ invoke__">source</span>() {
+                    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;  caused by: {cause}&quot;</span>);
+                }
+            }
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>ok: 3
+error: setting `replicas` is missing
+error: that setting is not a number
+  caused by: invalid digit found in string</pre></div>
+<p>Three inputs, three outcomes, one error type. The third line also shows the
+cause underneath, which the parse error supplied.</p>
+<p>This page assumes you already know <code>Result</code> and the <code>?</code> operator from block C.
+It is about the type you put in the <code>Err</code> slot.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>the three implementations an error type needs, and what each is for</li>
+<li>what <code>main</code> prints when it returns an <code>Err</code>, which surprises everyone once</li>
+<li>how to report an error properly instead</li>
+<li>where the line between returning a <code>Result</code> and panicking actually falls</li>
+</ul>
+<h2 id="the-three-pieces">The three pieces</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>            <span class="hljs-comment">// 1. required by the Error trait. Derive it.</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">ConfigError</span> { <span class="hljs-comment">/* ... */</span> }
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">fmt</span>::Display <span class="hljs-keyword">for</span> <span class="hljs-title class_">ConfigError</span> { <span class="hljs-comment">/* ... */</span> }   <span class="hljs-comment">// 2. the human wording</span>
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Error</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">ConfigError</span> { <span class="hljs-comment">/* source() */</span> }     <span class="hljs-comment">// 3. the cause chain</span></code></pre></figure>
+<p><code>Debug</code> is derived, <code>Display</code> is written, <code>Error</code> is mostly empty.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Piece</th>
+<th>Audience</th>
+<th>Written how</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Debug</code></td>
+<td>you, in a log or a crash</td>
+<td><code>#[derive(Debug)]</code>, always</td>
+</tr>
+<tr>
+<td><code>Display</code></td>
+<td>the person running the program</td>
+<td>by hand, one <code>match</code> arm per variant</td>
+</tr>
+<tr>
+<td><code>Error</code></td>
+<td>other code, and error reporters</td>
+<td><code>impl Error for T {}</code>, plus <code>source()</code> if there is a cause</td>
+</tr>
+<tr>
+<td><code>From&lt;Other&gt;</code></td>
+<td>the <code>?</code> operator</td>
+<td>one per foreign error type you propagate</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>impl Error for ConfigError {}</code> with an empty body is legal and common. Every
+method has a default. Writing <code>source()</code> is what adds the second line to a
+report, and it is worth the four lines.</p>
+</div>
+<h2 id="main-can-return-a-result">main can return a Result</h2>
+<p>It is a real signature, and <code>?</code> works directly in <code>main</code> because of it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::error::Error;
+<span class="hljs-keyword">use</span> std::fmt;
+
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Refused</span> {
+    service: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">fmt</span>::Display <span class="hljs-keyword">for</span> <span class="hljs-title class_">Refused</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">fmt</span>(&amp;<span class="hljs-keyword">self</span>, f: &amp;<span class="hljs-keyword">mut</span> fmt::Formatter) <span class="hljs-punctuation">-&gt;</span> fmt::<span class="hljs-type">Result</span> {
+        <span class="hljs-built_in">write!</span>(f, <span class="hljs-string">&quot;{} refused the deploy&quot;</span>, <span class="hljs-keyword">self</span>.service)
+    }
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Error</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">Refused</span> {}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">deploy</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;(), Refused&gt; {
+    <span class="hljs-title function_ invoke__">Err</span>(Refused { service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>) })
+}
+
+<span class="hljs-comment">// main may return a Result. An Err ends the process.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;(), <span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> Error&gt;&gt; {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;starting&quot;</span>);
+
+    <span class="hljs-title function_ invoke__">deploy</span>()?;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;this line is never reached&quot;</span>);
+    <span class="hljs-title function_ invoke__">Ok</span>(())
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>starting
+Error: Refused { service: &quot;api&quot; }
+[exit status 1]</pre></div>
+<p>Look closely at that error line. The <code>Display</code> impl above says
+<code>api refused the deploy</code>. What was printed is
+<code>Refused { service: &quot;api&quot; }</code>.</p>
+<p><strong>That is the <code>Debug</code> representation.</strong> The <code>Display</code> message never ran.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>What <code>main</code> returning <code>Err</code> does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prints</td>
+<td><code>Error: </code> followed by the <code>Debug</code> form, on stderr</td>
+</tr>
+<tr>
+<td>Ignores</td>
+<td>your <code>Display</code> impl, entirely</td>
+</tr>
+<tr>
+<td>Ignores</td>
+<td>the <code>source()</code> chain, entirely</td>
+</tr>
+<tr>
+<td>Exit status</td>
+<td>1</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>This is the single most common surprise in Rust error handling. A program with
+careful error wording ships, fails in front of a user, and prints a struct
+literal. Returning <code>Result</code> from <code>main</code> is for small tools and examples — not
+for anything whose output a person reads.</p>
+</div>
+<h2 id="so-report-it-yourself">So report it yourself</h2>
+<p>The fix is four lines. Keep the work in a <code>run</code> function and give <code>main</code> one
+job.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::error::Error;
+<span class="hljs-keyword">use</span> std::fmt;
+<span class="hljs-keyword">use</span> std::num::ParseIntError;
+
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">ConfigError</span> {
+    <span class="hljs-title function_ invoke__">Missing</span>(<span class="hljs-type">String</span>),
+    <span class="hljs-title function_ invoke__">BadNumber</span>(ParseIntError),
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">fmt</span>::Display <span class="hljs-keyword">for</span> <span class="hljs-title class_">ConfigError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">fmt</span>(&amp;<span class="hljs-keyword">self</span>, f: &amp;<span class="hljs-keyword">mut</span> fmt::Formatter) <span class="hljs-punctuation">-&gt;</span> fmt::<span class="hljs-type">Result</span> {
+        <span class="hljs-keyword">match</span> <span class="hljs-keyword">self</span> {
+            ConfigError::<span class="hljs-title function_ invoke__">Missing</span>(key) =&gt; <span class="hljs-built_in">write!</span>(f, <span class="hljs-string">&quot;setting `{key}` is missing&quot;</span>),
+            ConfigError::<span class="hljs-title function_ invoke__">BadNumber</span>(_) =&gt; <span class="hljs-built_in">write!</span>(f, <span class="hljs-string">&quot;that setting is not a number&quot;</span>),
+        }
+    }
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Error</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">ConfigError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">source</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;&amp;(<span class="hljs-keyword">dyn</span> Error + <span class="hljs-symbol">&#x27;static</span>)&gt; {
+        <span class="hljs-keyword">match</span> <span class="hljs-keyword">self</span> {
+            ConfigError::<span class="hljs-title function_ invoke__">Missing</span>(_) =&gt; <span class="hljs-literal">None</span>,
+            ConfigError::<span class="hljs-title function_ invoke__">BadNumber</span>(inner) =&gt; <span class="hljs-title function_ invoke__">Some</span>(inner),
+        }
+    }
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">From</span>&lt;ParseIntError&gt; <span class="hljs-keyword">for</span> <span class="hljs-title class_">ConfigError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">from</span>(inner: ParseIntError) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-keyword">Self</span> {
+        ConfigError::<span class="hljs-title function_ invoke__">BadNumber</span>(inner)
+    }
+}
+
+<span class="hljs-comment">// All the work, and all the `?`, live here.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">run</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;(), ConfigError&gt; {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">raw</span>: <span class="hljs-type">Option</span>&lt;&amp;<span class="hljs-type">str</span>&gt; = <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-string">&quot;three&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span> = <span class="hljs-keyword">raw</span>.<span class="hljs-title function_ invoke__">ok_or_else</span>(|| ConfigError::<span class="hljs-title function_ invoke__">Missing</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;replicas&quot;</span>)))?;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">count</span>: <span class="hljs-type">u32</span> = text.<span class="hljs-title function_ invoke__">parse</span>()?;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;replicas: {count}&quot;</span>);
+    <span class="hljs-title function_ invoke__">Ok</span>(())
+}
+
+<span class="hljs-comment">// main does one job: turn an error into words and an exit status.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">let</span> <span class="hljs-variable">Err</span>(error) = <span class="hljs-title function_ invoke__">run</span>() {
+        <span class="hljs-built_in">eprintln!</span>(<span class="hljs-string">&quot;error: {error}&quot;</span>);
+
+        <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">cause</span> = error.<span class="hljs-title function_ invoke__">source</span>();
+        <span class="hljs-keyword">while</span> <span class="hljs-keyword">let</span> <span class="hljs-variable">Some</span>(inner) = cause {
+            <span class="hljs-built_in">eprintln!</span>(<span class="hljs-string">&quot;  caused by: {inner}&quot;</span>);
+            cause = inner.<span class="hljs-title function_ invoke__">source</span>();
+        }
+
+        std::process::<span class="hljs-title function_ invoke__">exit</span>(<span class="hljs-number">1</span>);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error: that setting is not a number
+  caused by: invalid digit found in string
+[exit status 1]</pre></div>
+<p>Two readable lines and the same exit status. The <code>while</code> loop walks the whole
+chain, however deep it goes, because every link is just another <code>Error</code> with
+its own <code>source()</code>.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>fn run() -&gt; Result&lt;...&gt;</code> plus a thin <code>main</code> is the standard shape for a Rust
+binary. It keeps <code>?</code> available everywhere that matters and puts every decision
+about wording and exit codes in one place.</p>
+</div>
+<h2 id="result-or-panic">Result, or panic</h2>
+<p>A <code>Result</code> is for a <strong>condition</strong>. A panic is for a <strong>bug</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">replicas</span>(<span class="hljs-keyword">raw</span>: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u32</span>, std::num::ParseIntError&gt; {
+    <span class="hljs-keyword">raw</span>.<span class="hljs-title function_ invoke__">parse</span>()
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// A good expect message says what was expected, not what happened.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">good</span> = <span class="hljs-title function_ invoke__">replicas</span>(<span class="hljs-string">&quot;3&quot;</span>).<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;replicas must be a number&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;replicas: {good}&quot;</span>);
+
+    <span class="hljs-comment">// This one fails, and the message is what the reader sees.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">bad</span> = <span class="hljs-title function_ invoke__">replicas</span>(<span class="hljs-string">&quot;three&quot;</span>).<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;replicas must be a number&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;never printed: {bad}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>replicas: 3
+
+thread &#39;main&#39; (&lt;tid&gt;) panicked at main.rs:11:33:
+replicas must be a number: ParseIntError { kind: InvalidDigit }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[exit status 101]</pre></div>
+<p>The panic line carries three things: your sentence, a colon, and the <code>Debug</code>
+form of the error. That is the whole argument for <code>expect</code> over <code>unwrap</code> —
+<code>unwrap</code> prints only the second half.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Situation</th>
+<th>Reach for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A file that might not exist</td>
+<td><code>Result</code></td>
+</tr>
+<tr>
+<td>Input from a user or a network</td>
+<td><code>Result</code></td>
+</tr>
+<tr>
+<td>A number that might not parse</td>
+<td><code>Result</code></td>
+</tr>
+<tr>
+<td>An index past the end of a slice you just built</td>
+<td>panic — it is a bug</td>
+</tr>
+<tr>
+<td>A lock poisoned by another thread's panic</td>
+<td>usually panic</td>
+</tr>
+<tr>
+<td>An invariant your own code just established</td>
+<td><code>expect</code>, with the invariant as the message</td>
+</tr>
+<tr>
+<td>A prototype, or the fifth line of <code>main</code></td>
+<td><code>expect</code>, and revisit it</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The <code>(&lt;tid&gt;)</code> in that panic header is a mask this site applies. The real output
+carries the operating system thread id, which differs on every run and on every
+machine, so it cannot be an asserted claim. Everything else is verbatim.</p>
+</div>
+<h2 id="one-enum-or-a-box">One enum, or a box</h2>
+<p>The two shapes, and the rule for choosing.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">enum ConfigError { Missing(String), BadNumber(ParseIntError) }
+    callers can match on the case and react differently
+
+Box&lt;dyn Error&gt;
+    callers can print it and give up</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Your own enum</th>
+<th><code>Box&lt;dyn Error&gt;</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Caller can match the case</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Lines of code</td>
+<td>one impl block per trait</td>
+<td>none</td>
+</tr>
+<tr>
+<td>New error source</td>
+<td>add a variant and a <code>From</code></td>
+<td>works immediately</td>
+</tr>
+<tr>
+<td>Right for</td>
+<td>a library</td>
+<td>an application</td>
+</tr>
+<tr>
+<td>Size of the <code>Err</code> value</td>
+<td>as big as the largest variant</td>
+<td>one pointer</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>If you are writing a binary, start with <code>Box&lt;dyn Error&gt;</code> and add an enum the
+first time a caller needs to tell two failures apart. If you are writing a
+library, start with the enum — removing it later is a breaking change for
+everyone who matched on it.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>The <code>Error</code> trait is smaller than it looks:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">pub trait Error: Debug + Display {
+    fn source(&amp;self) -&gt; Option&lt;&amp;(dyn Error + &#x27;static)&gt; { None }
+}</code></pre></figure>
+<p>Two supertraits and one method with a default. That is the entire interface,
+and it explains three things on this page.</p>
+<p><strong>Why <code>Debug</code> is mandatory.</strong> It is a supertrait, so no type is an <code>Error</code>
+without it. That is also why <code>#[derive(Debug)]</code> sits above every error type in
+this lesson.</p>
+<p><strong>Why <code>?</code> converts for you.</strong> The expansion calls <code>From::from</code> on the error
+path, so any error with a <code>From</code> impl into yours propagates with no visible
+conversion. One <code>From</code> impl per foreign error is the price of that.</p>
+<p><strong>Why <code>Box&lt;dyn Error&gt;</code> accepts almost anything.</strong> A blanket impl in the
+standard library converts any <code>E: Error</code> into the box, so <code>?</code> works against a
+boxed return type without you writing anything at all.</p>
+<p>Now the part that catches everyone. <code>main</code> does not special-case <code>Result</code>. It
+returns a value implementing the <code>Termination</code> trait, and that trait's impl for
+<code>Result&lt;T, E&gt;</code> is written against <code>E: Debug</code> — <strong>not</strong> <code>E: Display</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">impl&lt;T, E: Debug&gt; Termination for Result&lt;T, E&gt;
+                     ^^^^^
+                     the bound that decides what gets printed</code></pre></figure>
+<p>So the runtime has only <code>Debug</code> available to it, and <code>Debug</code> is what it prints.
+Nothing is broken; the signature simply never promised to use your wording.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Path out of a program</th>
+<th>Prints</th>
+<th>Exit status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Ok(())</code> from <code>main</code></td>
+<td>nothing</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>Err(e)</code> from <code>main</code></td>
+<td><code>Error: </code> and the <code>Debug</code> form</td>
+<td>1</td>
+</tr>
+<tr>
+<td>your own handler plus <code>process::exit(1)</code></td>
+<td>whatever you print</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>panic!</code>, <code>unwrap</code>, <code>expect</code></td>
+<td>the panic header and your message</td>
+<td>101</td>
+</tr>
+</tbody>
+</table></div><p>That last row is worth remembering on its own. <strong>101 means panic</strong> — a crash,
+not a handled failure. A script checking exit codes can tell the two apart.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Returning <code>Result</code> from <code>main</code> in a user-facing tool</td>
+<td>the <code>Debug</code> form is printed and <code>Display</code> is ignored</td>
+<td>a thin <code>main</code> that prints the error itself</td>
+</tr>
+<tr>
+<td><code>unwrap()</code> where <code>expect()</code> would do</td>
+<td>the crash says nothing about what was expected</td>
+<td><code>expect(&quot;what you expected&quot;)</code>, same cost</td>
+</tr>
+<tr>
+<td>Implementing <code>Error</code> but not <code>source()</code></td>
+<td>the cause is lost and the report is one line</td>
+<td>return the inner error from <code>source()</code></td>
+</tr>
+<tr>
+<td>A <code>Display</code> impl that repeats the inner error's words</td>
+<td>&quot;that setting is not a number: invalid digit found in string: invalid digit&quot;</td>
+<td>say your part; let <code>source()</code> say theirs</td>
+</tr>
+<tr>
+<td>Writing one error type per function</td>
+<td>conversions everywhere and no gain</td>
+<td>one enum per program or per module</td>
+</tr>
+<tr>
+<td>Using <code>Box&lt;dyn Error&gt;</code> in a library's public API</td>
+<td>callers cannot tell failures apart</td>
+<td>an enum, so they can match</td>
+</tr>
+<tr>
+<td>Adding a <code>From</code> impl that loses the original</td>
+<td>the cause chain stops there</td>
+<td>keep the inner error in the variant</td>
+</tr>
+<tr>
+<td>Treating every failure as a panic</td>
+<td>a missing file kills the process</td>
+<td>a condition is a <code>Result</code>; a bug is a panic</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Build one error type over two foreign errors, report it with its chain, and exit non-zero.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::error::Error;
+<span class="hljs-keyword">use</span> std::fmt;
+<span class="hljs-keyword">use</span> std::num::{ParseFloatError, ParseIntError};
+
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">SettingError</span> {
+    <span class="hljs-comment">// Our own case. No inner error to carry.</span>
+    <span class="hljs-title function_ invoke__">Unknown</span>(<span class="hljs-type">String</span>),
+    <span class="hljs-comment">// Two foreign errors, each kept whole so the cause survives.</span>
+    <span class="hljs-title function_ invoke__">NotAnInt</span>(ParseIntError),
+    <span class="hljs-title function_ invoke__">NotAFloat</span>(ParseFloatError),
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">fmt</span>::Display <span class="hljs-keyword">for</span> <span class="hljs-title class_">SettingError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">fmt</span>(&amp;<span class="hljs-keyword">self</span>, f: &amp;<span class="hljs-keyword">mut</span> fmt::Formatter) <span class="hljs-punctuation">-&gt;</span> fmt::<span class="hljs-type">Result</span> {
+        <span class="hljs-keyword">match</span> <span class="hljs-keyword">self</span> {
+            SettingError::<span class="hljs-title function_ invoke__">Unknown</span>(key) =&gt; <span class="hljs-built_in">write!</span>(f, <span class="hljs-string">&quot;unknown setting `{key}`&quot;</span>),
+            SettingError::<span class="hljs-title function_ invoke__">NotAnInt</span>(_) =&gt; <span class="hljs-built_in">write!</span>(f, <span class="hljs-string">&quot;that setting must be a whole number&quot;</span>),
+            SettingError::<span class="hljs-title function_ invoke__">NotAFloat</span>(_) =&gt; <span class="hljs-built_in">write!</span>(f, <span class="hljs-string">&quot;that setting must be a decimal&quot;</span>),
+        }
+    }
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Error</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">SettingError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">source</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;&amp;(<span class="hljs-keyword">dyn</span> Error + <span class="hljs-symbol">&#x27;static</span>)&gt; {
+        <span class="hljs-keyword">match</span> <span class="hljs-keyword">self</span> {
+            SettingError::<span class="hljs-title function_ invoke__">Unknown</span>(_) =&gt; <span class="hljs-literal">None</span>,
+            SettingError::<span class="hljs-title function_ invoke__">NotAnInt</span>(inner) =&gt; <span class="hljs-title function_ invoke__">Some</span>(inner),
+            SettingError::<span class="hljs-title function_ invoke__">NotAFloat</span>(inner) =&gt; <span class="hljs-title function_ invoke__">Some</span>(inner),
+        }
+    }
+}
+
+<span class="hljs-comment">// One From impl per foreign error. This is what `?` uses.</span>
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">From</span>&lt;ParseIntError&gt; <span class="hljs-keyword">for</span> <span class="hljs-title class_">SettingError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">from</span>(inner: ParseIntError) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-keyword">Self</span> {
+        SettingError::<span class="hljs-title function_ invoke__">NotAnInt</span>(inner)
+    }
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">From</span>&lt;ParseFloatError&gt; <span class="hljs-keyword">for</span> <span class="hljs-title class_">SettingError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">from</span>(inner: ParseFloatError) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-keyword">Self</span> {
+        SettingError::<span class="hljs-title function_ invoke__">NotAFloat</span>(inner)
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">read</span>(key: &amp;<span class="hljs-type">str</span>, value: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">String</span>, SettingError&gt; {
+    <span class="hljs-keyword">match</span> key {
+        <span class="hljs-comment">// Both arms use `?`, on two different foreign error types.</span>
+        <span class="hljs-string">&quot;replicas&quot;</span> =&gt; {
+            <span class="hljs-keyword">let</span> <span class="hljs-variable">count</span>: <span class="hljs-type">u32</span> = value.<span class="hljs-title function_ invoke__">parse</span>()?;
+            <span class="hljs-title function_ invoke__">Ok</span>(<span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{count} replicas&quot;</span>))
+        }
+        <span class="hljs-string">&quot;timeout&quot;</span> =&gt; {
+            <span class="hljs-keyword">let</span> <span class="hljs-variable">seconds</span>: <span class="hljs-type">f64</span> = value.<span class="hljs-title function_ invoke__">parse</span>()?;
+            <span class="hljs-title function_ invoke__">Ok</span>(<span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{seconds} second timeout&quot;</span>))
+        }
+        other =&gt; <span class="hljs-title function_ invoke__">Err</span>(SettingError::<span class="hljs-title function_ invoke__">Unknown</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(other))),
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">report</span>(error: &amp;<span class="hljs-keyword">dyn</span> Error) {
+    <span class="hljs-built_in">eprintln!</span>(<span class="hljs-string">&quot;error: {error}&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">cause</span> = error.<span class="hljs-title function_ invoke__">source</span>();
+    <span class="hljs-keyword">while</span> <span class="hljs-keyword">let</span> <span class="hljs-variable">Some</span>(inner) = cause {
+        <span class="hljs-built_in">eprintln!</span>(<span class="hljs-string">&quot;  caused by: {inner}&quot;</span>);
+        cause = inner.<span class="hljs-title function_ invoke__">source</span>();
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">run</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;(), SettingError&gt; {
+    <span class="hljs-keyword">for</span> (key, value) <span class="hljs-keyword">in</span> [(<span class="hljs-string">&quot;replicas&quot;</span>, <span class="hljs-string">&quot;3&quot;</span>), (<span class="hljs-string">&quot;timeout&quot;</span>, <span class="hljs-string">&quot;1.5&quot;</span>)] {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">read</span>(key, value)?);
+    }
+
+    <span class="hljs-comment">// This one fails, so `?` ends run() here.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">read</span>(<span class="hljs-string">&quot;replicas&quot;</span>, <span class="hljs-string">&quot;three&quot;</span>)?);
+
+    <span class="hljs-title function_ invoke__">Ok</span>(())
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">let</span> <span class="hljs-variable">Err</span>(error) = <span class="hljs-title function_ invoke__">run</span>() {
+        <span class="hljs-title function_ invoke__">report</span>(&amp;error);
+        std::process::<span class="hljs-title function_ invoke__">exit</span>(<span class="hljs-number">1</span>);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>3 replicas
+1.5 second timeout
+error: that setting must be a whole number
+  caused by: invalid digit found in string
+[exit status 1]</pre></div>
+<p>Five decisions make this work:</p>
+<ul>
+<li><strong>One enum over two foreign error types.</strong> Two <code>From</code> impls let <code>?</code> handle
+both without a single visible conversion.</li>
+<li><strong>Each variant keeps the inner error.</strong> That is what <code>source()</code> has to
+return, and without it the second report line does not exist.</li>
+<li><strong><code>Display</code> says only our half.</strong> The inner error supplies its own words on
+the <code>caused by</code> line, so nothing is repeated.</li>
+<li><strong><code>report</code> takes <code>&amp;dyn Error</code>.</strong> The chain is walked through the trait, so
+the same function reports any error type.</li>
+<li><strong><code>main</code> is four lines.</strong> Every <code>?</code> lives in <code>run</code>, and the exit status is
+decided in exactly one place.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>An error type needs <code>Debug</code> (derived), <code>Display</code> (written) and <code>Error</code> (mostly empty).</li>
+<li><code>source()</code> is what turns a one-line report into a cause chain; it costs four lines.</li>
+<li>One <code>From</code> impl per foreign error is what lets <code>?</code> convert silently.</li>
+<li><code>main</code> returning <code>Err</code> prints the <strong><code>Debug</code></strong> form, not <code>Display</code>, and exits 1.</li>
+<li>The standard binary shape is a <code>run() -&gt; Result</code> plus a thin <code>main</code> that reports and exits.</li>
+<li><code>expect</code> costs the same as <code>unwrap</code> and carries a sentence; prefer it everywhere.</li>
+<li>A condition returns a <code>Result</code>; a bug panics. Exit status 101 means a panic.</li>
+<li>Libraries expose an enum so callers can match; applications can box and print.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does my error message look wrong when main returns an Err?</summary><p>Because that path prints the Debug representation, not Display. The carefully worded Display message is skipped entirely. Print the error yourself in main if the wording matters to a user.</p></details><details class="faq__item"><summary>Should I use one error enum or Box dyn Error?</summary><p>A library should use an enum, so callers can match on the cases. An application can use the boxed form, because nothing downstream has to tell the cases apart. Many programs start boxed and grow an enum later.</p></details><details class="faq__item"><summary>What does implementing the Error trait actually give me?</summary><p>A source method for the underlying cause, and the right to be converted into Box dyn Error. The trait itself requires Debug and Display, which is where the real information lives.</p></details><details class="faq__item"><summary>When is a panic the right answer?</summary><p>When the failure is a bug rather than a condition. A missing file is a condition and returns a Result. An index past the end of a slice you just built is a bug, and panicking stops it early.</p></details><details class="faq__item"><summary>Is unwrap always wrong?</summary><p>No, but expect is almost always better. The same panic costs nothing extra and carries a sentence saying what you expected, which is the only thing the reader of the crash has to work with.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Error%20handling%20in%20practice">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/iterators/"><span>← Previous</span><strong>Iterators</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-three-pieces">The three pieces</a><a class="toc__link" href="#main-can-return-a-result">main can return a Result</a><a class="toc__link" href="#so-report-it-yourself">So report it yourself</a><a class="toc__link" href="#result-or-panic">Result, or panic</a><a class="toc__link" href="#one-enum-or-a-box">One enum, or a box</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Error handling in practice"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#webpage","url":"https://programming-learning-hub.pages.dev/rust/error-handling/","name":"Error handling in practice","description":"How to define one error type for a whole program, what main really prints when it returns an Err, and where the line between a Result and a panic falls.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Error handling in practice","item":"https://programming-learning-hub.pages.dev/rust/error-handling/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#faq-1","name":"Why does my error message look wrong when main returns an Err?","acceptedAnswer":{"@type":"Answer","text":"Because that path prints the Debug representation, not Display. The carefully worded Display message is skipped entirely. Print the error yourself in main if the wording matters to a user."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#faq-2","name":"Should I use one error enum or Box dyn Error?","acceptedAnswer":{"@type":"Answer","text":"A library should use an enum, so callers can match on the cases. An application can use the boxed form, because nothing downstream has to tell the cases apart. Many programs start boxed and grow an enum later."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#faq-3","name":"What does implementing the Error trait actually give me?","acceptedAnswer":{"@type":"Answer","text":"A source method for the underlying cause, and the right to be converted into Box dyn Error. The trait itself requires Debug and Display, which is where the real information lives."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#faq-4","name":"When is a panic the right answer?","acceptedAnswer":{"@type":"Answer","text":"When the failure is a bug rather than a condition. A missing file is a condition and returns a Result. An index past the end of a slice you just built is a bug, and panicking stops it early."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/error-handling/#faq-5","name":"Is unwrap always wrong?","acceptedAnswer":{"@type":"Answer","text":"No, but expect is almost always better. The same panic costs nothing extra and carries a sentence saying what you expected, which is the only thing the reader of the crash has to work with."}}]}]}</script>
+</body>
+</html>
