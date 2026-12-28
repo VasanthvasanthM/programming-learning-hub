@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rust error: cannot return reference to local (E0515) · Learn Hub</title>
+    <meta name="description" content="Why returning a reference to a local variable is impossible rather than merely unsafe, and the three ways to hand the value back instead." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Rust error: cannot return reference to local (E0515)" />
+    <meta property="og:description" content="Why returning a reference to a local variable is impossible rather than merely unsafe, and the three ways to hand the value back instead." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--error">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">7 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Errors</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Rust error: cannot return reference to local (E0515)</span></nav><h1 class="h1--mono">Rust error: cannot return reference to local (E0515)</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>The function returned a reference to something it created itself. That value is dropped when the function returns, so the reference would point at freed stack memory. No lifetime annotation can fix it — return the owned value instead.</p></div>
+<div class="prose"><p>The function returned a reference to something it created itself.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    println!(&quot;{}&quot;, greeting());
+}
+
+fn greeting() -&gt; &amp;&#39;static str {
+    let text = String::from(&quot;hello&quot;);
+    &amp;text
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0515]: cannot return reference to local variable `text`
+ --&gt; main.rs:7:5
+  |
+7 |     &amp;text
+  |     ^^^^^ returns a reference to data owned by the current function
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0515`.</pre></div>
+<h2 id="why-no-annotation-can-help">Why no annotation can help</h2>
+<p>This is the difference between E0515 and E0106, and it is worth being precise
+about.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">E0106   the signature does not say WHICH INPUT the reference came from.
+        An annotation supplies the missing information.
+
+E0515   the reference came from NO INPUT. It points at a local.
+        There is no information to supply. The value is gone.</code></pre></figure>
+<p>When <code>greeting</code> returns, <code>text</code> is dropped and its buffer is freed. A reference
+to it would point at memory the allocator has taken back.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">during the call     text ──► ptr ──► [ h e l l o ]
+                    return value ──► (that same address)
+
+after the call      text is dropped, buffer freed
+                    return value ──► freed memory</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>In C this compiles with at most a warning, and the caller reads whatever is at
+that address. It often appears to work, because nothing has reused the memory
+yet. Rust makes it unwritable instead.</p>
+</div>
+<h2 id="fix-1-return-the-owned-value">Fix 1 · return the owned value</h2>
+<p>The right answer nearly every time.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">greeting</span>());
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">greeting</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+    <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;hello&quot;</span>)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>hello</pre></div>
+<p>This is <strong>not</strong> a copy. The <code>String</code> is moved out: its pointer, length and
+capacity are handed to the caller and the heap buffer is never touched.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Returning</th>
+<th>What crosses the boundary</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String</code></td>
+<td>three words. The buffer stays where it is.</td>
+</tr>
+<tr>
+<td><code>Vec&lt;T&gt;</code></td>
+<td>three words, whatever the length</td>
+</tr>
+<tr>
+<td><code>&amp;str</code> to a local</td>
+<td>impossible — the local is gone</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>&quot;Return owned&quot; is not a compromise. Moving a <code>String</code> out costs the same three
+words whether it holds four bytes or four megabytes.</p>
+</div>
+<h2 id="fix-2-borrow-from-a-parameter-instead">Fix 2 · borrow from a parameter instead</h2>
+<p>If the data came from the caller, a reference is fine — the caller still owns
+it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">sentence</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy finished cleanly&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">first_word</span>(&amp;sentence));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{sentence}&quot;</span>);
+}
+
+<span class="hljs-comment">// Borrowed from the argument, which outlives the call.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">first_word</span>(text: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+    <span class="hljs-keyword">match</span> text.<span class="hljs-title function_ invoke__">find</span>(<span class="hljs-string">&#x27; &#x27;</span>) {
+        <span class="hljs-title function_ invoke__">Some</span>(at) =&gt; &amp;text[..at],
+        <span class="hljs-literal">None</span> =&gt; text,
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deploy
+deploy finished cleanly</pre></div>
+<p>The distinction that matters:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>The reference points at</th>
+<th>Valid after return</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a local the function created</td>
+<td><strong>no</strong> — E0515</td>
+</tr>
+<tr>
+<td>data owned by a parameter</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>a string literal</td>
+<td>yes — it is <code>'static</code></td>
+</tr>
+<tr>
+<td>a <code>static</code> item</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div><h2 id="fix-3-a-literal-when-the-value-is-fixed">Fix 3 · a literal, when the value is fixed</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">banner</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">status</span>(<span class="hljs-literal">true</span>));
+}
+
+<span class="hljs-comment">// A literal lives in the binary, so &amp;&#x27;static str is honest here.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">banner</span>() <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;static</span> <span class="hljs-type">str</span> {
+    <span class="hljs-string">&quot;deploy tool&quot;</span>
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">status</span>(ok: <span class="hljs-type">bool</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;static</span> <span class="hljs-type">str</span> {
+    <span class="hljs-keyword">if</span> ok { <span class="hljs-string">&quot;green&quot;</span> } <span class="hljs-keyword">else</span> { <span class="hljs-string">&quot;red&quot;</span> }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deploy tool
+green</pre></div>
+<p>No allocation at all. This works precisely because nothing was created at run
+time — the bytes are in the executable.</p>
+<h2 id="the-version-that-hides-in-a-method">The version that hides in a method</h2>
+<p>Same error, less obvious, because the local is built from <code>self</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">struct Config {
+    name: String,
+    env: String,
+}
+
+impl Config {
+    fn full_name(&amp;self) -&gt; &amp;str {
+        let combined = format!(&quot;{}-{}&quot;, self.name, self.env);
+        &amp;combined
+    }
+}
+
+fn main() {
+    let config = Config {
+        name: String::from(&quot;api&quot;),
+        env: String::from(&quot;prod&quot;),
+    };
+    println!(&quot;{}&quot;, config.full_name());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0515]: cannot return reference to local variable `combined`
+ --&gt; main.rs:9:9
+  |
+9 |         &amp;combined
+  |         ^^^^^^^^^ returns a reference to data owned by the current function
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0515`.</pre></div>
+<p><code>format!</code> builds a <strong>new</strong> <code>String</code>. It is a local, no matter that its contents
+came from <code>self</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Config</span> {
+    name: <span class="hljs-type">String</span>,
+    env: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Config</span> {
+    <span class="hljs-comment">// Built here, so owned by the caller.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">full_name</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{}-{}&quot;</span>, <span class="hljs-keyword">self</span>.name, <span class="hljs-keyword">self</span>.env)
+    }
+
+    <span class="hljs-comment">// Not built here, so a reference is correct and free.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">name</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+        &amp;<span class="hljs-keyword">self</span>.name
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">config</span> = Config {
+        name: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>),
+        env: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;prod&quot;</span>),
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, config.<span class="hljs-title function_ invoke__">full_name</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, config.<span class="hljs-title function_ invoke__">name</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>api-prod
+api</pre></div>
+<p>The rule in one line: <strong>if the method built it, return it. If the method found
+it, lend it.</strong></p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Returning <code>&amp;local</code> from a function</td>
+<td>E0515, which no annotation touches</td>
+<td>return the value itself</td>
+</tr>
+<tr>
+<td>Adding <code>'static</code> to the return type</td>
+<td>the error stays, because the local is still a local</td>
+<td>return <code>String</code></td>
+</tr>
+<tr>
+<td>Returning <code>&amp;format!(...)</code></td>
+<td><code>format!</code> makes a local every time</td>
+<td>return the <code>String</code></td>
+</tr>
+<tr>
+<td>Assuming returning <code>String</code> copies the data</td>
+<td>it moves three words</td>
+<td>measure before optimising</td>
+</tr>
+<tr>
+<td>Reaching for <code>Box&lt;&amp;str&gt;</code></td>
+<td>boxes the reference, not the data</td>
+<td>box nothing; return the owned value</td>
+</tr>
+<tr>
+<td>Leaking with <code>Box::leak</code> to get <code>'static</code></td>
+<td>compiles, and the memory never comes back</td>
+<td>only correct for genuinely program-long data</td>
+</tr>
+<tr>
+<td>Returning a reference to a parameter and thinking it is the same bug</td>
+<td>that case is fine</td>
+<td>the caller owns it, so it outlives the call</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-compiler-s-own-explanation">The compiler's own explanation</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust-explain</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-explain">rustc --explain E0515</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>A reference to a local variable was returned.
+
+Erroneous code example:
+
+    fn get_dangling_reference() -&gt; &amp;&#39;static i32 {
+        let x = 0;
+        &amp;x
+    }
+
+    use std::slice::Iter;
+    fn get_dangling_iterator&lt;&#39;a&gt;() -&gt; Iter&lt;&#39;a, i32&gt; {
+        let v = vec![1, 2, 3];
+        v.iter()
+    }
+
+Local variables, function parameters and temporaries are all dropped before
+the end of the function body. A returned reference (or struct containing a
+reference) to such a dropped value would immediately be invalid. Therefore
+it is not allowed to return such a reference.
+
+Consider returning a value that takes ownership of local data instead of
+referencing it:
+
+    use std::vec::IntoIter;
+
+    fn get_integer() -&gt; i32 {
+        let x = 0;
+        x
+    }
+
+    fn get_owned_iterator() -&gt; IntoIter&lt;i32&gt; {
+        let v = vec![1, 2, 3];
+        v.into_iter()
+    }</pre></div>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Can a lifetime annotation fix this?</summary><p>No, and that is what separates E0515 from E0106. An annotation describes where a reference came from; it cannot make a local variable survive the function that owns it.</p></details><details class="faq__item"><summary>Why is returning the owned value not slower?</summary><p>Because moving it out is not a copy of the data. A String hands over its pointer, length and capacity, and the heap buffer is never touched.</p></details><details class="faq__item"><summary>What about returning a reference to a parameter?</summary><p>That is fine. A parameter&#39;s data is owned by the caller and outlives the call, so a reference to it is valid after the function returns.</p></details><details class="faq__item"><summary>Why do string literals work when a String does not?</summary><p>A literal lives in the binary, so it is &#39;static and outlives every function. A String is heap-allocated and owned by the function that made it.</p></details><details class="faq__item"><summary>Is Box the answer here?</summary><p>Rarely. Box moves the value to the heap and returns ownership of it, which works, but returning the value directly does the same thing without the indirection.</p></details></section>
+<section class="related"><h2 id="related">Errors people hit right after this one</h2><div class="chips"><a class="chip" href="/rust/errors/borrowed-value-does-not-live-long-enough/">Rust error: does not live long enough (E0597)</a><a class="chip" href="/rust/errors/missing-lifetime-specifier/">Rust error: missing lifetime specifier (E0106)</a></div></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Rust%20error%3A%20cannot%20return%20reference%20to%20local%20(E0515)">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#why-no-annotation-can-help">Why no annotation can help</a><a class="toc__link" href="#fix-1-return-the-owned-value">Fix 1 · return the owned value</a><a class="toc__link" href="#fix-2-borrow-from-a-parameter-instead">Fix 2 · borrow from a parameter instead</a><a class="toc__link" href="#fix-3-a-literal-when-the-value-is-fixed">Fix 3 · a literal, when the value is fixed</a><a class="toc__link" href="#the-version-that-hides-in-a-method">The version that hides in a method</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-compiler-s-own-explanation">The compiler&#39;s own explanation</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Rust error: cannot return reference to local (E0515)"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#webpage","url":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/","name":"Rust error: cannot return reference to local (E0515)","description":"Why returning a reference to a local variable is impossible rather than merely unsafe, and the three ways to hand the value back instead.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Errors","item":"https://programming-learning-hub.pages.dev/rust/errors/"},{"@type":"ListItem","position":4,"name":"Rust error: cannot return reference to local (E0515)","item":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#faq-1","name":"Can a lifetime annotation fix this?","acceptedAnswer":{"@type":"Answer","text":"No, and that is what separates E0515 from E0106. An annotation describes where a reference came from; it cannot make a local variable survive the function that owns it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#faq-2","name":"Why is returning the owned value not slower?","acceptedAnswer":{"@type":"Answer","text":"Because moving it out is not a copy of the data. A String hands over its pointer, length and capacity, and the heap buffer is never touched."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#faq-3","name":"What about returning a reference to a parameter?","acceptedAnswer":{"@type":"Answer","text":"That is fine. A parameter's data is owned by the caller and outlives the call, so a reference to it is valid after the function returns."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#faq-4","name":"Why do string literals work when a String does not?","acceptedAnswer":{"@type":"Answer","text":"A literal lives in the binary, so it is 'static and outlives every function. A String is heap-allocated and owned by the function that made it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-return-reference-to-local-variable/#faq-5","name":"Is Box the answer here?","acceptedAnswer":{"@type":"Answer","text":"Rarely. Box moves the value to the heap and returns ownership of it, which works, but returning the value directly does the same thing without the indirection."}}]}]}</script>
+</body>
+</html>

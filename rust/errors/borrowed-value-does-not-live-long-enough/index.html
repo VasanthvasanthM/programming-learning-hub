@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rust error: does not live long enough (E0597) · Learn Hub</title>
+    <meta name="description" content="Why a borrow outlived the value it points at, how to read the three labels the compiler gives you, and the four fixes ordered by how often they are right." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Rust error: does not live long enough (E0597)" />
+    <meta property="og:description" content="Why a borrow outlived the value it points at, how to read the three labels the compiler gives you, and the four fixes ordered by how often they are right." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--error">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">7 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Errors</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Rust error: does not live long enough (E0597)</span></nav><h1 class="h1--mono">Rust error: does not live long enough (E0597)</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A reference was still in use after the value it points at was dropped. Almost always the value was declared inside a narrower scope than the reference. Move the value&#39;s declaration outward, or stop using the reference before the value goes away.</p></div>
+<div class="prose"><p>A reference was still in use after the value behind it was dropped.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let reference;
+
+    {
+        let value = String::from(&quot;temporary&quot;);
+        reference = &amp;value;
+    }
+
+    println!(&quot;{reference}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0597]: `value` does not live long enough
+ --&gt; main.rs:6:21
+  |
+5 |         let value = String::from(&quot;temporary&quot;);
+  |             ----- binding `value` declared here
+6 |         reference = &amp;value;
+  |                     ^^^^^^ borrowed value does not live long enough
+7 |     }
+  |     - `value` dropped here while still borrowed
+8 |
+9 |     println!(&quot;{reference}&quot;);
+  |                --------- borrow later used here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0597`.</pre></div>
+<h2 id="reading-the-three-labels">Reading the three labels</h2>
+<p>Every E0597 gives you the same three, and together they are the whole story.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Label</th>
+<th>Question it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>binding ... declared here</code></td>
+<td>where the value lives</td>
+</tr>
+<tr>
+<td><code>borrowed value does not live long enough</code></td>
+<td>where the borrow was taken</td>
+</tr>
+<tr>
+<td><code>dropped here while still borrowed</code></td>
+<td><strong>where the value dies</strong></td>
+</tr>
+<tr>
+<td><code>borrow later used here</code></td>
+<td>why the borrow is still alive</td>
+</tr>
+</tbody>
+</table></div><p>Compare the third and fourth. The value dies at one line and is used at a
+later one. Every fix closes that gap, from one end or the other.</p>
+<h2 id="fix-1-declare-the-value-in-the-outer-scope">Fix 1 · declare the value in the outer scope</h2>
+<p>The common case, and usually a one-line move.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// Declared out here, so it outlives the reference.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">value</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;temporary&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">reference</span> = &amp;value;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{reference}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>temporary</pre></div>
+<p>A value is dropped at the end of <strong>the scope it was declared in</strong>. Move the
+declaration out and the drop moves out with it.</p>
+<h2 id="fix-2-finish-with-the-borrow-first">Fix 2 · finish with the borrow first</h2>
+<p>If the value genuinely belongs in the inner scope, use the reference there.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">value</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;temporary&quot;</span>);
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">reference</span> = &amp;value;
+
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{reference}&quot;</span>);
+    } <span class="hljs-comment">// both gone together, in the right order</span>
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;done&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>temporary
+done</pre></div>
+<h2 id="fix-3-take-the-value-not-a-view-of-it">Fix 3 · take the value, not a view of it</h2>
+<p>When you wanted the data rather than a window onto it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">owned</span>;
+
+    {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">value</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;temporary&quot;</span>);
+        <span class="hljs-comment">// Copy it out. No borrow survives the block.</span>
+        owned = value.<span class="hljs-title function_ invoke__">clone</span>();
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{owned}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>temporary</pre></div>
+<p>Better still, move it out — no allocation at all:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">owned</span>;
+
+    {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">value</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;temporary&quot;</span>);
+        <span class="hljs-comment">// A move, not a copy. `value` is finished; the String lives on.</span>
+        owned = value;
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{owned}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>temporary</pre></div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Reach for the move before the clone. <code>owned = value</code> transfers the same heap
+buffer and costs nothing, where <code>clone</code> allocates a second one.</p>
+</div>
+<h2 id="the-temporary-that-dies-at-the-semicolon-e0716">The temporary that dies at the semicolon · E0716</h2>
+<p>This version confuses people, because no block is involved. It also arrives
+under a <strong>different code</strong> — <code>E0716</code>, <em>temporary value dropped while borrowed</em>
+— which is why searching for E0597 may not find it. The cause and the cure are
+the same, so it belongs on this page.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let longest = pick(&amp;String::from(&quot;deploy&quot;), &amp;String::from(&quot;rollback&quot;));
+
+    println!(&quot;{longest}&quot;);
+}
+
+fn pick&lt;&#39;a&gt;(left: &amp;&#39;a str, right: &amp;&#39;a str) -&gt; &amp;&#39;a str {
+    if left.len() &gt; right.len() { left } else { right }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0716]: temporary value dropped while borrowed
+ --&gt; main.rs:2:25
+  |
+2 |     let longest = pick(&amp;String::from(&quot;deploy&quot;), &amp;String::from(&quot;rollback&quot;));
+  |                         ^^^^^^^^^^^^^^^^^^^^^^                            - temporary value is freed at the end of this statement
+  |                         |
+  |                         creates a temporary value which is freed while still in use
+3 |
+4 |     println!(&quot;{longest}&quot;);
+  |                ------- borrow later used here
+  |
+help: consider using a `let` binding to create a longer lived value
+  |
+2 ~     let binding = String::from(&quot;deploy&quot;);
+3 ~     let longest = pick(&amp;binding, &amp;String::from(&quot;rollback&quot;));
+  |
+
+error[E0716]: temporary value dropped while borrowed
+ --&gt; main.rs:2:50
+  |
+2 |     let longest = pick(&amp;String::from(&quot;deploy&quot;), &amp;String::from(&quot;rollback&quot;));
+  |                                                  ^^^^^^^^^^^^^^^^^^^^^^^^ - temporary value is freed at the end of this statement
+  |                                                  |
+  |                                                  creates a temporary value which is freed while still in use
+3 |
+4 |     println!(&quot;{longest}&quot;);
+  |                ------- borrow later used here
+  |
+help: consider using a `let` binding to create a longer lived value
+  |
+2 ~     let binding = String::from(&quot;rollback&quot;);
+3 ~     let longest = pick(&amp;String::from(&quot;deploy&quot;), &amp;binding);
+  |
+
+error: aborting due to 2 previous errors
+
+For more information about this error, try `rustc --explain E0716`.</pre></div>
+<p>Those two <code>String</code>s have no owner. They are <strong>temporaries</strong>, and a temporary
+lives to the end of the enclosing statement — the semicolon on line 2.</p>
+<p>Give them names and they get a scope:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">first</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">second</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;rollback&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">longest</span> = <span class="hljs-title function_ invoke__">pick</span>(&amp;first, &amp;second);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{longest}&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">pick</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt;(left: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>, right: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span> {
+    <span class="hljs-keyword">if</span> left.<span class="hljs-title function_ invoke__">len</span>() &gt; right.<span class="hljs-title function_ invoke__">len</span>() { left } <span class="hljs-keyword">else</span> { right }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rollback</pre></div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is why the compiler's suggestion is so often &quot;consider using a <code>let</code>
+binding to create a longer lived value&quot;. It is not style advice. A binding is
+what gives a temporary a scope.</p>
+</div>
+<h2 id="a-struct-holding-the-reference">A struct holding the reference</h2>
+<p>The same error, one level up, and the message points at the struct's field.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">struct Watcher&lt;&#39;a&gt; {
+    target: &amp;&#39;a str,
+}
+
+fn main() {
+    let watcher;
+
+    {
+        let name = String::from(&quot;deploy-job&quot;);
+        watcher = Watcher { target: &amp;name };
+    }
+
+    println!(&quot;{}&quot;, watcher.target);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0597]: `name` does not live long enough
+  --&gt; main.rs:10:37
+   |
+ 9 |         let name = String::from(&quot;deploy-job&quot;);
+   |             ---- binding `name` declared here
+10 |         watcher = Watcher { target: &amp;name };
+   |                                     ^^^^^ borrowed value does not live long enough
+11 |     }
+   |     - `name` dropped here while still borrowed
+12 |
+13 |     println!(&quot;{}&quot;, watcher.target);
+   |                    -------------- borrow later used here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0597`.</pre></div>
+<p>A struct holding a reference <strong>is</strong> a borrow. The lifetime parameter is what
+lets the compiler say so, and the fix is the same: declare <code>name</code> outside.</p>
+<h2 id="which-fix-to-pick">Which fix to pick</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Situation</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the value is declared in an inner block</td>
+<td>move the declaration out</td>
+</tr>
+<tr>
+<td>the reference is only needed inside</td>
+<td>move the use in</td>
+</tr>
+<tr>
+<td>you wanted the data, not a view</td>
+<td>move or clone the value out</td>
+</tr>
+<tr>
+<td>the value is an unnamed temporary</td>
+<td>bind it with <code>let</code> first</td>
+</tr>
+<tr>
+<td>you are returning it from a function</td>
+<td>that is E0515 — return an owned value</td>
+</tr>
+</tbody>
+</table></div><h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Declaring the reference outside and the value inside</td>
+<td>the value dies first, every time</td>
+<td>swap which scope the value is in</td>
+</tr>
+<tr>
+<td>Passing <code>&amp;String::from(&quot;x&quot;)</code> to a function that returns a reference</td>
+<td>the temporary dies at the semicolon</td>
+<td><code>let</code> it first</td>
+</tr>
+<tr>
+<td>Adding a lifetime annotation to fix it</td>
+<td>no annotation can make a value live longer</td>
+<td>change the scopes, not the signature</td>
+</tr>
+<tr>
+<td>Adding <code>'static</code></td>
+<td>the error moves to the caller</td>
+<td>the value is not immortal; stop pretending it is</td>
+</tr>
+<tr>
+<td>Cloning inside a hot loop to dodge it</td>
+<td>real cost, to avoid rearranging two lines</td>
+<td>reorder first; clone when you need the value</td>
+</tr>
+<tr>
+<td>Expecting the drop at the last use</td>
+<td>values drop at the end of their scope, borrows end at last use</td>
+<td>the two are different, and this error is about the first</td>
+</tr>
+<tr>
+<td>Wrapping in <code>Rc</code> or <code>RefCell</code></td>
+<td>shared ownership solves a different problem</td>
+<td>those are for multiple owners, not short scopes</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-compiler-s-own-explanation">The compiler's own explanation</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust-explain</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-explain">rustc --explain E0597</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>This error occurs because a value was dropped while it was still borrowed.
+
+Erroneous code example:
+
+    struct Foo&lt;&#39;a&gt; {
+        x: Option&lt;&amp;&#39;a u32&gt;,
+    }
+
+    let mut x = Foo { x: None };
+    {
+        let y = 0;
+        x.x = Some(&amp;y); // error: `y` does not live long enough
+    }
+    println!(&quot;{:?}&quot;, x.x);
+
+Here, `y` is dropped at the end of the inner scope, but it is borrowed by
+`x` until the `println`. To fix the previous example, just remove the scope
+so that `y` isn&#39;t dropped until after the println
+
+    struct Foo&lt;&#39;a&gt; {
+        x: Option&lt;&amp;&#39;a u32&gt;,
+    }
+
+    let mut x = Foo { x: None };
+
+    let y = 0;
+    x.x = Some(&amp;y);
+
+    println!(&quot;{:?}&quot;, x.x);</pre></div>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What does &quot;dropped here while still borrowed&quot; mean?</summary><p>It names the exact closing brace where the value is freed, and tells you a reference to it is used after that point. The fix is to make one of those two things move.</p></details><details class="faq__item"><summary>Why does declaring the value earlier fix it?</summary><p>Because a value is dropped at the end of the scope it was declared in. Declaring it in the outer scope makes it outlive the reference rather than the other way round.</p></details><details class="faq__item"><summary>Is this the same as E0515?</summary><p>They are close. E0515 is specifically returning a reference to a local out of a function. E0597 is the general case, usually a borrow escaping an inner block.</p></details><details class="faq__item"><summary>Will cloning fix it?</summary><p>It will, by removing the borrow entirely. That is the right answer when you wanted the value rather than a view of it, and the wrong one when you are cloning to avoid rearranging two lines.</p></details><details class="faq__item"><summary>Why does a temporary in a let statement get dropped so early?</summary><p>A temporary lives to the end of the enclosing statement, not the block. Binding it to a variable first gives it a name and a scope, which is what the compiler suggests.</p></details></section>
+<section class="related"><h2 id="related">Errors people hit right after this one</h2><div class="chips"><a class="chip" href="/rust/errors/cannot-return-reference-to-local-variable/">Rust error: cannot return reference to local (E0515)</a><a class="chip" href="/rust/errors/missing-lifetime-specifier/">Rust error: missing lifetime specifier (E0106)</a></div></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Rust%20error%3A%20does%20not%20live%20long%20enough%20(E0597)">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#reading-the-three-labels">Reading the three labels</a><a class="toc__link" href="#fix-1-declare-the-value-in-the-outer-scope">Fix 1 · declare the value in the outer scope</a><a class="toc__link" href="#fix-2-finish-with-the-borrow-first">Fix 2 · finish with the borrow first</a><a class="toc__link" href="#fix-3-take-the-value-not-a-view-of-it">Fix 3 · take the value, not a view of it</a><a class="toc__link" href="#the-temporary-that-dies-at-the-semicolon-e0716">The temporary that dies at the semicolon · E0716</a><a class="toc__link" href="#a-struct-holding-the-reference">A struct holding the reference</a><a class="toc__link" href="#which-fix-to-pick">Which fix to pick</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-compiler-s-own-explanation">The compiler&#39;s own explanation</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Rust error: does not live long enough (E0597)"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#webpage","url":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/","name":"Rust error: does not live long enough (E0597)","description":"Why a borrow outlived the value it points at, how to read the three labels the compiler gives you, and the four fixes ordered by how often they are right.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Errors","item":"https://programming-learning-hub.pages.dev/rust/errors/"},{"@type":"ListItem","position":4,"name":"Rust error: does not live long enough (E0597)","item":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#faq-1","name":"What does \"dropped here while still borrowed\" mean?","acceptedAnswer":{"@type":"Answer","text":"It names the exact closing brace where the value is freed, and tells you a reference to it is used after that point. The fix is to make one of those two things move."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#faq-2","name":"Why does declaring the value earlier fix it?","acceptedAnswer":{"@type":"Answer","text":"Because a value is dropped at the end of the scope it was declared in. Declaring it in the outer scope makes it outlive the reference rather than the other way round."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#faq-3","name":"Is this the same as E0515?","acceptedAnswer":{"@type":"Answer","text":"They are close. E0515 is specifically returning a reference to a local out of a function. E0597 is the general case, usually a borrow escaping an inner block."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#faq-4","name":"Will cloning fix it?","acceptedAnswer":{"@type":"Answer","text":"It will, by removing the borrow entirely. That is the right answer when you wanted the value rather than a view of it, and the wrong one when you are cloning to avoid rearranging two lines."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrowed-value-does-not-live-long-enough/#faq-5","name":"Why does a temporary in a let statement get dropped so early?","acceptedAnswer":{"@type":"Answer","text":"A temporary lives to the end of the enclosing statement, not the block. Binding it to a variable first gives it a name and a scope, which is what the compiler suggests."}}]}]}</script>
+</body>
+</html>

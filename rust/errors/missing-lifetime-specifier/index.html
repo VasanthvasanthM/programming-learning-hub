@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rust error: missing lifetime specifier (E0106) · Learn Hub</title>
+    <meta name="description" content="Why the compiler cannot work out which input a returned reference borrows from, what the three elision rules cover, and the fix for each place this appears." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Rust error: missing lifetime specifier (E0106)" />
+    <meta property="og:description" content="Why the compiler cannot work out which input a returned reference borrows from, what the three elision rules cover, and the fix for each place this appears." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--error">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">7 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Errors</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Rust error: missing lifetime specifier (E0106)</span></nav><h1 class="h1--mono">Rust error: missing lifetime specifier (E0106)</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A signature returns a reference and does not say what it borrows from. The compiler checks each function against its signature alone, never the body, so an ambiguous signature is an error rather than a guess. Name the lifetime, or return an owned value instead.</p></div>
+<div class="prose"><p>The signature returns a reference and does not say where it borrows from.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let first = String::from(&quot;deploy&quot;);
+    println!(&quot;{}&quot;, longest(&amp;first, &quot;rollback&quot;));
+}
+
+fn longest(left: &amp;str, right: &amp;str) -&gt; &amp;str {
+    if left.len() &gt; right.len() { left } else { right }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0106]: missing lifetime specifier
+ --&gt; main.rs:6:40
+  |
+6 | fn longest(left: &amp;str, right: &amp;str) -&gt; &amp;str {
+  |                  ----         ----     ^ expected named lifetime parameter
+  |
+  = help: this function&#39;s return type contains a borrowed value, but the signature does not say whether it is borrowed from `left` or `right`
+help: consider introducing a named lifetime parameter
+  |
+6 | fn longest&lt;&#39;a&gt;(left: &amp;&#39;a str, right: &amp;&#39;a str) -&gt; &amp;&#39;a str {
+  |           ++++        ++              ++          ++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0106`.</pre></div>
+<p>Read the <code>help</code> line. The compiler states the problem precisely: it does not
+know whether the result is borrowed from <code>left</code> or from <code>right</code>.</p>
+<h2 id="why-it-will-not-look-at-the-body">Why it will not look at the body</h2>
+<p>The body clearly returns one or the other. The compiler refuses to look, and
+that refusal is deliberate.</p>
+<p><strong>Every function is checked against its signature alone.</strong> Two large things
+depend on it:</p>
+<ul>
+<li>a change inside a function body can never break a caller</li>
+<li>a function and its callers can be compiled separately, and in any order</li>
+</ul>
+<p>So the signature is the contract. An incomplete contract is a compile error,
+not an invitation to analyse.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is the same principle as requiring parameter types. Rust could often
+infer those from the body too, and refuses for the same reasons.</p>
+</div>
+<h2 id="fix-1-name-the-lifetime">Fix 1 · name the lifetime</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">first</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">longest</span>(&amp;first, <span class="hljs-string">&quot;rollback&quot;</span>));
+}
+
+<span class="hljs-comment">// Both inputs and the output share &#x27;a: the result is tied to the shorter one.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">longest</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt;(left: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>, right: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span> {
+    <span class="hljs-keyword">if</span> left.<span class="hljs-title function_ invoke__">len</span>() &gt; right.<span class="hljs-title function_ invoke__">len</span>() { left } <span class="hljs-keyword">else</span> { right }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rollback</pre></div>
+<p>Use this when the result genuinely is a <strong>view</strong> into an argument. It costs
+nothing at run time.</p>
+<h2 id="fix-2-return-an-owned-value">Fix 2 · return an owned value</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">first</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">longest</span>(&amp;first, <span class="hljs-string">&quot;rollback&quot;</span>));
+}
+
+<span class="hljs-comment">// No reference out, so nothing to annotate.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">longest</span>(left: &amp;<span class="hljs-type">str</span>, right: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+    <span class="hljs-keyword">if</span> left.<span class="hljs-title function_ invoke__">len</span>() &gt; right.<span class="hljs-title function_ invoke__">len</span>() { left.<span class="hljs-title function_ invoke__">to_string</span>() } <span class="hljs-keyword">else</span> { right.<span class="hljs-title function_ invoke__">to_string</span>() }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rollback</pre></div>
+<p>One allocation, no lifetime, and the caller may keep the result as long as it
+likes. Often the better trade.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Cost</th>
+<th>Caller may outlive the inputs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-&gt; &amp;'a str</code></td>
+<td>nothing</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>-&gt; String</code></td>
+<td>one allocation</td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div><h2 id="fix-3-when-only-one-input-is-a-reference">Fix 3 · when only one input is a reference</h2>
+<p>If the ambiguity is accidental, remove it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy finished&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">prefix</span>(&amp;text, <span class="hljs-number">6</span>));
+}
+
+<span class="hljs-comment">// One input lifetime, so elision assigns it. No annotation needed.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">prefix</span>(text: &amp;<span class="hljs-type">str</span>, upto: <span class="hljs-type">usize</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+    &amp;text[..upto]
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deploy</pre></div>
+<p><code>upto</code> is a <code>usize</code>, not a reference, so there is exactly one input lifetime
+and rule 2 settles it.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Before annotating, count the <strong>reference</strong> parameters. If there is only one,
+elision already handles it and the error is coming from somewhere else.</p>
+</div>
+<h2 id="on-a-struct-field">On a struct field</h2>
+<p>Same code, different place, and elision never applies here.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">struct Excerpt {
+    text: &amp;str,
+}
+
+fn main() {
+    let source = String::from(&quot;all checks green&quot;);
+    let excerpt = Excerpt { text: &amp;source[..3] };
+    println!(&quot;{}&quot;, excerpt.text);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0106]: missing lifetime specifier
+ --&gt; main.rs:2:11
+  |
+2 |     text: &amp;str,
+  |           ^ expected named lifetime parameter
+  |
+help: consider introducing a named lifetime parameter
+  |
+1 ~ struct Excerpt&lt;&#39;a&gt; {
+2 ~     text: &amp;&#39;a str,
+  |
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0106`.</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Excerpt</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt; {
+    text: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">source</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;all checks green&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">excerpt</span> = Excerpt { text: &amp;source[..<span class="hljs-number">10</span>] };
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, excerpt.text);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>all checks</pre></div>
+<p>A struct with a reference field borrows, so it must declare what from. The
+parameter then spreads to every <code>impl</code> block and to anything that holds the
+struct.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A lifetime parameter is contagious. If <code>Excerpt&lt;'a&gt;</code> goes into a <code>Vec</code>, that
+<code>Vec</code> carries <code>'a</code> too. Storing a <code>String</code> instead removes the parameter
+entirely for the price of one allocation — usually the right call unless the
+type is a genuine short-lived view.</p>
+</div>
+<h2 id="where-e0106-appears">Where E0106 appears</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Place</th>
+<th>Covered by elision</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>one reference parameter, reference returned</td>
+<td><strong>yes</strong></td>
+<td>nothing to do</td>
+</tr>
+<tr>
+<td><code>&amp;self</code> method returning a reference</td>
+<td><strong>yes</strong></td>
+<td>nothing to do</td>
+</tr>
+<tr>
+<td>two reference parameters, one returned</td>
+<td>no</td>
+<td>annotate, or return owned</td>
+</tr>
+<tr>
+<td>struct field</td>
+<td>never</td>
+<td>declare <code>&lt;'a&gt;</code> on the struct</td>
+</tr>
+<tr>
+<td>type alias with a reference</td>
+<td>never</td>
+<td>declare <code>&lt;'a&gt;</code> on the alias</td>
+</tr>
+<tr>
+<td>trait with a method returning a reference</td>
+<td>partly</td>
+<td>annotate the trait method</td>
+</tr>
+</tbody>
+</table></div><h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting the compiler to read the body</td>
+<td>the error looks unreasonable</td>
+<td>the signature is the contract, on purpose</td>
+</tr>
+<tr>
+<td>Adding <code>'static</code> because it compiles</td>
+<td>every caller must now pass immortal data</td>
+<td>tie the output to the right input</td>
+</tr>
+<tr>
+<td>Annotating a struct field without a parameter on the struct</td>
+<td>undeclared lifetime</td>
+<td><code>struct S&lt;'a&gt;</code> first, then <code>&amp;'a T</code></td>
+</tr>
+<tr>
+<td>Annotating when only one input is a reference</td>
+<td>redundant noise</td>
+<td>elision already did it</td>
+</tr>
+<tr>
+<td>Giving each input its own lifetime, then returning either</td>
+<td>the output cannot be both</td>
+<td>share one lifetime across both inputs</td>
+</tr>
+<tr>
+<td>Returning a reference built from a local</td>
+<td>no annotation can fix it</td>
+<td>that is E0515 — return an owned value</td>
+</tr>
+<tr>
+<td>Reaching for <code>Box&lt;dyn ..&gt;</code> to dodge it</td>
+<td>a heap allocation and an indirection</td>
+<td><code>String</code> is simpler and cheaper</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-compiler-s-own-explanation">The compiler's own explanation</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust-explain</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-explain">rustc --explain E0106</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>This error indicates that a lifetime is missing from a type. If it is an error
+inside a function signature, the problem may be with failing to adhere to the
+lifetime elision rules (see below).
+
+Erroneous code examples:
+
+    struct Foo1 { x: &amp;bool }
+                  // ^ expected lifetime parameter
+    struct Foo2&lt;&#39;a&gt; { x: &amp;&#39;a bool } // correct
+
+    struct Bar1 { x: Foo2 }
+                  // ^^^^ expected lifetime parameter
+    struct Bar2&lt;&#39;a&gt; { x: Foo2&lt;&#39;a&gt; } // correct
+
+    enum Baz1 { A(u8), B(&amp;bool), }
+                      // ^ expected lifetime parameter
+    enum Baz2&lt;&#39;a&gt; { A(u8), B(&amp;&#39;a bool), } // correct
+
+    type MyStr1 = &amp;str;
+               // ^ expected lifetime parameter
+    type MyStr2&lt;&#39;a&gt; = &amp;&#39;a str; // correct
+
+Lifetime elision is a special, limited kind of inference for lifetimes in
+function signatures which allows you to leave out lifetimes in certain cases.
+For more background on lifetime elision see [the book][book-le].
+
+The lifetime elision rules require that any function signature with an elided
+output lifetime must either have:
+
+ - exactly one input lifetime
+ - or, multiple input lifetimes, but the function must also be a method with a
+   `&amp;self` or `&amp;mut self` receiver
+
+In the first case, the output lifetime is inferred to be the same as the unique
+input lifetime. In the second case, the lifetime is instead inferred to be the
+same as the lifetime on `&amp;self` or `&amp;mut self`.
+
+Here are some examples of elision errors:
+
+    // error, no input lifetimes
+    fn foo() -&gt; &amp;str { }
+
+    // error, `x` and `y` have distinct lifetimes inferred
+    fn bar(x: &amp;str, y: &amp;str) -&gt; &amp;str { }
+
+    // error, `y`&#39;s lifetime is inferred to be distinct from `x`&#39;s
+    fn baz&lt;&#39;a&gt;(x: &amp;&#39;a str, y: &amp;str) -&gt; &amp;str { }
+
+[book-le]: https://doc.rust-lang.org/book/ch10-03-lifetime-syntax.html#lifetime-elision</pre></div>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why will the compiler not just read my function body?</summary><p>By design. Each function is checked against its signature only, so a change inside a body can never break a caller and the two can be compiled separately. An incomplete signature is therefore an error.</p></details><details class="faq__item"><summary>Why do most of my functions not need this?</summary><p>Three elision rules cover the common shapes — a single input reference, or a method taking self. E0106 only appears when those rules leave the output unassigned.</p></details><details class="faq__item"><summary>Does a struct field need a lifetime too?</summary><p>Always, if it is a reference. Elision never applies to structs, so a borrowing struct must declare a parameter and use it on the field.</p></details><details class="faq__item"><summary>Should I annotate or return an owned value?</summary><p>If the caller needs to keep the result independently, return an owned value. If the result really is a view into an argument, annotate — it avoids the allocation.</p></details><details class="faq__item"><summary>What if the returned reference comes from neither input?</summary><p>Then it comes from a local, and no annotation can help. That is E0515, and the fix is to return an owned value.</p></details></section>
+<section class="related"><h2 id="related">Errors people hit right after this one</h2><div class="chips"><a class="chip" href="/rust/errors/borrowed-value-does-not-live-long-enough/">Rust error: does not live long enough (E0597)</a><a class="chip" href="/rust/errors/cannot-return-reference-to-local-variable/">Rust error: cannot return reference to local (E0515)</a></div></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Rust%20error%3A%20missing%20lifetime%20specifier%20(E0106)">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#why-it-will-not-look-at-the-body">Why it will not look at the body</a><a class="toc__link" href="#fix-1-name-the-lifetime">Fix 1 · name the lifetime</a><a class="toc__link" href="#fix-2-return-an-owned-value">Fix 2 · return an owned value</a><a class="toc__link" href="#fix-3-when-only-one-input-is-a-reference">Fix 3 · when only one input is a reference</a><a class="toc__link" href="#on-a-struct-field">On a struct field</a><a class="toc__link" href="#where-e0106-appears">Where E0106 appears</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-compiler-s-own-explanation">The compiler&#39;s own explanation</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Rust error: missing lifetime specifier (E0106)"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#webpage","url":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/","name":"Rust error: missing lifetime specifier (E0106)","description":"Why the compiler cannot work out which input a returned reference borrows from, what the three elision rules cover, and the fix for each place this appears.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Errors","item":"https://programming-learning-hub.pages.dev/rust/errors/"},{"@type":"ListItem","position":4,"name":"Rust error: missing lifetime specifier (E0106)","item":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#faq-1","name":"Why will the compiler not just read my function body?","acceptedAnswer":{"@type":"Answer","text":"By design. Each function is checked against its signature only, so a change inside a body can never break a caller and the two can be compiled separately. An incomplete signature is therefore an error."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#faq-2","name":"Why do most of my functions not need this?","acceptedAnswer":{"@type":"Answer","text":"Three elision rules cover the common shapes — a single input reference, or a method taking self. E0106 only appears when those rules leave the output unassigned."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#faq-3","name":"Does a struct field need a lifetime too?","acceptedAnswer":{"@type":"Answer","text":"Always, if it is a reference. Elision never applies to structs, so a borrowing struct must declare a parameter and use it on the field."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#faq-4","name":"Should I annotate or return an owned value?","acceptedAnswer":{"@type":"Answer","text":"If the caller needs to keep the result independently, return an owned value. If the result really is a view into an argument, annotate — it avoids the allocation."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/missing-lifetime-specifier/#faq-5","name":"What if the returned reference comes from neither input?","acceptedAnswer":{"@type":"Answer","text":"Then it comes from a local, and no annotation can help. That is E0515, and the fix is to return an owned value."}}]}]}</script>
+</body>
+</html>

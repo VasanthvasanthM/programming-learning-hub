@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Why lifetimes exist · Learn Hub</title>
+    <meta name="description" content="What a lifetime annotation actually says, the dangling reference it prevents, and why the compiler cannot work it out for you across a function boundary." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Why lifetimes exist" />
+    <meta property="og:description" content="What a lifetime annotation actually says, the dangling reference it prevents, and why the compiler cannot work it out for you across a function boundary." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">7 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li class="is-current"><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Why lifetimes exist</span></nav><h1>Why lifetimes exist</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A lifetime does not make anything live longer. It is a name for a relationship the compiler must check — that a reference never outlives the value it points at. You write one only when a signature leaves that relationship ambiguous.</p></div>
+<div class="prose"><p>A lifetime does not make anything live longer. It is a <strong>name for a
+relationship</strong> that the compiler checks.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">first</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">second</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;rollback&quot;</span>);
+
+    <span class="hljs-comment">// The result borrows from one of the arguments — the signature says which.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">winner</span> = <span class="hljs-title function_ invoke__">longest</span>(&amp;first, &amp;second);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{winner}&quot;</span>);
+}
+
+<span class="hljs-comment">// &#x27;a says: the result borrows from BOTH inputs, so it may not outlive either.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">longest</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt;(left: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>, right: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span> {
+    <span class="hljs-keyword">if</span> left.<span class="hljs-title function_ invoke__">len</span>() &gt; right.<span class="hljs-title function_ invoke__">len</span>() { left } <span class="hljs-keyword">else</span> { right }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rollback</pre></div>
+<p>Nothing in that program is slower, bigger, or different at run time because of
+<code>'a</code>. It is a claim the compiler verifies and then throws away.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>the bug lifetimes exist to prevent</li>
+<li>what an annotation actually asserts</li>
+<li>why the compiler cannot infer it across a function boundary</li>
+<li>why none of it costs anything at run time</li>
+</ul>
+<h2 id="the-bug-they-prevent">The bug they prevent</h2>
+<p>A reference is an address. If the value behind it is freed, the reference
+points at memory that belongs to something else now.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let reference;
+
+    {
+        let value = String::from(&quot;temporary&quot;);
+        reference = &amp;value;
+    } // `value` is dropped here, and its buffer is freed
+
+    println!(&quot;{reference}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0597]: `value` does not live long enough
+ --&gt; main.rs:6:21
+  |
+5 |         let value = String::from(&quot;temporary&quot;);
+  |             ----- binding `value` declared here
+6 |         reference = &amp;value;
+  |                     ^^^^^^ borrowed value does not live long enough
+7 |     } // `value` is dropped here, and its buffer is freed
+  |     - `value` dropped here while still borrowed
+8 |
+9 |     println!(&quot;{reference}&quot;);
+  |                --------- borrow later used here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0597`.</pre></div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>This is a <strong>dangling reference</strong>. In C the same shape compiles, and prints
+whatever happens to be at that address — often the right answer in testing and
+the wrong one in production.</p>
+</div>
+<p>The compiler's message is the whole lesson: <em>&quot;borrowed value does not live long
+enough&quot;</em>. The reference was asked to survive the value.</p>
+<h2 id="what-an-annotation-asserts">What an annotation asserts</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">pick</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt;(left: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>, right: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>
+<span class="hljs-comment">//      ^^^^        ^^           ^^              ^^</span>
+<span class="hljs-comment">//      declare     input        input           output</span></code></pre></figure>
+<p>Read it as: <em>for some region <code>'a</code>, both inputs are valid, and the result is
+valid for that same region.</em></p>
+</div>
+<p>So an annotation is a <strong>promise about where the output came from</strong>. It does not
+say how long anything lives; it says what must outlive what.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Written</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;'a str</code></td>
+<td>a reference valid for at least region <code>'a</code></td>
+</tr>
+<tr>
+<td>two inputs sharing <code>'a</code></td>
+<td>the result is tied to the shorter of the two</td>
+</tr>
+<tr>
+<td><code>&amp;'static str</code></td>
+<td>valid for the whole program, e.g. a literal</td>
+</tr>
+<tr>
+<td>no annotation</td>
+<td>the compiler filled it in — see the elision rules</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-the-compiler-cannot-guess">Why the compiler cannot guess</h2>
+<p>This is the part most explanations skip, and it is the reason the feature
+exists at all.</p>
+<p><strong>The compiler checks every function against its signature, never against its
+callers.</strong> That is a deliberate design decision with large benefits: a change
+inside a function body can never break a caller, and the two can be compiled
+separately.</p>
+<p>Now look at an unannotated signature:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let first = String::from(&quot;deploy&quot;);
+    println!(&quot;{}&quot;, longest(&amp;first, &quot;rollback&quot;));
+}
+
+fn longest(left: &amp;str, right: &amp;str) -&gt; &amp;str {
+    if left.len() &gt; right.len() { left } else { right }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0106]: missing lifetime specifier
+ --&gt; main.rs:6:40
+  |
+6 | fn longest(left: &amp;str, right: &amp;str) -&gt; &amp;str {
+  |                  ----         ----     ^ expected named lifetime parameter
+  |
+  = help: this function&#39;s return type contains a borrowed value, but the signature does not say whether it is borrowed from `left` or `right`
+help: consider introducing a named lifetime parameter
+  |
+6 | fn longest&lt;&#39;a&gt;(left: &amp;&#39;a str, right: &amp;&#39;a str) -&gt; &amp;&#39;a str {
+  |           ++++        ++              ++          ++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0106`.</pre></div>
+<p>Two references in, one out. The body picks one at run time, so the output
+borrows from <code>left</code> <strong>or</strong> from <code>right</code> — and the signature does not say.</p>
+<p>The caller needs to know which, to decide how long the result may be held. The
+compiler refuses to guess, because guessing wrongly is a dangling reference.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Notice what the error offers: it suggests the annotation rather than analysing
+the body. It will not look inside, on principle. The signature is the contract,
+and an incomplete contract is a compile error.</p>
+</div>
+<h2 id="the-shorter-of-the-two">The shorter of the two</h2>
+<p>When two inputs share a lifetime, the result is bounded by whichever ends
+first.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let long_lived = String::from(&quot;deploy&quot;);
+    let result;
+
+    {
+        let short_lived = String::from(&quot;rollback-sequence&quot;);
+        result = longest(&amp;long_lived, &amp;short_lived);
+    }
+
+    println!(&quot;{result}&quot;);
+}
+
+fn longest&lt;&#39;a&gt;(left: &amp;&#39;a str, right: &amp;&#39;a str) -&gt; &amp;&#39;a str {
+    if left.len() &gt; right.len() { left } else { right }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0597]: `short_lived` does not live long enough
+  --&gt; main.rs:7:39
+   |
+ 6 |         let short_lived = String::from(&quot;rollback-sequence&quot;);
+   |             ----------- binding `short_lived` declared here
+ 7 |         result = longest(&amp;long_lived, &amp;short_lived);
+   |                                       ^^^^^^^^^^^^ borrowed value does not live long enough
+ 8 |     }
+   |     - `short_lived` dropped here while still borrowed
+ 9 |
+10 |     println!(&quot;{result}&quot;);
+   |                ------ borrow later used here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0597`.</pre></div>
+<p>The actual longest string here is <code>short_lived</code>, and it is gone by the
+<code>println!</code>. The compiler does not need to know which branch ran — sharing <code>'a</code>
+means the result is only valid while <strong>both</strong> inputs are.</p>
+<p>And that is the correct answer. A rule that depended on which branch ran would
+have to be checked at run time.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Lifetimes are a <strong>static</strong> approach to a problem other languages solve at run
+time, or do not solve.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Language</th>
+<th>How it stops a dangling reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C / C++</td>
+<td>nothing — it is your job</td>
+</tr>
+<tr>
+<td>Java, Go, Python</td>
+<td>a garbage collector keeps the value alive</td>
+</tr>
+<tr>
+<td>Swift</td>
+<td>reference counting, at run time</td>
+</tr>
+<tr>
+<td><strong>Rust</strong></td>
+<td>the compiler refuses the program</td>
+</tr>
+</tbody>
+</table></div><p>The cost is paid at compile time, in annotations you occasionally write. What
+you get back:</p>
+<ul>
+<li><strong>no garbage collector</strong>, so no pauses and no runtime</li>
+<li><strong>no reference counting</strong>, so no atomic increments on every copy</li>
+<li><strong>no checks in the binary</strong> — every lifetime is erased after checking</li>
+</ul>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">you write      fn longest&lt;&#x27;a&gt;(l: &amp;&#x27;a str, r: &amp;&#x27;a str) -&gt; &amp;&#x27;a str
+compiler sees  a constraint system: &#x27;a outlives the result
+binary gets    two pointers and a branch</code></pre></figure>
+<p>The region <code>'a</code> is not stored anywhere. It is solved like an equation and
+discarded.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>When an annotation feels arbitrary, ask the caller's question: <em>how long may I
+hold the thing this returns?</em> The annotation is the answer, written down. That
+reframing turns most lifetime errors into obvious ones.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading <code>'a</code> as &quot;make this live longer&quot;</td>
+<td>you add annotations hoping to extend a value</td>
+<td>it only describes; extend the value's scope instead</td>
+</tr>
+<tr>
+<td>Expecting the compiler to read the function body</td>
+<td>you fight E0106</td>
+<td>the signature is the contract; annotate it</td>
+</tr>
+<tr>
+<td>Returning a reference to a local</td>
+<td>E0515, which no annotation can fix</td>
+<td>return the owned value</td>
+</tr>
+<tr>
+<td>Assigning a reference to an outer variable in an inner block</td>
+<td>E0597, the value dies first</td>
+<td>declare the value in the outer scope</td>
+</tr>
+<tr>
+<td>Adding <code>'static</code> to silence an error</td>
+<td>you now demand the caller pass something immortal</td>
+<td>tie the output to the right input instead</td>
+</tr>
+<tr>
+<td>Annotating everything, just in case</td>
+<td>unreadable signatures, and callers you have over-constrained</td>
+<td>let elision do its job; annotate when told to</td>
+</tr>
+<tr>
+<td>Believing lifetimes cost performance</td>
+<td>you avoid references and clone instead</td>
+<td>they are erased; cloning is the real cost</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Return a borrowed field, and see what the annotation commits you to.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Config</span> {
+    name: <span class="hljs-type">String</span>,
+    fallback: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Config</span> {
+    <span class="hljs-comment">// Returning a reference tied to &amp;self: the result may not outlive the Config.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">active</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt;(&amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-keyword">self</span>, prefer_fallback: <span class="hljs-type">bool</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span> {
+        <span class="hljs-keyword">if</span> prefer_fallback { &amp;<span class="hljs-keyword">self</span>.fallback } <span class="hljs-keyword">else</span> { &amp;<span class="hljs-keyword">self</span>.name }
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">config</span> = Config {
+        name: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;primary&quot;</span>),
+        fallback: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;secondary&quot;</span>),
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, config.<span class="hljs-title function_ invoke__">active</span>(<span class="hljs-literal">false</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, config.<span class="hljs-title function_ invoke__">active</span>(<span class="hljs-literal">true</span>));
+
+    <span class="hljs-comment">// Still valid, because `config` is still alive.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">chosen</span> = config.<span class="hljs-title function_ invoke__">active</span>(<span class="hljs-literal">false</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;chosen: {chosen}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>primary
+secondary
+chosen: primary</pre></div>
+<p>Three things this signature settles:</p>
+<ul>
+<li><strong>The result borrows from <code>self</code>.</strong> Both branches return a field, so tying
+the output to <code>&amp;self</code> covers either one.</li>
+<li><strong>The caller cannot outlive the <code>Config</code>.</strong> Drop <code>config</code> while <code>chosen</code> is
+alive and the compiler rejects it — which is the guarantee, not a limitation.</li>
+<li><strong><code>'a</code> here is optional.</strong> One input reference means elision infers exactly
+this, so <code>fn active(&amp;self, ..) -&gt; &amp;str</code> compiles identically. It is written
+out to show what elision is doing.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A lifetime names a relationship between references. It never changes how long a value lives.</li>
+<li>They exist to make a dangling reference a compile error rather than a production bug.</li>
+<li>The compiler checks a function against its <strong>signature alone</strong>, which is why it cannot infer what the signature leaves out.</li>
+<li>Two inputs sharing <code>'a</code> tie the result to the shorter of the two, with no run-time check.</li>
+<li><code>'static</code> means valid for the whole program — a promise, not a fix.</li>
+<li>Everything is erased after checking: no GC, no refcount, nothing in the binary.</li>
+<li>When stuck, ask the caller's question: how long may I hold what this returns?</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does a lifetime annotation change how long a value lives?</summary><p>No. It changes nothing at run time. It only tells the compiler which references are related, so it can reject any arrangement where one would dangle.</p></details><details class="faq__item"><summary>Why does the compiler need me to say it?</summary><p>It checks each function against its signature alone, never against the bodies of its callers. If the signature does not say which input the output borrows from, no amount of analysis can supply it.</p></details><details class="faq__item"><summary>Is a lifetime the same as a scope?</summary><p>Closely related but not identical. A scope is a region of code; a lifetime is the span during which a reference must stay valid, which ends at its last use rather than at the closing brace.</p></details><details class="faq__item"><summary>What does the tick in &#39;a mean?</summary><p>Nothing on its own. It is just the syntax for naming a lifetime, the way a capital T names a type parameter. The name &#39;a is a convention, not a keyword.</p></details><details class="faq__item"><summary>Do lifetimes slow my program down?</summary><p>Not at all. Every lifetime is erased after checking. The compiled program contains no lifetime information and performs no checks related to them.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Why%20lifetimes%20exist">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/slices/"><span>← Previous</span><strong>Slices</strong></a><a class="pn pn--next" href="/rust/lifetime-elision/"><span>Next lesson →</span><strong>Lifetime elision</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-bug-they-prevent">The bug they prevent</a><a class="toc__link" href="#what-an-annotation-asserts">What an annotation asserts</a><a class="toc__link" href="#why-the-compiler-cannot-guess">Why the compiler cannot guess</a><a class="toc__link" href="#the-shorter-of-the-two">The shorter of the two</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Why lifetimes exist"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#webpage","url":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/","name":"Why lifetimes exist","description":"What a lifetime annotation actually says, the dangling reference it prevents, and why the compiler cannot work it out for you across a function boundary.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Why lifetimes exist","item":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#faq-1","name":"Does a lifetime annotation change how long a value lives?","acceptedAnswer":{"@type":"Answer","text":"No. It changes nothing at run time. It only tells the compiler which references are related, so it can reject any arrangement where one would dangle."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#faq-2","name":"Why does the compiler need me to say it?","acceptedAnswer":{"@type":"Answer","text":"It checks each function against its signature alone, never against the bodies of its callers. If the signature does not say which input the output borrows from, no amount of analysis can supply it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#faq-3","name":"Is a lifetime the same as a scope?","acceptedAnswer":{"@type":"Answer","text":"Closely related but not identical. A scope is a region of code; a lifetime is the span during which a reference must stay valid, which ends at its last use rather than at the closing brace."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#faq-4","name":"What does the tick in 'a mean?","acceptedAnswer":{"@type":"Answer","text":"Nothing on its own. It is just the syntax for naming a lifetime, the way a capital T names a type parameter. The name 'a is a convention, not a keyword."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/why-lifetimes-exist/#faq-5","name":"Do lifetimes slow my program down?","acceptedAnswer":{"@type":"Answer","text":"Not at all. Every lifetime is erased after checking. The compiled program contains no lifetime information and performs no checks related to them."}}]}]}</script>
+</body>
+</html>

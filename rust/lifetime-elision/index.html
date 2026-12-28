@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lifetime elision · Learn Hub</title>
+    <meta name="description" content="The three rules that let you leave lifetimes out, how to apply them by hand to any signature, and the one case where they deliberately give up." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/lifetime-elision/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Lifetime elision" />
+    <meta property="og:description" content="The three rules that let you leave lifetimes out, how to apply them by hand to any signature, and the one case where they deliberately give up." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/lifetime-elision/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">7 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li class="is-current"><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Lifetime elision</span></nav><h1>Lifetime elision</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Elision is the compiler filling in lifetimes you did not write, using three fixed rules. Each parameter gets its own lifetime, a single input lifetime is given to every output, and a method taking self gives the output self&#39;s lifetime. If the rules do not settle it, you get an error rather than a guess.</p></div>
+<div class="prose"><p>Elision is the compiler <strong>writing the lifetimes for you</strong>, by three fixed
+rules.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy finished cleanly&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">first_word</span>(&amp;text));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">first_word</span>(<span class="hljs-string">&quot;cache cleared&quot;</span>));
+}
+
+<span class="hljs-comment">// What you write:</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">first_word</span>(text: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+    <span class="hljs-keyword">match</span> text.<span class="hljs-title function_ invoke__">find</span>(<span class="hljs-string">&#x27; &#x27;</span>) {
+        <span class="hljs-title function_ invoke__">Some</span>(at) =&gt; &amp;text[..at],
+        <span class="hljs-literal">None</span> =&gt; text,
+    }
+}
+
+<span class="hljs-comment">// What the compiler reads:</span>
+<span class="hljs-comment">//   fn first_word&lt;&#x27;a&gt;(text: &amp;&#x27;a str) -&gt; &amp;&#x27;a str</span></code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deploy
+cache</pre></div>
+<p>One reference in, one out. There is only one place the output could have come
+from, so the compiler fills it in.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>the three rules, in the order they are applied</li>
+<li>how to run them by hand on any signature</li>
+<li>which common signatures they cover</li>
+<li>the case where they deliberately stop</li>
+</ul>
+<h2 id="the-three-rules">The three rules</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1. Every elided lifetime in the PARAMETERS gets its own fresh lifetime.
+2. If there is exactly ONE input lifetime, it is given to every output.
+3. If one of the parameters is &amp;self or &amp;mut self, SELF&#x27;s lifetime
+   is given to every output. (Rule 3 beats rule 2.)</code></pre></figure>
+<p>They are applied in order. If an output lifetime is still unassigned
+afterwards, the compiler stops and reports E0106.</p>
+</div>
+<p>That is the complete specification. Nothing else is involved.</p>
+<h2 id="running-them-by-hand">Running them by hand</h2>
+<p>Work through a signature left to right and the result is never surprising.</p>
+<p><strong>One input.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">you write   fn trim(text: &amp;str) -&gt; &amp;str
+rule 1      fn trim&lt;&#x27;a&gt;(text: &amp;&#x27;a str) -&gt; &amp;str
+rule 2      fn trim&lt;&#x27;a&gt;(text: &amp;&#x27;a str) -&gt; &amp;&#x27;a str      ✓ settled</code></pre></figure>
+<p><strong>A method.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">you write   fn name(&amp;self) -&gt; &amp;str
+rule 1      fn name&lt;&#x27;a&gt;(&amp;&#x27;a self) -&gt; &amp;str
+rule 3      fn name&lt;&#x27;a&gt;(&amp;&#x27;a self) -&gt; &amp;&#x27;a str           ✓ settled</code></pre></figure>
+<p><strong>Two inputs, no self.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">you write   fn longest(l: &amp;str, r: &amp;str) -&gt; &amp;str
+rule 1      fn longest&lt;&#x27;a, &#x27;b&gt;(l: &amp;&#x27;a str, r: &amp;&#x27;b str) -&gt; &amp;str
+rule 2      does not apply — there are two input lifetimes
+rule 3      does not apply — no self
+                                                        ✗ E0106</code></pre></figure>
+<p>The third one is the error from the previous page, and now you can predict it.</p>
+<h2 id="what-is-covered">What is covered</h2>
+<p>In practice the rules cover nearly everything.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Document</span> {
+    title: <span class="hljs-type">String</span>,
+    body: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Document</span> {
+    <span class="hljs-comment">// Rule 3: output borrows from &amp;self.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">title</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+        &amp;<span class="hljs-keyword">self</span>.title
+    }
+
+    <span class="hljs-comment">// Rule 3 again, even with an extra reference parameter.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">section</span>(&amp;<span class="hljs-keyword">self</span>, _marker: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+        &amp;<span class="hljs-keyword">self</span>.body
+    }
+}
+
+<span class="hljs-comment">// Rule 2: one input lifetime.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">shout</span>(text: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+    text.<span class="hljs-title function_ invoke__">to_uppercase</span>()
+}
+
+<span class="hljs-comment">// No output reference at all — nothing to settle.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">length</span>(text: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">usize</span> {
+    text.<span class="hljs-title function_ invoke__">len</span>()
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">doc</span> = Document {
+        title: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;nightly report&quot;</span>),
+        body: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;all green&quot;</span>),
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, doc.<span class="hljs-title function_ invoke__">title</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, doc.<span class="hljs-title function_ invoke__">section</span>(<span class="hljs-string">&quot;body&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">shout</span>(doc.<span class="hljs-title function_ invoke__">title</span>()));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">length</span>(doc.<span class="hljs-title function_ invoke__">title</span>()));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>nightly report
+all green
+NIGHTLY REPORT
+14</pre></div>
+<p>Four signatures, no annotations, and none of them ambiguous.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Signature shape</th>
+<th>Settled by</th>
+<th>Annotation needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fn f(a: &amp;T) -&gt; &amp;U</code></td>
+<td>rule 2</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>fn f(&amp;self) -&gt; &amp;U</code></td>
+<td>rule 3</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>fn f(&amp;self, b: &amp;T) -&gt; &amp;U</code></td>
+<td>rule 3</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>fn f(a: &amp;T) -&gt; Owned</code></td>
+<td>nothing to settle</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>fn f(a: &amp;T, b: &amp;T) -&gt; &amp;U</code></td>
+<td>nothing</td>
+<td><strong>yes</strong></td>
+</tr>
+<tr>
+<td><code>struct S { f: &amp;T }</code></td>
+<td>rules do not apply</td>
+<td><strong>yes</strong></td>
+</tr>
+</tbody>
+</table></div><h2 id="where-rule-3-is-too-generous">Where rule 3 is too generous</h2>
+<p>Rule 3 is a convenience that is occasionally wrong — not unsafe, but more
+restrictive than you meant.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">struct Finder {
+    prefix: String,
+}
+
+impl Finder {
+    // Elision ties the output to &amp;self, NOT to `haystack`.
+    fn find_in(&amp;self, haystack: &amp;str) -&gt; &amp;str {
+        &amp;haystack[..self.prefix.len()]
+    }
+}
+
+fn main() {
+    let finder = Finder { prefix: String::from(&quot;abc&quot;) };
+    println!(&quot;{}&quot;, finder.find_in(&quot;abcdef&quot;));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error: lifetime may not live long enough
+ --&gt; main.rs:8:9
+  |
+7 |     fn find_in(&amp;self, haystack: &amp;str) -&gt; &amp;str {
+  |                -                - let&#39;s call the lifetime of this reference `&#39;1`
+  |                |
+  |                let&#39;s call the lifetime of this reference `&#39;2`
+8 |         &amp;haystack[..self.prefix.len()]
+  |         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ method was supposed to return data with lifetime `&#39;2` but it is returning data with lifetime `&#39;1`
+  |
+help: consider introducing a named lifetime parameter and update trait if needed
+  |
+7 |     fn find_in&lt;&#39;a&gt;(&amp;self, haystack: &amp;&#39;a str) -&gt; &amp;&#39;a str {
+  |               ++++                   ++          ++
+
+error: aborting due to 1 previous error</pre></div>
+<p>The body returns a slice of <code>haystack</code>, but rule 3 already promised the output
+borrows from <code>self</code>. The two disagree, so it does not compile.</p>
+<p>Notice there is <strong>no error code</strong> on that one. Region errors from the borrow
+checker often carry none, which also means <code>rustc --explain</code> has nothing to
+offer. The <code>'1</code> and <code>'2</code> labels are the compiler naming the two lifetimes it
+invented under rule 1, so it can tell you which one it expected.</p>
+<p>Say what you meant:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Finder</span> {
+    prefix: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Finder</span> {
+    <span class="hljs-comment">// Tie the output to `haystack`, where it actually comes from.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">find_in</span>&lt;<span class="hljs-symbol">&#x27;h</span>&gt;(&amp;<span class="hljs-keyword">self</span>, haystack: &amp;<span class="hljs-symbol">&#x27;h</span> <span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;h</span> <span class="hljs-type">str</span> {
+        &amp;haystack[..<span class="hljs-keyword">self</span>.prefix.<span class="hljs-title function_ invoke__">len</span>()]
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">finder</span> = Finder { prefix: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;abc&quot;</span>) };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, finder.<span class="hljs-title function_ invoke__">find_in</span>(<span class="hljs-string">&quot;abcdef&quot;</span>));
+
+    <span class="hljs-comment">// And because the result is tied to the argument, not to the Finder,</span>
+    <span class="hljs-comment">// this is fine even after the Finder is gone.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">found</span> = {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">temporary</span> = Finder { prefix: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;ab&quot;</span>) };
+        temporary.<span class="hljs-title function_ invoke__">find_in</span>(<span class="hljs-string">&quot;abcdef&quot;</span>)
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{found}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>abc
+ab</pre></div>
+<p>That last block is the payoff. The explicit <code>'h</code> lets the result outlive the
+<code>Finder</code>, which rule 3's version would have forbidden.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is the one place elision regularly needs overriding: a method whose
+output borrows from a <strong>parameter</strong> rather than from <code>self</code>. The rule is not
+wrong — it is a default, and defaults are sometimes not what you meant.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Elision is <strong>not inference</strong>. Nothing is deduced from the function body.</p>
+<p>That distinction matters, and it is why the rules can be so simple:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Looks at the body</th>
+<th>Can surprise you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Type inference</td>
+<td>yes</td>
+<td>occasionally</td>
+</tr>
+<tr>
+<td><strong>Lifetime elision</strong></td>
+<td><strong>no</strong></td>
+<td>no — the rules are fixed</td>
+</tr>
+</tbody>
+</table></div><p>Because elision is purely syntactic, two things follow.</p>
+<p><strong>A signature means exactly one thing.</strong> You can read any Rust signature and
+know the lifetimes without seeing the implementation. So can the compiler, and
+so can every caller.</p>
+<p><strong>Changing a body can never change a signature.</strong> Rewriting <code>first_word</code> to
+return <code>&amp;text[..1]</code> instead of <code>&amp;text[..at]</code> cannot alter what callers are
+allowed to do, because the lifetime came from the signature, not the body.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>If you cannot tell what the compiler inferred, delete the annotation and read
+the error. It names the lifetime it expected, which is a direct readout of
+what the rules produced.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting elision to read the body</td>
+<td>you are surprised by E0106</td>
+<td>it is syntactic; it never looks inside</td>
+</tr>
+<tr>
+<td>Assuming two input references will work out</td>
+<td>E0106 on the output</td>
+<td>name the lifetime the output borrows from</td>
+</tr>
+<tr>
+<td>Letting rule 3 tie an output to <code>self</code> by accident</td>
+<td>the result cannot outlive the receiver</td>
+<td>annotate the parameter it really borrows from</td>
+</tr>
+<tr>
+<td>Annotating a struct's reference field as elided</td>
+<td>structs are not covered</td>
+<td>always name a struct's lifetime</td>
+</tr>
+<tr>
+<td>Adding <code>'a</code> to a function with no output reference</td>
+<td>noise, and a harder signature to read</td>
+<td>nothing to settle, so write nothing</td>
+</tr>
+<tr>
+<td>Writing <code>'static</code> when rule 2 would have worked</td>
+<td>callers must now pass immortal data</td>
+<td>leave it elided</td>
+</tr>
+<tr>
+<td>Believing elision changes behaviour</td>
+<td>you look for run-time differences</td>
+<td>it is shorthand; the compiled result is identical</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Predict the elided signature, then make the compiler confirm it.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Buffer</span> {
+    data: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Buffer</span> {
+    <span class="hljs-comment">// Rule 3 → fn head&lt;&#x27;a&gt;(&amp;&#x27;a self) -&gt; &amp;&#x27;a str</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">head</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+        &amp;<span class="hljs-keyword">self</span>.data[..<span class="hljs-number">3</span>]
+    }
+
+    <span class="hljs-comment">// Rule 3 → the output borrows from self, and `extra` is independent.</span>
+    <span class="hljs-comment">// That is correct here: the result IS from self.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">with_note</span>(&amp;<span class="hljs-keyword">self</span>, extra: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">_</span> = extra;
+        &amp;<span class="hljs-keyword">self</span>.data
+    }
+
+    <span class="hljs-comment">// Written out, because the output comes from the PARAMETER.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">echo</span>&lt;<span class="hljs-symbol">&#x27;p</span>&gt;(&amp;<span class="hljs-keyword">self</span>, phrase: &amp;<span class="hljs-symbol">&#x27;p</span> <span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;p</span> <span class="hljs-type">str</span> {
+        phrase
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">buffer</span> = Buffer { data: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy finished&quot;</span>) };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, buffer.<span class="hljs-title function_ invoke__">head</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, buffer.<span class="hljs-title function_ invoke__">with_note</span>(<span class="hljs-string">&quot;ignored&quot;</span>));
+
+    <span class="hljs-comment">// Tied to the argument, so it outlives the Buffer it came from.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">echoed</span> = {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">temporary</span> = Buffer { data: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;gone soon&quot;</span>) };
+        temporary.<span class="hljs-title function_ invoke__">echo</span>(<span class="hljs-string">&quot;survives&quot;</span>)
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{echoed}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>dep
+deploy finished
+survives</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>head</code> and <code>with_note</code> leave it elided.</strong> Both really do return something
+borrowed from <code>self</code>, so rule 3 gives the right answer.</li>
+<li><strong><code>echo</code> names <code>'p</code>.</strong> Its result comes from the parameter, so rule 3's
+default would have been wrong — not unsafe, just needlessly tight.</li>
+<li><strong>The inner block proves the difference.</strong> <code>echoed</code> outlives the <code>Buffer</code>
+that produced it, which is only legal because the lifetime was written out.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Elision fills in lifetimes by three fixed rules: fresh lifetime per parameter, one input lifetime goes to every output, and <code>self</code> wins when present.</li>
+<li>The rules are applied in order, and rule 3 beats rule 2.</li>
+<li>They are <strong>syntactic</strong>: nothing is inferred from the function body, ever.</li>
+<li>If the rules leave an output unassigned, you get E0106 instead of a guess.</li>
+<li>They cover one-reference functions and <code>&amp;self</code> methods, which is most real code.</li>
+<li>Override rule 3 when a method's output borrows from a parameter rather than from <code>self</code>.</li>
+<li>Structs are never covered. A reference field always names its lifetime.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why do most functions need no lifetime annotations?</summary><p>Because the three elision rules cover the common shapes — one reference in, or a method taking self. Those are the majority of real signatures, so the annotation is usually redundant.</p></details><details class="faq__item"><summary>Are the elision rules a guess?</summary><p>No. They are fixed, published rules applied mechanically. When they do not determine an answer the compiler stops and asks, rather than picking something plausible.</p></details><details class="faq__item"><summary>Does elision ever produce the wrong lifetime?</summary><p>It can produce one that is correct but more restrictive than you wanted, usually by tying an output to self when you meant to tie it to another parameter. Writing the annotation explicitly overrides it.</p></details><details class="faq__item"><summary>Do the rules apply to structs?</summary><p>No. A struct holding a reference must always name its lifetime. Elision applies to function and method signatures only.</p></details><details class="faq__item"><summary>How do I see what the compiler inferred?</summary><p>Apply the three rules by hand, or remove an annotation and read the error. The compiler names the lifetime it expected, which tells you what it had inferred.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Lifetime%20elision">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/why-lifetimes-exist/"><span>← Previous</span><strong>Why lifetimes exist</strong></a><a class="pn pn--next" href="/rust/when-you-must-annotate/"><span>Next lesson →</span><strong>When you must annotate</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-three-rules">The three rules</a><a class="toc__link" href="#running-them-by-hand">Running them by hand</a><a class="toc__link" href="#what-is-covered">What is covered</a><a class="toc__link" href="#where-rule-3-is-too-generous">Where rule 3 is too generous</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Lifetime elision"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#webpage","url":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/","name":"Lifetime elision","description":"The three rules that let you leave lifetimes out, how to apply them by hand to any signature, and the one case where they deliberately give up.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Lifetime elision","item":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#faq-1","name":"Why do most functions need no lifetime annotations?","acceptedAnswer":{"@type":"Answer","text":"Because the three elision rules cover the common shapes — one reference in, or a method taking self. Those are the majority of real signatures, so the annotation is usually redundant."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#faq-2","name":"Are the elision rules a guess?","acceptedAnswer":{"@type":"Answer","text":"No. They are fixed, published rules applied mechanically. When they do not determine an answer the compiler stops and asks, rather than picking something plausible."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#faq-3","name":"Does elision ever produce the wrong lifetime?","acceptedAnswer":{"@type":"Answer","text":"It can produce one that is correct but more restrictive than you wanted, usually by tying an output to self when you meant to tie it to another parameter. Writing the annotation explicitly overrides it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#faq-4","name":"Do the rules apply to structs?","acceptedAnswer":{"@type":"Answer","text":"No. A struct holding a reference must always name its lifetime. Elision applies to function and method signatures only."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/lifetime-elision/#faq-5","name":"How do I see what the compiler inferred?","acceptedAnswer":{"@type":"Answer","text":"Apply the three rules by hand, or remove an annotation and read the error. The compiler names the lifetime it expected, which tells you what it had inferred."}}]}]}</script>
+</body>
+</html>

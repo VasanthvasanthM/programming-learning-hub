@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>When you must annotate · Learn Hub</title>
+    <meta name="description" content="The four situations that need a written lifetime, how a struct holding a reference works, and why adding &#39;static to silence an error is almost always wrong." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="When you must annotate" />
+    <meta property="og:description" content="The four situations that need a written lifetime, how a struct holding a reference works, and why adding &#39;static to silence an error is almost always wrong." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">7 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li class="is-current"><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">When you must annotate</span></nav><h1>When you must annotate</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Four situations need a written lifetime: two or more input references where one is returned, a struct that holds a reference, the impl block for such a struct, and anywhere you genuinely mean &#39;static. Everything else is covered by elision.</p></div>
+<div class="prose"><p>Four situations need a written lifetime. Everything else, elision covers.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">// 1. Two input references, one of them returned.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">longest</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt;(left: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>, right: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span> {
+    <span class="hljs-keyword">if</span> left.<span class="hljs-title function_ invoke__">len</span>() &gt; right.<span class="hljs-title function_ invoke__">len</span>() { left } <span class="hljs-keyword">else</span> { right }
+}
+
+<span class="hljs-comment">// 2. A struct that holds a reference.</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Excerpt</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt; {
+    text: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>,
+}
+
+<span class="hljs-comment">// 3. The impl block for that struct.</span>
+<span class="hljs-keyword">impl</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt; Excerpt&lt;<span class="hljs-symbol">&#x27;a</span>&gt; {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">text</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+        <span class="hljs-keyword">self</span>.text
+    }
+}
+
+<span class="hljs-comment">// 4. Where you genuinely mean &quot;for the whole program&quot;.</span>
+<span class="hljs-keyword">const</span> BANNER: &amp;<span class="hljs-symbol">&#x27;static</span> <span class="hljs-type">str</span> = <span class="hljs-string">&quot;deploy tool&quot;</span>;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">first</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">longest</span>(&amp;first, <span class="hljs-string">&quot;rollback&quot;</span>));
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">source</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;all checks green&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">excerpt</span> = Excerpt { text: &amp;source[..<span class="hljs-number">3</span>] };
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, excerpt.<span class="hljs-title function_ invoke__">text</span>());
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{BANNER}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>rollback
+all
+deploy tool</pre></div>
+<p>On this page you will learn:</p>
+<ul>
+<li>how a struct that borrows is declared and bounded</li>
+<li>why <code>impl</code> names the lifetime twice</li>
+<li>what <code>'static</code> really requires</li>
+<li>when to own instead of borrow</li>
+</ul>
+<h2 id="a-struct-that-holds-a-reference">A struct that holds a reference</h2>
+<p>A struct with a reference field <strong>borrows</strong>, so it must say what from.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">struct Excerpt {
+    text: &amp;str,
+}
+
+fn main() {
+    let source = String::from(&quot;all checks green&quot;);
+    let excerpt = Excerpt { text: &amp;source[..3] };
+    println!(&quot;{}&quot;, excerpt.text);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0106]: missing lifetime specifier
+ --&gt; main.rs:2:11
+  |
+2 |     text: &amp;str,
+  |           ^ expected named lifetime parameter
+  |
+help: consider introducing a named lifetime parameter
+  |
+1 ~ struct Excerpt&lt;&#39;a&gt; {
+2 ~     text: &amp;&#39;a str,
+  |
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0106`.</pre></div>
+<p>Elision does not apply to structs, ever. The declaration must carry the
+parameter:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Excerpt</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt; {
+    text: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">source</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;all checks green&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">excerpt</span> = Excerpt { text: &amp;source[..<span class="hljs-number">10</span>] };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, excerpt.text);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;the source is still here: {source}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>all checks
+the source is still here: all checks green</pre></div>
+<p>The annotation means: <strong>an <code>Excerpt&lt;'a&gt;</code> may not outlive the <code>'a</code> it borrowed
+from.</strong> The compiler now enforces exactly that:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">struct Excerpt&lt;&#39;a&gt; {
+    text: &amp;&#39;a str,
+}
+
+fn main() {
+    let excerpt;
+
+    {
+        let source = String::from(&quot;all checks green&quot;);
+        excerpt = Excerpt { text: &amp;source[..10] };
+    }
+
+    println!(&quot;{}&quot;, excerpt.text);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0597]: `source` does not live long enough
+  --&gt; main.rs:10:36
+   |
+ 9 |         let source = String::from(&quot;all checks green&quot;);
+   |             ------ binding `source` declared here
+10 |         excerpt = Excerpt { text: &amp;source[..10] };
+   |                                    ^^^^^^ borrowed value does not live long enough
+11 |     }
+   |     - `source` dropped here while still borrowed
+12 |
+13 |     println!(&quot;{}&quot;, excerpt.text);
+   |                    ------------ borrow later used here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0597`.</pre></div>
+<p>Without the lifetime parameter there would be nothing to check. With it, the
+struct is as safe as the reference inside it.</p>
+<h2 id="why-impl-names-it-twice">Why impl names it twice</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">impl&lt;&#x27;a&gt; Excerpt&lt;&#x27;a&gt; {
+     ^^^^          ^^^^
+     declares      uses it, because the type is Excerpt&lt;&#x27;a&gt;</code></pre></figure>
+<p>The first is a declaration, exactly like <code>impl&lt;T&gt; Wrapper&lt;T&gt;</code>. The second is
+the type being implemented, which happens to be generic over a lifetime.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Excerpt</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt; {
+    text: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>,
+}
+
+<span class="hljs-keyword">impl</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt; Excerpt&lt;<span class="hljs-symbol">&#x27;a</span>&gt; {
+    <span class="hljs-comment">// Rule 3 applies inside, so these need nothing.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">len</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">usize</span> {
+        <span class="hljs-keyword">self</span>.text.<span class="hljs-title function_ invoke__">len</span>()
+    }
+
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">shout</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-keyword">self</span>.text.<span class="hljs-title function_ invoke__">to_uppercase</span>()
+    }
+
+    <span class="hljs-comment">// Returning the borrowed text with ITS lifetime, not self&#x27;s.</span>
+    <span class="hljs-comment">// This outlives &amp;self, which is what makes it worth writing.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">into_text</span>(<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span> {
+        <span class="hljs-keyword">self</span>.text
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">source</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;all checks green&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span> = {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">excerpt</span> = Excerpt { text: &amp;source[..<span class="hljs-number">10</span>] };
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} characters&quot;</span>, excerpt.<span class="hljs-title function_ invoke__">len</span>());
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, excerpt.<span class="hljs-title function_ invoke__">shout</span>());
+        excerpt.<span class="hljs-title function_ invoke__">into_text</span>()
+    };
+
+    <span class="hljs-comment">// The Excerpt is gone; the borrow of `source` is not.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{text}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>10 characters
+ALL CHECKS
+all checks</pre></div>
+<p><code>into_text</code> is the interesting one. It returns <code>&amp;'a str</code> — the lifetime of the
+<strong>borrowed data</strong>, not of <code>self</code> — so the result survives the struct.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is the pattern behind iterator and parser types throughout the standard
+library. The handle is temporary; the data it points at is not.</p>
+</div>
+<h2 id="what-static-really-means">What 'static really means</h2>
+<p><code>'static</code> means <strong>valid for the entire run of the program</strong>. Not &quot;long&quot;, not
+&quot;global&quot; — the whole program.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// A literal lives in the binary, so it is &#x27;static.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">literal</span>: &amp;<span class="hljs-symbol">&#x27;static</span> <span class="hljs-type">str</span> = <span class="hljs-string">&quot;deploy tool&quot;</span>;
+
+    <span class="hljs-comment">// This is NOT &#x27;static: it is owned, on the heap, and dropped at the brace.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">owned</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy tool&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{literal} / {owned}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">needs_static</span>(<span class="hljs-string">&quot;compiled in&quot;</span>));
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">needs_static</span>(text: &amp;<span class="hljs-symbol">&#x27;static</span> <span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">usize</span> {
+    text.<span class="hljs-title function_ invoke__">len</span>()
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deploy tool / deploy tool
+11</pre></div>
+<p>Now the trap. <code>'static</code> on a parameter looks like a fix and is a demand:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let runtime_value = String::from(&quot;built at run time&quot;);
+
+    println!(&quot;{}&quot;, needs_static(&amp;runtime_value));
+}
+
+fn needs_static(text: &amp;&#39;static str) -&gt; usize {
+    text.len()
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0597]: `runtime_value` does not live long enough
+ --&gt; main.rs:4:33
+  |
+2 |     let runtime_value = String::from(&quot;built at run time&quot;);
+  |         ------------- binding `runtime_value` declared here
+3 |
+4 |     println!(&quot;{}&quot;, needs_static(&amp;runtime_value));
+  |                    -------------^^^^^^^^^^^^^^-
+  |                    |            |
+  |                    |            borrowed value does not live long enough
+  |                    argument requires that `runtime_value` is borrowed for `&#39;static`
+5 | }
+  | - `runtime_value` dropped here while still borrowed
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0597`.</pre></div>
+<p>The function compiles perfectly. The <strong>caller</strong> is now impossible to satisfy
+with anything computed at run time.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>If adding <code>'static</code> made an error go away, check where it went. Nine times out
+of ten it moved to the call site, and the real fix was to tie the output to
+the right input.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>You wrote</th>
+<th>You are requiring</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;str</code></td>
+<td>any reference, for as long as the call needs</td>
+</tr>
+<tr>
+<td><code>&amp;'a str</code></td>
+<td>a reference tied to something else in the signature</td>
+</tr>
+<tr>
+<td><code>&amp;'static str</code></td>
+<td>a literal, a leak, or something else immortal</td>
+</tr>
+<tr>
+<td><code>T: 'static</code></td>
+<td>a type containing no short-lived references — <em>not</em> the same thing</td>
+</tr>
+</tbody>
+</table></div><p>The last row surprises people. <code>T: 'static</code> is satisfied by <code>String</code>,
+<code>Vec&lt;u8&gt;</code> and any owned type, because owning nothing borrowed means nothing can
+dangle.</p>
+<h2 id="own-it-instead">Own it instead</h2>
+<p>The best fix for a lifetime problem is often to not have a reference.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">// Borrowing: zero copies, and a lifetime parameter to carry everywhere.</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Borrowed</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt; {
+    name: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>,
+}
+
+<span class="hljs-comment">// Owning: one allocation, and no lifetime at all.</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Owned</span> {
+    name: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">owned</span> = {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">source</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;temporary source&quot;</span>);
+        <span class="hljs-comment">// Copies the text, so it outlives `source`.</span>
+        Owned { name: source.<span class="hljs-title function_ invoke__">clone</span>() }
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, owned.name);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">source</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;kept alive deliberately&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">borrowed</span> = Borrowed { name: &amp;source };
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, borrowed.name);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>temporary source
+kept alive deliberately</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Allocation</th>
+<th>Lifetime parameter</th>
+<th>Can outlive its source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>String</code> field</td>
+<td>one, on creation</td>
+<td>none</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>&amp;'a str</code> field</td>
+<td>none</td>
+<td><strong>on the struct, its impls, and everything holding it</strong></td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Start with owned fields. Add a borrowing variant when profiling says the copy
+matters, or when the type is genuinely a short-lived view — a parser, an
+iterator, an excerpt. A lifetime parameter is contagious: everything that holds
+your struct inherits it.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Everything on this page is one rule applied consistently: <strong>a reference may not
+outlive what it points at.</strong></p>
+<p>A struct containing a reference is a reference, as far as that rule is
+concerned. So it needs the same machinery:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">&amp;&#x27;a str                 cannot outlive &#x27;a
+Excerpt&lt;&#x27;a&gt;             cannot outlive &#x27;a, because it contains one
+Vec&lt;Excerpt&lt;&#x27;a&gt;&gt;        cannot outlive &#x27;a, because it contains those</code></pre></figure>
+<p>The parameter propagates upward through every type that holds it. That is why
+<code>'static</code> sits at the top: a type with no borrowed parts has no constraint to
+propagate, so it satisfies <code>T: 'static</code> trivially.</p>
+<p>And the four situations on this page are exactly the four places the compiler
+cannot work it out from local information:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Situation</th>
+<th>Missing information</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>two input references, one returned</td>
+<td>which one the output came from</td>
+</tr>
+<tr>
+<td>a struct field</td>
+<td>what the struct borrows from</td>
+</tr>
+<tr>
+<td>the <code>impl</code> block</td>
+<td>the parameter the type was declared with</td>
+</tr>
+<tr>
+<td><code>'static</code></td>
+<td>that you meant the whole program</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>There is no fifth case hiding. If you are annotating somewhere else, elision
+would almost certainly have handled it — and a redundant annotation makes a
+signature harder to read while over-constraining your callers.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A reference field with no lifetime</td>
+<td>E0106 on the struct</td>
+<td>declare <code>struct S&lt;'a&gt;</code> and use <code>&amp;'a T</code></td>
+</tr>
+<tr>
+<td>Writing <code>impl Excerpt&lt;'a&gt;</code> without <code>impl&lt;'a&gt;</code></td>
+<td>undeclared lifetime</td>
+<td><code>impl&lt;'a&gt; Excerpt&lt;'a&gt;</code></td>
+</tr>
+<tr>
+<td>Adding <code>'static</code> to silence an error</td>
+<td>the error reappears at the call site</td>
+<td>tie the output to the right input</td>
+</tr>
+<tr>
+<td>Storing <code>&amp;str</code> to avoid an allocation</td>
+<td>a lifetime parameter spreads through the codebase</td>
+<td>store <code>String</code> until profiling says otherwise</td>
+</tr>
+<tr>
+<td>Returning <code>&amp;self</code>-lifetime data that should outlive <code>self</code></td>
+<td>the result dies with the handle</td>
+<td>return <code>&amp;'a T</code>, the borrowed data's lifetime</td>
+</tr>
+<tr>
+<td>Reading <code>T: 'static</code> as &quot;must be a literal&quot;</td>
+<td>you avoid a perfectly good bound</td>
+<td>owned types satisfy it</td>
+</tr>
+<tr>
+<td>Annotating signatures elision already covers</td>
+<td>noisy, and over-constrains callers</td>
+<td>remove it and see if it still compiles</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Build a view type over borrowed text, then a method whose result outlives it.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Field</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt; {
+    key: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>,
+    value: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>,
+}
+
+<span class="hljs-keyword">impl</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt; Field&lt;<span class="hljs-symbol">&#x27;a</span>&gt; {
+    <span class="hljs-comment">// Parses &quot;key=value&quot; without copying either half.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">parse</span>(line: &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;Field&lt;<span class="hljs-symbol">&#x27;a</span>&gt;&gt; {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">at</span> = line.<span class="hljs-title function_ invoke__">find</span>(<span class="hljs-string">&#x27;=&#x27;</span>)?;
+        <span class="hljs-title function_ invoke__">Some</span>(Field {
+            key: &amp;line[..at],
+            value: &amp;line[at + <span class="hljs-number">1</span>..],
+        })
+    }
+
+    <span class="hljs-comment">// Tied to &#x27;a, not to &amp;self, so the result outlives the Field.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">value</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span> {
+        <span class="hljs-keyword">self</span>.value
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">config</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;region=europe-west1&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">value</span> = {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">field</span> = Field::<span class="hljs-title function_ invoke__">parse</span>(&amp;config).<span class="hljs-title function_ invoke__">unwrap</span>();
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;key is {}&quot;</span>, field.key);
+        field.<span class="hljs-title function_ invoke__">value</span>()
+    };
+
+    <span class="hljs-comment">// The Field is gone. The borrow of `config` is still valid.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;value is {value}&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;original untouched: {config}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>key is region
+value is europe-west1
+original untouched: region=europe-west1</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>parse</code> takes <code>&amp;'a str</code> and returns <code>Field&lt;'a&gt;</code>.</strong> Both halves borrow from
+the same line, so one lifetime covers the whole type.</li>
+<li><strong><code>value</code> returns <code>&amp;'a str</code>, not <code>&amp;str</code>.</strong> Elision would have given it
+<code>&amp;self</code>'s lifetime, and the result would have died with the <code>Field</code>.</li>
+<li><strong>Nothing is copied.</strong> Two slices into <code>config</code>, four words in total, and the
+compiler guarantees <code>config</code> outlives them.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Four situations need an annotation: two input references with one returned, a struct field, that struct's <code>impl</code>, and a genuine <code>'static</code>.</li>
+<li>Elision never applies to structs. A reference field always names its lifetime.</li>
+<li><code>impl&lt;'a&gt; Excerpt&lt;'a&gt;</code> declares then uses — the same shape as <code>impl&lt;T&gt; Wrapper&lt;T&gt;</code>.</li>
+<li><code>'static</code> means the whole program. On a parameter it is a demand on every caller, not a fix.</li>
+<li><code>T: 'static</code> is satisfied by any owned type, including <code>String</code> and <code>Vec&lt;T&gt;</code>.</li>
+<li>Return <code>&amp;'a T</code> rather than <code>&amp;self</code>-lifetime data when the result should outlive the handle.</li>
+<li>Prefer owned fields. A lifetime parameter spreads to everything that holds your type.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>When does a struct need a lifetime parameter?</summary><p>Whenever any field is a reference. The struct borrows, so it must declare what it borrows from, and the compiler then stops it outliving that data.</p></details><details class="faq__item"><summary>Should I store a String or a &amp;str in a struct?</summary><p>Store a String unless you have a reason not to. Owning avoids the lifetime parameter entirely, and the cost is one allocation. Borrow only when copying would be genuinely wasteful.</p></details><details class="faq__item"><summary>What does &#39;static actually mean?</summary><p>Valid for the entire run of the program. String literals are &#39;static because they live in the binary. It is a very strong requirement, not a way to make an error go away.</p></details><details class="faq__item"><summary>Why does adding &#39;static fix my error?</summary><p>It usually does not fix it, it moves it. The function now compiles and every caller must supply immortal data instead, so the error reappears at the call site.</p></details><details class="faq__item"><summary>Why does impl need the lifetime written twice?</summary><p>Because impl declares the parameter and the type uses it. The first is a declaration, like a generic parameter, and the second is the type being implemented.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20When%20you%20must%20annotate">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/lifetime-elision/"><span>← Previous</span><strong>Lifetime elision</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#a-struct-that-holds-a-reference">A struct that holds a reference</a><a class="toc__link" href="#why-impl-names-it-twice">Why impl names it twice</a><a class="toc__link" href="#what-static-really-means">What &#39;static really means</a><a class="toc__link" href="#own-it-instead">Own it instead</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"When you must annotate"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#webpage","url":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/","name":"When you must annotate","description":"The four situations that need a written lifetime, how a struct holding a reference works, and why adding 'static to silence an error is almost always wrong.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"When you must annotate","item":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#faq-1","name":"When does a struct need a lifetime parameter?","acceptedAnswer":{"@type":"Answer","text":"Whenever any field is a reference. The struct borrows, so it must declare what it borrows from, and the compiler then stops it outliving that data."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#faq-2","name":"Should I store a String or a &str in a struct?","acceptedAnswer":{"@type":"Answer","text":"Store a String unless you have a reason not to. Owning avoids the lifetime parameter entirely, and the cost is one allocation. Borrow only when copying would be genuinely wasteful."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#faq-3","name":"What does 'static actually mean?","acceptedAnswer":{"@type":"Answer","text":"Valid for the entire run of the program. String literals are 'static because they live in the binary. It is a very strong requirement, not a way to make an error go away."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#faq-4","name":"Why does adding 'static fix my error?","acceptedAnswer":{"@type":"Answer","text":"It usually does not fix it, it moves it. The function now compiles and every caller must supply immortal data instead, so the error reappears at the call site."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/when-you-must-annotate/#faq-5","name":"Why does impl need the lifetime written twice?","acceptedAnswer":{"@type":"Answer","text":"Because impl declares the parameter and the type uses it. The first is a declaration, like a generic parameter, and the second is the type being implemented."}}]}]}</script>
+</body>
+</html>
