@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mutable borrows · Learn Hub</title>
+    <meta name="description" content="What &amp;mut actually guarantees, why only one can exist at a time, when you need a star to write through one, and how to mutate every item in a collection." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/mutable-borrows/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Mutable borrows" />
+    <meta property="og:description" content="What &amp;mut actually guarantees, why only one can exist at a time, when you need a star to write through one, and how to mutate every item in a collection." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/mutable-borrows/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">4 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li class="is-current"><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Mutable borrows</span></nav><h1>Mutable borrows</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A mutable reference, written &amp;mut, lends a value for writing. Only one can exist at a time and no shared references may exist alongside it. That exclusivity is the guarantee — while you hold a &amp;mut, nothing else in the program can read or change the value.</p></div>
+<div class="prose"><p><code>&amp;mut value</code> lends it <strong>for writing</strong>, and promises nothing else can touch it
+meanwhile.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">note</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy&quot;</span>);
+
+    <span class="hljs-title function_ invoke__">finish</span>(&amp;<span class="hljs-keyword">mut</span> note);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{note}&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">finish</span>(text: &amp;<span class="hljs-keyword">mut</span> <span class="hljs-type">String</span>) {
+    text.<span class="hljs-title function_ invoke__">push_str</span>(<span class="hljs-string">&quot; finished&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deploy finished</pre></div>
+<p>The function wrote through the reference. <code>note</code> still belongs to <code>main</code>, and
+the change is visible there.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>what exclusivity actually guarantees</li>
+<li>why a second <code>&amp;mut</code> is refused</li>
+<li>when you need a <code>*</code> and when you do not</li>
+<li>how to change every item in a collection</li>
+</ul>
+<h2 id="exclusive-means-exclusive">Exclusive means exclusive</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">let</span> <span class="hljs-variable">r</span> = &amp;value;        <span class="hljs-comment">// shared.    Many allowed. Read only.</span>
+<span class="hljs-keyword">let</span> <span class="hljs-variable">m</span> = &amp;<span class="hljs-keyword">mut</span> value;    <span class="hljs-comment">// exclusive. One allowed.  Read and write.</span></code></pre></figure>
+<p>While a <code>&amp;mut</code> is alive, <strong>nothing else may read or write</strong> that value — not
+another <code>&amp;mut</code>, not a <code>&amp;</code>, and not the owner.</p>
+</div>
+<p>Two at once is refused:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let mut total = 10;
+
+    let a = &amp;mut total;
+    let b = &amp;mut total;
+
+    *a += 1;
+    *b += 1;
+
+    println!(&quot;{total}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0499]: cannot borrow `total` as mutable more than once at a time
+ --&gt; main.rs:5:13
+  |
+4 |     let a = &amp;mut total;
+  |             ---------- first mutable borrow occurs here
+5 |     let b = &amp;mut total;
+  |             ^^^^^^^^^^ second mutable borrow occurs here
+6 |
+7 |     *a += 1;
+  |     ------- first borrow later used here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0499`.</pre></div>
+<p>So is one of each:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let mut total = 10;
+
+    let reader = &amp;total;
+    let writer = &amp;mut total;
+
+    *writer += 1;
+
+    println!(&quot;{reader}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0502]: cannot borrow `total` as mutable because it is also borrowed as immutable
+ --&gt; main.rs:5:18
+  |
+4 |     let reader = &amp;total;
+  |                  ------ immutable borrow occurs here
+5 |     let writer = &amp;mut total;
+  |                  ^^^^^^^^^^ mutable borrow occurs here
+...
+9 |     println!(&quot;{reader}&quot;);
+  |                ------ immutable borrow later used here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0502`.</pre></div>
+<p>Read the second message carefully. It is not &quot;you may not write&quot;. It is
+&quot;you may not write <strong>while someone is reading</strong>&quot;.</p>
+<h2 id="one-after-another-is-fine">One after another is fine</h2>
+<p>The limit is on overlap, not on quantity.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">total</span> = <span class="hljs-number">10</span>;
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">a</span> = &amp;<span class="hljs-keyword">mut</span> total;
+    *a += <span class="hljs-number">1</span>;
+    <span class="hljs-comment">// `a` is finished here — its last use was the line above.</span>
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">b</span> = &amp;<span class="hljs-keyword">mut</span> total;
+    *b += <span class="hljs-number">10</span>;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{total}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>21</pre></div>
+<p>Two mutable borrows of the same value in one function, and it compiles. The
+first one's life ended before the second began.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>When you hit &quot;cannot borrow more than once&quot;, look for the <strong>last use</strong> of the
+first borrow before you reach for <code>clone</code>. Moving a <code>println!</code> up a few lines
+is often the whole fix.</p>
+</div>
+<h2 id="when-you-need-a-star">When you need a star</h2>
+<p><code>*</code> dereferences. You need it when you replace the whole value, and not when
+you reach inside it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">count</span> = <span class="hljs-number">1</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">label</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;box&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">items</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>];
+
+    <span class="hljs-title function_ invoke__">bump</span>(&amp;<span class="hljs-keyword">mut</span> count);
+    <span class="hljs-title function_ invoke__">tag</span>(&amp;<span class="hljs-keyword">mut</span> label);
+    <span class="hljs-title function_ invoke__">extend</span>(&amp;<span class="hljs-keyword">mut</span> items);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{count} {label} {items:?}&quot;</span>);
+}
+
+<span class="hljs-comment">// Replacing the whole value: the star is required.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">bump</span>(n: &amp;<span class="hljs-keyword">mut</span> <span class="hljs-type">i32</span>) {
+    *n += <span class="hljs-number">1</span>;
+}
+
+<span class="hljs-comment">// A method call: Rust dereferences for you.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">tag</span>(text: &amp;<span class="hljs-keyword">mut</span> <span class="hljs-type">String</span>) {
+    text.<span class="hljs-title function_ invoke__">push</span>(<span class="hljs-string">&#x27;!&#x27;</span>);
+}
+
+<span class="hljs-comment">// So does indexing.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">extend</span>(list: &amp;<span class="hljs-keyword">mut</span> <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">i32</span>&gt;) {
+    list.<span class="hljs-title function_ invoke__">push</span>(<span class="hljs-number">4</span>);
+    list[<span class="hljs-number">0</span>] = <span class="hljs-number">99</span>;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>2 box! [99, 2, 3, 4]</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What you are doing</th>
+<th>Star needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>*n += 1</code> — arithmetic on the value</td>
+<td><strong>yes</strong></td>
+</tr>
+<tr>
+<td><code>*n = 5</code> — replacing the value</td>
+<td><strong>yes</strong></td>
+</tr>
+<tr>
+<td><code>text.push('!')</code> — calling a method</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>list[0] = 99</code> — indexing</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>point.x = 3</code> — a field</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div><p>The rule behind the table: <strong>method calls and field access auto-dereference,
+operators do not.</strong></p>
+<h2 id="changing-every-item">Changing every item</h2>
+<p>A plain <code>for</code> loop over a collection moves it. You almost never want that.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">prices</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">100</span>, <span class="hljs-number">250</span>, <span class="hljs-number">300</span>];
+
+    <span class="hljs-comment">// `&amp;mut` in the loop header lends each item for writing.</span>
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">price</span> <span class="hljs-keyword">in</span> &amp;<span class="hljs-keyword">mut</span> prices {
+        *price += <span class="hljs-number">10</span>;
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{prices:?}&quot;</span>);
+
+    <span class="hljs-comment">// Equivalent, and clearer when you are chaining.</span>
+    prices.<span class="hljs-title function_ invoke__">iter_mut</span>().<span class="hljs-title function_ invoke__">for_each</span>(|price| *price *= <span class="hljs-number">2</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{prices:?}&quot;</span>);
+
+    <span class="hljs-comment">// The Vec was never moved, so it is still ours.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} items&quot;</span>, prices.<span class="hljs-title function_ invoke__">len</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[110, 260, 310]
+[220, 520, 620]
+3 items</pre></div>
+<p>Note the <code>*price</code> inside the loop. Each <code>price</code> is a <code>&amp;mut i32</code>, so writing to
+it needs the star.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Loop</th>
+<th>Each item is</th>
+<th>The collection afterwards</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>for x in &amp;items</code></td>
+<td><code>&amp;T</code> — read only</td>
+<td>still yours</td>
+</tr>
+<tr>
+<td><code>for x in &amp;mut items</code></td>
+<td><code>&amp;mut T</code> — writable</td>
+<td>still yours</td>
+</tr>
+<tr>
+<td><code>for x in items</code></td>
+<td><code>T</code> — owned</td>
+<td><strong>moved, and gone</strong></td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works">Why it works</h2>
+<p>Exclusivity is not a safety belt bolted on. It is the thing the whole language
+is built to be able to assume.</p>
+<p>While a <code>&amp;mut</code> exists, the compiler knows <strong>no other name can observe that
+value</strong>. Three large consequences follow.</p>
+<p><strong>1. Iterator invalidation cannot be written.</strong> <code>push</code> takes <code>&amp;mut self</code>. If
+any reference into the buffer is alive, <code>push</code> cannot be called, so a
+reallocation can never strand a reference.</p>
+<p><strong>2. Data races cannot be written.</strong> A race needs two accesses to one value,
+at least one a write, unsynchronised. A <code>&amp;mut</code> is the only way to write, and
+there can only be one, so the second access does not exist.</p>
+<p><strong>3. The optimiser gets a guarantee C cannot give it.</strong> Two pointers in C may
+alias, so the compiler must reload values it has already fetched. A <code>&amp;mut</code> is
+known not to alias, so it need not.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>What it buys</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>many <code>&amp;</code></td>
+<td>the value cannot change while read</td>
+</tr>
+<tr>
+<td>one <code>&amp;mut</code></td>
+<td>the value cannot be observed while written</td>
+</tr>
+<tr>
+<td>never both</td>
+<td>no race, no invalidation, no aliasing</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is why the rule is not &quot;one writer at a time, for tidiness&quot;. Relaxing it
+would cost thread safety, collection safety and optimisation at once. The
+three are the same rule seen from different sides.</p>
+</div>
+<p>And it is all compile time. A <code>&amp;mut</code> is one machine address, exactly like a
+<code>&amp;</code>. Nothing is checked while your program runs.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two <code>&amp;mut</code> to one value in scope together</td>
+<td>E0499, cannot borrow more than once</td>
+<td>end the first borrow before starting the second</td>
+</tr>
+<tr>
+<td>A <code>&amp;</code> and a <code>&amp;mut</code> overlapping</td>
+<td>E0502</td>
+<td>move the read before the write, or copy the value out</td>
+</tr>
+<tr>
+<td>Forgetting <code>*</code> in <code>*n += 1</code></td>
+<td>type error on the operator</td>
+<td>operators need the star; methods do not</td>
+</tr>
+<tr>
+<td>Writing <code>*text.push('x')</code></td>
+<td>the star is wrong there</td>
+<td>method calls dereference for you</td>
+</tr>
+<tr>
+<td><code>for x in items</code> when you meant to keep <code>items</code></td>
+<td>the collection is moved away</td>
+<td>use <code>&amp;items</code> or <code>&amp;mut items</code></td>
+</tr>
+<tr>
+<td><code>for x in &amp;items</code> when you meant to write</td>
+<td>cannot assign through a <code>&amp;</code></td>
+<td>use <code>&amp;mut items</code> and <code>*x</code></td>
+</tr>
+<tr>
+<td>Declaring <code>let value</code> and then taking <code>&amp;mut value</code></td>
+<td>the binding is not mutable</td>
+<td><code>let mut value</code></td>
+</tr>
+<tr>
+<td>Cloning to escape E0499</td>
+<td>compiles, allocates, and the writes go to the copy</td>
+<td>reorder instead — the change is usually two lines</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Normalise a list of records in place, without copying any of it.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Reading</span> {
+    label: <span class="hljs-type">String</span>,
+    value: <span class="hljs-type">i32</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">readings</span> = <span class="hljs-built_in">vec!</span>[
+        Reading { label: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;  North &quot;</span>), value: -<span class="hljs-number">4</span> },
+        Reading { label: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;South&quot;</span>), value: <span class="hljs-number">11</span> },
+        Reading { label: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot; East  &quot;</span>), value: -<span class="hljs-number">2</span> },
+    ];
+
+    <span class="hljs-title function_ invoke__">normalise</span>(&amp;<span class="hljs-keyword">mut</span> readings);
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">reading</span> <span class="hljs-keyword">in</span> &amp;readings {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}: {}&quot;</span>, reading.label, reading.value);
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} readings, still owned by main&quot;</span>, readings.<span class="hljs-title function_ invoke__">len</span>());
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">normalise</span>(readings: &amp;<span class="hljs-keyword">mut</span> <span class="hljs-type">Vec</span>&lt;Reading&gt;) {
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">reading</span> <span class="hljs-keyword">in</span> readings.<span class="hljs-title function_ invoke__">iter_mut</span>() {
+        <span class="hljs-comment">// A field through a &amp;mut: no star needed.</span>
+        reading.label = reading.label.<span class="hljs-title function_ invoke__">trim</span>().<span class="hljs-title function_ invoke__">to_uppercase</span>();
+
+        <span class="hljs-comment">// Clamp negatives to zero.</span>
+        <span class="hljs-keyword">if</span> reading.value &lt; <span class="hljs-number">0</span> {
+            reading.value = <span class="hljs-number">0</span>;
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>NORTH: 0
+SOUTH: 11
+EAST: 0
+3 readings, still owned by main</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>normalise</code> takes <code>&amp;mut Vec&lt;Reading&gt;</code>.</strong> It writes, so a shared reference
+is not enough — and it borrows rather than consuming, so <code>main</code> still owns
+the data afterwards.</li>
+<li><strong><code>iter_mut</code> lends each record.</strong> A plain <code>for reading in readings</code> would
+try to move records out of a borrowed <code>Vec</code>, which is refused.</li>
+<li><strong>The read loop comes after.</strong> <code>normalise</code>'s mutable borrow ends when it
+returns, so <code>&amp;readings</code> on the next line is allowed.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>&amp;mut</code> lends a value for writing, and guarantees nothing else can read or write it meanwhile.</li>
+<li>Only one <code>&amp;mut</code> at a time, and never alongside a <code>&amp;</code>.</li>
+<li>Sequential mutable borrows are fine — the limit is on overlap, not on count.</li>
+<li><code>*</code> is needed for operators and whole-value assignment, not for method calls or fields.</li>
+<li><code>for x in &amp;mut items</code> lends each item; <code>for x in items</code> moves the collection away.</li>
+<li>Exclusivity is what makes iterator invalidation and data races unwritable, and what lets the optimiser assume no aliasing.</li>
+<li>Reorder before you clone. Most &quot;borrowed more than once&quot; errors are a <code>println!</code> in the wrong place.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why can there be only one mutable borrow?</summary><p>Because exclusivity is the point. If a second reference existed, a write through one could invalidate what the other is doing, which is the definition of a data race and of iterator invalidation.</p></details><details class="faq__item"><summary>Do I need a star to write through a mutable reference?</summary><p>Only when you replace the whole value. Method calls and field access dereference automatically, so push_str works directly but assigning a new number needs the star.</p></details><details class="faq__item"><summary>Why does the compiler want let mut as well as &amp;mut?</summary><p>They say different things. let mut makes the binding itself changeable; &amp;mut lends it out for writing. A value you never declared mutable cannot be lent mutably.</p></details><details class="faq__item"><summary>How do I change every item in a Vec?</summary><p>Iterate with iter_mut, or write for item in &amp;mut collection. A plain for loop over the collection moves it, and one over a shared reference cannot write.</p></details><details class="faq__item"><summary>Can I take a mutable borrow of something I already borrowed?</summary><p>Not while the first borrow is still in use. Once its last use has passed the borrow is over and the mutable one is allowed, which is why reordering lines often fixes the error.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Mutable%20borrows">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/borrowing/"><span>← Previous</span><strong>Borrowing and references</strong></a><a class="pn pn--next" href="/rust/slices/"><span>Next lesson →</span><strong>Slices</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#exclusive-means-exclusive">Exclusive means exclusive</a><a class="toc__link" href="#one-after-another-is-fine">One after another is fine</a><a class="toc__link" href="#when-you-need-a-star">When you need a star</a><a class="toc__link" href="#changing-every-item">Changing every item</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Mutable borrows"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#webpage","url":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/","name":"Mutable borrows","description":"What &mut actually guarantees, why only one can exist at a time, when you need a star to write through one, and how to mutate every item in a collection.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Mutable borrows","item":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#faq-1","name":"Why can there be only one mutable borrow?","acceptedAnswer":{"@type":"Answer","text":"Because exclusivity is the point. If a second reference existed, a write through one could invalidate what the other is doing, which is the definition of a data race and of iterator invalidation."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#faq-2","name":"Do I need a star to write through a mutable reference?","acceptedAnswer":{"@type":"Answer","text":"Only when you replace the whole value. Method calls and field access dereference automatically, so push_str works directly but assigning a new number needs the star."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#faq-3","name":"Why does the compiler want let mut as well as &mut?","acceptedAnswer":{"@type":"Answer","text":"They say different things. let mut makes the binding itself changeable; &mut lends it out for writing. A value you never declared mutable cannot be lent mutably."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#faq-4","name":"How do I change every item in a Vec?","acceptedAnswer":{"@type":"Answer","text":"Iterate with iter_mut, or write for item in &mut collection. A plain for loop over the collection moves it, and one over a shared reference cannot write."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/mutable-borrows/#faq-5","name":"Can I take a mutable borrow of something I already borrowed?","acceptedAnswer":{"@type":"Answer","text":"Not while the first borrow is still in use. Once its last use has passed the borrow is over and the mutable one is allowed, which is why reordering lines often fixes the error."}}]}]}</script>
+</body>
+</html>

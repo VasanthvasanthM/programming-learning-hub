@@ -333,6 +333,17 @@ function normalise(text) {
       // the host triple, neither of which is a fact about the example.
       .replace(/[A-Za-z]:\/[^\s'"()]*\/\.rustup\/toolchains\/[^\s'"()]*/g, '<sysroot>')
       .replace(/\/[^\s'"()]*\/\.rustup\/toolchains\/[^\s'"()]*/g, '<sysroot>')
+      // The OS thread id in a panic header. Measured, not assumed: two
+      // consecutive runs of one binary printed
+      //   thread 'main' (5824) panicked at main.rs:7:27:
+      //   thread 'main' (19852) panicked at main.rs:7:27:
+      // The id is the operating system's, so it differs on every run and on
+      // every machine. It is masked rather than deleted, because a reader
+      // running the example DOES see a number there and should know that the
+      // one they get is theirs — the same reasoning k6-run.js applies to
+      // throughput rates. The thread NAME is kept: it is a fact about the
+      // program and the whole point on a page about spawning threads.
+      .replace(/^thread '([^']*)' \(\d+\) panicked at /gm, "thread '$1' (<tid>) panicked at ")
       // cargo's progress lines, for the pages that are actually about cargo.
       // The wall-clock figure moves on every run and the dependency count
       // moves whenever the registry does.
@@ -604,7 +615,12 @@ try {
   // example that passes once and fails forever afterwards.
   const second = step(join(work, binary), [], work);
 
-  if (first.text !== second.text || first.code !== second.code) {
+  // Compared AFTER normalising, not before. The masks above exist precisely
+  // because some of what a program prints is not reproducible and is not a
+  // claim either — the OS thread id in a panic header being the measured case.
+  // Comparing raw text would reject every panicking example on the track for
+  // differing in the one field that has already been masked out of the page.
+  if (normalise(first.text) !== normalise(second.text) || first.code !== second.code) {
     bail(
       'this example printed something different on two consecutive runs, so its output ' +
         'cannot be asserted. The usual causes, in order: iterating a HashMap or HashSet ' +
