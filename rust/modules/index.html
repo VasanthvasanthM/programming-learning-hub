@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Modules and privacy · Learn Hub</title>
+    <meta name="description" content="How mod builds a namespace tree that has nothing to do with your files, which direction privacy actually runs in, and what pub use is really for." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/modules/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Modules and privacy" />
+    <meta property="og:description" content="How mod builds a namespace tree that has nothing to do with your files, which direction privacy actually runs in, and what pub use is really for." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/modules/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">26 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li><li class="is-current"><a href="/rust/modules/" data-lesson="/rust/modules/">Modules and privacy</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Modules and privacy</span></nav><h1>Modules and privacy</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A module is a namespace, declared with mod and nested as deeply as you like. Everything inside is private by default. A child module can see its parent&#39;s private items, but a parent cannot see into its child, and use only shortens a path rather than granting access.</p></div>
+<div class="prose"><p>A module is a <strong>namespace</strong>. <code>mod</code> declares one, and everything inside is
+private until you say otherwise.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">mod</span> deploy {
+    <span class="hljs-comment">// Private to this module. Nothing outside can call it.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">token</span>() <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;static</span> <span class="hljs-type">str</span> {
+        <span class="hljs-string">&quot;secret-token&quot;</span>
+    }
+
+    <span class="hljs-keyword">pub</span> <span class="hljs-keyword">fn</span> <span class="hljs-title function_">start</span>(service: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-comment">// A child can see its parent&#x27;s private items.</span>
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{service} starting with {}&quot;</span>, <span class="hljs-title function_ invoke__">token</span>())
+    }
+
+    <span class="hljs-keyword">pub</span> <span class="hljs-keyword">mod</span> rollback {
+        <span class="hljs-keyword">pub</span> <span class="hljs-keyword">fn</span> <span class="hljs-title function_">undo</span>(service: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+            <span class="hljs-comment">// `super` is one level up: deploy::token is private, but</span>
+            <span class="hljs-comment">// rollback is inside deploy, so it is visible here.</span>
+            <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{service} rolled back with {}&quot;</span>, super::<span class="hljs-title function_ invoke__">token</span>())
+        }
+    }
+}
+
+<span class="hljs-comment">// `use` shortens a path. It does not make anything public.</span>
+<span class="hljs-keyword">use</span> deploy::rollback::undo;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, deploy::<span class="hljs-title function_ invoke__">start</span>(<span class="hljs-string">&quot;api&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">undo</span>(<span class="hljs-string">&quot;api&quot;</span>));
+
+    <span class="hljs-comment">// The long way round, from the crate root.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, crate::deploy::rollback::<span class="hljs-title function_ invoke__">undo</span>(<span class="hljs-string">&quot;web&quot;</span>));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>api starting with secret-token
+api rolled back with secret-token
+web rolled back with secret-token</pre></div>
+<p><code>token</code> is private and was called twice — both times from inside the tree
+beneath it.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Every example on this page is one file, because that is what the compiler on
+this site runs. The module tree is the same either way: splitting into files
+changes where the code is written, not what the paths are. The layout section
+below shows that mapping.</p>
+</div>
+<p>On this page you will learn:</p>
+<ul>
+<li>the four path prefixes, and when each is the right one</li>
+<li>which direction privacy runs in, which is not the obvious one</li>
+<li>how <code>mod</code> in a file maps onto files on disk</li>
+<li>what <code>pub use</code> is for, and why libraries lean on it</li>
+</ul>
+<h2 id="paths">Paths</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust">crate::deploy::start      <span class="hljs-comment">// from the crate root. Absolute.</span>
+self::helper              <span class="hljs-comment">// this module. Usually implied.</span>
+super::token              <span class="hljs-comment">// the parent module. One level up.</span>
+deploy::start             <span class="hljs-comment">// relative to here.</span></code></pre></figure>
+<p><code>use</code> makes any of these shorter; it never makes anything visible.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Prefix</th>
+<th>Means</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crate::</code></td>
+<td>the root of this crate</td>
+<td>the item is far away, or you want the path stable</td>
+</tr>
+<tr>
+<td><code>super::</code></td>
+<td>the parent module</td>
+<td>reaching a sibling or a parent's helper</td>
+</tr>
+<tr>
+<td><code>self::</code></td>
+<td>this module</td>
+<td>rarely needed; disambiguating a name</td>
+</tr>
+<tr>
+<td>none</td>
+<td>relative to here</td>
+<td>the item is a child of this module</td>
+</tr>
+</tbody>
+</table></div><h2 id="privacy-runs-downwards">Privacy runs downwards</h2>
+<p>This is the rule people get backwards. <strong>A child sees its parent. A parent does
+not see its child.</strong></p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">mod deploy {
+    // No `pub`. Private by default, like everything else.
+    fn token() -&gt; &amp;&#39;static str {
+        &quot;secret-token&quot;
+    }
+
+    pub fn start(service: &amp;str) -&gt; String {
+        format!(&quot;{service} starting with {}&quot;, token())
+    }
+}
+
+fn main() {
+    println!(&quot;{}&quot;, deploy::start(&quot;api&quot;));
+
+    // The parent cannot see into the child.
+    println!(&quot;{}&quot;, deploy::token());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0603]: function `token` is private
+  --&gt; main.rs:16:28
+   |
+16 |     println!(&quot;{}&quot;, deploy::token());
+   |                            ^^^^^ private function
+   |
+note: the function `token` is defined here
+  --&gt; main.rs:3:5
+   |
+ 3 |     fn token() -&gt; &amp;&#39;static str {
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0603`.</pre></div>
+<p><code>start</code> calls <code>token</code> on the line above without complaint. <code>main</code> cannot,
+because <code>main</code> is <strong>outside</strong> the module.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">crate                 cannot see deploy::token
+  └── deploy          can see crate&#x27;s private items
+        └── rollback  can see deploy&#x27;s AND crate&#x27;s private items</code></pre></figure>
+<p>That asymmetry is the whole point of a module. A module can keep an invariant,
+because nothing above it can reach past the items it chose to publish.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Marker</th>
+<th>Visible to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nothing</td>
+<td>this module and everything nested inside it</td>
+</tr>
+<tr>
+<td><code>pub(crate)</code></td>
+<td>every module in this crate, nothing outside</td>
+</tr>
+<tr>
+<td><code>pub(super)</code></td>
+<td>the parent module and its descendants</td>
+</tr>
+<tr>
+<td><code>pub</code></td>
+<td>anyone who can see the module it is in</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>pub</code> on an item inside a private module publishes nothing. Both the item and
+every module on the path to it must be visible, which is why a <code>pub fn</code> can
+still be unreachable and the compiler still says E0603.</p>
+</div>
+<h2 id="files-and-the-mapping">Files, and the mapping</h2>
+<p><code>mod</code> with a body declares a module inline. <code>mod</code> with a semicolon tells the
+compiler to find it on disk.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">src/
+├── main.rs          mod deploy;  mod config;
+├── deploy.rs        the body of `deploy`
+└── config/
+    ├── mod.rs       the body of `config`   (older style)
+    └── parse.rs     mod parse;  — declared inside config</code></pre></figure>
+<p>The modern spelling puts <code>config.rs</code> next to a <code>config/</code> directory instead of
+using <code>mod.rs</code>, and both still work:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>On disk</th>
+<th>Declares</th>
+<th>Style</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/deploy.rs</code></td>
+<td><code>mod deploy;</code> in <code>main.rs</code></td>
+<td>either</td>
+</tr>
+<tr>
+<td><code>src/config/mod.rs</code></td>
+<td><code>mod config;</code> in <code>main.rs</code></td>
+<td>the older one</td>
+</tr>
+<tr>
+<td><code>src/config.rs</code> plus <code>src/config/</code></td>
+<td><code>mod config;</code> in <code>main.rs</code></td>
+<td>the current one</td>
+</tr>
+</tbody>
+</table></div><p>Two things follow, and both bite beginners.</p>
+<p><strong>A file is not a module until something declares it.</strong> Adding <code>src/helpers.rs</code>
+does nothing at all. Nobody said <code>mod helpers;</code>, so the compiler never opens
+it — no error, no warning, no code.</p>
+<p><strong>The path does not contain the filename twice.</strong> <code>src/config/parse.rs</code>
+declared as <code>mod parse;</code> inside <code>config</code> is reached as <code>crate::config::parse</code>,
+not <code>crate::config::parse::parse</code>.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Start every module inline, inside the file you are already in. Move it to its
+own file when it gets long. The paths do not change when you do, so nothing
+that used it has to be touched.</p>
+</div>
+<h2 id="pub-use-and-the-shape-of-a-library">pub use, and the shape of a library</h2>
+<p>A module tree that suits the author rarely suits the caller. <code>pub use</code> fixes
+that without moving anything.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">mod</span> config {
+    <span class="hljs-comment">// Visible anywhere in this crate, and nowhere outside it.</span>
+    <span class="hljs-title function_ invoke__">pub</span>(<span class="hljs-keyword">crate</span>) <span class="hljs-keyword">fn</span> <span class="hljs-title function_">defaults</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">u32</span> {
+        <span class="hljs-number">3</span>
+    }
+
+    <span class="hljs-keyword">pub</span> <span class="hljs-keyword">mod</span> parse {
+        <span class="hljs-keyword">pub</span> <span class="hljs-keyword">fn</span> <span class="hljs-title function_">replicas</span>(<span class="hljs-keyword">raw</span>: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">u32</span> {
+            <span class="hljs-comment">// `super::super` would be the crate root here; `super` is config.</span>
+            <span class="hljs-keyword">raw</span>.<span class="hljs-title function_ invoke__">parse</span>().<span class="hljs-title function_ invoke__">unwrap_or_else</span>(|_| super::<span class="hljs-title function_ invoke__">defaults</span>())
+        }
+    }
+
+    <span class="hljs-comment">// Re-export: callers write config::replicas, not config::parse::replicas.</span>
+    <span class="hljs-keyword">pub</span> <span class="hljs-keyword">use</span> parse::replicas;
+}
+
+<span class="hljs-comment">// One `use` for several names from the same module.</span>
+<span class="hljs-keyword">use</span> config::{defaults, replicas};
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;default {}&quot;</span>, <span class="hljs-title function_ invoke__">defaults</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;parsed  {}&quot;</span>, <span class="hljs-title function_ invoke__">replicas</span>(<span class="hljs-string">&quot;5&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;fallback {}&quot;</span>, <span class="hljs-title function_ invoke__">replicas</span>(<span class="hljs-string">&quot;five&quot;</span>));
+
+    <span class="hljs-comment">// Both paths reach the same function.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, config::<span class="hljs-title function_ invoke__">replicas</span>(<span class="hljs-string">&quot;7&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, config::parse::<span class="hljs-title function_ invoke__">replicas</span>(<span class="hljs-string">&quot;7&quot;</span>));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>default 3
+parsed  5
+fallback 3
+7
+7</pre></div>
+<p>The last two lines print the same thing from two different paths. One is where
+the function lives; the other is where callers are invited to find it.</p>
+<p>That is how most published crates are organised: deep modules for the author,
+a flat set of <code>pub use</code> lines at the top for everyone else.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>The module tree is a <strong>namespace tree</strong>, built at compile time, with no
+run-time existence at all.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">mod  — declares a node in the tree, and compiles its contents
+use  — writes a shorter alias for an existing path
+pub  — marks one node reachable from outside its parent</code></pre></figure>
+<p>Three consequences, and they cover every module question people ask.</p>
+<p><strong>Files are a convenience, not the structure.</strong> The compiler builds the tree
+from <code>mod</code> declarations. A one-file program can have ten nested modules; a
+ten-file program can have one. The files follow the tree because <code>mod name;</code>
+asks them to, not the other way round.</p>
+<p><strong>Privacy is checked per item, on the path.</strong> Reaching <code>crate::a::b::c</code>
+requires that <code>a</code> be visible from the root, <code>b</code> visible from <code>a</code>, and <code>c</code>
+visible from <code>b</code>. One missing <code>pub</code> anywhere along it is E0603, which is why
+the error names the item and not your call.</p>
+<p><strong><code>use</code> cannot grant access.</strong> It resolves to a path and nothing more. If the
+target is private, <code>use</code> fails for the same reason the direct call would —
+there is no privilege to borrow.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">use deploy::rollback::undo;        an alias
+
+    deploy must be visible here
+    rollback must be visible in deploy
+    undo must be visible in rollback
+
+                                   — all three, or it does not compile</code></pre></figure>
+<p><strong>Why the child can see the parent.</strong> A module is defined <em>inside</em> its parent's
+scope, so the parent's items are simply in scope for it, the way an inner block
+sees an outer block's variables. Nothing special is happening; privacy only
+ever restricts the outward direction.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is also why <code>super::</code> is so common inside test modules. A <code>#[cfg(test)] mod tests</code> nested in the file under test can reach that file's private
+functions, which is exactly what makes unit testing private code possible
+in Rust at all.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adding a file and expecting it to compile</td>
+<td>the file is ignored entirely, silently</td>
+<td>declare it with <code>mod name;</code></td>
+</tr>
+<tr>
+<td>Using <code>use</code> to reach a private item</td>
+<td>E0603 — <code>use</code> grants nothing</td>
+<td>add <code>pub</code>, or <code>pub(crate)</code></td>
+</tr>
+<tr>
+<td><code>pub fn</code> inside a private module</td>
+<td>still unreachable from outside</td>
+<td>make the module <code>pub</code> too</td>
+</tr>
+<tr>
+<td>Declaring <code>mod helpers;</code> in two files</td>
+<td>the module exists twice at two paths</td>
+<td>declare it once, <code>use</code> it elsewhere</td>
+</tr>
+<tr>
+<td>Expecting the parent to read a child's private item</td>
+<td>rejected — privacy runs downwards</td>
+<td>publish it, or move it up</td>
+</tr>
+<tr>
+<td><code>mod</code> where <code>use</code> was meant</td>
+<td>a second copy of the module in the tree</td>
+<td><code>mod</code> declares, <code>use</code> shortens</td>
+</tr>
+<tr>
+<td>Writing <code>crate::config::parse::parse</code></td>
+<td>the filename is not repeated in the path</td>
+<td>the module is the file; the item is inside it</td>
+</tr>
+<tr>
+<td>Making everything <code>pub</code> to stop the errors</td>
+<td>every internal helper is now public API</td>
+<td><code>pub(crate)</code> for internals, <code>pub</code> for the API</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Build a two-level module tree with a private helper, a crate-wide helper and a re-export.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">mod</span> deploy {
+    <span class="hljs-comment">// Private to `deploy`. Nothing outside this module can call it.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">audit</span>(action: &amp;<span class="hljs-type">str</span>, service: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;[audit] {action} {service}&quot;</span>)
+    }
+
+    <span class="hljs-comment">// Shared across this crate, but not part of a public API.</span>
+    <span class="hljs-title function_ invoke__">pub</span>(<span class="hljs-keyword">crate</span>) <span class="hljs-keyword">fn</span> <span class="hljs-title function_">validate</span>(service: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;(), <span class="hljs-type">String</span>&gt; {
+        <span class="hljs-keyword">if</span> service.<span class="hljs-title function_ invoke__">is_empty</span>() {
+            <span class="hljs-title function_ invoke__">Err</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;service name is empty&quot;</span>))
+        } <span class="hljs-keyword">else</span> {
+            <span class="hljs-title function_ invoke__">Ok</span>(())
+        }
+    }
+
+    <span class="hljs-keyword">pub</span> <span class="hljs-keyword">mod</span> jobs {
+        <span class="hljs-keyword">pub</span> <span class="hljs-keyword">fn</span> <span class="hljs-title function_">start</span>(service: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+            <span class="hljs-comment">// Up one level for the parent&#x27;s private helper.</span>
+            super::<span class="hljs-title function_ invoke__">audit</span>(<span class="hljs-string">&quot;start&quot;</span>, service)
+        }
+
+        <span class="hljs-keyword">pub</span> <span class="hljs-keyword">fn</span> <span class="hljs-title function_">stop</span>(service: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+            super::<span class="hljs-title function_ invoke__">audit</span>(<span class="hljs-string">&quot;stop&quot;</span>, service)
+        }
+    }
+
+    <span class="hljs-comment">// The two names callers actually want, at the shorter path.</span>
+    <span class="hljs-keyword">pub</span> <span class="hljs-keyword">use</span> jobs::{start, stop};
+}
+
+<span class="hljs-comment">// `validate` is pub(crate), so the root can see it.</span>
+<span class="hljs-keyword">use</span> deploy::{start, stop, validate};
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">match</span> <span class="hljs-title function_ invoke__">validate</span>(<span class="hljs-string">&quot;api&quot;</span>) {
+        <span class="hljs-title function_ invoke__">Ok</span>(()) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">start</span>(<span class="hljs-string">&quot;api&quot;</span>)),
+        <span class="hljs-title function_ invoke__">Err</span>(reason) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;refused: {reason}&quot;</span>),
+    }
+
+    <span class="hljs-keyword">match</span> <span class="hljs-title function_ invoke__">validate</span>(<span class="hljs-string">&quot;&quot;</span>) {
+        <span class="hljs-title function_ invoke__">Ok</span>(()) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">start</span>(<span class="hljs-string">&quot;&quot;</span>)),
+        <span class="hljs-title function_ invoke__">Err</span>(reason) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;refused: {reason}&quot;</span>),
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">stop</span>(<span class="hljs-string">&quot;api&quot;</span>));
+
+    <span class="hljs-comment">// The original path still works. The re-export added one, it moved none.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, deploy::jobs::<span class="hljs-title function_ invoke__">stop</span>(<span class="hljs-string">&quot;web&quot;</span>));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[audit] start api
+refused: service name is empty
+[audit] stop api
+[audit] stop web</pre></div>
+<p>Four decisions make this work:</p>
+<ul>
+<li><strong><code>audit</code> has no marker at all.</strong> It is reachable from <code>jobs</code> through
+<code>super::</code>, and from nowhere else. That is the module boundary doing its job.</li>
+<li><strong><code>validate</code> is <code>pub(crate)</code>.</strong> The root calls it, and a future caller
+outside the crate cannot. It is an internal contract, not an API.</li>
+<li><strong><code>pub use jobs::{start, stop};</code></strong> gives <code>deploy::start</code> without moving the
+functions out of <code>jobs</code>.</li>
+<li><strong>Both paths still resolve.</strong> The last line proves a re-export adds a name
+rather than relocating one.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>mod</code> declares a namespace node and compiles its contents; <code>use</code> only shortens a path.</li>
+<li>Everything is private by default, including modules themselves.</li>
+<li>A child module can see its parent's private items; a parent can never see into a child.</li>
+<li>Every module on a path must be visible, so a <code>pub</code> item in a private module is still unreachable.</li>
+<li>A file in <code>src/</code> is dead code until some module declares it with <code>mod name;</code>.</li>
+<li><code>pub(crate)</code> is the right marker for a helper shared internally but not published.</li>
+<li><code>pub use</code> re-exports a name at a shorter path and leaves the original one working.</li>
+<li><code>super::</code> inside a <code>#[cfg(test)] mod tests</code> is what lets unit tests reach private functions.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between mod and use?</summary><p>The mod keyword declares that a module exists and pulls its contents into the tree. The use keyword only shortens a path you could already write. Declaring a module twice is an error; forgetting to declare one means its file is never compiled.</p></details><details class="faq__item"><summary>Which way does privacy run?</summary><p>Downwards only. A child module can reach its parent&#39;s private items, including through super. A parent cannot reach anything private inside its child, which is what makes a module a real boundary.</p></details><details class="faq__item"><summary>Does adding a file to src create a module?</summary><p>No. The file is ignored until some module declares it with mod. A file nobody declares is not compiled at all, which is why a brand new file can appear to have no effect whatsoever.</p></details><details class="faq__item"><summary>What does pub use do that pub does not?</summary><p>It re-exports a name at a shorter path. The item stays where it is, and callers reach it from the outer module as well, so you can reorganise internals without changing the public path people import.</p></details><details class="faq__item"><summary>What is pub(crate) for?</summary><p>It marks an item visible everywhere in your own crate but invisible outside it. It is the right default for helpers shared across modules in a library, because it keeps them out of the public API.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Modules%20and%20privacy">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/error-handling/"><span>← Previous</span><strong>Error handling in practice</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#paths">Paths</a><a class="toc__link" href="#privacy-runs-downwards">Privacy runs downwards</a><a class="toc__link" href="#files-and-the-mapping">Files, and the mapping</a><a class="toc__link" href="#pub-use-and-the-shape-of-a-library">pub use, and the shape of a library</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/modules/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Modules and privacy"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/modules/#webpage","url":"https://programming-learning-hub.pages.dev/rust/modules/","name":"Modules and privacy","description":"How mod builds a namespace tree that has nothing to do with your files, which direction privacy actually runs in, and what pub use is really for.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/modules/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/modules/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/modules/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/modules/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Modules and privacy","item":"https://programming-learning-hub.pages.dev/rust/modules/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/modules/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/modules/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/modules/#faq-1","name":"What is the difference between mod and use?","acceptedAnswer":{"@type":"Answer","text":"The mod keyword declares that a module exists and pulls its contents into the tree. The use keyword only shortens a path you could already write. Declaring a module twice is an error; forgetting to declare one means its file is never compiled."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/modules/#faq-2","name":"Which way does privacy run?","acceptedAnswer":{"@type":"Answer","text":"Downwards only. A child module can reach its parent's private items, including through super. A parent cannot reach anything private inside its child, which is what makes a module a real boundary."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/modules/#faq-3","name":"Does adding a file to src create a module?","acceptedAnswer":{"@type":"Answer","text":"No. The file is ignored until some module declares it with mod. A file nobody declares is not compiled at all, which is why a brand new file can appear to have no effect whatsoever."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/modules/#faq-4","name":"What does pub use do that pub does not?","acceptedAnswer":{"@type":"Answer","text":"It re-exports a name at a shorter path. The item stays where it is, and callers reach it from the outer module as well, so you can reorganise internals without changing the public path people import."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/modules/#faq-5","name":"What is pub(crate) for?","acceptedAnswer":{"@type":"Answer","text":"It marks an item visible everywhere in your own crate but invisible outside it. It is the right default for helpers shared across modules in a library, because it keeps them out of the public API."}}]}]}</script>
+</body>
+</html>
