@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>The ? operator · Learn Hub</title>
+    <meta name="description" content="What ? expands into, why it converts error types for you, and the two rules that decide whether you can use it in a given function." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/question-mark-operator/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="The ? operator" />
+    <meta property="og:description" content="What ? expands into, why it converts error types for you, and the two rules that decide whether you can use it in a given function." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/question-mark-operator/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">25 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li class="is-current"><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">The ? operator</span></nav><h1>The ? operator</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>The question mark unwraps an Ok or Some and returns early on an Err or None. It only works in a function that itself returns a compatible type, and on the error path it converts through the From trait, which is how one function can propagate several error types.</p></div>
+<div class="prose"><p><code>?</code> unwraps an <code>Ok</code> and <strong>returns early</strong> on an <code>Err</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">total</span>(<span class="hljs-string">&quot;10&quot;</span>, <span class="hljs-string">&quot;32&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">total</span>(<span class="hljs-string">&quot;10&quot;</span>, <span class="hljs-string">&quot;nope&quot;</span>));
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">total</span>(left: &amp;<span class="hljs-type">str</span>, right: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">i32</span>, std::num::ParseIntError&gt; {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">a</span>: <span class="hljs-type">i32</span> = left.<span class="hljs-title function_ invoke__">parse</span>()?;   <span class="hljs-comment">// on Err, this function returns that Err</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">b</span>: <span class="hljs-type">i32</span> = right.<span class="hljs-title function_ invoke__">parse</span>()?;
+
+    <span class="hljs-title function_ invoke__">Ok</span>(a + b)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Ok(42)
+Err(ParseIntError { kind: InvalidDigit })</pre></div>
+<p>Two lines of error handling for two fallible calls, and the failure path is
+still explicit in the signature.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>exactly what <code>?</code> expands into</li>
+<li>the two rules for where it may be used</li>
+<li>how it converts error types for you</li>
+<li>how to use it in <code>main</code></li>
+</ul>
+<h2 id="what-it-expands-into">What it expands into</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">let</span> <span class="hljs-variable">a</span> = left.<span class="hljs-title function_ invoke__">parse</span>()?;
+
+<span class="hljs-comment">// is exactly:</span>
+
+<span class="hljs-keyword">let</span> <span class="hljs-variable">a</span> = <span class="hljs-keyword">match</span> left.<span class="hljs-title function_ invoke__">parse</span>() {
+    <span class="hljs-title function_ invoke__">Ok</span>(value) =&gt; value,
+    <span class="hljs-title function_ invoke__">Err</span>(error) =&gt; <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Err</span>(<span class="hljs-built_in">From</span>::<span class="hljs-title function_ invoke__">from</span>(error)),
+};</code></pre></figure>
+</div>
+<p>There is no hidden mechanism. It is a <code>match</code> and an ordinary <code>return</code>.</p>
+<p>Here is the same function written out, to prove the point:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?} {:?}&quot;</span>, <span class="hljs-title function_ invoke__">with_question</span>(<span class="hljs-string">&quot;10&quot;</span>, <span class="hljs-string">&quot;32&quot;</span>), <span class="hljs-title function_ invoke__">with_match</span>(<span class="hljs-string">&quot;10&quot;</span>, <span class="hljs-string">&quot;32&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?} {:?}&quot;</span>, <span class="hljs-title function_ invoke__">with_question</span>(<span class="hljs-string">&quot;10&quot;</span>, <span class="hljs-string">&quot;x&quot;</span>), <span class="hljs-title function_ invoke__">with_match</span>(<span class="hljs-string">&quot;10&quot;</span>, <span class="hljs-string">&quot;x&quot;</span>));
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">with_question</span>(left: &amp;<span class="hljs-type">str</span>, right: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">i32</span>, std::num::ParseIntError&gt; {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">a</span>: <span class="hljs-type">i32</span> = left.<span class="hljs-title function_ invoke__">parse</span>()?;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">b</span>: <span class="hljs-type">i32</span> = right.<span class="hljs-title function_ invoke__">parse</span>()?;
+    <span class="hljs-title function_ invoke__">Ok</span>(a + b)
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">with_match</span>(left: &amp;<span class="hljs-type">str</span>, right: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">i32</span>, std::num::ParseIntError&gt; {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">a</span>: <span class="hljs-type">i32</span> = <span class="hljs-keyword">match</span> left.<span class="hljs-title function_ invoke__">parse</span>() {
+        <span class="hljs-title function_ invoke__">Ok</span>(value) =&gt; value,
+        <span class="hljs-title function_ invoke__">Err</span>(error) =&gt; <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Err</span>(<span class="hljs-built_in">From</span>::<span class="hljs-title function_ invoke__">from</span>(error)),
+    };
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">b</span>: <span class="hljs-type">i32</span> = <span class="hljs-keyword">match</span> right.<span class="hljs-title function_ invoke__">parse</span>() {
+        <span class="hljs-title function_ invoke__">Ok</span>(value) =&gt; value,
+        <span class="hljs-title function_ invoke__">Err</span>(error) =&gt; <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Err</span>(<span class="hljs-built_in">From</span>::<span class="hljs-title function_ invoke__">from</span>(error)),
+    };
+    <span class="hljs-title function_ invoke__">Ok</span>(a + b)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Ok(42) Ok(42)
+Err(ParseIntError { kind: InvalidDigit }) Err(ParseIntError { kind: InvalidDigit })</pre></div>
+<p>Identical results. The operator is shorthand, not magic.</p>
+<h2 id="rule-1-the-function-must-return-a-compatible-type">Rule 1 · the function must return a compatible type</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let port: u16 = &quot;8080&quot;.parse()?;
+    println!(&quot;{port}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0277]: the `?` operator can only be used in a function that returns `Result` or `Option` (or another type that implements `FromResidual`)
+ --&gt; main.rs:2:35
+  |
+1 | fn main() {
+  | --------- this function should return `Result` or `Option` to accept `?`
+2 |     let port: u16 = &quot;8080&quot;.parse()?;
+  |                                   ^ cannot use the `?` operator in a function that returns `()`
+  |
+help: consider adding return type
+  |
+1 ~ fn main() -&gt; Result&lt;(), Box&lt;dyn std::error::Error&gt;&gt; {
+2 |     let port: u16 = &quot;8080&quot;.parse()?;
+3 |     println!(&quot;{port}&quot;);
+4 +     Ok(())
+  |
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0277`.</pre></div>
+<p><code>main</code> returns <code>()</code> by default, so there is nowhere for the error to go.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;(), std::num::ParseIntError&gt; {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port</span>: <span class="hljs-type">u16</span> = <span class="hljs-string">&quot;8080&quot;</span>.<span class="hljs-title function_ invoke__">parse</span>()?;
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{port}&quot;</span>);
+
+    <span class="hljs-comment">// The success value of main is the unit type.</span>
+    <span class="hljs-title function_ invoke__">Ok</span>(())
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>8080</pre></div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>When <code>main</code> returns an <code>Err</code>, Rust prints it with <code>Debug</code> and exits with a
+failure status. That is why a <code>main</code> returning <code>Result</code> is a perfectly good
+top level for a small program.</p>
+</div>
+<h2 id="rule-2-option-and-result-do-not-mix">Rule 2 · Option and Result do not mix</h2>
+<p><code>?</code> works on <code>Option</code> too, in a function that returns one.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">first_word_initial</span>(<span class="hljs-string">&quot;deploy finished&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">first_word_initial</span>(<span class="hljs-string">&quot;&quot;</span>));
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">first_word_initial</span>(text: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;<span class="hljs-type">char</span>&gt; {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">first</span> = text.<span class="hljs-title function_ invoke__">split_whitespace</span>().<span class="hljs-title function_ invoke__">next</span>()?;   <span class="hljs-comment">// None -&gt; return None</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">initial</span> = first.<span class="hljs-title function_ invoke__">chars</span>().<span class="hljs-title function_ invoke__">next</span>()?;
+
+    <span class="hljs-title function_ invoke__">Some</span>(initial.<span class="hljs-title function_ invoke__">to_ascii_uppercase</span>())
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Some(&#39;D&#39;)
+None</pre></div>
+<p>But you cannot use an <code>Option</code>'s <code>?</code> in a <code>Result</code> function:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    println!(&quot;{:?}&quot;, initial(&quot;deploy&quot;));
+}
+
+fn initial(text: &amp;str) -&gt; Result&lt;char, String&gt; {
+    let first = text.chars().next()?;   // this is an Option
+    Ok(first)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0277]: the `?` operator can only be used on `Result`s, not `Option`s, in a function that returns `Result`
+ --&gt; main.rs:6:36
+  |
+5 | fn initial(text: &amp;str) -&gt; Result&lt;char, String&gt; {
+  | ---------------------------------------------- this function returns a `Result`
+6 |     let first = text.chars().next()?;   // this is an Option
+  |                                    ^ use `.ok_or(...)?` to provide an error compatible with `Result&lt;char, String&gt;`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0277`.</pre></div>
+<p>Convert at the boundary instead:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">initial</span>(<span class="hljs-string">&quot;deploy&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">initial</span>(<span class="hljs-string">&quot;&quot;</span>));
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">initial</span>(text: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">char</span>, <span class="hljs-type">String</span>&gt; {
+    <span class="hljs-comment">// ok_or turns the Option into a Result, and then ? applies.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">first</span> = text.<span class="hljs-title function_ invoke__">chars</span>().<span class="hljs-title function_ invoke__">next</span>().<span class="hljs-title function_ invoke__">ok_or</span>(<span class="hljs-string">&quot;empty input&quot;</span>)?;
+    <span class="hljs-title function_ invoke__">Ok</span>(first)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Ok(&#39;d&#39;)
+Err(&quot;empty input&quot;)</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>You have</th>
+<th>Function returns</th>
+<th>Works</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Result</code></td>
+<td><code>Result</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Option</code></td>
+<td><code>Option</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>Option</code></td>
+<td><code>Result</code></td>
+<td>no — use <code>.ok_or(..)?</code></td>
+</tr>
+<tr>
+<td><code>Result</code></td>
+<td><code>Option</code></td>
+<td>no — use <code>.ok()?</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="the-conversion-is-the-useful-part">The conversion is the useful part</h2>
+<p><code>From::from</code> in the expansion is what lets one function absorb several error
+types.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::num::ParseIntError;
+
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">ConfigError</span> {
+    <span class="hljs-title function_ invoke__">NotANumber</span>(ParseIntError),
+    <span class="hljs-title function_ invoke__">OutOfRange</span>(<span class="hljs-type">u32</span>),
+    <span class="hljs-title function_ invoke__">Missing</span>(<span class="hljs-type">String</span>),
+}
+
+<span class="hljs-comment">// This impl is what makes `?` work on a ParseIntError inside a function</span>
+<span class="hljs-comment">// that returns ConfigError.</span>
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">From</span>&lt;ParseIntError&gt; <span class="hljs-keyword">for</span> <span class="hljs-title class_">ConfigError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">from</span>(error: ParseIntError) <span class="hljs-punctuation">-&gt;</span> ConfigError {
+        ConfigError::<span class="hljs-title function_ invoke__">NotANumber</span>(error)
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">load</span>(<span class="hljs-string">&quot;8080&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">load</span>(<span class="hljs-string">&quot;eighty&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">load</span>(<span class="hljs-string">&quot;70000&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">load</span>(<span class="hljs-string">&quot;&quot;</span>));
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">load</span>(<span class="hljs-keyword">raw</span>: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u16</span>, ConfigError&gt; {
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">raw</span>.<span class="hljs-title function_ invoke__">is_empty</span>() {
+        <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Err</span>(ConfigError::<span class="hljs-title function_ invoke__">Missing</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;port&quot;</span>)));
+    }
+
+    <span class="hljs-comment">// parse() gives ParseIntError; ? converts it to ConfigError via From.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">value</span>: <span class="hljs-type">u32</span> = <span class="hljs-keyword">raw</span>.<span class="hljs-title function_ invoke__">parse</span>()?;
+
+    <span class="hljs-keyword">if</span> value &gt; <span class="hljs-number">65535</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Err</span>(ConfigError::<span class="hljs-title function_ invoke__">OutOfRange</span>(value));
+    }
+
+    <span class="hljs-title function_ invoke__">Ok</span>(value <span class="hljs-keyword">as</span> <span class="hljs-type">u16</span>)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>warning: field `0` is never read
+ --&gt; main.rs:5:16
+  |
+5 |     NotANumber(ParseIntError),
+  |     ---------- ^^^^^^^^^^^^^
+  |     |
+  |     field in this variant
+  |
+  = note: `ConfigError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+  |
+5 -     NotANumber(ParseIntError),
+5 +     NotANumber(()),
+  |
+
+warning: field `0` is never read
+ --&gt; main.rs:6:16
+  |
+6 |     OutOfRange(u32),
+  |     ---------- ^^^
+  |     |
+  |     field in this variant
+  |
+  = note: `ConfigError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+  |
+6 -     OutOfRange(u32),
+6 +     OutOfRange(()),
+  |
+
+warning: field `0` is never read
+ --&gt; main.rs:7:13
+  |
+7 |     Missing(String),
+  |     ------- ^^^^^^
+  |     |
+  |     field in this variant
+  |
+  = note: `ConfigError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+  |
+7 -     Missing(String),
+7 +     Missing(()),
+  |
+
+warning: 3 warnings emitted
+
+Ok(8080)
+Err(NotANumber(ParseIntError { kind: InvalidDigit }))
+Err(OutOfRange(70000))
+Err(Missing(&quot;port&quot;))</pre></div>
+<p>Write the <code>From</code> impl once and every <code>?</code> in every function returning
+<code>ConfigError</code> can accept a <code>ParseIntError</code>.</p>
+<h2 id="box-dyn-error-for-when-you-do-not-want-an-enum">Box dyn Error, for when you do not want an enum</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::error::Error;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;(), <span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> Error&gt;&gt; {
+    <span class="hljs-comment">// Three different error types, one return type.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port</span>: <span class="hljs-type">u16</span> = <span class="hljs-string">&quot;8080&quot;</span>.<span class="hljs-title function_ invoke__">parse</span>()?;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">ratio</span>: <span class="hljs-type">f64</span> = <span class="hljs-string">&quot;0.5&quot;</span>.<span class="hljs-title function_ invoke__">parse</span>()?;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{port} {ratio}&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">failed</span> = <span class="hljs-title function_ invoke__">run</span>(<span class="hljs-string">&quot;nope&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{failed:?}&quot;</span>);
+
+    <span class="hljs-title function_ invoke__">Ok</span>(())
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">run</span>(<span class="hljs-keyword">raw</span>: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u16</span>, <span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> Error&gt;&gt; {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">value</span>: <span class="hljs-type">u16</span> = <span class="hljs-keyword">raw</span>.<span class="hljs-title function_ invoke__">parse</span>()?;
+    <span class="hljs-title function_ invoke__">Ok</span>(value)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>8080 0.5
+Err(ParseIntError { kind: InvalidDigit })</pre></div>
+<p><code>Box&lt;dyn Error&gt;</code> accepts any error type, because the standard library provides
+the <code>From</code> impl. It is the right choice for applications and the wrong one for
+libraries.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Error type</th>
+<th>Use in</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a concrete type like <code>ParseIntError</code></td>
+<td>one narrow function</td>
+<td>callers see exactly what can fail</td>
+</tr>
+<tr>
+<td><strong>your own enum</strong></td>
+<td>libraries</td>
+<td>callers can match on the cases</td>
+</tr>
+<tr>
+<td><code>Box&lt;dyn Error&gt;</code></td>
+<td>applications and <code>main</code></td>
+<td>no enum to maintain; callers only report</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>Box&lt;dyn Error&gt;</code> erases the type, so a caller cannot match on what went wrong
+without downcasting. That is acceptable when the only thing anyone will do is
+print it, and unacceptable in a library.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>The decisive property is that <code>?</code> is <strong>visible and local</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">exceptions   any call MIGHT jump to a handler somewhere up the stack.
+             Nothing at the call site tells you which.
+
+?            the call site has a ? on it, and the signature says Result.
+             The early return goes to the immediate caller, and nowhere else.</code></pre></figure>
+<p>Three things follow:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>no stack unwinding</td>
+<td>the error path is a <code>return</code>, as cheap as any other</td>
+</tr>
+<tr>
+<td>no invisible control flow</td>
+<td>a function with no <code>?</code> and no <code>return</code> runs to the end</td>
+</tr>
+<tr>
+<td>the signature is the contract</td>
+<td>you can see what can fail without reading bodies</td>
+</tr>
+</tbody>
+</table></div><p>And the <code>From</code> conversion is what keeps that honest without being tedious. There are only two
+alternatives, and both are worse. One error type for everything loses
+information. A <code>map_err</code> on every line buries the logic.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>?</code> is sometimes described as &quot;exceptions with better syntax&quot;. It is nearly the opposite. The jump is a plain
+return, written at the place it happens. Its destination is the immediate
+caller, which the signature already named.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>?</code> in a <code>main</code> returning <code>()</code></td>
+<td>E0277, the <code>?</code> cannot be used</td>
+<td><code>fn main() -&gt; Result&lt;(), Box&lt;dyn Error&gt;&gt;</code></td>
+</tr>
+<tr>
+<td><code>?</code> on an <code>Option</code> in a <code>Result</code> function</td>
+<td>the types do not line up</td>
+<td><code>.ok_or(..)?</code></td>
+</tr>
+<tr>
+<td><code>?</code> on a <code>Result</code> in an <code>Option</code> function</td>
+<td>same, the other way</td>
+<td><code>.ok()?</code></td>
+</tr>
+<tr>
+<td>Expecting <code>?</code> to convert any error</td>
+<td>it needs a <code>From</code> impl</td>
+<td>write one, or use <code>Box&lt;dyn Error&gt;</code></td>
+</tr>
+<tr>
+<td><code>Box&lt;dyn Error&gt;</code> in a library</td>
+<td>callers cannot match on failures</td>
+<td>define an enum</td>
+</tr>
+<tr>
+<td>Forgetting <code>Ok(())</code> at the end</td>
+<td>the function returns nothing</td>
+<td>the success value is still required</td>
+</tr>
+<tr>
+<td><code>?</code> inside a closure expecting the outer function to return</td>
+<td>it returns from the <strong>closure</strong></td>
+<td>handle it there, or use a <code>for</code> loop</td>
+</tr>
+<tr>
+<td>Reading <code>?</code> as an exception</td>
+<td>you look for a handler</td>
+<td>it returns to the immediate caller only</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Propagate three different failures through one function with a single error type.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::num::ParseIntError;
+
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">LoadError</span> {
+    <span class="hljs-title function_ invoke__">Missing</span>(&amp;<span class="hljs-symbol">&#x27;static</span> <span class="hljs-type">str</span>),
+    <span class="hljs-title function_ invoke__">BadNumber</span>(ParseIntError),
+    OutOfRange { field: &amp;<span class="hljs-symbol">&#x27;static</span> <span class="hljs-type">str</span>, value: <span class="hljs-type">u32</span> },
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">From</span>&lt;ParseIntError&gt; <span class="hljs-keyword">for</span> <span class="hljs-title class_">LoadError</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">from</span>(error: ParseIntError) <span class="hljs-punctuation">-&gt;</span> LoadError {
+        LoadError::<span class="hljs-title function_ invoke__">BadNumber</span>(error)
+    }
+}
+
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Settings</span> {
+    port: <span class="hljs-type">u16</span>,
+    retries: <span class="hljs-type">u8</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">cases</span> = [
+        <span class="hljs-built_in">vec!</span>[(<span class="hljs-string">&quot;port&quot;</span>, <span class="hljs-string">&quot;8080&quot;</span>), (<span class="hljs-string">&quot;retries&quot;</span>, <span class="hljs-string">&quot;3&quot;</span>)],
+        <span class="hljs-built_in">vec!</span>[(<span class="hljs-string">&quot;port&quot;</span>, <span class="hljs-string">&quot;8080&quot;</span>)],
+        <span class="hljs-built_in">vec!</span>[(<span class="hljs-string">&quot;port&quot;</span>, <span class="hljs-string">&quot;eighty&quot;</span>), (<span class="hljs-string">&quot;retries&quot;</span>, <span class="hljs-string">&quot;3&quot;</span>)],
+        <span class="hljs-built_in">vec!</span>[(<span class="hljs-string">&quot;port&quot;</span>, <span class="hljs-string">&quot;70000&quot;</span>), (<span class="hljs-string">&quot;retries&quot;</span>, <span class="hljs-string">&quot;3&quot;</span>)],
+    ];
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">case</span> <span class="hljs-keyword">in</span> &amp;cases {
+        <span class="hljs-keyword">match</span> <span class="hljs-title function_ invoke__">load</span>(case) {
+            <span class="hljs-title function_ invoke__">Ok</span>(settings) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;ok: {settings:?}&quot;</span>),
+            <span class="hljs-title function_ invoke__">Err</span>(error) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;err: {error:?}&quot;</span>),
+        }
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">load</span>(<span class="hljs-keyword">raw</span>: &amp;[(&amp;<span class="hljs-type">str</span>, &amp;<span class="hljs-type">str</span>)]) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;Settings, LoadError&gt; {
+    <span class="hljs-comment">// ok_or turns a missing key into our own error, then ? propagates it.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port_text</span> = <span class="hljs-title function_ invoke__">find</span>(<span class="hljs-keyword">raw</span>, <span class="hljs-string">&quot;port&quot;</span>).<span class="hljs-title function_ invoke__">ok_or</span>(LoadError::<span class="hljs-title function_ invoke__">Missing</span>(<span class="hljs-string">&quot;port&quot;</span>))?;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">retries_text</span> = <span class="hljs-title function_ invoke__">find</span>(<span class="hljs-keyword">raw</span>, <span class="hljs-string">&quot;retries&quot;</span>).<span class="hljs-title function_ invoke__">ok_or</span>(LoadError::<span class="hljs-title function_ invoke__">Missing</span>(<span class="hljs-string">&quot;retries&quot;</span>))?;
+
+    <span class="hljs-comment">// These are ParseIntErrors, converted by the From impl above.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port</span>: <span class="hljs-type">u32</span> = port_text.<span class="hljs-title function_ invoke__">parse</span>()?;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">retries</span>: <span class="hljs-type">u32</span> = retries_text.<span class="hljs-title function_ invoke__">parse</span>()?;
+
+    <span class="hljs-keyword">if</span> port &gt; <span class="hljs-number">65535</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Err</span>(LoadError::OutOfRange { field: <span class="hljs-string">&quot;port&quot;</span>, value: port });
+    }
+    <span class="hljs-keyword">if</span> retries &gt; <span class="hljs-number">255</span> {
+        <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Err</span>(LoadError::OutOfRange { field: <span class="hljs-string">&quot;retries&quot;</span>, value: retries });
+    }
+
+    <span class="hljs-title function_ invoke__">Ok</span>(Settings { port: port <span class="hljs-keyword">as</span> <span class="hljs-type">u16</span>, retries: retries <span class="hljs-keyword">as</span> <span class="hljs-type">u8</span> })
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">find</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt;(<span class="hljs-keyword">raw</span>: &amp;<span class="hljs-symbol">&#x27;a</span> [(&amp;<span class="hljs-type">str</span>, &amp;<span class="hljs-type">str</span>)], key: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;&amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>&gt; {
+    <span class="hljs-keyword">raw</span>.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">find</span>(|(name, _)| *name == key).<span class="hljs-title function_ invoke__">map</span>(|(_, value)| *value)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>warning: field `0` is never read
+ --&gt; main.rs:5:13
+  |
+5 |     Missing(&amp;&#39;static str),
+  |     ------- ^^^^^^^^^^^^
+  |     |
+  |     field in this variant
+  |
+  = note: `LoadError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+  |
+5 -     Missing(&amp;&#39;static str),
+5 +     Missing(()),
+  |
+
+warning: field `0` is never read
+ --&gt; main.rs:6:15
+  |
+6 |     BadNumber(ParseIntError),
+  |     --------- ^^^^^^^^^^^^^
+  |     |
+  |     field in this variant
+  |
+  = note: `LoadError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+help: consider changing the field to be of unit type to suppress this warning while preserving the field numbering, or remove the field
+  |
+6 -     BadNumber(ParseIntError),
+6 +     BadNumber(()),
+  |
+
+warning: fields `field` and `value` are never read
+ --&gt; main.rs:7:18
+  |
+7 |     OutOfRange { field: &amp;&#39;static str, value: u32 },
+  |     ----------   ^^^^^                ^^^^^
+  |     |
+  |     fields in this variant
+  |
+  = note: `LoadError` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: fields `port` and `retries` are never read
+  --&gt; main.rs:18:5
+   |
+17 | struct Settings {
+   |        -------- fields in this struct
+18 |     port: u16,
+   |     ^^^^
+19 |     retries: u8,
+   |     ^^^^^^^
+   |
+   = note: `Settings` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: 4 warnings emitted
+
+ok: Settings { port: 8080, retries: 3 }
+err: Missing(&quot;retries&quot;)
+err: BadNumber(ParseIntError { kind: InvalidDigit })
+err: OutOfRange { field: &quot;port&quot;, value: 70000 }</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong>One <code>From</code> impl carries every parse failure.</strong> Both <code>parse()?</code> calls
+convert automatically, so neither line mentions <code>LoadError</code>.</li>
+<li><strong><code>ok_or</code> handles the cases <code>From</code> cannot.</strong> A missing key is not an error
+type to convert, it is an absence, so the error value is supplied there.</li>
+<li><strong>Range checks use an explicit <code>return Err</code>.</strong> They are not propagating
+someone else's failure, they are originating one, and writing it out says so.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>?</code> unwraps <code>Ok</code>/<code>Some</code> and returns early on <code>Err</code>/<code>None</code>, via a plain <code>return</code>.</li>
+<li>It expands to a <code>match</code> that calls <code>From::from</code> on the error — no hidden mechanism.</li>
+<li>It only works where the function's own return type can carry the early return.</li>
+<li><code>Option</code> and <code>Result</code> do not mix: bridge with <code>.ok_or(..)?</code> or <code>.ok()?</code>.</li>
+<li>One <code>From</code> impl lets every <code>?</code> in your crate absorb that error type.</li>
+<li><code>Box&lt;dyn Error&gt;</code> is right for applications and <code>main</code>, wrong for libraries.</li>
+<li>Unlike an exception, the jump is visible at the call site and goes only to the immediate caller.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What does the question mark actually expand into?</summary><p>A match. The Ok arm evaluates to the inner value and the Err arm returns early, passing the error through From first. There is no hidden control flow beyond that return.</p></details><details class="faq__item"><summary>Why does it not compile in main?</summary><p>Because main returns the unit type by default and there is nothing to return the error into. Change the signature to return a Result and it works.</p></details><details class="faq__item"><summary>Can I use it on an Option?</summary><p>Yes, in a function returning Option. You cannot mix the two in one function, because the early return has to match the function&#39;s own return type.</p></details><details class="faq__item"><summary>How does one function propagate several error types?</summary><p>Through From. Each question mark converts the error into the function&#39;s error type, so a single Box dyn Error or a custom enum can absorb parse errors, I/O errors and others.</p></details><details class="faq__item"><summary>Is it the same as an exception?</summary><p>No. The return is an ordinary one, visible in the signature, and only happens where a question mark is written. Nothing unwinds and nothing is thrown past a caller that did not ask.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20The%20%3F%20operator">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/option-and-result/"><span>← Previous</span><strong>Option and Result</strong></a><a class="pn pn--next" href="/rust/traits/"><span>Next lesson →</span><strong>Traits</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#what-it-expands-into">What it expands into</a><a class="toc__link" href="#rule-1-the-function-must-return-a-compatible-type">Rule 1 · the function must return a compatible type</a><a class="toc__link" href="#rule-2-option-and-result-do-not-mix">Rule 2 · Option and Result do not mix</a><a class="toc__link" href="#the-conversion-is-the-useful-part">The conversion is the useful part</a><a class="toc__link" href="#box-dyn-error-for-when-you-do-not-want-an-enum">Box dyn Error, for when you do not want an enum</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"The ? operator"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#webpage","url":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/","name":"The ? operator","description":"What ? expands into, why it converts error types for you, and the two rules that decide whether you can use it in a given function.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"The ? operator","item":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#faq-1","name":"What does the question mark actually expand into?","acceptedAnswer":{"@type":"Answer","text":"A match. The Ok arm evaluates to the inner value and the Err arm returns early, passing the error through From first. There is no hidden control flow beyond that return."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#faq-2","name":"Why does it not compile in main?","acceptedAnswer":{"@type":"Answer","text":"Because main returns the unit type by default and there is nothing to return the error into. Change the signature to return a Result and it works."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#faq-3","name":"Can I use it on an Option?","acceptedAnswer":{"@type":"Answer","text":"Yes, in a function returning Option. You cannot mix the two in one function, because the early return has to match the function's own return type."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#faq-4","name":"How does one function propagate several error types?","acceptedAnswer":{"@type":"Answer","text":"Through From. Each question mark converts the error into the function's error type, so a single Box dyn Error or a custom enum can absorb parse errors, I/O errors and others."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/question-mark-operator/#faq-5","name":"Is it the same as an exception?","acceptedAnswer":{"@type":"Answer","text":"No. The return is an ordinary one, visible in the signature, and only happens where a question mark is written. Nothing unwinds and nothing is thrown past a caller that did not ask."}}]}]}</script>
+</body>
+</html>

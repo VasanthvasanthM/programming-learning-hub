@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>String vs &amp;str · Learn Hub</title>
+    <meta name="description" content="Why Rust has two string types, which one to use in every position, and the conversion table that ends the guessing between to_string, as_str and ampersand." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/string-vs-str/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="String vs &amp;str" />
+    <meta property="og:description" content="Why Rust has two string types, which one to use in every position, and the conversion table that ends the guessing between to_string, as_str and ampersand." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/string-vs-str/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">25 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li class="is-current"><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">String vs &amp;str</span></nav><h1>String vs &amp;str</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>String owns a growable heap buffer; &amp;str borrows a view of text someone else owns. Take &amp;str in parameters and store String in structs. That one rule resolves almost every case, because a String converts to &amp;str automatically and the reverse costs an allocation.</p></div>
+<div class="prose"><p><code>String</code> <strong>owns</strong> text. <code>&amp;str</code> <strong>borrows</strong> a view of text someone else owns.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// A literal is a &amp;str: it points into the compiled binary.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">borrowed</span>: &amp;<span class="hljs-type">str</span> = <span class="hljs-string">&quot;api&quot;</span>;
+
+    <span class="hljs-comment">// A String owns a heap buffer and can grow.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">owned</span>: <span class="hljs-type">String</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>);
+    owned.<span class="hljs-title function_ invoke__">push_str</span>(<span class="hljs-string">&quot;-service&quot;</span>);
+
+    <span class="hljs-comment">// One function serves both, because String converts to &amp;str for free.</span>
+    <span class="hljs-title function_ invoke__">announce</span>(borrowed);
+    <span class="hljs-title function_ invoke__">announce</span>(&amp;owned);
+    <span class="hljs-title function_ invoke__">announce</span>(&amp;owned[<span class="hljs-number">0</span>..<span class="hljs-number">3</span>]);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{owned}&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">announce</span>(text: &amp;<span class="hljs-type">str</span>) {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;-&gt; {text}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>-&gt; api
+-&gt; web-service
+-&gt; web
+web-service</pre></div>
+<p>On this page you will learn:</p>
+<ul>
+<li>the one rule that settles most cases</li>
+<li>why a <code>String</code> works where a <code>&amp;str</code> is wanted</li>
+<li>every conversion, in a table you can keep</li>
+<li>why indexing a string by number is refused</li>
+</ul>
+<h2 id="the-one-rule">The one rule</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">PARAMETERS   take &amp;str      — accepts everything, allocates nothing
+STRUCT FIELDS store String  — owns its data, so the struct needs no lifetime
+RETURNING    String if you built it, &amp;str if you found it</code></pre></figure>
+</div>
+<p>That covers the great majority of decisions. The rest of this page is why.</p>
+<h2 id="what-each-one-is">What each one is</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">let owned = String::from(&quot;hello&quot;);
+
+          ┌──────────────┐
+owned ──► │ ptr ─────────┼───► [ h e l l o ]   on the HEAP
+          │ len  5       │
+          │ cap  5       │   exactly fitted; it grows when pushed to
+          └──────────────┘        3 words
+
+let borrowed: &amp;str = &quot;hello&quot;;
+
+          ┌──────────────┐
+borrowed ─│ ptr ─────────┼───► [ h e l l o ]   in the BINARY, read-only
+          │ len  5       │
+          └──────────────┘        2 words</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">owned</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;hello&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">borrowed</span>: &amp;<span class="hljs-type">str</span> = <span class="hljs-string">&quot;hello&quot;</span>;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;String is {} bytes&quot;</span>, size_of::&lt;<span class="hljs-type">String</span>&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;&amp;str   is {} bytes&quot;</span>, size_of::&lt;&amp;<span class="hljs-type">str</span>&gt;());
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} {}&quot;</span>, owned.<span class="hljs-title function_ invoke__">len</span>(), borrowed.<span class="hljs-title function_ invoke__">len</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;the String was allocated with capacity {}&quot;</span>, owned.<span class="hljs-title function_ invoke__">capacity</span>());
+
+    <span class="hljs-comment">// A String can grow. A &amp;str cannot — there is nothing to grow.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">growing</span> = owned;
+    growing.<span class="hljs-title function_ invoke__">push</span>(<span class="hljs-string">&#x27;!&#x27;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{growing}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>String is 24 bytes
+&amp;str   is 16 bytes
+5 5
+the String was allocated with capacity 5
+hello!</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>String</code></th>
+<th><code>&amp;str</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Owns the bytes</td>
+<td><strong>yes</strong></td>
+<td>no</td>
+</tr>
+<tr>
+<td>Can grow</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Size of the value</td>
+<td>3 words</td>
+<td>2 words</td>
+</tr>
+<tr>
+<td>Where the bytes live</td>
+<td>the heap</td>
+<td>anywhere — binary, heap, stack</td>
+</tr>
+<tr>
+<td>Created by</td>
+<td><code>String::from</code>, <code>to_string</code>, <code>format!</code></td>
+<td>a literal, or slicing</td>
+</tr>
+<tr>
+<td>Costs to make</td>
+<td>an allocation</td>
+<td>nothing</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-str-accepts-a-string">Why &amp;str accepts a String</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">owned</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy&quot;</span>);
+
+    <span class="hljs-comment">// All three call the same &amp;str function.</span>
+    <span class="hljs-title function_ invoke__">shout</span>(&amp;owned);       <span class="hljs-comment">// &amp;String -&gt; &amp;str, automatically</span>
+    <span class="hljs-title function_ invoke__">shout</span>(owned.<span class="hljs-title function_ invoke__">as_str</span>()); <span class="hljs-comment">// the explicit form of the same thing</span>
+    <span class="hljs-title function_ invoke__">shout</span>(<span class="hljs-string">&quot;literal&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{owned} survived all three&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">shout</span>(text: &amp;<span class="hljs-type">str</span>) {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, text.<span class="hljs-title function_ invoke__">to_uppercase</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>DEPLOY
+DEPLOY
+LITERAL
+deploy survived all three</pre></div>
+<p><code>&amp;owned</code> is a <code>&amp;String</code>, and the parameter wants <code>&amp;str</code>. The compiler inserts
+the conversion itself. This is called <strong>deref coercion</strong>, and it is why the
+&quot;take <code>&amp;str</code>&quot; rule costs callers nothing.</p>
+<p>It does not work the other way:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    keep(&quot;literal&quot;);
+}
+
+fn keep(text: String) {
+    println!(&quot;{text}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0308]: mismatched types
+ --&gt; main.rs:2:10
+  |
+2 |     keep(&quot;literal&quot;);
+  |     ---- ^^^^^^^^^ expected `String`, found `&amp;str`
+  |     |
+  |     arguments to this function are incorrect
+  |
+note: function defined here
+ --&gt; main.rs:5:4
+  |
+5 | fn keep(text: String) {
+  |    ^^^^ ------------
+help: try using a conversion method
+  |
+2 |     keep(&quot;literal&quot;.to_string());
+  |                   ++++++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0308`.</pre></div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>This asymmetry is the whole argument. A <code>&amp;str</code> parameter accepts both kinds of
+caller for free; a <code>String</code> parameter forces every <code>&amp;str</code> caller to allocate.
+Taking <code>&amp;str</code> is strictly more useful.</p>
+</div>
+<h2 id="every-conversion">Every conversion</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">literal</span>: &amp;<span class="hljs-type">str</span> = <span class="hljs-string">&quot;text&quot;</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">owned</span>: <span class="hljs-type">String</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;text&quot;</span>);
+
+    <span class="hljs-comment">// &amp;str -&gt; String. All three allocate and copy; pick on readability.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">a</span>: <span class="hljs-type">String</span> = literal.<span class="hljs-title function_ invoke__">to_string</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">b</span>: <span class="hljs-type">String</span> = literal.<span class="hljs-title function_ invoke__">to_owned</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">c</span>: <span class="hljs-type">String</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(literal);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">d</span>: <span class="hljs-type">String</span> = <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{literal}!&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{a} {b} {c} {d}&quot;</span>);
+
+    <span class="hljs-comment">// String -&gt; &amp;str. All free.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">e</span>: &amp;<span class="hljs-type">str</span> = &amp;owned;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">f</span>: &amp;<span class="hljs-type">str</span> = owned.<span class="hljs-title function_ invoke__">as_str</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">g</span>: &amp;<span class="hljs-type">str</span> = &amp;owned[<span class="hljs-number">1</span>..<span class="hljs-number">3</span>];
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{e} {f} {g}&quot;</span>);
+
+    <span class="hljs-comment">// Building up a String.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">built</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">new</span>();
+    built.<span class="hljs-title function_ invoke__">push_str</span>(<span class="hljs-string">&quot;deploy&quot;</span>);
+    built.<span class="hljs-title function_ invoke__">push</span>(<span class="hljs-string">&#x27; &#x27;</span>);
+    built.<span class="hljs-title function_ invoke__">push_str</span>(<span class="hljs-string">&quot;finished&quot;</span>);
+    built += <span class="hljs-string">&quot;!&quot;</span>;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{built}&quot;</span>);
+
+    <span class="hljs-comment">// Joining, which is usually better than a loop of pushes.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">parts</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;c&quot;</span>];
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, parts.<span class="hljs-title function_ invoke__">join</span>(<span class="hljs-string">&quot;-&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, parts.<span class="hljs-title function_ invoke__">concat</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>text text text text!
+text text ex
+deploy finished!
+a-b-c
+abc</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>From</th>
+<th>To</th>
+<th>Written</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;str</code></td>
+<td><code>String</code></td>
+<td><code>.to_string()</code></td>
+<td>allocates</td>
+</tr>
+<tr>
+<td><code>&amp;str</code></td>
+<td><code>String</code></td>
+<td><code>.to_owned()</code></td>
+<td>allocates</td>
+</tr>
+<tr>
+<td><code>&amp;str</code></td>
+<td><code>String</code></td>
+<td><code>String::from(s)</code></td>
+<td>allocates</td>
+</tr>
+<tr>
+<td><code>String</code></td>
+<td><code>&amp;str</code></td>
+<td><code>&amp;s</code></td>
+<td>free</td>
+</tr>
+<tr>
+<td><code>String</code></td>
+<td><code>&amp;str</code></td>
+<td><code>.as_str()</code></td>
+<td>free</td>
+</tr>
+<tr>
+<td><code>&amp;String</code></td>
+<td><code>&amp;str</code></td>
+<td>automatic</td>
+<td>free</td>
+</tr>
+<tr>
+<td><code>Vec&lt;&amp;str&gt;</code></td>
+<td><code>String</code></td>
+<td><code>.join(&quot;-&quot;)</code></td>
+<td>one allocation</td>
+</tr>
+<tr>
+<td>anything <code>Display</code></td>
+<td><code>String</code></td>
+<td><code>format!(&quot;{x}&quot;)</code></td>
+<td>allocates</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>to_string()</code> and <code>to_owned()</code> do exactly the same thing for a <code>&amp;str</code>.
+<code>to_owned</code> is the more precise name — it is the generic &quot;give me the owned
+version&quot; — and <code>to_string</code> is what most code uses. Neither is wrong.</p>
+</div>
+<h2 id="why-you-cannot-index-a-string">Why you cannot index a string</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let text = String::from(&quot;hello&quot;);
+
+    let first = text[0];
+
+    println!(&quot;{first}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0277]: the type `str` cannot be indexed by `{integer}`
+ --&gt; main.rs:4:22
+  |
+4 |     let first = text[0];
+  |                      ^ string indices are ranges of `usize`
+  |
+  = help: the trait `SliceIndex&lt;str&gt;` is not implemented for `{integer}`
+  = note: you can use `.chars().nth()` or `.bytes().nth()`
+          for more information, see chapter 8 in The Book: &lt;https://doc.rust-lang.org/book/ch08-02-strings.html#indexing-into-strings&gt;
+help: `usize` implements trait `SliceIndex&lt;T&gt;`
+ --&gt; /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core/src/slice/index.rs:179:0
+  |
+  = note: `SliceIndex&lt;[T]&gt;`
+ --&gt; /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core/src/byte_str/traits.rs:201:0
+  |
+  = note: `SliceIndex&lt;ByteStr&gt;`
+  = note: required for `String` to implement `Index&lt;{integer}&gt;`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0277`.</pre></div>
+<p>There is deliberately no <code>Index&lt;usize&gt;</code> for strings. A number would mean a
+<strong>byte</strong> offset, and a byte is not a character:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;café&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} bytes, {} chars&quot;</span>, text.<span class="hljs-title function_ invoke__">len</span>(), text.<span class="hljs-title function_ invoke__">chars</span>().<span class="hljs-title function_ invoke__">count</span>());
+
+    <span class="hljs-comment">// The ways that actually work.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, text.<span class="hljs-title function_ invoke__">chars</span>().<span class="hljs-title function_ invoke__">next</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, text.<span class="hljs-title function_ invoke__">chars</span>().<span class="hljs-title function_ invoke__">nth</span>(<span class="hljs-number">3</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, text.<span class="hljs-title function_ invoke__">chars</span>().<span class="hljs-title function_ invoke__">last</span>());
+
+    <span class="hljs-comment">// Ranges are allowed, because you are stating a byte range explicitly.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, &amp;text[<span class="hljs-number">0</span>..<span class="hljs-number">3</span>]);
+
+    <span class="hljs-comment">// char_indices gives the offsets that are safe to cut at.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">offsets</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">usize</span>&gt; = text.<span class="hljs-title function_ invoke__">char_indices</span>().<span class="hljs-title function_ invoke__">map</span>(|(i, _)| i).<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{offsets:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>5 bytes, 4 chars
+Some(&#39;c&#39;)
+Some(&#39;é&#39;)
+Some(&#39;é&#39;)
+caf
+[0, 1, 2, 3]</pre></div>
+<p>The slices lesson covers the panic you get for cutting in the wrong place. The
+summary: <strong>indices are bytes, and <code>chars()</code> is how you ask for characters.</strong></p>
+<h2 id="where-each-one-belongs">Where each one belongs</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">// Field: String. The struct owns its data and needs no lifetime parameter.</span>
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Service</span> {
+    name: <span class="hljs-type">String</span>,
+    image: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Service</span> {
+    <span class="hljs-comment">// Parameter: &amp;str. Every caller works, nothing allocates to call it.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">new</span>(name: &amp;<span class="hljs-type">str</span>, image: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> Service {
+        Service {
+            <span class="hljs-comment">// The allocation happens HERE, once, where ownership begins.</span>
+            name: name.<span class="hljs-title function_ invoke__">to_string</span>(),
+            image: image.<span class="hljs-title function_ invoke__">to_string</span>(),
+        }
+    }
+
+    <span class="hljs-comment">// Returning something we FOUND: &amp;str, borrowed from self.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">name</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+        &amp;<span class="hljs-keyword">self</span>.name
+    }
+
+    <span class="hljs-comment">// Returning something we BUILT: String, because it is new.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">tag</span>(&amp;<span class="hljs-keyword">self</span>, version: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{}:{}&quot;</span>, <span class="hljs-keyword">self</span>.image, version)
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">service</span> = Service::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;api&quot;</span>, <span class="hljs-string">&quot;registry/api&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, service.<span class="hljs-title function_ invoke__">name</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, service.<span class="hljs-title function_ invoke__">tag</span>(<span class="hljs-string">&quot;1.4.0&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{service:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>api
+registry/api:1.4.0
+Service { name: &quot;api&quot;, image: &quot;registry/api&quot; }</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Position</th>
+<th>Use</th>
+<th>Because</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>parameter</td>
+<td><code>&amp;str</code></td>
+<td>accepts every caller, allocates nothing</td>
+</tr>
+<tr>
+<td>struct field</td>
+<td><code>String</code></td>
+<td>no lifetime parameter to spread</td>
+</tr>
+<tr>
+<td>return, found in <code>self</code></td>
+<td><code>&amp;str</code></td>
+<td>free, and tied to <code>self</code></td>
+</tr>
+<tr>
+<td>return, newly built</td>
+<td><code>String</code></td>
+<td>it has no other owner</td>
+</tr>
+<tr>
+<td>a short-lived view type</td>
+<td><code>&amp;'a str</code></td>
+<td>a parser or iterator, where copying would be waste</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A <code>&amp;str</code> field means a lifetime parameter on the struct, on every <code>impl</code> block,
+and on everything that holds it. Pay one allocation and store a <code>String</code> unless
+the type is genuinely a temporary view.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Two types exist because <strong>ownership and text are separate questions</strong>.</p>
+<p>Other languages answer only one of them, and pay for it elsewhere:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Language</th>
+<th>One type</th>
+<th>The cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Java, C#, Python</td>
+<td>immutable string, GC'd</td>
+<td>every substring allocates, or holds the parent alive</td>
+</tr>
+<tr>
+<td>C</td>
+<td><code>char*</code></td>
+<td>no length, no owner, no bounds — the famous consequences</td>
+</tr>
+<tr>
+<td>Go</td>
+<td><code>string</code> + <code>[]byte</code></td>
+<td>two types as well, with a copy to cross between</td>
+</tr>
+<tr>
+<td><strong>Rust</strong></td>
+<td><code>String</code> + <code>&amp;str</code></td>
+<td>a slice is free, and the compiler proves it is valid</td>
+</tr>
+</tbody>
+</table></div><p>The payoff is that a substring costs nothing:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">let text = String::from(&quot;deploy finished&quot;);
+let word = &amp;text[0..6];
+
+                 one heap buffer, one owner
+text  ──► ptr ──► [ d e p l o y   f i n i s h e d ]
+word  ──► ptr ────^  len 6</code></pre></figure>
+<p><code>word</code> is two words on the stack. No copy, no allocation, and the borrow
+checker guarantees <code>text</code> outlives it.</p>
+<p>A language with one immutable string type cannot do that. The substring either
+allocates and copies, or silently keeps the whole parent alive. The second is a
+well-known source of memory retention bugs.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>So the awkwardness is not a wart. It is the price of being able to say
+&quot;a view into text I do not own&quot; at all, which is what makes slicing free.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fn f(s: String)</code> for a function that only reads</td>
+<td>every caller must allocate or give up ownership</td>
+<td>take <code>&amp;str</code></td>
+</tr>
+<tr>
+<td><code>fn f(s: &amp;String)</code></td>
+<td>literals and slices cannot call it</td>
+<td>take <code>&amp;str</code></td>
+</tr>
+<tr>
+<td>A <code>&amp;str</code> field in a struct</td>
+<td>a lifetime parameter spreads everywhere</td>
+<td>store <code>String</code></td>
+</tr>
+<tr>
+<td><code>text[0]</code></td>
+<td>there is no <code>Index&lt;usize&gt;</code> for strings</td>
+<td><code>.chars().next()</code></td>
+</tr>
+<tr>
+<td><code>.len()</code> as a character count</td>
+<td>it counts bytes</td>
+<td><code>.chars().count()</code></td>
+</tr>
+<tr>
+<td><code>+</code> between two <code>String</code>s</td>
+<td>the left side is moved</td>
+<td><code>format!</code>, or <code>push_str</code></td>
+</tr>
+<tr>
+<td>Building a <code>String</code> with <code>+</code> in a loop</td>
+<td>an allocation per step</td>
+<td><code>push_str</code>, or <code>join</code></td>
+</tr>
+<tr>
+<td><code>.clone()</code> to pass to a <code>&amp;str</code> parameter</td>
+<td>a needless allocation</td>
+<td>pass <code>&amp;value</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Write functions that read, build and borrow text, and allocate exactly once per value.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Release</span> {
+    service: <span class="hljs-type">String</span>,
+    version: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Release</span> {
+    <span class="hljs-comment">// &amp;str parameters: callers pass literals or borrowed Strings.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">new</span>(service: &amp;<span class="hljs-type">str</span>, version: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> Release {
+        Release {
+            service: service.<span class="hljs-title function_ invoke__">to_string</span>(),
+            version: version.<span class="hljs-title function_ invoke__">to_string</span>(),
+        }
+    }
+
+    <span class="hljs-comment">// Found in self, so borrowed and free.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">service</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+        &amp;<span class="hljs-keyword">self</span>.service
+    }
+
+    <span class="hljs-comment">// Built here, so owned.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">image</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;registry/{}:{}&quot;</span>, <span class="hljs-keyword">self</span>.service, <span class="hljs-keyword">self</span>.version)
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">owned_name</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>);
+
+    <span class="hljs-comment">// One signature, two kinds of caller.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">a</span> = Release::<span class="hljs-title function_ invoke__">new</span>(&amp;owned_name, <span class="hljs-string">&quot;1.4.0&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">b</span> = Release::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;web&quot;</span>, <span class="hljs-string">&quot;2.0.1&quot;</span>);
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">release</span> <span class="hljs-keyword">in</span> [&amp;a, &amp;b] {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} -&gt; {}&quot;</span>, release.<span class="hljs-title function_ invoke__">service</span>(), release.<span class="hljs-title function_ invoke__">image</span>());
+    }
+
+    <span class="hljs-comment">// Reading never allocates.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">longest_service</span>(&amp;[&amp;a, &amp;b]));
+
+    <span class="hljs-comment">// The original String was only borrowed, so it is still here.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{owned_name}&quot;</span>);
+}
+
+<span class="hljs-comment">// Takes a slice, returns a borrowed view: no allocation anywhere.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">longest_service</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt;(releases: &amp;<span class="hljs-symbol">&#x27;a</span> [&amp;Release]) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span> {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">best</span> = <span class="hljs-string">&quot;&quot;</span>;
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">release</span> <span class="hljs-keyword">in</span> releases {
+        <span class="hljs-keyword">if</span> release.<span class="hljs-title function_ invoke__">service</span>().<span class="hljs-title function_ invoke__">len</span>() &gt; best.<span class="hljs-title function_ invoke__">len</span>() {
+            best = release.<span class="hljs-title function_ invoke__">service</span>();
+        }
+    }
+    best
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>api -&gt; registry/api:1.4.0
+web -&gt; registry/web:2.0.1
+api
+api</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>new</code> takes <code>&amp;str</code> and allocates inside.</strong> Both callers work, and the
+allocation happens once, at the point ownership actually begins.</li>
+<li><strong><code>service()</code> borrows and <code>image()</code> owns.</strong> One was found in <code>self</code>, the
+other was built — which is exactly the rule for choosing a return type.</li>
+<li><strong><code>longest_service</code> returns <code>&amp;'a str</code>.</strong> It only reads, so it allocates
+nothing and the result borrows from the input it came from.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>String</code> owns a growable heap buffer; <code>&amp;str</code> is a borrowed view, two words wide.</li>
+<li>Take <code>&amp;str</code> in parameters and store <code>String</code> in struct fields.</li>
+<li><code>&amp;String</code> coerces to <code>&amp;str</code> automatically, which is why the rule costs callers nothing.</li>
+<li>A <code>&amp;str</code> field forces a lifetime parameter onto the struct and everything holding it.</li>
+<li><code>to_string</code>, <code>to_owned</code> and <code>String::from</code> all allocate; <code>&amp;s</code> and <code>.as_str()</code> are free.</li>
+<li>Strings cannot be indexed by number, because an index would be a byte offset.</li>
+<li>Return <code>&amp;str</code> for text you found, <code>String</code> for text you built.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which should a function parameter be?</summary><p>&amp;str, almost always. It accepts a borrowed String, a literal and a slice of either, so one signature serves every caller and nothing has to allocate to call it.</p></details><details class="faq__item"><summary>Which should a struct field be?</summary><p>String. Owning avoids a lifetime parameter on the struct, which would spread to every impl block and to everything holding it. Borrow in a field only for a genuine short-lived view.</p></details><details class="faq__item"><summary>Why does a String work where &amp;str is expected?</summary><p>Deref coercion. The compiler inserts the conversion automatically when it needs a &amp;str and has a &amp;String, which is why you can pass an ampersand-String to a &amp;str parameter.</p></details><details class="faq__item"><summary>Why can I not index a string by number?</summary><p>Because an index would be a byte offset, and cutting inside a multi-byte character would produce invalid text. Use chars, or slice at offsets that char_indices gave you.</p></details><details class="faq__item"><summary>What is the difference between to_string and to_owned and String::from?</summary><p>Nothing meaningful for a string literal. All three allocate and copy. to_string is the most idiomatic for display-like conversions and String::from reads best when the source is already text.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20String%20vs%20%26str">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/vectors/"><span>← Previous</span><strong>Vectors</strong></a><a class="pn pn--next" href="/rust/hashmap-and-btreemap/"><span>Next lesson →</span><strong>HashMap and BTreeMap</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-one-rule">The one rule</a><a class="toc__link" href="#what-each-one-is">What each one is</a><a class="toc__link" href="#why-str-accepts-a-string">Why &amp;str accepts a String</a><a class="toc__link" href="#every-conversion">Every conversion</a><a class="toc__link" href="#why-you-cannot-index-a-string">Why you cannot index a string</a><a class="toc__link" href="#where-each-one-belongs">Where each one belongs</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"String vs &str"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#webpage","url":"https://programming-learning-hub.pages.dev/rust/string-vs-str/","name":"String vs &str","description":"Why Rust has two string types, which one to use in every position, and the conversion table that ends the guessing between to_string, as_str and ampersand.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"String vs &str","item":"https://programming-learning-hub.pages.dev/rust/string-vs-str/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#faq-1","name":"Which should a function parameter be?","acceptedAnswer":{"@type":"Answer","text":"&str, almost always. It accepts a borrowed String, a literal and a slice of either, so one signature serves every caller and nothing has to allocate to call it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#faq-2","name":"Which should a struct field be?","acceptedAnswer":{"@type":"Answer","text":"String. Owning avoids a lifetime parameter on the struct, which would spread to every impl block and to everything holding it. Borrow in a field only for a genuine short-lived view."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#faq-3","name":"Why does a String work where &str is expected?","acceptedAnswer":{"@type":"Answer","text":"Deref coercion. The compiler inserts the conversion automatically when it needs a &str and has a &String, which is why you can pass an ampersand-String to a &str parameter."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#faq-4","name":"Why can I not index a string by number?","acceptedAnswer":{"@type":"Answer","text":"Because an index would be a byte offset, and cutting inside a multi-byte character would produce invalid text. Use chars, or slice at offsets that char_indices gave you."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/string-vs-str/#faq-5","name":"What is the difference between to_string and to_owned and String::from?","acceptedAnswer":{"@type":"Answer","text":"Nothing meaningful for a string literal. All three allocate and copy. to_string is the most idiomatic for display-like conversions and String::from reads best when the source is already text."}}]}]}</script>
+</body>
+</html>

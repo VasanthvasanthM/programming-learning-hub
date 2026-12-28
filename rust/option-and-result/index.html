@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Option and Result · Learn Hub</title>
+    <meta name="description" content="How Rust replaces null and exceptions with two ordinary enums, which combinator to reach for instead of match, and when unwrap is actually defensible." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/option-and-result/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Option and Result" />
+    <meta property="og:description" content="How Rust replaces null and exceptions with two ordinary enums, which combinator to reach for instead of match, and when unwrap is actually defensible." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/option-and-result/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">25 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li class="is-current"><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Option and Result</span></nav><h1>Option and Result</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Option models a value that may be absent and Result models an operation that may fail. Both are ordinary enums, so the compiler forces you to handle the empty and failing cases. Combinators like map, and_then and unwrap_or handle most of them without writing a match.</p></div>
+<div class="prose"><p><code>Option&lt;T&gt;</code> is a value that may be absent. <code>Result&lt;T, E&gt;</code> is an operation that
+may fail. Both are ordinary enums.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">settings</span> = <span class="hljs-built_in">vec!</span>[(<span class="hljs-string">&quot;port&quot;</span>, <span class="hljs-string">&quot;8080&quot;</span>), (<span class="hljs-string">&quot;host&quot;</span>, <span class="hljs-string">&quot;localhost&quot;</span>)];
+
+    <span class="hljs-comment">// Option: the key may not be there.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port</span>: <span class="hljs-type">Option</span>&lt;&amp;<span class="hljs-type">str</span>&gt; = <span class="hljs-title function_ invoke__">lookup</span>(&amp;settings, <span class="hljs-string">&quot;port&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">missing</span>: <span class="hljs-type">Option</span>&lt;&amp;<span class="hljs-type">str</span>&gt; = <span class="hljs-title function_ invoke__">lookup</span>(&amp;settings, <span class="hljs-string">&quot;timeout&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{port:?} {missing:?}&quot;</span>);
+
+    <span class="hljs-comment">// Result: the text may not be a number.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">parsed</span>: <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u16</span>, _&gt; = <span class="hljs-string">&quot;8080&quot;</span>.parse::&lt;<span class="hljs-type">u16</span>&gt;();
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">failed</span>: <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u16</span>, _&gt; = <span class="hljs-string">&quot;eighty&quot;</span>.parse::&lt;<span class="hljs-type">u16</span>&gt;();
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{parsed:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{failed:?}&quot;</span>);
+
+    <span class="hljs-comment">// The compiler will not let you forget the other case.</span>
+    <span class="hljs-keyword">match</span> <span class="hljs-title function_ invoke__">lookup</span>(&amp;settings, <span class="hljs-string">&quot;host&quot;</span>) {
+        <span class="hljs-title function_ invoke__">Some</span>(value) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;host is {value}&quot;</span>),
+        <span class="hljs-literal">None</span> =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;no host configured&quot;</span>),
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">lookup</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt;(settings: &amp;<span class="hljs-symbol">&#x27;a</span> [(&amp;<span class="hljs-type">str</span>, &amp;<span class="hljs-type">str</span>)], key: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;&amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>&gt; {
+    <span class="hljs-keyword">for</span> (name, value) <span class="hljs-keyword">in</span> settings {
+        <span class="hljs-keyword">if</span> *name == key {
+            <span class="hljs-keyword">return</span> <span class="hljs-title function_ invoke__">Some</span>(value);
+        }
+    }
+    <span class="hljs-literal">None</span>
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Some(&quot;8080&quot;) None
+Ok(8080)
+Err(ParseIntError { kind: InvalidDigit })
+host is localhost</pre></div>
+<p>On this page you will learn:</p>
+<ul>
+<li>which of the two to return, and why</li>
+<li>the combinators that replace most <code>match</code> blocks</li>
+<li>how to convert between them</li>
+<li>when <code>unwrap</code> is defensible</li>
+</ul>
+<h2 id="which-one-to-return">Which one to return</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Return</th>
+<th>When</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Option&lt;T&gt;</code></td>
+<td>absence is ordinary and needs no explanation</td>
+<td>a lookup that found nothing</td>
+</tr>
+<tr>
+<td><code>Result&lt;T, E&gt;</code></td>
+<td>the caller deserves to know <strong>why</strong></td>
+<td>parsing, I/O, validation</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The test is whether you would want to log a reason. &quot;The key was not present&quot;
+explains itself; &quot;the file could not be opened&quot; does not, and the caller will
+want the <code>io::Error</code>.</p>
+</div>
+<h2 id="combinators-instead-of-match">Combinators instead of match</h2>
+<p>Writing a <code>match</code> for every <code>Option</code> gets noisy fast. These replace most of
+them.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">present</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">i32</span>&gt; = <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-number">4</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">absent</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">i32</span>&gt; = <span class="hljs-literal">None</span>;
+
+    <span class="hljs-comment">// A default, when you just need a value.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} {}&quot;</span>, present.<span class="hljs-title function_ invoke__">unwrap_or</span>(<span class="hljs-number">0</span>), absent.<span class="hljs-title function_ invoke__">unwrap_or</span>(<span class="hljs-number">0</span>));
+
+    <span class="hljs-comment">// A default computed only if needed.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, absent.<span class="hljs-title function_ invoke__">unwrap_or_else</span>(|| <span class="hljs-number">1</span> + <span class="hljs-number">1</span>));
+
+    <span class="hljs-comment">// The type&#x27;s own default: 0 for i32.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, absent.<span class="hljs-title function_ invoke__">unwrap_or_default</span>());
+
+    <span class="hljs-comment">// Transform what is inside, leave the wrapper alone.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?} {:?}&quot;</span>, present.<span class="hljs-title function_ invoke__">map</span>(|n| n * <span class="hljs-number">10</span>), absent.<span class="hljs-title function_ invoke__">map</span>(|n| n * <span class="hljs-number">10</span>));
+
+    <span class="hljs-comment">// Keep it only if it also passes a test.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?} {:?}&quot;</span>, present.<span class="hljs-title function_ invoke__">filter</span>(|n| *n &gt; <span class="hljs-number">3</span>), present.<span class="hljs-title function_ invoke__">filter</span>(|n| *n &gt; <span class="hljs-number">10</span>));
+
+    <span class="hljs-comment">// Questions, without unwrapping.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} {}&quot;</span>, present.<span class="hljs-title function_ invoke__">is_some</span>(), absent.<span class="hljs-title function_ invoke__">is_none</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>4 0
+2
+0
+Some(40) None
+Some(4) None
+true true</pre></div>
+<p>The one people get wrong is <code>map</code> versus <code>and_then</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span> = <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-string">&quot;8080&quot;</span>);
+
+    <span class="hljs-comment">// map: the closure returns a plain value. The wrapper stays one deep.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">lengths</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">usize</span>&gt; = text.<span class="hljs-title function_ invoke__">map</span>(|t| t.<span class="hljs-title function_ invoke__">len</span>());
+
+    <span class="hljs-comment">// The closure here RETURNS an Option, so map would give Option&lt;Option&lt;..&gt;&gt;</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">nested</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">Option</span>&lt;<span class="hljs-type">u16</span>&gt;&gt; = text.<span class="hljs-title function_ invoke__">map</span>(|t| t.parse::&lt;<span class="hljs-type">u16</span>&gt;().<span class="hljs-title function_ invoke__">ok</span>());
+
+    <span class="hljs-comment">// and_then flattens it.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">flat</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u16</span>&gt; = text.<span class="hljs-title function_ invoke__">and_then</span>(|t| t.parse::&lt;<span class="hljs-type">u16</span>&gt;().<span class="hljs-title function_ invoke__">ok</span>());
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{lengths:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{nested:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{flat:?}&quot;</span>);
+
+    <span class="hljs-comment">// Chaining: each step may produce nothing, and the chain stops there.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">result</span> = <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-string">&quot;  8080  &quot;</span>)
+        .<span class="hljs-title function_ invoke__">map</span>(|t| t.<span class="hljs-title function_ invoke__">trim</span>())
+        .<span class="hljs-title function_ invoke__">filter</span>(|t| !t.<span class="hljs-title function_ invoke__">is_empty</span>())
+        .<span class="hljs-title function_ invoke__">and_then</span>(|t| t.parse::&lt;<span class="hljs-type">u16</span>&gt;().<span class="hljs-title function_ invoke__">ok</span>())
+        .<span class="hljs-title function_ invoke__">map</span>(|port| port + <span class="hljs-number">1</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{result:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Some(4)
+Some(Some(8080))
+Some(8080)
+Some(8081)</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Method</th>
+<th>The closure returns</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>map</code></td>
+<td>a plain value</td>
+<td>transforming what is inside</td>
+</tr>
+<tr>
+<td><code>and_then</code></td>
+<td>another <code>Option</code>/<code>Result</code></td>
+<td>chaining fallible steps</td>
+</tr>
+<tr>
+<td><code>filter</code></td>
+<td><code>bool</code></td>
+<td>discarding values that fail a test</td>
+</tr>
+<tr>
+<td><code>or_else</code></td>
+<td>another <code>Option</code>/<code>Result</code></td>
+<td>a fallback source</td>
+</tr>
+<tr>
+<td><code>unwrap_or</code></td>
+<td>—</td>
+<td>a plain default</td>
+</tr>
+<tr>
+<td><code>unwrap_or_else</code></td>
+<td>the default</td>
+<td>a default that costs something to build</td>
+</tr>
+</tbody>
+</table></div><h2 id="result-has-the-same-shape">Result has the same shape</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">good</span>: <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u16</span>, <span class="hljs-type">String</span>&gt; = <span class="hljs-title function_ invoke__">parse_port</span>(<span class="hljs-string">&quot;8080&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">bad</span>: <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u16</span>, <span class="hljs-type">String</span>&gt; = <span class="hljs-title function_ invoke__">parse_port</span>(<span class="hljs-string">&quot;eighty&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">huge</span>: <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u16</span>, <span class="hljs-type">String</span>&gt; = <span class="hljs-title function_ invoke__">parse_port</span>(<span class="hljs-string">&quot;99999&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{good:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{bad:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{huge:?}&quot;</span>);
+
+    <span class="hljs-comment">// Transform the SUCCESS value.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, good.<span class="hljs-title function_ invoke__">map</span>(|p| p + <span class="hljs-number">1</span>));
+
+    <span class="hljs-comment">// Transform the ERROR value.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, bad.<span class="hljs-title function_ invoke__">map_err</span>(|e| <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;config: {e}&quot;</span>)));
+
+    <span class="hljs-comment">// Throw the error away and get an Option.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, huge.<span class="hljs-title function_ invoke__">ok</span>());
+
+    <span class="hljs-comment">// A default on failure, with the error available.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port</span> = <span class="hljs-title function_ invoke__">parse_port</span>(<span class="hljs-string">&quot;nope&quot;</span>).<span class="hljs-title function_ invoke__">unwrap_or_else</span>(|_| <span class="hljs-number">8080</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;fell back to {port}&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">parse_port</span>(<span class="hljs-keyword">raw</span>: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u16</span>, <span class="hljs-type">String</span>&gt; {
+    <span class="hljs-keyword">raw</span>.parse::&lt;<span class="hljs-type">u16</span>&gt;()
+        .<span class="hljs-title function_ invoke__">map_err</span>(|e| <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{raw:?} is not a port: {e}&quot;</span>))
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Ok(8080)
+Err(&quot;\&quot;eighty\&quot; is not a port: invalid digit found in string&quot;)
+Err(&quot;\&quot;99999\&quot; is not a port: number too large to fit in target type&quot;)
+Ok(8081)
+Err(&quot;config: \&quot;eighty\&quot; is not a port: invalid digit found in string&quot;)
+None
+fell back to 8080</pre></div>
+<h2 id="converting-between-them">Converting between them</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">present</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u16</span>&gt; = <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-number">8080</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">absent</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u16</span>&gt; = <span class="hljs-literal">None</span>;
+
+    <span class="hljs-comment">// Option -&gt; Result: supply the error for the None case.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">a</span>: <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u16</span>, &amp;<span class="hljs-type">str</span>&gt; = present.<span class="hljs-title function_ invoke__">ok_or</span>(<span class="hljs-string">&quot;port not configured&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">b</span>: <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u16</span>, &amp;<span class="hljs-type">str</span>&gt; = absent.<span class="hljs-title function_ invoke__">ok_or</span>(<span class="hljs-string">&quot;port not configured&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{a:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{b:?}&quot;</span>);
+
+    <span class="hljs-comment">// Result -&gt; Option: the error is discarded.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">c</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u16</span>&gt; = <span class="hljs-string">&quot;8080&quot;</span>.parse::&lt;<span class="hljs-type">u16</span>&gt;().<span class="hljs-title function_ invoke__">ok</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">d</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u16</span>&gt; = <span class="hljs-string">&quot;nope&quot;</span>.parse::&lt;<span class="hljs-type">u16</span>&gt;().<span class="hljs-title function_ invoke__">ok</span>();
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{c:?} {d:?}&quot;</span>);
+
+    <span class="hljs-comment">// Option&lt;&amp;T&gt; from &amp;Option&lt;T&gt;, so the original is not moved.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">owned</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">String</span>&gt; = <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>));
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">borrowed</span>: <span class="hljs-type">Option</span>&lt;&amp;<span class="hljs-type">String</span>&gt; = owned.<span class="hljs-title function_ invoke__">as_ref</span>();
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{borrowed:?} and {owned:?} is still here&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Ok(8080)
+Err(&quot;port not configured&quot;)
+Some(8080) None
+Some(&quot;api&quot;) and Some(&quot;api&quot;) is still here</pre></div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>ok()</code> throws the error away. That is fine when you genuinely do not care, and
+a mistake when you were about to ask &quot;but why did it fail?&quot; twenty minutes
+later. Prefer <code>map_err</code> and keep the reason.</p>
+</div>
+<h2 id="ignoring-a-result-is-a-warning">Ignoring a Result is a warning</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::fmt::Write;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">out</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">new</span>();
+
+    <span class="hljs-comment">// write! returns a Result, and ignoring it is a warning.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">_</span> = <span class="hljs-built_in">write!</span>(out, <span class="hljs-string">&quot;deploy &quot;</span>);
+    <span class="hljs-built_in">write!</span>(out, <span class="hljs-string">&quot;finished&quot;</span>).<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;writing to a String cannot fail&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{out}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deploy finished</pre></div>
+<p><code>Result</code> is marked <code>#[must_use]</code>, so dropping one on the floor is reported. The
+two honest ways to say &quot;I know&quot; are <code>let _ =</code> and <code>.expect(..)</code> with a reason.</p>
+<h2 id="when-unwrap-is-defensible">When unwrap is defensible</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// 1. The failure is genuinely impossible, and the message says why.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port</span>: <span class="hljs-type">u16</span> = <span class="hljs-string">&quot;8080&quot;</span>.<span class="hljs-title function_ invoke__">parse</span>().<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;the literal above is a valid u16&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{port}&quot;</span>);
+
+    <span class="hljs-comment">// 2. A value you just put there.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">settings</span> = std::collections::BTreeMap::<span class="hljs-title function_ invoke__">new</span>();
+    settings.<span class="hljs-title function_ invoke__">insert</span>(<span class="hljs-string">&quot;host&quot;</span>, <span class="hljs-string">&quot;localhost&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">host</span> = settings.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-string">&quot;host&quot;</span>).<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;inserted on the line above&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{host}&quot;</span>);
+
+    <span class="hljs-comment">// 3. Anywhere a panic is the correct outcome, such as a test.</span>
+    <span class="hljs-built_in">assert_eq!</span>(port, <span class="hljs-number">8080</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;checked&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>8080
+localhost
+checked</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Instead of</th>
+<th>Prefer</th>
+<th>Because</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.unwrap()</code></td>
+<td><code>.expect(&quot;why this cannot fail&quot;)</code></td>
+<td>the panic message explains the assumption</td>
+</tr>
+<tr>
+<td><code>.unwrap()</code> for a default</td>
+<td><code>.unwrap_or(d)</code></td>
+<td>no panic at all</td>
+</tr>
+<tr>
+<td><code>.unwrap()</code> in a library</td>
+<td>returning the <code>Result</code></td>
+<td>the caller decides</td>
+</tr>
+<tr>
+<td><code>.unwrap()</code> after a check</td>
+<td><code>if let</code> or <code>match</code></td>
+<td>the check and the use stay together</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>unwrap</code> on a <code>None</code> panics with <code>called Option::unwrap() on a None value</code> and
+nothing else. No file, no key, no context. <code>expect</code> costs one string and turns
+a mystery into a sentence.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Neither type is special. They are enums, and the exhaustiveness check from the
+pattern-matching lesson does all the work.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">enum Option&lt;T&gt;    { Some(T), None }
+enum Result&lt;T, E&gt; { Ok(T), Err(E) }</code></pre></figure>
+<p>Compare that with the two mechanisms it replaces:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Null</th>
+<th>Exceptions</th>
+<th>Rust</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Visible in the type</td>
+<td>no</td>
+<td>sometimes</td>
+<td><strong>always</strong></td>
+</tr>
+<tr>
+<td>Can be ignored</td>
+<td>yes</td>
+<td>yes, silently</td>
+<td>not without saying so</td>
+</tr>
+<tr>
+<td>Cost when absent</td>
+<td>—</td>
+<td>stack unwinding</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Control flow</td>
+<td>implicit</td>
+<td>invisible jump</td>
+<td>ordinary values</td>
+</tr>
+</tbody>
+</table></div><p>The decisive property is the first. A function returning <code>Option&lt;&amp;str&gt;</code> cannot
+pretend it always succeeds, because the caller cannot get at the <code>&amp;str</code> without
+acknowledging the <code>None</code>.</p>
+<p>And it costs nothing. <code>Option&lt;&amp;T&gt;</code> is the same size as <code>&amp;T</code>, as the enums
+lesson measured — the niche optimisation means an optional reference is exactly
+a nullable pointer, with the check moved to compile time.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is the whole trick: the representation is what C already does, and the
+difference is that the compiler knows which bit pattern means absent, and will
+not let you read through it.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.unwrap()</code> everywhere</td>
+<td>a panic with no context</td>
+<td><code>.expect(&quot;reason&quot;)</code>, or handle it</td>
+</tr>
+<tr>
+<td><code>map</code> where <code>and_then</code> belongs</td>
+<td><code>Option&lt;Option&lt;T&gt;&gt;</code></td>
+<td><code>and_then</code> flattens</td>
+</tr>
+<tr>
+<td><code>.ok()</code> to silence an error</td>
+<td>the reason is gone forever</td>
+<td><code>map_err</code> and keep it</td>
+</tr>
+<tr>
+<td>Ignoring a returned <code>Result</code></td>
+<td>an unused_must_use warning</td>
+<td><code>let _ =</code>, or handle it</td>
+</tr>
+<tr>
+<td>Returning <code>Option</code> for a real failure</td>
+<td>the caller cannot report why</td>
+<td>return <code>Result</code></td>
+</tr>
+<tr>
+<td><code>match</code> for a simple default</td>
+<td>six lines where one would do</td>
+<td><code>unwrap_or</code></td>
+</tr>
+<tr>
+<td><code>if x.is_some() { x.unwrap() }</code></td>
+<td>two lookups and a panic risk</td>
+<td><code>if let Some(v) = x</code></td>
+</tr>
+<tr>
+<td>Moving an <code>Option</code> to read it</td>
+<td>the original is consumed</td>
+<td><code>.as_ref()</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Read configuration where each step can fail, without a single unwrap.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Config</span> {
+    host: <span class="hljs-type">String</span>,
+    port: <span class="hljs-type">u16</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">good</span> = <span class="hljs-built_in">vec!</span>[(<span class="hljs-string">&quot;host&quot;</span>, <span class="hljs-string">&quot;localhost&quot;</span>), (<span class="hljs-string">&quot;port&quot;</span>, <span class="hljs-string">&quot;8080&quot;</span>)];
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">bad_port</span> = <span class="hljs-built_in">vec!</span>[(<span class="hljs-string">&quot;host&quot;</span>, <span class="hljs-string">&quot;localhost&quot;</span>), (<span class="hljs-string">&quot;port&quot;</span>, <span class="hljs-string">&quot;eighty&quot;</span>)];
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">no_host</span> = <span class="hljs-built_in">vec!</span>[(<span class="hljs-string">&quot;port&quot;</span>, <span class="hljs-string">&quot;8080&quot;</span>)];
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">settings</span> <span class="hljs-keyword">in</span> [&amp;good, &amp;bad_port, &amp;no_host] {
+        <span class="hljs-keyword">match</span> <span class="hljs-title function_ invoke__">load</span>(settings) {
+            <span class="hljs-title function_ invoke__">Ok</span>(config) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;ok: {config:?}&quot;</span>),
+            <span class="hljs-title function_ invoke__">Err</span>(reason) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;failed: {reason}&quot;</span>),
+        }
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">load</span>(settings: &amp;[(&amp;<span class="hljs-type">str</span>, &amp;<span class="hljs-type">str</span>)]) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;Config, <span class="hljs-type">String</span>&gt; {
+    <span class="hljs-comment">// ok_or turns &quot;missing&quot; into a Result with a reason.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">host</span> = <span class="hljs-title function_ invoke__">lookup</span>(settings, <span class="hljs-string">&quot;host&quot;</span>)
+        .<span class="hljs-title function_ invoke__">ok_or_else</span>(|| <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;host is not set&quot;</span>))?;
+
+    <span class="hljs-comment">// and_then chains a step that can itself fail; map_err adds context.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port</span> = <span class="hljs-title function_ invoke__">lookup</span>(settings, <span class="hljs-string">&quot;port&quot;</span>)
+        .<span class="hljs-title function_ invoke__">ok_or_else</span>(|| <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;port is not set&quot;</span>))?
+        .parse::&lt;<span class="hljs-type">u16</span>&gt;()
+        .<span class="hljs-title function_ invoke__">map_err</span>(|e| <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;port is not a number: {e}&quot;</span>))?;
+
+    <span class="hljs-title function_ invoke__">Ok</span>(Config { host: host.<span class="hljs-title function_ invoke__">to_string</span>(), port })
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">lookup</span>&lt;<span class="hljs-symbol">&#x27;a</span>&gt;(settings: &amp;<span class="hljs-symbol">&#x27;a</span> [(&amp;<span class="hljs-type">str</span>, &amp;<span class="hljs-type">str</span>)], key: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;&amp;<span class="hljs-symbol">&#x27;a</span> <span class="hljs-type">str</span>&gt; {
+    settings.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">find</span>(|(name, _)| *name == key).<span class="hljs-title function_ invoke__">map</span>(|(_, value)| *value)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>warning: fields `host` and `port` are never read
+ --&gt; main.rs:3:5
+  |
+2 | struct Config {
+  |        ------ fields in this struct
+3 |     host: String,
+  |     ^^^^
+4 |     port: u16,
+  |     ^^^^
+  |
+  = note: `Config` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 1 warning emitted
+
+ok: Config { host: &quot;localhost&quot;, port: 8080 }
+failed: port is not a number: invalid digit found in string
+failed: host is not set</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>ok_or_else</code> converts absence into a reason.</strong> The <code>Option</code> from <code>lookup</code>
+becomes a <code>Result</code> carrying the sentence the caller will print.</li>
+<li><strong><code>map_err</code> adds context instead of replacing it.</strong> The parse error is kept
+and wrapped, so the message names both the field and the cause.</li>
+<li><strong>Not one <code>unwrap</code>.</strong> Every failure path produces a value a caller can act
+on, which is what makes this safe to call from anywhere.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>Option&lt;T&gt;</code> is absence; <code>Result&lt;T, E&gt;</code> is failure with a reason. Both are plain enums.</li>
+<li><code>map</code> transforms the inside; <code>and_then</code> chains a step that is itself fallible.</li>
+<li><code>unwrap_or</code>, <code>unwrap_or_else</code> and <code>unwrap_or_default</code> replace most <code>match</code> blocks.</li>
+<li><code>ok_or</code> turns an <code>Option</code> into a <code>Result</code>; <code>ok()</code> goes the other way and <strong>discards the error</strong>.</li>
+<li><code>Result</code> is <code>#[must_use]</code>, so ignoring one is a warning rather than a silent bug.</li>
+<li>Prefer <code>expect(&quot;why&quot;)</code> to <code>unwrap()</code> — the panic message is the only context anyone gets.</li>
+<li><code>Option&lt;&amp;T&gt;</code> is the same size as <code>&amp;T</code>. Modelling absence properly costs nothing.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>When is unwrap acceptable?</summary><p>When the failure is genuinely impossible and you can say why, in tests, and in quick prototypes. Prefer expect with a message that explains the assumption, so a panic tells the next reader what was believed.</p></details><details class="faq__item"><summary>What is the difference between map and and_then?</summary><p>map transforms the value inside and leaves the wrapper alone. and_then is for a function that itself returns an Option or Result, and it flattens the result instead of nesting it.</p></details><details class="faq__item"><summary>Why does the compiler warn about an unused Result?</summary><p>Because Result is marked must_use. Ignoring one means ignoring a failure, which is the mistake that error codes in C were famous for, so the compiler refuses to let it pass silently.</p></details><details class="faq__item"><summary>Should a function return Option or Result?</summary><p>Option when absence is ordinary and needs no explanation, such as a lookup that found nothing. Result when the caller deserves to know why it failed.</p></details><details class="faq__item"><summary>How do I treat an empty Option as an error?</summary><p>ok_or or ok_or_else converts an Option into a Result by supplying the error value. The reverse is ok, which throws the error away and leaves an Option.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Option%20and%20Result">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/pattern-matching/"><span>← Previous</span><strong>Pattern matching</strong></a><a class="pn pn--next" href="/rust/question-mark-operator/"><span>Next lesson →</span><strong>The ? operator</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#which-one-to-return">Which one to return</a><a class="toc__link" href="#combinators-instead-of-match">Combinators instead of match</a><a class="toc__link" href="#result-has-the-same-shape">Result has the same shape</a><a class="toc__link" href="#converting-between-them">Converting between them</a><a class="toc__link" href="#ignoring-a-result-is-a-warning">Ignoring a Result is a warning</a><a class="toc__link" href="#when-unwrap-is-defensible">When unwrap is defensible</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Option and Result"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#webpage","url":"https://programming-learning-hub.pages.dev/rust/option-and-result/","name":"Option and Result","description":"How Rust replaces null and exceptions with two ordinary enums, which combinator to reach for instead of match, and when unwrap is actually defensible.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Option and Result","item":"https://programming-learning-hub.pages.dev/rust/option-and-result/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#faq-1","name":"When is unwrap acceptable?","acceptedAnswer":{"@type":"Answer","text":"When the failure is genuinely impossible and you can say why, in tests, and in quick prototypes. Prefer expect with a message that explains the assumption, so a panic tells the next reader what was believed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#faq-2","name":"What is the difference between map and and_then?","acceptedAnswer":{"@type":"Answer","text":"map transforms the value inside and leaves the wrapper alone. and_then is for a function that itself returns an Option or Result, and it flattens the result instead of nesting it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#faq-3","name":"Why does the compiler warn about an unused Result?","acceptedAnswer":{"@type":"Answer","text":"Because Result is marked must_use. Ignoring one means ignoring a failure, which is the mistake that error codes in C were famous for, so the compiler refuses to let it pass silently."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#faq-4","name":"Should a function return Option or Result?","acceptedAnswer":{"@type":"Answer","text":"Option when absence is ordinary and needs no explanation, such as a lookup that found nothing. Result when the caller deserves to know why it failed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/option-and-result/#faq-5","name":"How do I treat an empty Option as an error?","acceptedAnswer":{"@type":"Answer","text":"ok_or or ok_or_else converts an Option into a Result by supplying the error value. The reverse is ok, which throws the error away and leaves an Option."}}]}]}</script>
+</body>
+</html>

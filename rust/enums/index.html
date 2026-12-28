@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Enums · Learn Hub</title>
+    <meta name="description" content="How a Rust enum carries data per variant, why that makes illegal states unrepresentable, and the niche optimisation that makes Option free." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/enums/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Enums" />
+    <meta property="og:description" content="How a Rust enum carries data per variant, why that makes illegal states unrepresentable, and the niche optimisation that makes Option free." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/enums/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">25 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li class="is-current"><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Enums</span></nav><h1>Enums</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An enum lists the variants a value may be, and each variant can carry its own data of its own shape. That is what makes it more than a named integer — it lets you describe a type where every possible value is valid, so illegal states cannot be built.</p></div>
+<div class="prose"><p>An enum lists the variants a value may be. Each variant can carry <strong>its own
+data, in its own shape</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">Event</span> {
+    Started,                                  <span class="hljs-comment">// no data</span>
+    <span class="hljs-title function_ invoke__">Progress</span>(<span class="hljs-type">u8</span>),                             <span class="hljs-comment">// one value</span>
+    Finished { files: <span class="hljs-type">u32</span>, seconds: <span class="hljs-type">f64</span> },    <span class="hljs-comment">// named fields</span>
+    <span class="hljs-title function_ invoke__">Failed</span>(<span class="hljs-type">String</span>),
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">events</span> = <span class="hljs-built_in">vec!</span>[
+        Event::Started,
+        Event::<span class="hljs-title function_ invoke__">Progress</span>(<span class="hljs-number">40</span>),
+        Event::Finished { files: <span class="hljs-number">12</span>, seconds: <span class="hljs-number">3.5</span> },
+        Event::<span class="hljs-title function_ invoke__">Failed</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;disk full&quot;</span>)),
+    ];
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">event</span> <span class="hljs-keyword">in</span> &amp;events {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">describe</span>(event));
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">describe</span>(event: &amp;Event) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+    <span class="hljs-keyword">match</span> event {
+        Event::Started =&gt; <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;started&quot;</span>),
+        Event::<span class="hljs-title function_ invoke__">Progress</span>(percent) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{percent}% done&quot;</span>),
+        Event::Finished { files, seconds } =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{files} files in {seconds}s&quot;</span>),
+        Event::<span class="hljs-title function_ invoke__">Failed</span>(reason) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;failed: {reason}&quot;</span>),
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>started
+40% done
+12 files in 3.5s
+failed: disk full</pre></div>
+<p>Four variants, four different shapes of data, one type. That is the feature.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why data per variant changes what you can model</li>
+<li>how to give an enum methods</li>
+<li>what an enum costs in memory</li>
+<li>why <code>Option</code> costs nothing at all</li>
+</ul>
+<h2 id="illegal-states-become-unbuildable">Illegal states become unbuildable</h2>
+<p>Here is the same information as a struct, written the way most languages force.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">DownloadStruct</span> {
+    started: <span class="hljs-type">bool</span>,
+    percent: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u8</span>&gt;,
+    files: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u32</span>&gt;,
+    error: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">String</span>&gt;,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// Every one of these compiles, and every one is nonsense.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">impossible</span> = DownloadStruct {
+        started: <span class="hljs-literal">false</span>,
+        percent: <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-number">50</span>),                        <span class="hljs-comment">// progress before starting</span>
+        files: <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-number">12</span>),                          <span class="hljs-comment">// finished too</span>
+        error: <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;also failed&quot;</span>)), <span class="hljs-comment">// and failed</span>
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{impossible:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(
+        <span class="hljs-string">&quot;started={} percent={:?} files={:?} error={:?}&quot;</span>,
+        impossible.started, impossible.percent, impossible.files, impossible.error
+    );
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>DownloadStruct { started: false, percent: Some(50), files: Some(12), error: Some(&quot;also failed&quot;) }
+started=false percent=Some(50) files=Some(12) error=Some(&quot;also failed&quot;)</pre></div>
+<p>That value is contradictory and the compiler has no opinion about it. With an
+enum the same contradiction <strong>cannot be written down</strong>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">struct   started: bool, percent: Option&lt;u8&gt;, files: Option&lt;u32&gt;, error: Option&lt;String&gt;
+         → 2 x 256 x ... combinations, almost all of them meaningless
+
+enum     Started | Progress(u8) | Finished { .. } | Failed(String)
+         → exactly the four states that exist</code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>This is the practical test for struct versus enum. <strong>A struct means &quot;all of
+these at once&quot;; an enum means &quot;exactly one of these&quot;.</strong> If a struct has fields
+that are only sometimes meaningful, it wants to be an enum.</p>
+</div>
+<h2 id="methods-on-an-enum">Methods on an enum</h2>
+<p>Exactly like a struct: an <code>impl</code> block.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">Status</span> {
+    Queued,
+    Running { progress: <span class="hljs-type">u8</span> },
+    Done,
+    <span class="hljs-title function_ invoke__">Failed</span>(<span class="hljs-type">String</span>),
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Status</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">is_finished</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">bool</span> {
+        matches!(<span class="hljs-keyword">self</span>, Status::Done | Status::<span class="hljs-title function_ invoke__">Failed</span>(_))
+    }
+
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">label</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+        <span class="hljs-keyword">match</span> <span class="hljs-keyword">self</span> {
+            Status::Queued =&gt; <span class="hljs-string">&quot;queued&quot;</span>,
+            Status::Running { .. } =&gt; <span class="hljs-string">&quot;running&quot;</span>,
+            Status::Done =&gt; <span class="hljs-string">&quot;done&quot;</span>,
+            Status::<span class="hljs-title function_ invoke__">Failed</span>(_) =&gt; <span class="hljs-string">&quot;failed&quot;</span>,
+        }
+    }
+
+    <span class="hljs-comment">// Reads the data that only SOME variants carry.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">detail</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-keyword">match</span> <span class="hljs-keyword">self</span> {
+            Status::Running { progress } =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{progress}%&quot;</span>),
+            Status::<span class="hljs-title function_ invoke__">Failed</span>(reason) =&gt; reason.<span class="hljs-title function_ invoke__">clone</span>(),
+            _ =&gt; <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">new</span>(),
+        }
+    }
+
+    <span class="hljs-comment">// An associated function, as a constructor.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">failed</span>(reason: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> Status {
+        Status::<span class="hljs-title function_ invoke__">Failed</span>(reason.<span class="hljs-title function_ invoke__">to_string</span>())
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">statuses</span> = <span class="hljs-built_in">vec!</span>[
+        Status::Queued,
+        Status::Running { progress: <span class="hljs-number">60</span> },
+        Status::Done,
+        Status::<span class="hljs-title function_ invoke__">failed</span>(<span class="hljs-string">&quot;timeout&quot;</span>),
+    ];
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">status</span> <span class="hljs-keyword">in</span> &amp;statuses {
+        <span class="hljs-built_in">println!</span>(
+            <span class="hljs-string">&quot;{:8} finished={:5} {}&quot;</span>,
+            status.<span class="hljs-title function_ invoke__">label</span>(),
+            status.<span class="hljs-title function_ invoke__">is_finished</span>(),
+            status.<span class="hljs-title function_ invoke__">detail</span>()
+        );
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>queued   finished=false
+running  finished=false 60%
+done     finished=true
+failed   finished=true  timeout</pre></div>
+<p><code>matches!</code> is worth knowing: it answers &quot;is it this variant?&quot; without a full
+<code>match</code>.</p>
+<h2 id="the-compiler-counts-the-variants">The compiler counts the variants</h2>
+<p>Add a variant and every <code>match</code> that is now incomplete fails to build.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">enum Status {
+    Queued,
+    Running,
+    Done,
+    Cancelled,     // newly added
+}
+
+fn label(status: &amp;Status) -&gt; &amp;str {
+    match status {
+        Status::Queued =&gt; &quot;queued&quot;,
+        Status::Running =&gt; &quot;running&quot;,
+        Status::Done =&gt; &quot;done&quot;,
+    }
+}
+
+fn main() {
+    println!(&quot;{}&quot;, label(&amp;Status::Queued));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0004]: non-exhaustive patterns: `&amp;Status::Cancelled` not covered
+  --&gt; main.rs:9:11
+   |
+ 9 |     match status {
+   |           ^^^^^^ pattern `&amp;Status::Cancelled` not covered
+   |
+note: `Status` defined here
+  --&gt; main.rs:1:6
+   |
+ 1 | enum Status {
+   |      ^^^^^^
+...
+ 5 |     Cancelled,     // newly added
+   |     --------- not covered
+   = note: the matched value is of type `&amp;Status`
+help: ensure that all possible cases are being handled by adding a match arm with a wildcard pattern or an explicit pattern as shown
+   |
+12 ~         Status::Done =&gt; &quot;done&quot;,
+13 ~         &amp;Status::Cancelled =&gt; todo!(),
+   |
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0004`.</pre></div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>This is the single most valuable property of enums in a codebase that changes.
+Adding a variant produces a <strong>list of every place that needs updating</strong>, at
+compile time. A <code>_ =&gt; ..</code> catch-all throws that away, so add one only when you
+genuinely want future variants handled silently.</p>
+</div>
+<h2 id="what-an-enum-costs">What an enum costs</h2>
+<p>An enum needs room for its largest variant, plus a tag saying which one it is.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">// This example only MEASURES layout, so no payload is ever read back.</span>
+<span class="hljs-comment">// A field reached solely through a derived Debug does not count as read, so</span>
+<span class="hljs-comment">// dead_code would fire on every variant. Silenced deliberately, and narrowly.</span>
+<span class="hljs-meta">#[allow(dead_code)]</span>
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">Small</span> {
+    A,
+    B,
+}
+
+<span class="hljs-meta">#[allow(dead_code)]</span>
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">Mixed</span> {
+    <span class="hljs-title function_ invoke__">Flag</span>(<span class="hljs-type">bool</span>),
+    <span class="hljs-title function_ invoke__">Count</span>(<span class="hljs-type">u64</span>),
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// Built as well as measured, so every variant is really used.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?} {:?} {:?} {:?}&quot;</span>, Small::A, Small::B, Mixed::<span class="hljs-title function_ invoke__">Flag</span>(<span class="hljs-literal">true</span>), Mixed::<span class="hljs-title function_ invoke__">Count</span>(<span class="hljs-number">9</span>));
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;Small       {} bytes&quot;</span>, size_of::&lt;Small&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;Mixed       {} bytes&quot;</span>, size_of::&lt;Mixed&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;u64         {} bytes&quot;</span>, size_of::&lt;<span class="hljs-type">u64</span>&gt;());
+
+    <span class="hljs-comment">// The interesting ones:</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;Option&lt;u64&gt; {} bytes&quot;</span>, size_of::&lt;<span class="hljs-type">Option</span>&lt;<span class="hljs-type">u64</span>&gt;&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;Option&lt;&amp;u8&gt; {} bytes&quot;</span>, size_of::&lt;<span class="hljs-type">Option</span>&lt;&amp;<span class="hljs-type">u8</span>&gt;&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;&amp;u8         {} bytes&quot;</span>, size_of::&lt;&amp;<span class="hljs-type">u8</span>&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;bool        {} bytes&quot;</span>, size_of::&lt;<span class="hljs-type">bool</span>&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;Option&lt;bool&gt; {} bytes&quot;</span>, size_of::&lt;<span class="hljs-type">Option</span>&lt;<span class="hljs-type">bool</span>&gt;&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;Box&lt;u64&gt;    {} bytes&quot;</span>, size_of::&lt;<span class="hljs-type">Box</span>&lt;<span class="hljs-type">u64</span>&gt;&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;Option&lt;Box&lt;u64&gt;&gt; {} bytes&quot;</span>, size_of::&lt;<span class="hljs-type">Option</span>&lt;<span class="hljs-type">Box</span>&lt;<span class="hljs-type">u64</span>&gt;&gt;&gt;());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>A B Flag(true) Count(9)
+Small       1 bytes
+Mixed       16 bytes
+u64         8 bytes
+Option&lt;u64&gt; 16 bytes
+Option&lt;&amp;u8&gt; 8 bytes
+&amp;u8         8 bytes
+bool        1 bytes
+Option&lt;bool&gt; 1 bytes
+Box&lt;u64&gt;    8 bytes
+Option&lt;Box&lt;u64&gt;&gt; 8 bytes</pre></div>
+<p>Read the last four lines carefully.</p>
+<p><code>Option&lt;&amp;u8&gt;</code> is <strong>the same size as <code>&amp;u8</code></strong>. There is no tag at all.</p>
+<p>That is the <strong>niche optimisation</strong>. A reference can never be null, so the
+compiler uses the all-zeroes bit pattern — a value the data could never hold —
+to mean <code>None</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">&amp;u8              a non-zero address
+Option&lt;&amp;u8&gt;      0x0000...  →  None
+                 anything else  →  Some(that address)</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Type</th>
+<th>Size</th>
+<th>Tag cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;u8</code></td>
+<td>8</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Option&lt;&amp;u8&gt;</code></td>
+<td><strong>8</strong></td>
+<td><strong>free</strong> — uses the null pattern</td>
+</tr>
+<tr>
+<td><code>Option&lt;Box&lt;T&gt;&gt;</code></td>
+<td>8</td>
+<td>free, same reason</td>
+</tr>
+<tr>
+<td><code>u64</code></td>
+<td>8</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Option&lt;u64&gt;</code></td>
+<td>16</td>
+<td>8 bytes, because every <code>u64</code> pattern is valid</td>
+</tr>
+<tr>
+<td><code>bool</code></td>
+<td>1</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>Option&lt;bool&gt;</code></td>
+<td>1</td>
+<td>free — <code>bool</code> only uses 0 and 1</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is why &quot;wrapping things in <code>Option</code> is expensive&quot; is false in the cases
+that matter most. An optional pointer costs nothing over a nullable one, and
+the compiler makes you check it.</p>
+</div>
+<h2 id="enums-you-already-use">Enums you already use</h2>
+<p><code>Option</code> and <code>Result</code> are not built-in magic. They are ordinary enums.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">// This is, essentially, their definition.</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">MyOption</span>&lt;T&gt; {
+    <span class="hljs-title function_ invoke__">Some</span>(T),
+    <span class="hljs-literal">None</span>,
+}
+
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">MyResult</span>&lt;T, E&gt; {
+    <span class="hljs-title function_ invoke__">Ok</span>(T),
+    <span class="hljs-title function_ invoke__">Err</span>(E),
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">found</span>: MyOption&lt;<span class="hljs-type">u16</span>&gt; = MyOption::<span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-number">8080</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">missing</span>: MyOption&lt;<span class="hljs-type">u16</span>&gt; = MyOption::<span class="hljs-literal">None</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">parsed</span>: MyResult&lt;<span class="hljs-type">u16</span>, <span class="hljs-type">String</span>&gt; = MyResult::<span class="hljs-title function_ invoke__">Err</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;not a number&quot;</span>));
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">good</span>: MyResult&lt;<span class="hljs-type">u16</span>, <span class="hljs-type">String</span>&gt; = MyResult::<span class="hljs-title function_ invoke__">Ok</span>(<span class="hljs-number">443</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-keyword">match</span> found {
+        MyOption::<span class="hljs-title function_ invoke__">Some</span>(port) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;port {port}&quot;</span>),
+        MyOption::<span class="hljs-literal">None</span> =&gt; <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;no port&quot;</span>),
+    });
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-keyword">match</span> missing {
+        MyOption::<span class="hljs-title function_ invoke__">Some</span>(port) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;port {port}&quot;</span>),
+        MyOption::<span class="hljs-literal">None</span> =&gt; <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;no port&quot;</span>),
+    });
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-keyword">match</span> parsed {
+        MyResult::<span class="hljs-title function_ invoke__">Ok</span>(port) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;port {port}&quot;</span>),
+        MyResult::<span class="hljs-title function_ invoke__">Err</span>(reason) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;error: {reason}&quot;</span>),
+    });
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-keyword">match</span> good {
+        MyResult::<span class="hljs-title function_ invoke__">Ok</span>(port) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;port {port}&quot;</span>),
+        MyResult::<span class="hljs-title function_ invoke__">Err</span>(reason) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;error: {reason}&quot;</span>),
+    });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>port 8080
+no port
+error: not a number
+port 443</pre></div>
+<p>Nothing in those definitions needs compiler support. Anything the standard
+library's versions can do, your own enums can do too.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>An enum is a <strong>tagged union</strong>: one block of memory big enough for the largest
+variant, plus a discriminant.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">enum Mixed { Flag(bool), Count(u64) }
+
+        ┌──────┬──────────────────────────┐
+        │ tag  │ payload (8 bytes)        │
+        └──────┴──────────────────────────┘
+          0 → the payload is a bool
+          1 → the payload is a u64</code></pre></figure>
+<p>C has had unions for fifty years. The difference is <strong>who checks the tag</strong>.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>C union</th>
+<th>Rust enum</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tag stored</td>
+<td>you add it by hand</td>
+<td>automatic</td>
+</tr>
+<tr>
+<td>Tag checked</td>
+<td>by convention</td>
+<td><strong>by the compiler</strong></td>
+</tr>
+<tr>
+<td>Reading the wrong field</td>
+<td>undefined behaviour</td>
+<td>impossible</td>
+</tr>
+<tr>
+<td>Adding a case</td>
+<td>nothing warns you</td>
+<td>every <code>match</code> fails to compile</td>
+</tr>
+</tbody>
+</table></div><p>The <code>match</code> requirement is what converts the tag from a convention into a
+guarantee. You cannot reach the payload without going through a pattern that
+names the variant, so the payload is never read as the wrong type.</p>
+<p>And that same mechanism is what removes null. <code>Option&lt;T&gt;</code> is not a special case
+in the type system — it is one more enum, and the compiler's ordinary
+exhaustiveness check is what forces you to handle <code>None</code>.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Tony Hoare called null his &quot;billion-dollar mistake&quot;. Rust's answer is not a
+cleverer pointer; it is noticing that absence is just another variant, and that
+a language with proper enums does not need a separate concept for it.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reaching for a struct with optional fields</td>
+<td>contradictory values compile</td>
+<td>model the alternatives as an enum</td>
+</tr>
+<tr>
+<td>Adding <code>_ =&gt; ..</code> by reflex</td>
+<td>new variants are silently ignored</td>
+<td>list the variants; add a catch-all deliberately</td>
+</tr>
+<tr>
+<td>Forgetting the enum name on a variant</td>
+<td><code>Queued</code> not found in scope</td>
+<td><code>Status::Queued</code>, or <code>use Status::*</code></td>
+</tr>
+<tr>
+<td>Expecting <code>enum</code> to be an integer</td>
+<td>variants with data are not numbers</td>
+<td>use <code>as</code> only on a C-like enum, or store the tag yourself</td>
+</tr>
+<tr>
+<td>Matching a variant with data as if it had none</td>
+<td>the pattern does not match the shape</td>
+<td><code>Status::Failed(_)</code> or <code>Status::Running { .. }</code></td>
+</tr>
+<tr>
+<td>Assuming <code>Option</code> costs a word</td>
+<td>often free, by niche optimisation</td>
+<td>measure with <code>size_of</code> before working around it</td>
+</tr>
+<tr>
+<td><code>if status == Status::Done</code> without <code>PartialEq</code></td>
+<td>the operator is not implemented</td>
+<td><code>derive(PartialEq)</code>, or use <code>matches!</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Model a state machine where the impossible states cannot be constructed.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">Job</span> {
+    Queued { position: <span class="hljs-type">u32</span> },
+    Running { percent: <span class="hljs-type">u8</span> },
+    Finished { files: <span class="hljs-type">u32</span> },
+    Failed { reason: <span class="hljs-type">String</span>, retryable: <span class="hljs-type">bool</span> },
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Job</span> {
+    <span class="hljs-comment">// Each variant carries exactly the data that variant needs — and no</span>
+    <span class="hljs-comment">// other variant can see it.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">report</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-keyword">match</span> <span class="hljs-keyword">self</span> {
+            Job::Queued { position } =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;waiting, {position} ahead&quot;</span>),
+            Job::Running { percent } =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;running, {percent}%&quot;</span>),
+            Job::Finished { files } =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;done, {files} files&quot;</span>),
+            Job::Failed { reason, retryable } =&gt; {
+                <span class="hljs-keyword">let</span> <span class="hljs-variable">suffix</span> = <span class="hljs-keyword">if</span> *retryable { <span class="hljs-string">&quot;, will retry&quot;</span> } <span class="hljs-keyword">else</span> { <span class="hljs-string">&quot;, giving up&quot;</span> };
+                <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;failed: {reason}{suffix}&quot;</span>)
+            }
+        }
+    }
+
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">next</span>(<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> Job {
+        <span class="hljs-keyword">match</span> <span class="hljs-keyword">self</span> {
+            Job::Queued { position: <span class="hljs-number">0</span> } =&gt; Job::Running { percent: <span class="hljs-number">0</span> },
+            Job::Queued { position } =&gt; Job::Queued { position: position - <span class="hljs-number">1</span> },
+            Job::Running { percent } <span class="hljs-keyword">if</span> percent &gt;= <span class="hljs-number">100</span> =&gt; Job::Finished { files: <span class="hljs-number">3</span> },
+            Job::Running { percent } =&gt; Job::Running { percent: percent + <span class="hljs-number">50</span> },
+            done =&gt; done,
+        }
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">job</span> = Job::Queued { position: <span class="hljs-number">1</span> };
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">_</span> <span class="hljs-keyword">in</span> <span class="hljs-number">0</span>..<span class="hljs-number">5</span> {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, job.<span class="hljs-title function_ invoke__">report</span>());
+        job = job.<span class="hljs-title function_ invoke__">next</span>();
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, Job::Failed { reason: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;disk full&quot;</span>), retryable: <span class="hljs-literal">false</span> }.<span class="hljs-title function_ invoke__">report</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>waiting, 1 ahead
+waiting, 0 ahead
+running, 0%
+running, 50%
+running, 100%
+failed: disk full, giving up</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>percent</code> exists only on <code>Running</code>.</strong> <code>Finished</code> cannot have a percentage
+and <code>Queued</code> cannot have a file count, because the data lives on the variant.</li>
+<li><strong><code>next</code> takes <code>self</code> and returns a <code>Job</code>.</strong> A transition consumes the old
+state, so there is never a moment when both exist.</li>
+<li><strong><code>Job::Queued { position: 0 }</code> is a pattern, not a test.</strong> Matching on the
+literal inside the variant removes an <code>if</code> from the body.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Each enum variant can carry its own data, in its own shape — that is what separates it from a C enum.</li>
+<li>A struct is &quot;all of these at once&quot;; an enum is &quot;exactly one of these&quot;.</li>
+<li>Adding a variant makes every incomplete <code>match</code> fail to compile, which is a free to-do list.</li>
+<li><code>_ =&gt; ..</code> throws that away. Add a catch-all only when you want future variants ignored.</li>
+<li>An enum costs its largest variant plus a tag — and the tag is often free by niche optimisation.</li>
+<li><code>Option&lt;&amp;T&gt;</code> is the same size as <code>&amp;T</code>, because the null pattern encodes <code>None</code>.</li>
+<li><code>Option</code> and <code>Result</code> are ordinary enums. Nothing about them needs compiler support.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How is a Rust enum different from one in C or Java?</summary><p>Each variant can hold data, and different variants can hold different shapes of data. A C enum is a named integer; a Rust enum is a tagged union the compiler checks for you.</p></details><details class="faq__item"><summary>How much memory does an enum use?</summary><p>Enough for its largest variant plus a tag, rounded for alignment. Often the tag is free, because the compiler hides it in a bit pattern the data could never use.</p></details><details class="faq__item"><summary>Why does Rust have no null?</summary><p>Because absence is better modelled as a variant. Option is an ordinary enum, so the compiler can force you to handle the None case instead of trusting you to remember.</p></details><details class="faq__item"><summary>Can an enum have methods?</summary><p>Yes, in an impl block, exactly like a struct. A method usually matches on self and returns something different per variant.</p></details><details class="faq__item"><summary>When should I use an enum instead of a struct?</summary><p>When the value is one of several alternatives. A struct says &quot;all of these at once&quot;; an enum says &quot;exactly one of these&quot;. Reach for an enum whenever a struct would need fields that are only sometimes meaningful.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Enums">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/structs/"><span>← Previous</span><strong>Structs</strong></a><a class="pn pn--next" href="/rust/pattern-matching/"><span>Next lesson →</span><strong>Pattern matching</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#illegal-states-become-unbuildable">Illegal states become unbuildable</a><a class="toc__link" href="#methods-on-an-enum">Methods on an enum</a><a class="toc__link" href="#the-compiler-counts-the-variants">The compiler counts the variants</a><a class="toc__link" href="#what-an-enum-costs">What an enum costs</a><a class="toc__link" href="#enums-you-already-use">Enums you already use</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/enums/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Enums"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/enums/#webpage","url":"https://programming-learning-hub.pages.dev/rust/enums/","name":"Enums","description":"How a Rust enum carries data per variant, why that makes illegal states unrepresentable, and the niche optimisation that makes Option free.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/enums/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/enums/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/enums/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/enums/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Enums","item":"https://programming-learning-hub.pages.dev/rust/enums/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/enums/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/enums/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/enums/#faq-1","name":"How is a Rust enum different from one in C or Java?","acceptedAnswer":{"@type":"Answer","text":"Each variant can hold data, and different variants can hold different shapes of data. A C enum is a named integer; a Rust enum is a tagged union the compiler checks for you."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/enums/#faq-2","name":"How much memory does an enum use?","acceptedAnswer":{"@type":"Answer","text":"Enough for its largest variant plus a tag, rounded for alignment. Often the tag is free, because the compiler hides it in a bit pattern the data could never use."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/enums/#faq-3","name":"Why does Rust have no null?","acceptedAnswer":{"@type":"Answer","text":"Because absence is better modelled as a variant. Option is an ordinary enum, so the compiler can force you to handle the None case instead of trusting you to remember."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/enums/#faq-4","name":"Can an enum have methods?","acceptedAnswer":{"@type":"Answer","text":"Yes, in an impl block, exactly like a struct. A method usually matches on self and returns something different per variant."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/enums/#faq-5","name":"When should I use an enum instead of a struct?","acceptedAnswer":{"@type":"Answer","text":"When the value is one of several alternatives. A struct says \"all of these at once\"; an enum says \"exactly one of these\". Reach for an enum whenever a struct would need fields that are only sometimes meaningful."}}]}]}</script>
+</body>
+</html>

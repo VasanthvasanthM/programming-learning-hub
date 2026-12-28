@@ -13,8 +13,10 @@
  *
  *   - a `rust-run:` line is the RUNNER failing, never a result. Refused.
  *   - empty output is refused.
- *   - a ```rust-errors block whose output has no `error[` is refused.
- *   - a ```rust block whose output contains `error[` is refused.
+ *   - a ```rust-errors block that produced no compile error is refused.
+ *     (A ```rust block needs no matching guard: rust-run.js already refuses
+ *     one that does not compile, and a program may legitimately PRINT a line
+ *     beginning `error:` — the enums page does.)
  *   - nothing is written if ANY block on the page fails, so a page is never
  *     left half filled.
  */
@@ -89,10 +91,16 @@ for (const page of process.argv.slice(2)) {
         problems.push(`${where}: a rust-errors block must produce a compile error:\n${output}`);
         continue;
       }
-      if (block.lang === 'rust' && /^error(\[E\d{4}\])?:/m.test(output)) {
-        problems.push(`${where}: a rust block produced a compile error:\n${output}`);
-        continue;
-      }
+      // There is deliberately NO "a rust block must not contain error:" guard.
+      //
+      // It was tried and it was wrong twice over. rust-run.js already refuses
+      // a ```rust example that does not compile, and says so with its
+      // `rust-run:` prefix, which the check above catches — so the guard was
+      // redundant. It was also a false positive waiting to happen: a program
+      // is perfectly entitled to PRINT a line beginning with `error:`, and the
+      // enums page does exactly that when it matches on a Result and prints
+      // `error: not a number`. Guarding on the text of output, rather than on
+      // who produced it, cannot tell those apart.
 
       if (next.code.replace(/\s+$/, '') !== output) filled += 1;
       edits.push({ start: next.start, end: next.end, text: `${'```'}output\n${output}\n${'```'}` });

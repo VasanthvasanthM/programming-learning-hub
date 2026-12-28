@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iterators · Learn Hub</title>
+    <meta name="description" content="Why an iterator chain does nothing until you consume it, which adapter to reach for, and how the whole chain compiles down to a single loop." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/iterators/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Iterators" />
+    <meta property="og:description" content="Why an iterator chain does nothing until you consume it, which adapter to reach for, and how the whole chain compiles down to a single loop." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/iterators/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">25 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li class="is-current"><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Iterators</span></nav><h1>Iterators</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>An iterator is lazy. Adapters like map and filter build a description of work and run nothing, so a chain without a consumer does nothing at all. A consumer such as collect, sum or for_each is what drives it, and the whole chain compiles to one loop.</p></div>
+<div class="prose"><p>An iterator is <strong>lazy</strong>. Adapters describe work; a consumer runs it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">numbers</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">5</span>, <span class="hljs-number">6</span>];
+
+    <span class="hljs-comment">// Nothing has run yet — this is a description, not a result.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">chain</span> = numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">map</span>(|n| n * <span class="hljs-number">10</span>).<span class="hljs-title function_ invoke__">filter</span>(|n| n &gt; &amp;<span class="hljs-number">20</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;built the chain, nothing has happened&quot;</span>);
+
+    <span class="hljs-comment">// collect is what drives it.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">result</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">i32</span>&gt; = chain.<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{result:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>built the chain, nothing has happened
+[30, 40, 50, 60]</pre></div>
+<p>On this page you will learn:</p>
+<ul>
+<li>what laziness actually means, demonstrated</li>
+<li>the adapters and consumers worth knowing</li>
+<li>why <code>collect</code> needs to be told what to build</li>
+<li>how a chain becomes one loop</li>
+</ul>
+<h2 id="laziness-proved">Laziness, proved</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">numbers</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>];
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;-- building the chain --&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">chain</span> = numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">map</span>(|n| {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;   map called on {n}&quot;</span>);
+        n * <span class="hljs-number">2</span>
+    });
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;-- chain built, nothing printed above this --&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">doubled</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">i32</span>&gt; = chain.<span class="hljs-title function_ invoke__">collect</span>();
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;-- collected --&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{doubled:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>-- building the chain --
+-- chain built, nothing printed above this --
+   map called on 1
+   map called on 2
+   map called on 3
+-- collected --
+[2, 4, 6]</pre></div>
+<p>The <code>map</code> closure printed nothing until <code>collect</code> ran. That is the whole
+model.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A chain with no consumer does nothing, and the compiler says so with
+<code>unused_must_use</code>. <code>numbers.iter().map(|n| println!(&quot;{n}&quot;));</code> prints nothing at
+all — use <code>for_each</code>, or a <code>for</code> loop.</p>
+</div>
+<h2 id="the-adapters">The adapters</h2>
+<p>Each one takes an iterator and returns another. None of them run.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">numbers</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">5</span>, <span class="hljs-number">6</span>, <span class="hljs-number">7</span>, <span class="hljs-number">8</span>];
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">map</span>(|n| n * n).collect::&lt;<span class="hljs-type">Vec</span>&lt;<span class="hljs-type">i32</span>&gt;&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">filter</span>(|n| *n % <span class="hljs-number">2</span> == <span class="hljs-number">0</span>).collect::&lt;<span class="hljs-type">Vec</span>&lt;&amp;<span class="hljs-type">i32</span>&gt;&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">take</span>(<span class="hljs-number">3</span>).collect::&lt;<span class="hljs-type">Vec</span>&lt;&amp;<span class="hljs-type">i32</span>&gt;&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">skip</span>(<span class="hljs-number">5</span>).collect::&lt;<span class="hljs-type">Vec</span>&lt;&amp;<span class="hljs-type">i32</span>&gt;&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">rev</span>().<span class="hljs-title function_ invoke__">take</span>(<span class="hljs-number">2</span>).collect::&lt;<span class="hljs-type">Vec</span>&lt;&amp;<span class="hljs-type">i32</span>&gt;&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">step_by</span>(<span class="hljs-number">3</span>).collect::&lt;<span class="hljs-type">Vec</span>&lt;&amp;<span class="hljs-type">i32</span>&gt;&gt;());
+
+    <span class="hljs-comment">// filter_map does both at once, keeping only the Some results.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">words</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;1&quot;</span>, <span class="hljs-string">&quot;two&quot;</span>, <span class="hljs-string">&quot;3&quot;</span>];
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, words.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">filter_map</span>(|w| w.parse::&lt;<span class="hljs-type">i32</span>&gt;().<span class="hljs-title function_ invoke__">ok</span>()).collect::&lt;<span class="hljs-type">Vec</span>&lt;<span class="hljs-type">i32</span>&gt;&gt;());
+
+    <span class="hljs-comment">// enumerate pairs each item with its index.</span>
+    <span class="hljs-keyword">for</span> (index, value) <span class="hljs-keyword">in</span> numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">take</span>(<span class="hljs-number">3</span>).<span class="hljs-title function_ invoke__">enumerate</span>() {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{index}:{value}&quot;</span>);
+    }
+
+    <span class="hljs-comment">// zip walks two iterators together, stopping at the shorter.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">names</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;c&quot;</span>];
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, names.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">zip</span>(numbers.<span class="hljs-title function_ invoke__">iter</span>()).collect::&lt;<span class="hljs-type">Vec</span>&lt;(&amp;&amp;<span class="hljs-type">str</span>, &amp;<span class="hljs-type">i32</span>)&gt;&gt;());
+
+    <span class="hljs-comment">// chain joins them end to end.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, names.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">chain</span>([<span class="hljs-string">&quot;d&quot;</span>].<span class="hljs-title function_ invoke__">iter</span>()).collect::&lt;<span class="hljs-type">Vec</span>&lt;&amp;&amp;<span class="hljs-type">str</span>&gt;&gt;());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[1, 4, 9, 16, 25, 36, 49, 64]
+[2, 4, 6, 8]
+[1, 2, 3]
+[6, 7, 8]
+[8, 7]
+[1, 4, 7]
+[1, 3]
+0:1
+1:2
+2:3
+[(&quot;a&quot;, 1), (&quot;b&quot;, 2), (&quot;c&quot;, 3)]
+[&quot;a&quot;, &quot;b&quot;, &quot;c&quot;, &quot;d&quot;]</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Adapter</th>
+<th>Gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>map(f)</code></td>
+<td>each item transformed</td>
+</tr>
+<tr>
+<td><code>filter(p)</code></td>
+<td>only items where <code>p</code> is true</td>
+</tr>
+<tr>
+<td><code>filter_map(f)</code></td>
+<td>transform and keep only <code>Some</code></td>
+</tr>
+<tr>
+<td><code>take(n)</code> / <code>skip(n)</code></td>
+<td>the first <em>n</em> / everything after the first <em>n</em></td>
+</tr>
+<tr>
+<td><code>rev()</code></td>
+<td>back to front</td>
+</tr>
+<tr>
+<td><code>enumerate()</code></td>
+<td><code>(index, item)</code> pairs</td>
+</tr>
+<tr>
+<td><code>zip(other)</code></td>
+<td>pairs from two iterators</td>
+</tr>
+<tr>
+<td><code>chain(other)</code></td>
+<td>one after the other</td>
+</tr>
+<tr>
+<td><code>flatten()</code></td>
+<td>one level of nesting removed</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-consumers">The consumers</h2>
+<p>These are the ones that actually run the chain.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">numbers</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">5</span>];
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().sum::&lt;<span class="hljs-type">i32</span>&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().product::&lt;<span class="hljs-type">i32</span>&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">count</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?} {:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">max</span>(), numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">min</span>());
+
+    <span class="hljs-comment">// Questions that stop as soon as they can answer.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} {}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">any</span>(|n| *n &gt; <span class="hljs-number">4</span>), numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">all</span>(|n| *n &gt; <span class="hljs-number">0</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">find</span>(|n| **n &gt; <span class="hljs-number">3</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">position</span>(|n| *n == <span class="hljs-number">3</span>));
+
+    <span class="hljs-comment">// fold carries an accumulator. sum and count are folds underneath.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">total</span> = numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">fold</span>(<span class="hljs-number">0</span>, |acc, n| acc + n);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">joined</span> = numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">fold</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">new</span>(), |<span class="hljs-keyword">mut</span> acc, n| {
+        <span class="hljs-keyword">if</span> !acc.<span class="hljs-title function_ invoke__">is_empty</span>() {
+            acc.<span class="hljs-title function_ invoke__">push</span>(<span class="hljs-string">&#x27;-&#x27;</span>);
+        }
+        acc.<span class="hljs-title function_ invoke__">push_str</span>(&amp;n.<span class="hljs-title function_ invoke__">to_string</span>());
+        acc
+    });
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{total} {joined}&quot;</span>);
+
+    <span class="hljs-comment">// for_each, when you want the side effect and no result.</span>
+    numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">take</span>(<span class="hljs-number">2</span>).<span class="hljs-title function_ invoke__">for_each</span>(|n| <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;saw {n}&quot;</span>));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>15
+120
+5
+Some(5) Some(1)
+true true
+Some(4)
+Some(2)
+15 1-2-3-4-5
+saw 1
+saw 2</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Consumer</th>
+<th>Returns</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>collect()</code></td>
+<td>a collection — you say which</td>
+</tr>
+<tr>
+<td><code>sum()</code> / <code>product()</code></td>
+<td>one number</td>
+</tr>
+<tr>
+<td><code>count()</code></td>
+<td>how many</td>
+</tr>
+<tr>
+<td><code>max()</code> / <code>min()</code></td>
+<td><code>Option</code> of the extreme</td>
+</tr>
+<tr>
+<td><code>any(p)</code> / <code>all(p)</code></td>
+<td><code>bool</code>, short-circuiting</td>
+</tr>
+<tr>
+<td><code>find(p)</code> / <code>position(p)</code></td>
+<td>the first match / its index</td>
+</tr>
+<tr>
+<td><code>fold(init, f)</code></td>
+<td>whatever you accumulate</td>
+</tr>
+<tr>
+<td><code>for_each(f)</code></td>
+<td>nothing — side effects only</td>
+</tr>
+</tbody>
+</table></div><h2 id="collect-builds-what-you-ask-for">collect builds what you ask for</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::collections::BTreeMap;
+<span class="hljs-keyword">use</span> std::collections::BTreeSet;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">pairs</span> = <span class="hljs-built_in">vec!</span>[(<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-number">1</span>), (<span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-number">2</span>), (<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-number">3</span>)];
+
+    <span class="hljs-comment">// The annotation is what chooses the collection.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">as_vec</span>: <span class="hljs-type">Vec</span>&lt;(&amp;<span class="hljs-type">str</span>, <span class="hljs-type">i32</span>)&gt; = pairs.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">copied</span>().<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">as_map</span>: BTreeMap&lt;&amp;<span class="hljs-type">str</span>, <span class="hljs-type">i32</span>&gt; = pairs.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">copied</span>().<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">keys</span>: BTreeSet&lt;&amp;<span class="hljs-type">str</span>&gt; = pairs.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">map</span>(|(k, _)| *k).<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span>: <span class="hljs-type">String</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;a&quot;</span>, <span class="hljs-string">&quot;b&quot;</span>, <span class="hljs-string">&quot;c&quot;</span>].<span class="hljs-title function_ invoke__">into_iter</span>().<span class="hljs-title function_ invoke__">collect</span>();
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{as_vec:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{as_map:?}&quot;</span>);     <span class="hljs-comment">// the later &quot;a&quot; wins</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{keys:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{text}&quot;</span>);
+
+    <span class="hljs-comment">// collect can also gather Results into a single Result.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">all_good</span>: <span class="hljs-type">Result</span>&lt;<span class="hljs-type">Vec</span>&lt;<span class="hljs-type">i32</span>&gt;, _&gt; = <span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;1&quot;</span>, <span class="hljs-string">&quot;2&quot;</span>].<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">map</span>(|s| s.parse::&lt;<span class="hljs-type">i32</span>&gt;()).<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">one_bad</span>: <span class="hljs-type">Result</span>&lt;<span class="hljs-type">Vec</span>&lt;<span class="hljs-type">i32</span>&gt;, _&gt; = <span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;1&quot;</span>, <span class="hljs-string">&quot;x&quot;</span>].<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">map</span>(|s| s.parse::&lt;<span class="hljs-type">i32</span>&gt;()).<span class="hljs-title function_ invoke__">collect</span>();
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{all_good:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{one_bad:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[(&quot;a&quot;, 1), (&quot;b&quot;, 2), (&quot;a&quot;, 3)]
+{&quot;a&quot;: 3, &quot;b&quot;: 2}
+{&quot;a&quot;, &quot;b&quot;}
+abc
+Ok([1, 2])
+Err(ParseIntError { kind: InvalidDigit })</pre></div>
+<p>That last pair is the trick worth remembering. Collecting an iterator of
+<code>Result</code> into a <code>Result&lt;Vec&lt;_&gt;, _&gt;</code> stops at the first error and returns it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let numbers = vec![1, 2, 3];
+
+    // Which collection? The compiler cannot guess.
+    let doubled = numbers.iter().map(|n| n * 2).collect();
+
+    println!(&quot;{doubled:?}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0283]: type annotations needed
+ --&gt; main.rs:5:9
+  |
+5 |     let doubled = numbers.iter().map(|n| n * 2).collect();
+  |         ^^^^^^^                                 ------- type must be known at this point
+  |
+  = note: the type must implement `FromIterator&lt;i32&gt;`
+note: required by a bound in `collect`
+ --&gt; /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core/src/iter/traits/iterator.rs:2073:4
+help: consider giving `doubled` an explicit type
+  |
+5 |     let doubled: Vec&lt;_&gt; = numbers.iter().map(|n| n * 2).collect();
+  |                ++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0283`.</pre></div>
+<h2 id="three-ways-in-again">Three ways in, again</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">words</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>), <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>)];
+
+    <span class="hljs-comment">// iter: references. The Vec survives.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">lengths</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">usize</span>&gt; = words.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">map</span>(|w| w.<span class="hljs-title function_ invoke__">len</span>()).<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{lengths:?}&quot;</span>);
+
+    <span class="hljs-comment">// iter_mut: mutable references. Changed in place.</span>
+    words.<span class="hljs-title function_ invoke__">iter_mut</span>().<span class="hljs-title function_ invoke__">for_each</span>(|w| w.<span class="hljs-title function_ invoke__">push</span>(<span class="hljs-string">&#x27;!&#x27;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{words:?}&quot;</span>);
+
+    <span class="hljs-comment">// into_iter: owned values. The Vec is consumed.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">shouted</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">String</span>&gt; = words.<span class="hljs-title function_ invoke__">into_iter</span>().<span class="hljs-title function_ invoke__">map</span>(|w| w.<span class="hljs-title function_ invoke__">to_uppercase</span>()).<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{shouted:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[3, 3]
+[&quot;api!&quot;, &quot;web!&quot;]
+[&quot;API!&quot;, &quot;WEB!&quot;]</pre></div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The <code>*</code> and <code>&amp;</code> noise in closures comes from this. <code>iter()</code> yields <code>&amp;T</code>, so a
+closure sees <code>&amp;i32</code> and comparisons need a <code>*</code>. <code>copied()</code> or <code>cloned()</code> turns
+a <code>&amp;T</code> stream into a <code>T</code> stream and removes the noise for small types.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>An iterator is a trait with <strong>one required method</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">trait Iterator {
+    type Item;
+    fn next(&amp;mut self) -&gt; Option&lt;Self::Item&gt;;
+}</code></pre></figure>
+<p>Everything else is a default method built on <code>next</code>. An adapter is a struct
+holding the previous iterator, whose <code>next</code> calls the inner <code>next</code> and does
+one thing to the result.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">numbers.iter().map(f).filter(p).collect()
+
+becomes, roughly:
+
+    Collect { Filter { p, Map { f, Iter { slice, position } } } }
+
+and collect() calls next() on the outside, which calls next() on Filter,
+which calls next() on Map, which calls next() on Iter.</code></pre></figure>
+<p>Each of those calls is tiny and non-virtual, so the optimiser inlines the lot
+and the whole stack collapses into one loop:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Chain</th>
+<th>Hand-written loop</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Intermediate collections</td>
+<td>none</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Function calls at run time</td>
+<td>none, after inlining</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Bounds checks</td>
+<td>often eliminated</td>
+<td>usually present</td>
+</tr>
+<tr>
+<td>Machine code</td>
+<td><strong>the same</strong></td>
+<td>the same</td>
+</tr>
+</tbody>
+</table></div><p>That last row is the claim behind &quot;zero-cost abstraction&quot;. The chain is not
+<em>nearly</em> as fast as the loop; it is the same code.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Bounds checks can actually come out better in the chain. An index loop has to
+prove <code>i &lt; len</code> on each access, while an iterator holds a pointer it knows is
+in range, so there is nothing to check.</p>
+</div>
+<p>And laziness is what makes the composition free. A chain of five adapters
+builds five nested structs and allocates nothing, because no step produces a
+collection — only the final consumer does.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A chain with no consumer</td>
+<td>nothing runs, with an <code>unused_must_use</code> warning</td>
+<td><code>collect</code>, <code>for_each</code>, or a <code>for</code> loop</td>
+</tr>
+<tr>
+<td><code>collect()</code> with no type</td>
+<td>E0282, type annotations needed</td>
+<td>annotate the binding or use <code>collect::&lt;Vec&lt;_&gt;&gt;()</code></td>
+</tr>
+<tr>
+<td>Expecting <code>map</code> to mutate in place</td>
+<td>it produces a new iterator</td>
+<td><code>iter_mut().for_each(..)</code></td>
+</tr>
+<tr>
+<td><code>into_iter()</code> when the collection is needed later</td>
+<td>it is consumed</td>
+<td><code>iter()</code></td>
+</tr>
+<tr>
+<td>Fighting <code>&amp;</code> and <code>*</code> in closures</td>
+<td><code>iter()</code> yields references</td>
+<td><code>copied()</code> or <code>cloned()</code> for small types</td>
+</tr>
+<tr>
+<td><code>collect()</code> into a <code>Vec</code> just to loop over it</td>
+<td>a needless allocation</td>
+<td>iterate the chain directly</td>
+</tr>
+<tr>
+<td><code>dedup</code> on an iterator</td>
+<td>it is a <code>Vec</code> method, not an adapter</td>
+<td><code>collect</code>, then <code>dedup</code>, or use a set</td>
+</tr>
+<tr>
+<td><code>.len()</code> on an iterator</td>
+<td>iterators have no length</td>
+<td><code>count()</code>, which consumes it</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Turn raw text into a summary with one chain and no intermediate collections.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Entry</span> {
+    level: <span class="hljs-type">String</span>,
+    message: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">log</span> = <span class="hljs-built_in">vec!</span>[
+        <span class="hljs-string">&quot;warn disk nearly full&quot;</span>,
+        <span class="hljs-string">&quot;info deploy started&quot;</span>,
+        <span class="hljs-string">&quot;error disk full&quot;</span>,
+        <span class="hljs-string">&quot;info deploy finished&quot;</span>,
+        <span class="hljs-string">&quot;error timeout&quot;</span>,
+    ];
+
+    <span class="hljs-comment">// Parse, keeping only the lines that have both halves.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">entries</span>: <span class="hljs-type">Vec</span>&lt;Entry&gt; = log
+        .<span class="hljs-title function_ invoke__">iter</span>()
+        .<span class="hljs-title function_ invoke__">filter_map</span>(|line| line.<span class="hljs-title function_ invoke__">split_once</span>(<span class="hljs-string">&#x27; &#x27;</span>))
+        .<span class="hljs-title function_ invoke__">map</span>(|(level, message)| Entry {
+            level: level.<span class="hljs-title function_ invoke__">to_string</span>(),
+            message: message.<span class="hljs-title function_ invoke__">to_string</span>(),
+        })
+        .<span class="hljs-title function_ invoke__">collect</span>();
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} entries parsed&quot;</span>, entries.<span class="hljs-title function_ invoke__">len</span>());
+
+    <span class="hljs-comment">// Borrowed from here on, so `entries` stays usable.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">errors</span>: <span class="hljs-type">Vec</span>&lt;&amp;Entry&gt; = entries.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">filter</span>(|e| e.level == <span class="hljs-string">&quot;error&quot;</span>).<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} errors&quot;</span>, errors.<span class="hljs-title function_ invoke__">len</span>());
+
+    <span class="hljs-comment">// Short-circuits: stops at the first match.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, entries.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">find</span>(|e| e.level == <span class="hljs-string">&quot;warn&quot;</span>).<span class="hljs-title function_ invoke__">map</span>(|e| &amp;e.message));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, entries.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">position</span>(|e| e.level == <span class="hljs-string">&quot;error&quot;</span>));
+
+    <span class="hljs-comment">// any and all stop as soon as the answer is known.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} {}&quot;</span>, entries.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">any</span>(|e| e.level == <span class="hljs-string">&quot;error&quot;</span>), entries.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">all</span>(|e| !e.message.<span class="hljs-title function_ invoke__">is_empty</span>()));
+
+    <span class="hljs-comment">// fold to a single summary string, with no intermediate Vec.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">summary</span> = entries
+        .<span class="hljs-title function_ invoke__">iter</span>()
+        .<span class="hljs-title function_ invoke__">filter</span>(|e| e.level == <span class="hljs-string">&quot;error&quot;</span>)
+        .<span class="hljs-title function_ invoke__">fold</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">new</span>(), |<span class="hljs-keyword">mut</span> acc, e| {
+            <span class="hljs-keyword">if</span> !acc.<span class="hljs-title function_ invoke__">is_empty</span>() {
+                acc.<span class="hljs-title function_ invoke__">push_str</span>(<span class="hljs-string">&quot;; &quot;</span>);
+            }
+            acc.<span class="hljs-title function_ invoke__">push_str</span>(&amp;e.message);
+            acc
+        });
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{summary}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>5 entries parsed
+2 errors
+Some(&quot;disk nearly full&quot;)
+Some(2)
+true true
+disk full; timeout</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>filter_map</code> with <code>split_once</code> parses and filters in one step.</strong> A line
+with no space yields <code>None</code> and is dropped, so there is no separate
+validation pass.</li>
+<li><strong>Everything after the parse borrows.</strong> <code>iter()</code> throughout means <code>entries</code>
+is still owned by <code>main</code> at the last line.</li>
+<li><strong><code>fold</code> builds the summary with no intermediate collection.</strong> A
+<code>collect::&lt;Vec&lt;_&gt;&gt;().join(&quot;; &quot;)</code> would allocate a vector first; this
+allocates only the string.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Adapters are <strong>lazy</strong>: <code>map</code> and <code>filter</code> run nothing until a consumer drives the chain.</li>
+<li>A chain with no consumer does nothing, and the compiler warns about it.</li>
+<li><code>collect</code> can build many collections, so it needs the type from an annotation or a turbofish.</li>
+<li>Collecting an iterator of <code>Result</code> into <code>Result&lt;Vec&lt;_&gt;, _&gt;</code> stops at the first error.</li>
+<li><code>iter()</code> borrows, <code>iter_mut()</code> lends for writing, <code>into_iter()</code> <strong>consumes</strong>.</li>
+<li><code>find</code>, <code>position</code>, <code>any</code> and <code>all</code> short-circuit as soon as they can answer.</li>
+<li>A whole chain inlines into one loop with no intermediate allocations — the same machine code as a hand-written loop.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does my map not run?</summary><p>Because adapters are lazy and do nothing on their own. Until something consumes the iterator — collect, sum, count, a for loop — the closure is never called.</p></details><details class="faq__item"><summary>Are iterator chains slower than a for loop?</summary><p>No. They compile to the same machine code, with no intermediate collections and often no bounds checks, because the length is known to the loop.</p></details><details class="faq__item"><summary>Why does collect need a type annotation?</summary><p>Because it can build many different collections. The annotation on the binding, or a turbofish on collect, is what tells it which one you want.</p></details><details class="faq__item"><summary>What is the difference between iter and into_iter?</summary><p>iter yields references and leaves the collection usable. into_iter yields owned values and consumes it. iter_mut yields mutable references for changing items in place.</p></details><details class="faq__item"><summary>How do I stop at the first match?</summary><p>find returns the first item matching a predicate, and position returns its index. Both stop as soon as they succeed, because the chain is lazy.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Iterators">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/hashmap-and-btreemap/"><span>← Previous</span><strong>HashMap and BTreeMap</strong></a><a class="pn pn--next" href="/rust/error-handling/"><span>Next lesson →</span><strong>Error handling in practice</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#laziness-proved">Laziness, proved</a><a class="toc__link" href="#the-adapters">The adapters</a><a class="toc__link" href="#the-consumers">The consumers</a><a class="toc__link" href="#collect-builds-what-you-ask-for">collect builds what you ask for</a><a class="toc__link" href="#three-ways-in-again">Three ways in, again</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/iterators/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Iterators"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/iterators/#webpage","url":"https://programming-learning-hub.pages.dev/rust/iterators/","name":"Iterators","description":"Why an iterator chain does nothing until you consume it, which adapter to reach for, and how the whole chain compiles down to a single loop.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/iterators/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/iterators/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/iterators/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/iterators/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Iterators","item":"https://programming-learning-hub.pages.dev/rust/iterators/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/iterators/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/iterators/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/iterators/#faq-1","name":"Why does my map not run?","acceptedAnswer":{"@type":"Answer","text":"Because adapters are lazy and do nothing on their own. Until something consumes the iterator — collect, sum, count, a for loop — the closure is never called."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/iterators/#faq-2","name":"Are iterator chains slower than a for loop?","acceptedAnswer":{"@type":"Answer","text":"No. They compile to the same machine code, with no intermediate collections and often no bounds checks, because the length is known to the loop."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/iterators/#faq-3","name":"Why does collect need a type annotation?","acceptedAnswer":{"@type":"Answer","text":"Because it can build many different collections. The annotation on the binding, or a turbofish on collect, is what tells it which one you want."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/iterators/#faq-4","name":"What is the difference between iter and into_iter?","acceptedAnswer":{"@type":"Answer","text":"iter yields references and leaves the collection usable. into_iter yields owned values and consumes it. iter_mut yields mutable references for changing items in place."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/iterators/#faq-5","name":"How do I stop at the first match?","acceptedAnswer":{"@type":"Answer","text":"find returns the first item matching a predicate, and position returns its index. Both stop as soon as they succeed, because the chain is lazy."}}]}]}</script>
+</body>
+</html>

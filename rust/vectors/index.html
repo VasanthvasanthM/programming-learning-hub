@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Vectors · Learn Hub</title>
+    <meta name="description" content="How Vec grows, why indexing can panic when get cannot, and the three ways to iterate one — each of which does something different to ownership." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/vectors/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Vectors" />
+    <meta property="og:description" content="How Vec grows, why indexing can panic when get cannot, and the three ways to iterate one — each of which does something different to ownership." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/vectors/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">25 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li class="is-current"><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Vectors</span></nav><h1>Vectors</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A Vec owns a growable heap buffer and stores one type. Indexing with square brackets panics when the index is out of range, while get returns an Option. Iterating with a reference borrows the vector, and iterating by value consumes it.</p></div>
+<div class="prose"><p>A <code>Vec&lt;T&gt;</code> owns a <strong>growable heap buffer</strong> and holds one type.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// Three ways to make one.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">empty</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">i32</span>&gt; = <span class="hljs-type">Vec</span>::<span class="hljs-title function_ invoke__">new</span>();
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">named</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;api&quot;</span>, <span class="hljs-string">&quot;web&quot;</span>];
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">repeated</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">0u8</span>; <span class="hljs-number">3</span>];
+
+    named.<span class="hljs-title function_ invoke__">push</span>(<span class="hljs-string">&quot;worker&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{empty:?} {named:?} {repeated:?}&quot;</span>);
+
+    <span class="hljs-comment">// Indexing panics out of range; get returns an Option.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, named[<span class="hljs-number">0</span>]);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?} {:?}&quot;</span>, named.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-number">1</span>), named.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-number">99</span>));
+
+    <span class="hljs-comment">// pop takes from the end, and may find nothing.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, named.<span class="hljs-title function_ invoke__">pop</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{named:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[] [&quot;api&quot;, &quot;web&quot;, &quot;worker&quot;] [0, 0, 0]
+api
+Some(&quot;web&quot;) None
+Some(&quot;worker&quot;)
+[&quot;api&quot;, &quot;web&quot;]</pre></div>
+<p>On this page you will learn:</p>
+<ul>
+<li>what a <code>Vec</code> actually holds, and when it reallocates</li>
+<li>why <code>get</code> is usually the right choice</li>
+<li>three ways to iterate, and what each does to ownership</li>
+<li>how to remove items safely</li>
+</ul>
+<h2 id="the-shape-of-a-vec">The shape of a Vec</h2>
+<p>Three words on the stack, pointing at a buffer on the heap.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">            ┌──────────────┐
+items ──►   │ ptr ─────────┼───► [ 10 ][ 20 ][ 30 ][ __ ][ __ ][ __ ]
+            │ len  3       │       ◄──── len ────►◄──── spare ────►
+            │ cap  6       │       ◄──────────── cap ─────────────►
+            └──────────────┘</code></pre></figure>
+<p><code>len</code> is how many items exist. <code>cap</code> is how many fit before it must grow.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">items</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">i32</span>&gt; = <span class="hljs-type">Vec</span>::<span class="hljs-title function_ invoke__">new</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;start        len {} cap {}&quot;</span>, items.<span class="hljs-title function_ invoke__">len</span>(), items.<span class="hljs-title function_ invoke__">capacity</span>());
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">n</span> <span class="hljs-keyword">in</span> <span class="hljs-number">1</span>..=<span class="hljs-number">9</span> {
+        items.<span class="hljs-title function_ invoke__">push</span>(n);
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;after push {n}  len {} cap {}&quot;</span>, items.<span class="hljs-title function_ invoke__">len</span>(), items.<span class="hljs-title function_ invoke__">capacity</span>());
+    }
+
+    <span class="hljs-comment">// Asking up front avoids the regrowth entirely.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">planned</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">i32</span>&gt; = <span class="hljs-type">Vec</span>::<span class="hljs-title function_ invoke__">with_capacity</span>(<span class="hljs-number">100</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;planned      len {} cap {}&quot;</span>, planned.<span class="hljs-title function_ invoke__">len</span>(), planned.<span class="hljs-title function_ invoke__">capacity</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>start        len 0 cap 0
+after push 1  len 1 cap 4
+after push 2  len 2 cap 4
+after push 3  len 3 cap 4
+after push 4  len 4 cap 4
+after push 5  len 5 cap 8
+after push 6  len 6 cap 8
+after push 7  len 7 cap 8
+after push 8  len 8 cap 8
+after push 9  len 9 cap 16
+planned      len 0 cap 100</pre></div>
+<p>The capacity doubles. Each doubling allocates a new buffer, copies the items
+and frees the old one.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The exact growth sequence is an implementation detail, not a promise. It is
+stable for a given compiler version — this page pins Rust 1.101.0 — but do not
+write code that depends on the numbers.</p>
+</div>
+<h2 id="why-a-reference-cannot-survive-a-push">Why a reference cannot survive a push</h2>
+<p>This is the borrowing rule made concrete, and the diagram above explains it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let mut items = vec![10, 20, 30];
+
+    let first = &amp;items[0];
+
+    items.push(40);
+
+    println!(&quot;{first}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0502]: cannot borrow `items` as mutable because it is also borrowed as immutable
+ --&gt; main.rs:6:5
+  |
+4 |     let first = &amp;items[0];
+  |                  ----- immutable borrow occurs here
+5 |
+6 |     items.push(40);
+  |     ^^^^^^^^^^^^^^ mutable borrow occurs here
+7 |
+8 |     println!(&quot;{first}&quot;);
+  |                ----- immutable borrow later used here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0502`.</pre></div>
+<p><code>push</code> may move the whole buffer. <code>first</code> holds the old address.</p>
+<h2 id="indexing-versus-get">Indexing versus get</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">items</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">10</span>, <span class="hljs-number">20</span>, <span class="hljs-number">30</span>];
+
+    <span class="hljs-comment">// Provably in range: indexing is fine and reads well.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, items[<span class="hljs-number">0</span>]);
+
+    <span class="hljs-comment">// From data or arithmetic: get, so a bad index is a value not a crash.</span>
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">index</span> <span class="hljs-keyword">in</span> [<span class="hljs-number">1</span>, <span class="hljs-number">99</span>] {
+        <span class="hljs-keyword">match</span> items.<span class="hljs-title function_ invoke__">get</span>(index) {
+            <span class="hljs-title function_ invoke__">Some</span>(value) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;index {index} is {value}&quot;</span>),
+            <span class="hljs-literal">None</span> =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;index {index} is out of range&quot;</span>),
+        }
+    }
+
+    <span class="hljs-comment">// first and last are get in disguise.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?} {:?}&quot;</span>, items.<span class="hljs-title function_ invoke__">first</span>(), items.<span class="hljs-title function_ invoke__">last</span>());
+
+    <span class="hljs-comment">// get_or_default style, with a fallback.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, items.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-number">99</span>).<span class="hljs-title function_ invoke__">copied</span>().<span class="hljs-title function_ invoke__">unwrap_or</span>(-<span class="hljs-number">1</span>));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>10
+index 1 is 20
+index 99 is out of range
+Some(10) Some(30)
+-1</pre></div>
+<p>The difference when it goes wrong:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">items</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">10</span>, <span class="hljs-number">20</span>, <span class="hljs-number">30</span>];
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;get gives {:?}&quot;</span>, items.<span class="hljs-title function_ invoke__">get</span>(<span class="hljs-number">99</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;about to index out of range&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">boom</span> = items[<span class="hljs-number">99</span>];
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;never printed: {boom}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>get gives None
+about to index out of range
+
+thread &#39;main&#39; (&lt;tid&gt;) panicked at main.rs:7:21:
+index out of bounds: the len is 3 but the index is 99
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[exit status 101]</pre></div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Use <code>get</code> whenever the index came from input, a calculation or another
+collection's length. Use <code>[..]</code> only when a glance at the surrounding lines
+proves the index is valid.</p>
+</div>
+<h2 id="three-ways-to-iterate">Three ways to iterate</h2>
+<p>This is the part that trips people, and it is ownership again.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">items</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>), <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>)];
+
+    <span class="hljs-comment">// 1. &amp;items — borrow. Each item is a &amp;String. The Vec survives.</span>
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">item</span> <span class="hljs-keyword">in</span> &amp;items {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;read {item}&quot;</span>);
+    }
+
+    <span class="hljs-comment">// 2. &amp;mut items — borrow mutably. Each item is a &amp;mut String.</span>
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">item</span> <span class="hljs-keyword">in</span> &amp;<span class="hljs-keyword">mut</span> items {
+        item.<span class="hljs-title function_ invoke__">push_str</span>(<span class="hljs-string">&quot;-service&quot;</span>);
+    }
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{items:?}&quot;</span>);
+
+    <span class="hljs-comment">// 3. items — MOVE. Each item is an owned String. The Vec is consumed.</span>
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">item</span> <span class="hljs-keyword">in</span> items {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;owned {item}&quot;</span>);
+    }
+
+    <span class="hljs-comment">// `items` cannot be used here; it was moved by the loop above.</span>
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>read api
+read web
+[&quot;api-service&quot;, &quot;web-service&quot;]
+owned api-service
+owned web-service</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Written</th>
+<th>Each item is</th>
+<th>Afterwards</th>
+<th>Method form</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>for x in &amp;items</code></td>
+<td><code>&amp;T</code></td>
+<td>still yours</td>
+<td><code>items.iter()</code></td>
+</tr>
+<tr>
+<td><code>for x in &amp;mut items</code></td>
+<td><code>&amp;mut T</code></td>
+<td>still yours</td>
+<td><code>items.iter_mut()</code></td>
+</tr>
+<tr>
+<td><code>for x in items</code></td>
+<td><code>T</code>, owned</td>
+<td><strong>moved away</strong></td>
+<td><code>items.into_iter()</code></td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let items = vec![10, 20, 30];
+
+    for item in items {
+        println!(&quot;{item}&quot;);
+    }
+
+    println!(&quot;{} items&quot;, items.len());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0382]: borrow of moved value: `items`
+ --&gt; main.rs:8:26
+  |
+2 |     let items = vec![10, 20, 30];
+  |         ----- move occurs because `items` has type `Vec&lt;i32&gt;`, which does not implement the `Copy` trait
+3 |
+4 |     for item in items {
+  |                 ----- `items` moved due to this implicit call to `.into_iter()`
+...
+8 |     println!(&quot;{} items&quot;, items.len());
+  |                          ^^^^^ value borrowed here after move
+  |
+note: the `for` loop is desugared into a call to `std::iter::IntoIterator::into_iter`, which takes ownership of the receiver `self`, which moves `items`
+ --&gt; /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core/src/iter/traits/collect.rs:283:0
+help: consider iterating over a slice of the `Vec&lt;i32&gt;`&#39;s content to avoid moving into the `for` loop
+  |
+4 |     for item in &amp;items {
+  |                 +
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0382`.</pre></div>
+<h2 id="removing-items">Removing items</h2>
+<p>Removing inside a loop over the same vector is refused, for the same reason as
+<code>push</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let mut items = vec![1, 2, 3, 4, 5, 6];
+
+    for (index, value) in items.iter().enumerate() {
+        if value % 2 == 0 {
+            items.remove(index);
+        }
+    }
+
+    println!(&quot;{items:?}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0502]: cannot borrow `items` as mutable because it is also borrowed as immutable
+ --&gt; main.rs:6:13
+  |
+4 |       for (index, value) in items.iter().enumerate() {
+  |       -                     ------------------------
+  |       |                     |
+  |       |                     immutable borrow occurs here
+  |  _____|                     immutable borrow later used here
+  | |
+5 | |         if value % 2 == 0 {
+6 | |             items.remove(index);
+  | |             ^^^^^^^^^^^^^^^^^^^ mutable borrow occurs here
+7 | |         }
+8 | |     }
+  | |_____- this for loop borrows `items` immutably, preventing mutation within its body
+  |
+  = help: consider using an index-based loop instead, or collecting modifications into a separate collection
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0502`.</pre></div>
+<p><code>retain</code> is the answer. It visits every item once and keeps the ones the
+closure approves.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">items</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>, <span class="hljs-number">4</span>, <span class="hljs-number">5</span>, <span class="hljs-number">6</span>];
+
+    <span class="hljs-comment">// Keep the odd ones.</span>
+    items.<span class="hljs-title function_ invoke__">retain</span>(|value| value % <span class="hljs-number">2</span> == <span class="hljs-number">1</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{items:?}&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">names</span> = <span class="hljs-built_in">vec!</span>[
+        <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>),
+        <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;&quot;</span>),
+        <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>),
+    ];
+
+    names.<span class="hljs-title function_ invoke__">retain</span>(|name| !name.<span class="hljs-title function_ invoke__">is_empty</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{names:?}&quot;</span>);
+
+    <span class="hljs-comment">// Other removals, each with a different cost.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">queue</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">10</span>, <span class="hljs-number">20</span>, <span class="hljs-number">30</span>, <span class="hljs-number">40</span>];
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, queue.<span class="hljs-title function_ invoke__">pop</span>());          <span class="hljs-comment">// from the end — cheap</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, queue.<span class="hljs-title function_ invoke__">remove</span>(<span class="hljs-number">0</span>));      <span class="hljs-comment">// from the front — shifts the rest</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, queue.<span class="hljs-title function_ invoke__">swap_remove</span>(<span class="hljs-number">0</span>)); <span class="hljs-comment">// O(1), but reorders</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{queue:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[1, 3, 5]
+[&quot;api&quot;, &quot;web&quot;]
+Some(40)
+10
+20
+[30]</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Method</th>
+<th>Cost</th>
+<th>Order kept</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pop()</code></td>
+<td>cheap</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>remove(i)</code></td>
+<td>shifts everything after <code>i</code></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>swap_remove(i)</code></td>
+<td>cheap</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>retain(f)</code></td>
+<td>one pass</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>clear()</code></td>
+<td>cheap</td>
+<td>n/a</td>
+</tr>
+</tbody>
+</table></div><h2 id="sorting-and-searching">Sorting and searching</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">numbers</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">3</span>, <span class="hljs-number">1</span>, <span class="hljs-number">4</span>, <span class="hljs-number">1</span>, <span class="hljs-number">5</span>, <span class="hljs-number">9</span>, <span class="hljs-number">2</span>, <span class="hljs-number">6</span>];
+
+    numbers.<span class="hljs-title function_ invoke__">sort</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{numbers:?}&quot;</span>);
+
+    numbers.<span class="hljs-title function_ invoke__">dedup</span>();                       <span class="hljs-comment">// only removes ADJACENT duplicates</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{numbers:?}&quot;</span>);
+
+    numbers.<span class="hljs-title function_ invoke__">sort_by</span>(|a, b| b.<span class="hljs-title function_ invoke__">cmp</span>(a));      <span class="hljs-comment">// descending</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{numbers:?}&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">words</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;pear&quot;</span>, <span class="hljs-string">&quot;fig&quot;</span>, <span class="hljs-string">&quot;banana&quot;</span>];
+    words.<span class="hljs-title function_ invoke__">sort_by_key</span>(|w| w.<span class="hljs-title function_ invoke__">len</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{words:?}&quot;</span>);
+
+    <span class="hljs-comment">// binary_search needs a SORTED vector.</span>
+    numbers.<span class="hljs-title function_ invoke__">sort</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">binary_search</span>(&amp;<span class="hljs-number">5</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">binary_search</span>(&amp;<span class="hljs-number">7</span>));
+
+    <span class="hljs-comment">// contains and position work on any order.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} {:?}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">contains</span>(&amp;<span class="hljs-number">9</span>), numbers.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">position</span>(|n| *n == <span class="hljs-number">9</span>));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[1, 1, 2, 3, 4, 5, 6, 9]
+[1, 2, 3, 4, 5, 6, 9]
+[9, 6, 5, 4, 3, 2, 1]
+[&quot;fig&quot;, &quot;pear&quot;, &quot;banana&quot;]
+Ok(4)
+Err(6)
+true Some(6)</pre></div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>dedup</code> only removes <strong>adjacent</strong> duplicates, so it is nearly always preceded
+by <code>sort</code>. On an unsorted vector it silently does almost nothing, which is a
+quiet source of wrong results.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>A <code>Vec</code> is three words and a buffer. Everything above follows from that.</p>
+<p><strong>Growth is amortised.</strong> Doubling means <em>n</em> pushes cost <em>O(n)</em> in total, even
+though individual pushes occasionally copy everything. The average cost per
+push is constant.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">pushes 1..4    no copy          cap 4
+push 5         copy 4 items     cap 8
+pushes 6..8    no copy
+push 9         copy 8 items     cap 16</code></pre></figure>
+<p><strong>Indexing is a bounds check and an offset.</strong> The length travels with the
+pointer, so <code>items[i]</code> compiles to a compare, a branch and an add. The branch
+predicts perfectly in a loop, which is why the check is nearly free.</p>
+<p><strong>Reallocation is what the borrow checker is protecting.</strong> The rule that looks
+pedantic — no reference across a <code>push</code> — is the only thing standing between
+you and a dangling pointer, because the buffer genuinely moves.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Guarantee</th>
+<th>Comes from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>items are contiguous</td>
+<td>one buffer, so a <code>Vec&lt;T&gt;</code> is also a <code>&amp;[T]</code></td>
+</tr>
+<tr>
+<td>no bounds bugs</td>
+<td>the length is stored, not remembered</td>
+</tr>
+<tr>
+<td>no dangling after growth</td>
+<td>the borrow checker refuses the overlap</td>
+</tr>
+<tr>
+<td>freed exactly once</td>
+<td>one owner, dropped at the end of its scope</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Because the items are contiguous and the length is known, a <code>&amp;Vec&lt;T&gt;</code>
+converts to a <code>&amp;[T]</code> for free. That is why functions should take <code>&amp;[T]</code> — the
+conversion costs nothing and the function then also accepts arrays.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Holding <code>&amp;items[0]</code> across a <code>push</code></td>
+<td>E0502 — the buffer may move</td>
+<td>copy the value out, or push first</td>
+</tr>
+<tr>
+<td>Indexing with a computed index</td>
+<td>a panic on bad data</td>
+<td><code>get</code>, and handle the <code>None</code></td>
+</tr>
+<tr>
+<td><code>for x in items</code> when you need <code>items</code> later</td>
+<td>the vector is moved</td>
+<td><code>&amp;items</code></td>
+</tr>
+<tr>
+<td>Removing inside a loop over the same vector</td>
+<td>the loop holds a borrow</td>
+<td><code>retain</code></td>
+</tr>
+<tr>
+<td><code>dedup</code> without sorting first</td>
+<td>only adjacent duplicates go</td>
+<td><code>sort</code> then <code>dedup</code></td>
+</tr>
+<tr>
+<td><code>remove(0)</code> in a loop</td>
+<td>quadratic — everything shifts each time</td>
+<td><code>retain</code>, or <code>swap_remove</code> if order is free</td>
+</tr>
+<tr>
+<td><code>binary_search</code> on an unsorted vector</td>
+<td>a meaningless answer, no error</td>
+<td>sort first</td>
+</tr>
+<tr>
+<td>Taking <code>&amp;Vec&lt;T&gt;</code> in a parameter</td>
+<td>arrays and slices cannot call it</td>
+<td>take <code>&amp;[T]</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Filter, transform and summarise a vector without consuming it until the end.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Reading</span> {
+    sensor: <span class="hljs-type">String</span>,
+    value: <span class="hljs-type">i32</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">readings</span> = <span class="hljs-built_in">vec!</span>[
+        Reading { sensor: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;north&quot;</span>), value: <span class="hljs-number">12</span> },
+        Reading { sensor: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;south&quot;</span>), value: -<span class="hljs-number">3</span> },
+        Reading { sensor: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;east&quot;</span>), value: <span class="hljs-number">40</span> },
+        Reading { sensor: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;west&quot;</span>), value: -<span class="hljs-number">8</span> },
+    ];
+
+    <span class="hljs-comment">// Borrowed: readings survives.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">total</span>: <span class="hljs-type">i32</span> = readings.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">map</span>(|r| r.value).<span class="hljs-title function_ invoke__">sum</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;total {total} across {} sensors&quot;</span>, readings.<span class="hljs-title function_ invoke__">len</span>());
+
+    <span class="hljs-comment">// Mutable borrow: clamp in place, no copying.</span>
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">reading</span> <span class="hljs-keyword">in</span> &amp;<span class="hljs-keyword">mut</span> readings {
+        <span class="hljs-keyword">if</span> reading.value &lt; <span class="hljs-number">0</span> {
+            reading.value = <span class="hljs-number">0</span>;
+        }
+    }
+
+    <span class="hljs-comment">// retain keeps the ones that matter, in one pass.</span>
+    readings.<span class="hljs-title function_ invoke__">retain</span>(|r| r.value &gt; <span class="hljs-number">0</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} sensors reporting&quot;</span>, readings.<span class="hljs-title function_ invoke__">len</span>());
+
+    <span class="hljs-comment">// Sort by a key, then read the extremes safely.</span>
+    readings.<span class="hljs-title function_ invoke__">sort_by_key</span>(|r| r.value);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, readings.<span class="hljs-title function_ invoke__">first</span>().<span class="hljs-title function_ invoke__">map</span>(|r| &amp;r.sensor));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, readings.<span class="hljs-title function_ invoke__">last</span>().<span class="hljs-title function_ invoke__">map</span>(|r| &amp;r.sensor));
+
+    <span class="hljs-comment">// Consumed last, on purpose.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">names</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">String</span>&gt; = readings.<span class="hljs-title function_ invoke__">into_iter</span>().<span class="hljs-title function_ invoke__">map</span>(|r| r.sensor).<span class="hljs-title function_ invoke__">collect</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{names:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>total 41 across 4 sensors
+2 sensors reporting
+Some(&quot;north&quot;)
+Some(&quot;east&quot;)
+[&quot;north&quot;, &quot;east&quot;]</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong>Every step before the last borrows.</strong> <code>iter</code>, <code>&amp;mut</code>, <code>retain</code> and
+<code>sort_by_key</code> all leave <code>readings</code> owned by <code>main</code>.</li>
+<li><strong><code>first</code> and <code>last</code> return <code>Option</code>.</strong> An empty vector is handled by the
+<code>map</code> rather than by a panic.</li>
+<li><strong><code>into_iter</code> goes last and moves the <code>String</code>s out.</strong> No clone anywhere —
+the names are the originals, and <code>readings</code> ends there.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A <code>Vec</code> is a pointer, a length and a capacity, owning one heap buffer.</li>
+<li>A <code>push</code> past capacity reallocates and <strong>moves the buffer</strong>, which is why a reference cannot span it.</li>
+<li><code>items[i]</code> panics out of range; <code>items.get(i)</code> returns an <code>Option</code>.</li>
+<li><code>&amp;items</code> borrows, <code>&amp;mut items</code> lends for writing, and <code>items</code> <strong>moves</strong> the vector away.</li>
+<li><code>retain</code> is how you remove while visiting; removing inside a loop is refused.</li>
+<li><code>dedup</code> only removes adjacent duplicates, so sort first.</li>
+<li>Take <code>&amp;[T]</code> in parameters, never <code>&amp;Vec&lt;T&gt;</code>.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>When does a Vec reallocate?</summary><p>When a push would exceed its capacity. It then allocates a larger buffer, moves the items across and frees the old one, which is why a reference into it cannot be held across a push.</p></details><details class="faq__item"><summary>Should I use indexing or get?</summary><p>get whenever the index comes from data or arithmetic, because it returns an Option instead of panicking. Indexing is fine when the index is provably in range.</p></details><details class="faq__item"><summary>How do I remove items while iterating?</summary><p>Use retain, which keeps the items a closure approves of. Removing inside a loop over the same vector is refused, because the loop holds a borrow.</p></details><details class="faq__item"><summary>What is the difference between iter and into_iter?</summary><p>iter yields references and leaves the vector usable; into_iter yields owned values and consumes it. iter_mut yields mutable references for changing items in place.</p></details><details class="faq__item"><summary>Does with_capacity make my code faster?</summary><p>It avoids reallocations when you know roughly how many items are coming. For a few items it makes no measurable difference, and for a large known count it avoids repeated copying.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Vectors">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/when-you-must-annotate/"><span>← Previous</span><strong>When you must annotate</strong></a><a class="pn pn--next" href="/rust/string-vs-str/"><span>Next lesson →</span><strong>String vs &amp;str</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-shape-of-a-vec">The shape of a Vec</a><a class="toc__link" href="#why-a-reference-cannot-survive-a-push">Why a reference cannot survive a push</a><a class="toc__link" href="#indexing-versus-get">Indexing versus get</a><a class="toc__link" href="#three-ways-to-iterate">Three ways to iterate</a><a class="toc__link" href="#removing-items">Removing items</a><a class="toc__link" href="#sorting-and-searching">Sorting and searching</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/vectors/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Vectors"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/vectors/#webpage","url":"https://programming-learning-hub.pages.dev/rust/vectors/","name":"Vectors","description":"How Vec grows, why indexing can panic when get cannot, and the three ways to iterate one — each of which does something different to ownership.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/vectors/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/vectors/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/vectors/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/vectors/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Vectors","item":"https://programming-learning-hub.pages.dev/rust/vectors/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/vectors/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/vectors/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/vectors/#faq-1","name":"When does a Vec reallocate?","acceptedAnswer":{"@type":"Answer","text":"When a push would exceed its capacity. It then allocates a larger buffer, moves the items across and frees the old one, which is why a reference into it cannot be held across a push."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/vectors/#faq-2","name":"Should I use indexing or get?","acceptedAnswer":{"@type":"Answer","text":"get whenever the index comes from data or arithmetic, because it returns an Option instead of panicking. Indexing is fine when the index is provably in range."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/vectors/#faq-3","name":"How do I remove items while iterating?","acceptedAnswer":{"@type":"Answer","text":"Use retain, which keeps the items a closure approves of. Removing inside a loop over the same vector is refused, because the loop holds a borrow."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/vectors/#faq-4","name":"What is the difference between iter and into_iter?","acceptedAnswer":{"@type":"Answer","text":"iter yields references and leaves the vector usable; into_iter yields owned values and consumes it. iter_mut yields mutable references for changing items in place."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/vectors/#faq-5","name":"Does with_capacity make my code faster?","acceptedAnswer":{"@type":"Answer","text":"It avoids reallocations when you know roughly how many items are coming. For a few items it makes no measurable difference, and for a large known count it avoids repeated copying."}}]}]}</script>
+</body>
+</html>

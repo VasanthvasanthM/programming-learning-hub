@@ -322,10 +322,35 @@ function normalise(text) {
   const BACKSLASH = String.fromCharCode(92);
   return (
     text
-      .split(BACKSLASH + BACKSLASH)
-      .join('/')
-      .split(BACKSLASH)
-      .join('/')
+      // Backslashes are turned into forward slashes ONLY inside something that
+      // looks like a Windows path.
+      //
+      // This was a global conversion, and it corrupted real program output.
+      // Rust's Debug formatting escapes a quote as \" , so a page shipped
+      //
+      //     Err("/"eighty/" is not a port: invalid digit found in string")
+      //
+      // where the program had actually printed \"eighty\" . A backslash is
+      // ordinary data in program output and a separator only in a path, and
+      // nothing but the surrounding shape can tell those apart — so the
+      // rewrite is anchored to a drive letter.
+      .replace(/[A-Za-z]:(?:[\\/]{1,2}[^\s'"()\\/]+)+[\\/]{0,2}/g, (path) =>
+        path.split(BACKSLASH + BACKSLASH).join('/').split(BACKSLASH).join('/'),
+      )
+      // rustc's own VIRTUAL source paths, which appear in notes that point
+      // into the standard library:
+      //
+      //   /rustc/<40-hex>/library/core\src\ops\arith.rs:98:8
+      //
+      // The `/rustc/<hash>/` prefix is baked into the compiler and is the same
+      // everywhere for a given release, so it is reproducible under the pin and
+      // is left alone. The separators after it are NOT: they come out as
+      // backslashes on Windows and forward slashes elsewhere, so the same
+      // example would capture differently on two machines. Only those are
+      // rewritten.
+      .replace(/\/rustc\/[0-9a-f]{40}\/[^\s'"()]*/g, (path) =>
+        path.split(BACKSLASH).join('/'),
+      )
       // The work directory, if a message ever quotes it whole.
       .replace(/[A-Za-z]:\/[^\s'"()]*\/rust-run-[A-Za-z0-9]+\/?/g, '')
       // The pinned toolchain's own sysroot, quoted in linker notes and in a

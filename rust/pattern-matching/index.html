@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pattern matching · Learn Hub</title>
+    <meta name="description" content="Every pattern form match accepts, how destructuring binds names from inside a value, and why exhaustiveness is the feature rather than the inconvenience." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/pattern-matching/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Pattern matching" />
+    <meta property="og:description" content="Every pattern form match accepts, how destructuring binds names from inside a value, and why exhaustiveness is the feature rather than the inconvenience." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/pattern-matching/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">25 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li class="is-current"><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Pattern matching</span></nav><h1>Pattern matching</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>match compares a value against patterns and runs the first arm that fits. A pattern both tests the shape and binds names from inside it. Every arm must be covered, so adding a case to a type turns every incomplete match into a compile error.</p></div>
+<div class="prose"><p>A pattern does two things at once: it <strong>tests the shape</strong> and <strong>binds names</strong>
+from inside the value.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">Message</span> {
+    Quit,
+    Move { x: <span class="hljs-type">i32</span>, y: <span class="hljs-type">i32</span> },
+    <span class="hljs-title function_ invoke__">Write</span>(<span class="hljs-type">String</span>),
+    <span class="hljs-title function_ invoke__">Colour</span>(<span class="hljs-type">u8</span>, <span class="hljs-type">u8</span>, <span class="hljs-type">u8</span>),
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">messages</span> = <span class="hljs-built_in">vec!</span>[
+        Message::Quit,
+        Message::Move { x: <span class="hljs-number">3</span>, y: -<span class="hljs-number">1</span> },
+        Message::<span class="hljs-title function_ invoke__">Write</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;hello&quot;</span>)),
+        Message::<span class="hljs-title function_ invoke__">Colour</span>(<span class="hljs-number">255</span>, <span class="hljs-number">128</span>, <span class="hljs-number">0</span>),
+    ];
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">message</span> <span class="hljs-keyword">in</span> &amp;messages {
+        <span class="hljs-comment">// One expression covers four different shapes of data.</span>
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span> = <span class="hljs-keyword">match</span> message {
+            Message::Quit =&gt; <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;quit&quot;</span>),
+            Message::Move { x, y } =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;move to {x},{y}&quot;</span>),
+            Message::<span class="hljs-title function_ invoke__">Write</span>(text) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;write {text:?}&quot;</span>),
+            Message::<span class="hljs-title function_ invoke__">Colour</span>(r, g, b) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;colour #{r:02x}{g:02x}{b:02x}&quot;</span>),
+        };
+
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{text}&quot;</span>);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>quit
+move to 3,-1
+write &quot;hello&quot;
+colour #ff8000</pre></div>
+<p>On this page you will learn:</p>
+<ul>
+<li>every pattern form you will actually use</li>
+<li>how destructuring reaches inside nested values</li>
+<li>why exhaustiveness is the point</li>
+<li>the three shorthands: <code>if let</code>, <code>let else</code>, <code>while let</code></li>
+</ul>
+<h2 id="the-pattern-forms">The pattern forms</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-number">1</span>          <span class="hljs-comment">// a literal</span>
+<span class="hljs-number">1</span>..=<span class="hljs-number">5</span>      <span class="hljs-comment">// an inclusive range</span>
+<span class="hljs-string">&quot;text&quot;</span>     <span class="hljs-comment">// a string literal</span>
+n          <span class="hljs-comment">// a binding: matches anything, names it `n`</span>
+_          <span class="hljs-comment">// matches anything, binds nothing</span>
+<span class="hljs-number">1</span> | <span class="hljs-number">2</span> | <span class="hljs-number">3</span>  <span class="hljs-comment">// an or-pattern</span>
+<span class="hljs-title function_ invoke__">Some</span>(x)    <span class="hljs-comment">// a variant, binding its payload</span>
+Point { x, y }    <span class="hljs-comment">// a struct, binding its fields</span>
+Point { x, .. }   <span class="hljs-comment">// ...ignoring the rest</span>
+(a, b)     <span class="hljs-comment">// a tuple</span>
+n @ <span class="hljs-number">1</span>..=<span class="hljs-number">5</span>  <span class="hljs-comment">// bind AND test: `n` is the value, which must be 1 to 5</span></code></pre></figure>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">classify</span>(code: <span class="hljs-type">u16</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;static</span> <span class="hljs-type">str</span> {
+    <span class="hljs-keyword">match</span> code {
+        <span class="hljs-number">200</span> =&gt; <span class="hljs-string">&quot;ok&quot;</span>,
+        <span class="hljs-number">301</span> | <span class="hljs-number">302</span> | <span class="hljs-number">307</span> =&gt; <span class="hljs-string">&quot;redirect&quot;</span>,
+        <span class="hljs-number">400</span>..=<span class="hljs-number">499</span> =&gt; <span class="hljs-string">&quot;client error&quot;</span>,
+        <span class="hljs-number">500</span>..=<span class="hljs-number">599</span> =&gt; <span class="hljs-string">&quot;server error&quot;</span>,
+        other <span class="hljs-keyword">if</span> other &lt; <span class="hljs-number">100</span> =&gt; <span class="hljs-string">&quot;not a status code&quot;</span>,
+        _ =&gt; <span class="hljs-string">&quot;something else&quot;</span>,
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">code</span> <span class="hljs-keyword">in</span> [<span class="hljs-number">200</span>, <span class="hljs-number">302</span>, <span class="hljs-number">404</span>, <span class="hljs-number">503</span>, <span class="hljs-number">42</span>, <span class="hljs-number">700</span>] {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{code} -&gt; {}&quot;</span>, <span class="hljs-title function_ invoke__">classify</span>(code));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>200 -&gt; ok
+302 -&gt; redirect
+404 -&gt; client error
+503 -&gt; server error
+42 -&gt; not a status code
+700 -&gt; something else</pre></div>
+<p>Note the fifth arm. <code>other if other &lt; 100</code> is a <strong>guard</strong>: the pattern binds,
+then the <code>if</code> decides.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A guard is invisible to the exhaustiveness checker. The compiler cannot prove
+an <code>if</code> covers anything, so an arm with a guard never completes a <code>match</code> on
+its own. That is why the <code>_</code> arm above is still required.</p>
+</div>
+<h2 id="destructuring-goes-as-deep-as-you-like">Destructuring goes as deep as you like</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Point</span> {
+    x: <span class="hljs-type">i32</span>,
+    y: <span class="hljs-type">i32</span>,
+}
+
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Line</span> {
+    from: Point,
+    to: Point,
+    label: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">String</span>&gt;,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">line</span> = Line {
+        from: Point { x: <span class="hljs-number">0</span>, y: <span class="hljs-number">0</span> },
+        to: Point { x: <span class="hljs-number">3</span>, y: <span class="hljs-number">4</span> },
+        label: <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;diagonal&quot;</span>)),
+    };
+
+    <span class="hljs-comment">// Reach into two levels and pull out four names.</span>
+    <span class="hljs-keyword">match</span> &amp;line {
+        Line {
+            from: Point { x: <span class="hljs-number">0</span>, y: <span class="hljs-number">0</span> },
+            to: Point { x, y },
+            label: <span class="hljs-title function_ invoke__">Some</span>(name),
+        } =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{name}: from the origin to {x},{y}&quot;</span>),
+
+        Line { from, to, label: <span class="hljs-literal">None</span> } =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;unlabelled {from:?} -&gt; {to:?}&quot;</span>),
+
+        Line { label: <span class="hljs-title function_ invoke__">Some</span>(name), .. } =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{name}, somewhere&quot;</span>),
+    }
+
+    <span class="hljs-comment">// Destructuring also works in `let`, where there is only one shape.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">Line</span> { from, to, .. } = line;
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{from:?} {to:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>diagonal: from the origin to 3,4
+Point { x: 0, y: 0 } Point { x: 3, y: 4 }</pre></div>
+<p>The first arm matched a literal <code>Point { x: 0, y: 0 }</code> nested inside a field,
+while binding <code>x</code> and <code>y</code> from another field and <code>name</code> from inside an
+<code>Option</code>. That is one pattern.</p>
+<h2 id="binding-and-testing-at-once">Binding and testing at once</h2>
+<p><code>@</code> is for when you need the value <em>and</em> a constraint on it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">describe</span>(port: <span class="hljs-type">u16</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+    <span class="hljs-keyword">match</span> port {
+        <span class="hljs-number">0</span> =&gt; <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;not a port&quot;</span>),
+        <span class="hljs-comment">// Most specific FIRST: 80 and 443 are inside 1..=1023, so the</span>
+        <span class="hljs-comment">// range arm would otherwise swallow them and this arm never run.</span>
+        common @ (<span class="hljs-number">80</span> | <span class="hljs-number">443</span> | <span class="hljs-number">8080</span>) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{common} is a web port&quot;</span>),
+        reserved @ <span class="hljs-number">1</span>..=<span class="hljs-number">1023</span> =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{reserved} is privileged&quot;</span>),
+        other =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{other} is fine&quot;</span>),
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">port</span> <span class="hljs-keyword">in</span> [<span class="hljs-number">0</span>, <span class="hljs-number">22</span>, <span class="hljs-number">443</span>, <span class="hljs-number">8080</span>, <span class="hljs-number">9000</span>] {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">describe</span>(port));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>not a port
+22 is privileged
+443 is a web port
+8080 is a web port
+9000 is fine</pre></div>
+<p>Without <code>@</code> you would match the range and then have no name for the value.</p>
+<h2 id="match-ergonomics">Match ergonomics</h2>
+<p>Older Rust needed <code>ref</code> and <code>&amp;</code> in patterns. It does not any more, and this
+trips people reading older material.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">names</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>), <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>)];
+
+    <span class="hljs-comment">// `names` is a Vec; `&amp;names` iterates references.</span>
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">name</span> <span class="hljs-keyword">in</span> &amp;names {
+        <span class="hljs-comment">// `name` is a &amp;String, and the pattern still reads like a String.</span>
+        <span class="hljs-keyword">match</span> name.<span class="hljs-title function_ invoke__">as_str</span>() {
+            <span class="hljs-string">&quot;api&quot;</span> =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;the api&quot;</span>),
+            other =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;something else: {other}&quot;</span>),
+        }
+    }
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">maybe</span> = <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;present&quot;</span>));
+
+    <span class="hljs-comment">// Matching on a reference makes the bindings references automatically.</span>
+    <span class="hljs-keyword">match</span> &amp;maybe {
+        <span class="hljs-title function_ invoke__">Some</span>(text) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;got {text}&quot;</span>),   <span class="hljs-comment">// text is &amp;String</span>
+        <span class="hljs-literal">None</span> =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;nothing&quot;</span>),
+    }
+
+    <span class="hljs-comment">// So `maybe` was never moved.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{maybe:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>the api
+something else: web
+got present
+Some(&quot;present&quot;)</pre></div>
+<p>Match on the value itself and the binding <strong>moves</strong>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let maybe = Some(String::from(&quot;present&quot;));
+
+    match maybe {
+        Some(text) =&gt; println!(&quot;got {text}&quot;),
+        None =&gt; println!(&quot;nothing&quot;),
+    }
+
+    println!(&quot;{maybe:?}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0382]: borrow of partially moved value: `maybe`
+ --&gt; main.rs:9:16
+  |
+5 |         Some(text) =&gt; println!(&quot;got {text}&quot;),
+  |              ---- value partially moved here
+...
+9 |     println!(&quot;{maybe:?}&quot;);
+  |                ^^^^^ value borrowed here after partial move
+  |
+  = note: partial move occurs because value has type `String`, which does not implement the `Copy` trait
+help: borrow this binding in the pattern to avoid moving the value
+  |
+5 |         Some(ref text) =&gt; println!(&quot;got {text}&quot;),
+  |              +++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0382`.</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>You write</th>
+<th>Bindings are</th>
+<th>The value is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>match &amp;value</code></td>
+<td>references</td>
+<td>borrowed</td>
+</tr>
+<tr>
+<td><code>match value</code></td>
+<td>owned</td>
+<td><strong>moved</strong></td>
+</tr>
+<tr>
+<td><code>match value.as_str()</code></td>
+<td><code>&amp;str</code></td>
+<td>borrowed</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Match on <code>&amp;value</code> by default. You only want <code>match value</code> when you genuinely
+intend to consume it — taking a <code>String</code> out of an <code>Option</code>, for instance.</p>
+</div>
+<h2 id="the-three-shorthands">The three shorthands</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">configured</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u16</span>&gt; = <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-number">8080</span>);
+
+    <span class="hljs-comment">// if let: one pattern, no exhaustiveness.</span>
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">let</span> <span class="hljs-variable">Some</span>(port) = configured {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;port {port}&quot;</span>);
+    }
+
+    <span class="hljs-comment">// let else: bind, or leave. The else branch must diverge.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">Some</span>(port) = configured <span class="hljs-keyword">else</span> {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;no port, stopping&quot;</span>);
+        <span class="hljs-keyword">return</span>;
+    };
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;continuing with {port}&quot;</span>);
+
+    <span class="hljs-comment">// while let: loop while the pattern keeps matching.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">queue</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>];
+    <span class="hljs-keyword">while</span> <span class="hljs-keyword">let</span> <span class="hljs-variable">Some</span>(item) = queue.<span class="hljs-title function_ invoke__">pop</span>() {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;popped {item}&quot;</span>);
+    }
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;queue is {}&quot;</span>, <span class="hljs-keyword">if</span> queue.<span class="hljs-title function_ invoke__">is_empty</span>() { <span class="hljs-string">&quot;empty&quot;</span> } <span class="hljs-keyword">else</span> { <span class="hljs-string">&quot;not empty&quot;</span> });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>port 8080
+continuing with 8080
+popped 3
+popped 2
+popped 1
+queue is empty</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Form</th>
+<th>Use when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>match</code></td>
+<td>several cases matter, and you want exhaustiveness</td>
+</tr>
+<tr>
+<td><code>if let</code></td>
+<td>one case matters, nothing to do otherwise</td>
+</tr>
+<tr>
+<td><code>let else</code></td>
+<td>one case matters, and failing means leaving</td>
+</tr>
+<tr>
+<td><code>while let</code></td>
+<td>drain something until the pattern stops matching</td>
+</tr>
+</tbody>
+</table></div><p><code>let else</code> is the one worth adopting. It removes the rightward drift of nested
+<code>if let</code> blocks, because the happy path stays at the outer level.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Exhaustiveness is not a courtesy check bolted onto <code>match</code>. It is the reason
+<code>match</code> exists in this form.</p>
+<p>The compiler builds the set of all possible values of the type, subtracts what
+each arm covers, and errors if anything is left.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">Status = Queued | Running | Done | Cancelled
+
+arm 1 covers  Queued            remaining: Running, Done, Cancelled
+arm 2 covers  Running           remaining: Done, Cancelled
+arm 3 covers  Done              remaining: Cancelled      ← error, with the name</code></pre></figure>
+<p>That is why the error message tells you the <strong>specific variant</strong> you missed,
+rather than just &quot;add a default&quot;.</p>
+<p>Three consequences, and the third is the one that pays:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a pattern cannot read the wrong payload</td>
+<td>the variant is named in the pattern</td>
+</tr>
+<tr>
+<td>a missing case is a compile error</td>
+<td>not a silent fallthrough</td>
+</tr>
+<tr>
+<td><strong>adding a variant produces a task list</strong></td>
+<td>every incomplete <code>match</code> is reported</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A <code>_</code> arm opts out of the third. On an enum you control, prefer listing the
+variants — then the next person to add one is told exactly where to go. Keep
+<code>_</code> for genuinely open sets, like integers, where listing is impossible.</p>
+</div>
+<p>And because a pattern is checked structurally rather than by running code,
+there is no run-time cost to any of it. A <code>match</code> on an enum compiles to a jump
+table or a compare — the same thing a hand-written <code>switch</code> would produce.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Adding <code>_ =&gt; ..</code> to every <code>match</code></td>
+<td>new variants are silently ignored</td>
+<td>list the variants you control</td>
+</tr>
+<tr>
+<td><code>match value</code> when you need the value afterwards</td>
+<td>it is moved</td>
+<td><code>match &amp;value</code></td>
+</tr>
+<tr>
+<td>Expecting a guard to complete a match</td>
+<td>guards are not counted</td>
+<td>keep a real catch-all arm</td>
+</tr>
+<tr>
+<td><code>1..5</code> where you meant through 5</td>
+<td>one case short</td>
+<td><code>1..=5</code> in a pattern</td>
+</tr>
+<tr>
+<td>Forgetting <code>..</code> in a struct pattern</td>
+<td>every field must be named</td>
+<td><code>Point { x, .. }</code></td>
+</tr>
+<tr>
+<td>Writing <code>ref</code> from old tutorials</td>
+<td>unnecessary since match ergonomics</td>
+<td>match on <code>&amp;value</code> and let bindings be references</td>
+</tr>
+<tr>
+<td>A binding where you meant a constant</td>
+<td><code>Status =&gt; ..</code> matches everything and shadows</td>
+<td>compare against a path, or use a literal</td>
+</tr>
+<tr>
+<td>Nested <code>if let</code> three deep</td>
+<td>rightward drift</td>
+<td><code>let else</code>, or a single <code>match</code> on a tuple</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Parse a command into an enum, then handle every shape with one match.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">Command</span> {
+    Help,
+    Deploy { env: <span class="hljs-type">String</span>, dry_run: <span class="hljs-type">bool</span> },
+    <span class="hljs-title function_ invoke__">Scale</span>(<span class="hljs-type">String</span>, <span class="hljs-type">u32</span>),
+    <span class="hljs-title function_ invoke__">Unknown</span>(<span class="hljs-type">String</span>),
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">parse</span>(line: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> Command {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">parts</span>: <span class="hljs-type">Vec</span>&lt;&amp;<span class="hljs-type">str</span>&gt; = line.<span class="hljs-title function_ invoke__">split_whitespace</span>().<span class="hljs-title function_ invoke__">collect</span>();
+
+    <span class="hljs-comment">// Matching on a SLICE of the parts: patterns can test length and content.</span>
+    <span class="hljs-keyword">match</span> parts.<span class="hljs-title function_ invoke__">as_slice</span>() {
+        [<span class="hljs-string">&quot;help&quot;</span>] | [] =&gt; Command::Help,
+        [<span class="hljs-string">&quot;deploy&quot;</span>, env] =&gt; Command::Deploy { env: env.<span class="hljs-title function_ invoke__">to_string</span>(), dry_run: <span class="hljs-literal">false</span> },
+        [<span class="hljs-string">&quot;deploy&quot;</span>, env, <span class="hljs-string">&quot;--dry-run&quot;</span>] =&gt; Command::Deploy { env: env.<span class="hljs-title function_ invoke__">to_string</span>(), dry_run: <span class="hljs-literal">true</span> },
+        [<span class="hljs-string">&quot;scale&quot;</span>, service, count] =&gt; <span class="hljs-keyword">match</span> count.<span class="hljs-title function_ invoke__">parse</span>() {
+            <span class="hljs-title function_ invoke__">Ok</span>(n) =&gt; Command::<span class="hljs-title function_ invoke__">Scale</span>(service.<span class="hljs-title function_ invoke__">to_string</span>(), n),
+            <span class="hljs-title function_ invoke__">Err</span>(_) =&gt; Command::<span class="hljs-title function_ invoke__">Unknown</span>(line.<span class="hljs-title function_ invoke__">to_string</span>()),
+        },
+        _ =&gt; Command::<span class="hljs-title function_ invoke__">Unknown</span>(line.<span class="hljs-title function_ invoke__">to_string</span>()),
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">run</span>(command: &amp;Command) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+    <span class="hljs-keyword">match</span> command {
+        Command::Help =&gt; <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;usage: deploy &lt;env&gt; | scale &lt;svc&gt; &lt;n&gt;&quot;</span>),
+        Command::Deploy { env, dry_run: <span class="hljs-literal">true</span> } =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;would deploy to {env}&quot;</span>),
+        Command::Deploy { env, dry_run: <span class="hljs-literal">false</span> } =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;deploying to {env}&quot;</span>),
+        Command::<span class="hljs-title function_ invoke__">Scale</span>(service, count) <span class="hljs-keyword">if</span> *count == <span class="hljs-number">0</span> =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;refusing to scale {service} to 0&quot;</span>),
+        Command::<span class="hljs-title function_ invoke__">Scale</span>(service, count) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;scaling {service} to {count}&quot;</span>),
+        Command::<span class="hljs-title function_ invoke__">Unknown</span>(line) =&gt; <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;unknown: {line:?}&quot;</span>),
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">line</span> <span class="hljs-keyword">in</span> [<span class="hljs-string">&quot;help&quot;</span>, <span class="hljs-string">&quot;deploy prod&quot;</span>, <span class="hljs-string">&quot;deploy prod --dry-run&quot;</span>, <span class="hljs-string">&quot;scale api 3&quot;</span>, <span class="hljs-string">&quot;scale api 0&quot;</span>, <span class="hljs-string">&quot;wat&quot;</span>] {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">run</span>(&amp;<span class="hljs-title function_ invoke__">parse</span>(line)));
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>usage: deploy &lt;env&gt; | scale &lt;svc&gt; &lt;n&gt;
+deploying to prod
+would deploy to prod
+scaling api to 3
+refusing to scale api to 0
+unknown: &quot;wat&quot;</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>parts.as_slice()</code> lets a pattern test the argument count.</strong> <code>[&quot;deploy&quot;, env]</code> matches exactly two words and binds the second, which replaces a length
+check and an index.</li>
+<li><strong><code>dry_run: true</code> and <code>dry_run: false</code> are separate arms.</strong> The literal is
+part of the pattern, so neither body needs an <code>if</code>.</li>
+<li><strong>The guard arm comes before the general one.</strong> <code>count == 0</code> is checked
+first, and because arms are tried in order the second <code>Scale</code> arm handles
+everything else.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A pattern tests shape and binds names at the same time, as deep as you like.</li>
+<li>Every case must be covered — that is what turns adding a variant into a compile-time task list.</li>
+<li>Guards are not counted by the exhaustiveness checker, so they never complete a <code>match</code>.</li>
+<li><code>@</code> binds a value and constrains it in one pattern.</li>
+<li>Match ergonomics mean <code>match &amp;value</code> gives reference bindings; <code>ref</code> is no longer needed.</li>
+<li><code>match value</code> <strong>moves</strong>; <code>match &amp;value</code> borrows.</li>
+<li><code>let else</code> keeps the happy path at the outer level instead of nesting <code>if let</code>.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why must a match cover every case?</summary><p>So that adding a variant to a type produces a list of every place that needs updating. Exhaustiveness is what converts a type change from a run-time surprise into a compile-time task list.</p></details><details class="faq__item"><summary>What is the underscore arm for?</summary><p>It matches anything not already matched. It is useful for genuinely open sets like integers, and dangerous on enums, because it silently swallows variants added later.</p></details><details class="faq__item"><summary>What is the difference between match and if let?</summary><p>if let is a match with one pattern and no exhaustiveness requirement. Use it when you care about a single case and have nothing to do in the others.</p></details><details class="faq__item"><summary>Why do I not need to write ref or an ampersand any more?</summary><p>Match ergonomics. When you match on a reference, bindings become references automatically, so patterns read like the data rather than like the pointer to it.</p></details><details class="faq__item"><summary>Can a pattern test a condition as well as a shape?</summary><p>Yes, with a guard — an if clause after the pattern. Guards are not counted by the exhaustiveness checker, so an arm with a guard never makes a match complete on its own.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Pattern%20matching">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/enums/"><span>← Previous</span><strong>Enums</strong></a><a class="pn pn--next" href="/rust/option-and-result/"><span>Next lesson →</span><strong>Option and Result</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-pattern-forms">The pattern forms</a><a class="toc__link" href="#destructuring-goes-as-deep-as-you-like">Destructuring goes as deep as you like</a><a class="toc__link" href="#binding-and-testing-at-once">Binding and testing at once</a><a class="toc__link" href="#match-ergonomics">Match ergonomics</a><a class="toc__link" href="#the-three-shorthands">The three shorthands</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Pattern matching"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#webpage","url":"https://programming-learning-hub.pages.dev/rust/pattern-matching/","name":"Pattern matching","description":"Every pattern form match accepts, how destructuring binds names from inside a value, and why exhaustiveness is the feature rather than the inconvenience.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Pattern matching","item":"https://programming-learning-hub.pages.dev/rust/pattern-matching/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#faq-1","name":"Why must a match cover every case?","acceptedAnswer":{"@type":"Answer","text":"So that adding a variant to a type produces a list of every place that needs updating. Exhaustiveness is what converts a type change from a run-time surprise into a compile-time task list."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#faq-2","name":"What is the underscore arm for?","acceptedAnswer":{"@type":"Answer","text":"It matches anything not already matched. It is useful for genuinely open sets like integers, and dangerous on enums, because it silently swallows variants added later."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#faq-3","name":"What is the difference between match and if let?","acceptedAnswer":{"@type":"Answer","text":"if let is a match with one pattern and no exhaustiveness requirement. Use it when you care about a single case and have nothing to do in the others."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#faq-4","name":"Why do I not need to write ref or an ampersand any more?","acceptedAnswer":{"@type":"Answer","text":"Match ergonomics. When you match on a reference, bindings become references automatically, so patterns read like the data rather than like the pointer to it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/pattern-matching/#faq-5","name":"Can a pattern test a condition as well as a shape?","acceptedAnswer":{"@type":"Answer","text":"Yes, with a guard — an if clause after the pattern. Guards are not counted by the exhaustiveness checker, so an arm with a guard never makes a match complete on its own."}}]}]}</script>
+</body>
+</html>
