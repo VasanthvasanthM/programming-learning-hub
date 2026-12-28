@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deriving traits · Learn Hub</title>
+    <meta name="description" content="What the derive attribute actually writes, the field-by-field rule every derived impl follows, and the two surprises it holds: sort order and silent bounds." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/derive/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Deriving traits" />
+    <meta property="og:description" content="What the derive attribute actually writes, the field-by-field rule every derived impl follows, and the two surprises it holds: sort order and silent bounds." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/derive/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">23 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li class="is-current"><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Deriving traits</span></nav><h1>Deriving traits</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>The derive attribute writes a trait implementation for you at compile time, built from the fields of your type. Every derived impl works field by field, so each field must implement the trait as well. What you get is an ordinary impl block you could have written by hand.</p></div>
+<div class="prose"><p><code>#[derive(...)]</code> writes the implementation for you, from the <strong>fields</strong> of your
+type.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">// Four traits, four implementations, zero lines of body.</span>
+<span class="hljs-meta">#[derive(Debug, Clone, PartialEq, Default)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Deploy</span> {
+    service: <span class="hljs-type">String</span>,
+    version: <span class="hljs-type">u32</span>,
+    dry_run: <span class="hljs-type">bool</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">job</span> = Deploy {
+        service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>),
+        version: <span class="hljs-number">4</span>,
+        dry_run: <span class="hljs-literal">false</span>,
+    };
+
+    <span class="hljs-comment">// Debug</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{job:?}&quot;</span>);
+
+    <span class="hljs-comment">// Clone</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">copy</span> = job.<span class="hljs-title function_ invoke__">clone</span>();
+
+    <span class="hljs-comment">// PartialEq</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;equal: {}&quot;</span>, job == copy);
+
+    <span class="hljs-comment">// Default</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, Deploy::<span class="hljs-title function_ invoke__">default</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Deploy { service: &quot;api&quot;, version: 4, dry_run: false }
+equal: true
+Deploy { service: &quot;&quot;, version: 0, dry_run: false }</pre></div>
+<p>One attribute line replaced four <code>impl</code> blocks.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>which traits can be derived, and what each generated impl does</li>
+<li>the field rule that explains every derive error you will hit</li>
+<li>why sort order depends on the order you declared your fields in</li>
+<li>the hidden bound <code>derive</code> adds to a generic type</li>
+</ul>
+<h2 id="the-shape">The shape</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug, Clone, PartialEq)]</span>     <span class="hljs-comment">// above the type, comma separated</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Deploy</span> {
+    service: <span class="hljs-type">String</span>,
+}</code></pre></figure>
+<p>An attribute on the type. The traits are written in any order.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Derive</th>
+<th>What the generated impl does</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Debug</code></td>
+<td>prints every field by name, via <code>{:?}</code></td>
+<td><code>Debug</code> on each field</td>
+</tr>
+<tr>
+<td><code>Clone</code></td>
+<td>clones every field</td>
+<td><code>Clone</code> on each field</td>
+</tr>
+<tr>
+<td><code>Copy</code></td>
+<td>makes the type copy on assignment</td>
+<td><code>Clone</code>, and <code>Copy</code> on each field</td>
+</tr>
+<tr>
+<td><code>PartialEq</code></td>
+<td>compares every field with <code>==</code></td>
+<td><code>PartialEq</code> on each field</td>
+</tr>
+<tr>
+<td><code>Eq</code></td>
+<td>marker only, no methods</td>
+<td><code>PartialEq</code></td>
+</tr>
+<tr>
+<td><code>PartialOrd</code></td>
+<td>compares field by field, in declaration order</td>
+<td><code>PartialEq</code>, and <code>PartialOrd</code> on each field</td>
+</tr>
+<tr>
+<td><code>Ord</code></td>
+<td>the same, as a total order</td>
+<td><code>Eq</code> and <code>PartialOrd</code></td>
+</tr>
+<tr>
+<td><code>Hash</code></td>
+<td>hashes every field</td>
+<td><code>Hash</code> on each field</td>
+</tr>
+<tr>
+<td><code>Default</code></td>
+<td>each field's own default value</td>
+<td><code>Default</code> on each field</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>That right-hand column is the whole model. A derived impl visits the fields, so
+whatever it needs of the type, it needs of every field.</p>
+</div>
+<h2 id="debug-and-its-two-formats">Debug, and its two formats</h2>
+<p><code>Debug</code> is the one you will use most, and it has a second form worth knowing.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Deploy</span> {
+    service: <span class="hljs-type">String</span>,
+    version: <span class="hljs-type">u32</span>,
+    tags: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">String</span>&gt;,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">job</span> = Deploy {
+        service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>),
+        version: <span class="hljs-number">4</span>,
+        tags: <span class="hljs-built_in">vec!</span>[<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;prod&quot;</span>), <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;eu&quot;</span>)],
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} v{} ({} tags)&quot;</span>, job.service, job.version, job.tags.<span class="hljs-title function_ invoke__">len</span>());
+
+    <span class="hljs-comment">// One line. For a log file.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{job:?}&quot;</span>);
+
+    <span class="hljs-comment">// Indented. For reading.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{job:#?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>api v4 (2 tags)
+Deploy { service: &quot;api&quot;, version: 4, tags: [&quot;prod&quot;, &quot;eu&quot;] }
+Deploy {
+    service: &quot;api&quot;,
+    version: 4,
+    tags: [
+        &quot;prod&quot;,
+        &quot;eu&quot;,
+    ],
+}</pre></div>
+<p>Same data, two shapes. <code>{:?}</code> is for one log line; <code>{:#?}</code> is for a terminal
+you are reading with your eyes.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>#[derive(Debug)]</code> is the single highest-value line in Rust. Put it on
+every struct and enum you write, before you need it — most test failure output
+and most of <code>dbg!</code> depends on it.</p>
+</div>
+<h2 id="every-field-must-implement-it-too">Every field must implement it too</h2>
+<p>Here is the field rule as an error.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">// A field type with no Debug of its own.
+struct Secret;
+
+#[derive(Debug)]
+struct Deploy {
+    service: String,
+    token: Secret,
+}
+
+fn main() {
+    let job = Deploy {
+        service: String::from(&quot;api&quot;),
+        token: Secret,
+    };
+
+    println!(&quot;{job:?}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0277]: `Secret` doesn&#39;t implement `Debug`
+ --&gt; main.rs:7:5
+  |
+4 | #[derive(Debug)]
+  |          ----- in this derive macro expansion
+...
+7 |     token: Secret,
+  |     ^^^^^^^^^^^^^ the trait `Debug` is not implemented for `Secret`
+  |
+help: consider annotating `Secret` with `#[derive(Debug)]`
+  |
+2 + #[derive(Debug)]
+3 | struct Secret;
+  |
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0277`.</pre></div>
+<p>Notice what the diagnostic points at: not the <code>println!</code>, but the <strong>field</strong>,
+with <code>in this derive macro expansion</code> above it. The derive is where the
+requirement came from.</p>
+<p>Two fixes, and they are not interchangeable:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Fix</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>derive <code>Debug</code> on <code>Secret</code> too</td>
+<td>it is your type and printing it is fine</td>
+</tr>
+<tr>
+<td>write <code>Debug</code> for <code>Deploy</code> by hand</td>
+<td>the field must never be printed</td>
+</tr>
+</tbody>
+</table></div><p>That second row is a real case. A derived <code>Debug</code> prints every field, including
+the one holding a token.</p>
+<h2 id="ordering-follows-declaration-order">Ordering follows declaration order</h2>
+<p>This is the surprise. Derived comparison goes field by field, <strong>top to bottom</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">// Same two fields. Declared in a different order.</span>
+<span class="hljs-meta">#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">MajorFirst</span> {
+    major: <span class="hljs-type">u32</span>,
+    minor: <span class="hljs-type">u32</span>,
+}
+
+<span class="hljs-meta">#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">MinorFirst</span> {
+    minor: <span class="hljs-type">u32</span>,
+    major: <span class="hljs-type">u32</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// Version 1.9 and version 2.0, both ways round.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">a</span> = <span class="hljs-built_in">vec!</span>[
+        MajorFirst { major: <span class="hljs-number">2</span>, minor: <span class="hljs-number">0</span> },
+        MajorFirst { major: <span class="hljs-number">1</span>, minor: <span class="hljs-number">9</span> },
+    ];
+    a.<span class="hljs-title function_ invoke__">sort</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{a:?}&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">b</span> = <span class="hljs-built_in">vec!</span>[
+        MinorFirst { minor: <span class="hljs-number">0</span>, major: <span class="hljs-number">2</span> },
+        MinorFirst { minor: <span class="hljs-number">9</span>, major: <span class="hljs-number">1</span> },
+    ];
+    b.<span class="hljs-title function_ invoke__">sort</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{b:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[MajorFirst { major: 1, minor: 9 }, MajorFirst { major: 2, minor: 0 }]
+[MinorFirst { minor: 0, major: 2 }, MinorFirst { minor: 9, major: 1 }]</pre></div>
+<p>The same two versions, sorted into opposite orders. Nothing differs but the
+order the fields were written in.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">MajorFirst   compare major; only if equal, compare minor   -&gt; 1.9 before 2.0
+MinorFirst   compare minor; only if equal, compare major   -&gt; 2.0 before 1.9</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A derived <code>Ord</code> is a claim about your field order. Moving a field up a struct is
+then a behaviour change, not a tidy-up — and nothing in the diff says so. If the
+ordering matters, write <code>Ord</code> by hand and the intent is on the page.</p>
+</div>
+<h2 id="on-a-generic-type-derive-adds-a-bound">On a generic type, derive adds a bound</h2>
+<p>The last surprise, and the one that produces the strangest error message.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">#[derive(Clone)]
+struct Wrapper&lt;T&gt; {
+    value: T,
+}
+
+// No Clone of its own.
+struct Secret;
+
+fn main() {
+    let held = Wrapper { value: Secret };
+
+    let copy = held.clone();
+
+    println!(&quot;{}&quot;, size_of_val(&amp;copy.value));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0599]: the method `clone` exists for struct `Wrapper&lt;Secret&gt;`, but its trait bounds were not satisfied
+  --&gt; main.rs:12:21
+   |
+ 2 | struct Wrapper&lt;T&gt; {
+   | ----------------- method `clone` not found for this struct because it doesn&#39;t satisfy `Wrapper&lt;Secret&gt;: Clone`
+...
+ 7 | struct Secret;
+   | ------------- doesn&#39;t satisfy `Secret: Clone`
+...
+12 |     let copy = held.clone();
+   |                     ^^^^^ method cannot be called on `Wrapper&lt;Secret&gt;` due to unsatisfied trait bounds
+   |
+note: trait bound `Secret: Clone` was not satisfied
+  --&gt; main.rs:2:16
+   |
+ 1 | #[derive(Clone)]
+   |          ----- in this derive macro expansion
+ 2 | struct Wrapper&lt;T&gt; {
+   |                ^ type parameter would need to implement `Clone`
+   = help: consider manually implementing the trait to avoid undesired bounds
+help: consider annotating `Secret` with `#[derive(Clone)]`
+   |
+ 7 + #[derive(Clone)]
+ 8 | struct Secret;
+   |
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0599`.</pre></div>
+<p>Read it carefully: the method <strong>exists</strong> for <code>Wrapper&lt;Secret&gt;</code>, but its trait
+bounds were not satisfied. <code>#[derive(Clone)]</code> did not write
+<code>impl&lt;T&gt; Clone for Wrapper&lt;T&gt;</code>. It wrote this:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">impl&lt;T: Clone&gt; Clone for Wrapper&lt;T&gt;
+        ^^^^^
+        added by derive, for every type parameter, whether or not it is needed</code></pre></figure>
+<p>So <code>Wrapper&lt;String&gt;</code> is <code>Clone</code> and <code>Wrapper&lt;Secret&gt;</code> is not. The compiler even
+offers the real escape hatch: <em>consider manually implementing the trait to avoid
+undesired bounds</em>.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is usually right and occasionally wrong. <code>Wrapper&lt;T&gt;</code> where the field is an
+<code>Rc&lt;T&gt;</code> is cloneable whatever <code>T</code> is, but the derive does not know that and
+bounds it anyway. A hand-written impl is the only way out.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>derive</code> is a <strong>macro</strong>. It runs before type checking and its output is ordinary
+Rust.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">you write                      the compiler expands it to
+
+#[derive(PartialEq)]           impl PartialEq for Deploy {
+struct Deploy {                    fn eq(&amp;self, other: &amp;Deploy) -&gt; bool {
+    service: String,                   self.service == other.service
+    version: u32,                      &amp;&amp; self.version == other.version
+}                                  }
+                               }</code></pre></figure>
+<p>There is nothing privileged about the result. It is an <code>impl</code> block, subject to
+every rule from the traits lesson — including the orphan rule, which is why you
+can only derive a trait on a type you are declaring right there.</p>
+<p>Two rules generate everything on this page.</p>
+<p><strong>Field by field.</strong> The generated body visits each field and does the same
+operation to it. So the impl needs the trait on each field, and <code>Debug</code> prints
+all of them, and <code>PartialEq</code> compares all of them, and <code>Ord</code> compares them in
+the order they are listed. The sort-order surprise is not a quirk; it is what
+&quot;field by field, in order&quot; means when written out.</p>
+<p><strong>One bound per type parameter.</strong> For a generic type the macro adds <code>T: Trait</code>
+for every parameter. It cannot inspect the field types to work out whether the
+bound is really needed, because it runs before the compiler knows what those
+types are.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">derive runs here  ──►  macro expansion   (no type information yet)
+                       name resolution
+                       type checking     (where the bounds are enforced)</code></pre></figure>
+<p>That ordering is also why the error arrives at your call to <code>.clone()</code> rather
+than at the <code>#[derive]</code> line: the impl was written unconditionally, and only the
+later check discovers the bound cannot be met.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Derived</th>
+<th>Hand-written</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lines of code</td>
+<td>one attribute</td>
+<td>one <code>impl</code> block per trait</td>
+</tr>
+<tr>
+<td>Behaviour</td>
+<td>field by field, in declaration order</td>
+<td>whatever you want</td>
+</tr>
+<tr>
+<td>Generic bounds</td>
+<td>one per parameter, always</td>
+<td>exactly the ones you need</td>
+</tr>
+<tr>
+<td>Fields it can skip</td>
+<td>none</td>
+<td>any</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Derive first. Replace with a hand-written impl at the moment the field-by-field
+answer stops being the answer you want — a skipped field, a custom order, or a
+bound you must avoid.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deriving <code>Debug</code> on a struct holding a secret</td>
+<td>the token is printed in every log line</td>
+<td>write <code>Debug</code> by hand and omit the field</td>
+</tr>
+<tr>
+<td>A field whose type does not derive the trait</td>
+<td>E0277 pointing at the field</td>
+<td>derive it there too, or hand-write the outer impl</td>
+</tr>
+<tr>
+<td>Deriving <code>Ord</code> and then reordering fields</td>
+<td>the sort order changes silently</td>
+<td>write <code>Ord</code> by hand when the order matters</td>
+</tr>
+<tr>
+<td>Deriving <code>Copy</code> on a type holding a <code>String</code></td>
+<td>rejected — <code>String</code> is not <code>Copy</code></td>
+<td>derive <code>Clone</code> only, and clone explicitly</td>
+</tr>
+<tr>
+<td>Expecting <code>.clone()</code> on a generic struct holding a non-<code>Clone</code> type</td>
+<td>E0599, &quot;trait bounds were not satisfied&quot;</td>
+<td>implement <code>Clone</code> by hand without the bound</td>
+</tr>
+<tr>
+<td>Deriving <code>PartialEq</code> on a struct with a cache or timestamp field</td>
+<td>two equal values compare unequal</td>
+<td>hand-write <code>eq</code> and compare the fields that identify the value</td>
+</tr>
+<tr>
+<td>Deriving <code>Hash</code> without <code>Eq</code></td>
+<td>a <code>HashMap</code> key still will not compile</td>
+<td>both are needed, and they must agree</td>
+</tr>
+<tr>
+<td>Reaching for a crate to derive <code>Display</code></td>
+<td><code>Display</code> is deliberately not derivable</td>
+<td>write it: the human-facing wording is a decision, not a default</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Derive the set a sortable, defaultable config type needs, and use each one.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::collections::BTreeMap;
+
+<span class="hljs-meta">#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Release</span> {
+    major: <span class="hljs-type">u32</span>,
+    minor: <span class="hljs-type">u32</span>,
+}
+
+<span class="hljs-meta">#[derive(Debug, Default, Clone, PartialEq)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Config</span> {
+    service: <span class="hljs-type">String</span>,
+    replicas: <span class="hljs-type">u32</span>,
+    debug: <span class="hljs-type">bool</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">releases</span> = <span class="hljs-built_in">vec!</span>[
+        Release { major: <span class="hljs-number">2</span>, minor: <span class="hljs-number">1</span> },
+        Release { major: <span class="hljs-number">1</span>, minor: <span class="hljs-number">12</span> },
+        Release { major: <span class="hljs-number">2</span>, minor: <span class="hljs-number">0</span> },
+    ];
+    releases.<span class="hljs-title function_ invoke__">sort</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{releases:?}&quot;</span>);
+
+    <span class="hljs-comment">// Ord is what a BTreeMap key needs, and it iterates in key order.</span>
+    <span class="hljs-comment">// A HashMap would need Hash and Eq, and its order is randomised.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">notes</span>: BTreeMap&lt;Release, &amp;<span class="hljs-type">str</span>&gt; = BTreeMap::<span class="hljs-title function_ invoke__">new</span>();
+    notes.<span class="hljs-title function_ invoke__">insert</span>(Release { major: <span class="hljs-number">2</span>, minor: <span class="hljs-number">0</span> }, <span class="hljs-string">&quot;first stable&quot;</span>);
+    notes.<span class="hljs-title function_ invoke__">insert</span>(Release { major: <span class="hljs-number">1</span>, minor: <span class="hljs-number">12</span> }, <span class="hljs-string">&quot;last of the old line&quot;</span>);
+
+    <span class="hljs-keyword">for</span> (release, note) <span class="hljs-keyword">in</span> &amp;notes {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}.{} - {note}&quot;</span>, release.major, release.minor);
+    }
+
+    <span class="hljs-comment">// Default fills every field from that field&#x27;s own default.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">base</span> = Config::<span class="hljs-title function_ invoke__">default</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{base:?}&quot;</span>);
+
+    <span class="hljs-comment">// Struct update syntax leans on Default, not on Clone.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">prod</span> = Config {
+        service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>),
+        replicas: <span class="hljs-number">3</span>,
+        ..<span class="hljs-built_in">Default</span>::<span class="hljs-title function_ invoke__">default</span>()
+    };
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{prod:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;prod == base: {}&quot;</span>, prod == base);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>[Release { major: 1, minor: 12 }, Release { major: 2, minor: 0 }, Release { major: 2, minor: 1 }]
+1.12 - last of the old line
+2.0 - first stable
+Config { service: &quot;&quot;, replicas: 0, debug: false }
+Config { service: &quot;api&quot;, replicas: 3, debug: false }
+prod == base: false</pre></div>
+<p>Four decisions make this work:</p>
+<ul>
+<li><strong><code>Ord</code> needs <code>Eq</code> and <code>PartialOrd</code>, which need <code>PartialEq</code>.</strong> That is why
+<code>Release</code> lists four comparison traits to get one <code>sort()</code>.</li>
+<li><strong><code>major</code> is declared first.</strong> 1.12 sorts before 2.0 because of that line
+order, not because 12 is smaller than anything.</li>
+<li><strong><code>BTreeMap</code>, not <code>HashMap</code>.</strong> It needs <code>Ord</code> rather than <code>Hash</code>, and it
+iterates in key order — so this page can show you its output at all.</li>
+<li><strong><code>..Default::default()</code> fills the rest.</strong> Two fields are named and the third
+comes from the derived <code>Default</code>.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>#[derive(...)]</code> is a macro that writes an ordinary <code>impl</code> block before type checking.</li>
+<li>Every derived impl works field by field, so each field must implement the trait too.</li>
+<li><code>{:?}</code> is one line, <code>{:#?}</code> is indented — put <code>Debug</code> on everything you write.</li>
+<li>Derived <code>Ord</code> compares fields in declaration order, so moving a field changes how values sort.</li>
+<li>Deriving on a generic type adds <code>T: Trait</code> for every parameter, needed or not.</li>
+<li>A derived impl cannot skip a field, which is why a secret in a struct means writing <code>Debug</code> by hand.</li>
+<li><code>Display</code> is not derivable on purpose: the wording shown to a user is a decision.</li>
+<li>Derive until field-by-field is the wrong answer, then write the impl yourself.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What does derive actually generate?</summary><p>An ordinary impl block, written by a macro before type checking. There is nothing special about the result: a derived Clone is the same code you would write yourself, visiting each field in turn.</p></details><details class="faq__item"><summary>Why does the compiler say my field does not implement Debug?</summary><p>Because a derived impl is field by field. Debug on the struct prints every field, so every field needs its own Debug. The compiler names the field and suggests deriving it there too.</p></details><details class="faq__item"><summary>Does field order matter?</summary><p>For Ord and PartialOrd, yes, and it is easy to miss. Comparison goes field by field in declaration order, so the first field decides most comparisons. Reordering fields silently changes how values sort.</p></details><details class="faq__item"><summary>Why can I not call clone on my generic struct?</summary><p>Because deriving Clone on a generic type adds a hidden bound requiring every type parameter to be Clone. If the type you put inside is not Clone, the whole struct is not either. Write the impl by hand to avoid the bound.</p></details><details class="faq__item"><summary>When should I write the impl by hand instead?</summary><p>When field-by-field is the wrong behaviour. Equality that ignores a cache field, ordering that is not declaration order, or a Debug that must not print a secret all need a hand-written impl.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Deriving%20traits">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/trait-objects/"><span>← Previous</span><strong>Trait objects and dyn</strong></a><a class="pn pn--next" href="/rust/why-lifetimes-exist/"><span>Next lesson →</span><strong>Why lifetimes exist</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-shape">The shape</a><a class="toc__link" href="#debug-and-its-two-formats">Debug, and its two formats</a><a class="toc__link" href="#every-field-must-implement-it-too">Every field must implement it too</a><a class="toc__link" href="#ordering-follows-declaration-order">Ordering follows declaration order</a><a class="toc__link" href="#on-a-generic-type-derive-adds-a-bound">On a generic type, derive adds a bound</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/derive/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Deriving traits"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/derive/#webpage","url":"https://programming-learning-hub.pages.dev/rust/derive/","name":"Deriving traits","description":"What the derive attribute actually writes, the field-by-field rule every derived impl follows, and the two surprises it holds: sort order and silent bounds.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/derive/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/derive/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/derive/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/derive/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Deriving traits","item":"https://programming-learning-hub.pages.dev/rust/derive/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/derive/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/derive/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/derive/#faq-1","name":"What does derive actually generate?","acceptedAnswer":{"@type":"Answer","text":"An ordinary impl block, written by a macro before type checking. There is nothing special about the result: a derived Clone is the same code you would write yourself, visiting each field in turn."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/derive/#faq-2","name":"Why does the compiler say my field does not implement Debug?","acceptedAnswer":{"@type":"Answer","text":"Because a derived impl is field by field. Debug on the struct prints every field, so every field needs its own Debug. The compiler names the field and suggests deriving it there too."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/derive/#faq-3","name":"Does field order matter?","acceptedAnswer":{"@type":"Answer","text":"For Ord and PartialOrd, yes, and it is easy to miss. Comparison goes field by field in declaration order, so the first field decides most comparisons. Reordering fields silently changes how values sort."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/derive/#faq-4","name":"Why can I not call clone on my generic struct?","acceptedAnswer":{"@type":"Answer","text":"Because deriving Clone on a generic type adds a hidden bound requiring every type parameter to be Clone. If the type you put inside is not Clone, the whole struct is not either. Write the impl by hand to avoid the bound."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/derive/#faq-5","name":"When should I write the impl by hand instead?","acceptedAnswer":{"@type":"Answer","text":"When field-by-field is the wrong behaviour. Equality that ignores a cache field, ordering that is not declaration order, or a Debug that must not print a secret all need a hand-written impl."}}]}]}</script>
+</body>
+</html>
