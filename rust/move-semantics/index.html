@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Move semantics · Learn Hub</title>
+    <meta name="description" content="Why let b = a makes a unusable, the four places a move happens, and the Drop output that proves a move is not a copy of the data." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/move-semantics/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Move semantics" />
+    <meta property="og:description" content="Why let b = a makes a unusable, the four places a move happens, and the Drop output that proves a move is not a copy of the data." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/move-semantics/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">1 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li class="is-current"><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Move semantics</span></nav><h1>Move semantics</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Assigning a value that owns heap memory MOVES it. The new name takes over and the old one stops being usable. Nothing is duplicated except three machine words. Types that implement Copy, such as integers, are copied instead and stay usable.</p></div>
+<div class="prose"><p><code>let b = a;</code> does not copy <code>a</code>. It <strong>moves</strong> it, and <code>a</code> stops being a name you
+may use.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">a</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;hello&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">b</span> = a; <span class="hljs-comment">// a is MOVED into b. The name `a` is finished.</span>
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;b = {b}&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">x</span> = <span class="hljs-number">5</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">y</span> = x; <span class="hljs-comment">// i32 is Copy, so x is duplicated and stays usable.</span>
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;x = {x}, y = {y}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>b = hello
+x = 5, y = 5</pre></div>
+<p>Two assignments, two different outcomes. The type decides which you get.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>what a move actually transfers, and what it leaves alone</li>
+<li>the four places a move happens, not just assignment</li>
+<li>why a struct can be half moved</li>
+<li>the <code>Drop</code> output that proves a move is not a copy</li>
+</ul>
+<h2 id="use-the-old-name-and-the-build-stops">Use the old name and the build stops</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let first = vec![1, 2, 3];
+    let second = first;
+
+    println!(&quot;{first:?}&quot;);
+    println!(&quot;{second:?}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0382]: borrow of moved value: `first`
+ --&gt; main.rs:5:16
+  |
+2 |     let first = vec![1, 2, 3];
+  |         ----- move occurs because `first` has type `Vec&lt;i32&gt;`, which does not implement the `Copy` trait
+3 |     let second = first;
+  |                  ----- value moved here
+4 |
+5 |     println!(&quot;{first:?}&quot;);
+  |                ^^^^^ value borrowed here after move
+  |
+help: consider cloning the value if the performance cost is acceptable
+  |
+3 |     let second = first.clone();
+  |                       ++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0382`.</pre></div>
+<p>This is a <strong>compile</strong> error. Nothing was built and nothing ran.</p>
+<p>That is the part worth pausing on. In most languages this is a run-time bug you
+find in production. Here it is a line the compiler will not accept.</p>
+<h2 id="what-a-move-actually-transfers">What a move actually transfers</h2>
+<p>A <code>String</code> is three machine words, plus a buffer somewhere on the heap.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">       ┌───────────────┐
+a      │ ptr ──────────┼───► [ h e l l o ]   the heap buffer
+       │ len  5        │
+       │ cap  5        │
+       └───────────────┘</code></pre></figure>
+<p>A move copies <strong>the three words</strong>. The buffer is not touched, not reallocated
+and not scanned.</p>
+<p>So the cost is fixed:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What you move</th>
+<th>What is copied</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>an empty <code>Vec</code></td>
+<td>3 words</td>
+<td>3 words</td>
+</tr>
+<tr>
+<td>a <code>Vec</code> of a million items</td>
+<td>3 words</td>
+<td>3 words</td>
+</tr>
+<tr>
+<td>a <code>String</code> of 2 GB</td>
+<td>3 words</td>
+<td>3 words</td>
+</tr>
+</tbody>
+</table></div><p><strong>Moving is never expensive.</strong> What changes is who must free the buffer.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Nothing happens to the old variable at run time. It is not zeroed and not
+flagged. The compiler just stops accepting the name, so a move costs nothing
+that a copy of those three words would not have cost anyway.</p>
+</div>
+<h2 id="the-four-places-a-move-happens">The four places a move happens</h2>
+<p>Assignment is the one people learn first. It is not the common one.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Where</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>assignment</td>
+<td><code>let b = a;</code></td>
+</tr>
+<tr>
+<td>passing by value</td>
+<td><code>send(a)</code> where the parameter is <code>String</code></td>
+</tr>
+<tr>
+<td>returning</td>
+<td><code>fn f() -&gt; String { s }</code></td>
+</tr>
+<tr>
+<td>putting it in a collection</td>
+<td><code>log.push(a)</code></td>
+</tr>
+</tbody>
+</table></div><p>A function that takes <code>String</code> <strong>consumes</strong> its argument. A function that
+returns one <strong>hands ownership out</strong>. Both directions work, and you can use them
+together:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;hello&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span> = <span class="hljs-title function_ invoke__">shout</span>(text);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{text}&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">shout</span>(<span class="hljs-keyword">mut</span> text: <span class="hljs-type">String</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+    text.<span class="hljs-title function_ invoke__">push</span>(<span class="hljs-string">&#x27;!&#x27;</span>);
+    text
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>hello!</pre></div>
+<p>The value went in, came back, and was rebound to the same name. No copy, no
+allocation.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>This pattern was how everyone wrote Rust before they learned to borrow. It is
+still correct when the function genuinely needs ownership — and it is the
+honest answer when borrowing would mean fighting the signature.</p>
+</div>
+<h2 id="a-struct-can-be-half-moved">A struct can be half moved</h2>
+<p>Move one field out and the rest of the struct is still readable.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">struct User {
+    name: String,
+    age: u32,
+}
+
+fn main() {
+    let user = User { name: String::from(&quot;Ada&quot;), age: 36 };
+
+    let name = user.name;
+
+    println!(&quot;{name} is {}&quot;, user.age);
+    println!(&quot;{}&quot;, user.name);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0382]: borrow of moved value: `user.name`
+  --&gt; main.rs:12:20
+   |
+ 9 |     let name = user.name;
+   |                --------- value moved here
+...
+12 |     println!(&quot;{}&quot;, user.name);
+   |                    ^^^^^^^^^ value borrowed here after move
+   |
+   = note: move occurs because `user.name` has type `String`, which does not implement the `Copy` trait
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0382`.</pre></div>
+<p>Look closely at what the compiler did and did not complain about.</p>
+<ul>
+<li><code>user.age</code> on line 11 — <strong>fine</strong>. It is a <code>u32</code>, and it never moved.</li>
+<li><code>user.name</code> on line 12 — rejected. That field left on line 9.</li>
+</ul>
+<p>The error names <code>user.name</code>, not <code>user</code>. Rust tracks ownership <strong>per field</strong>,
+not per variable.</p>
+<h2 id="the-loop-trap">The loop trap</h2>
+<p>This is where move semantics catches real code, and the diagnostic is unusually
+helpful.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let message = String::from(&quot;ping&quot;);
+
+    for _ in 0..3 {
+        send(message);
+    }
+}
+
+fn send(text: String) {
+    println!(&quot;{text}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0382]: use of moved value: `message`
+ --&gt; main.rs:5:14
+  |
+2 |     let message = String::from(&quot;ping&quot;);
+  |         ------- move occurs because `message` has type `String`, which does not implement the `Copy` trait
+3 |
+4 |     for _ in 0..3 {
+  |     ------------- inside of this loop
+5 |         send(message);
+  |              ^^^^^^^ value moved here, in previous iteration of loop
+  |
+note: consider changing this parameter type in function `send` to borrow instead if owning the value isn&#39;t necessary
+ --&gt; main.rs:9:15
+  |
+9 | fn send(text: String) {
+  |    ----       ^^^^^^ this parameter takes ownership of the value
+  |    |
+  |    in this function
+help: consider cloning the value if the performance cost is acceptable
+  |
+5 |         send(message.clone());
+  |                     ++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0382`.</pre></div>
+<p><strong>&quot;in previous iteration of loop.&quot;</strong> The first pass is legal. The second has
+nothing left to give.</p>
+<p>The fix is the signature, not the call. <code>send</code> only prints, so it never needed
+to own anything:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">message</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;ping&quot;</span>);
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">round</span> <span class="hljs-keyword">in</span> <span class="hljs-number">1</span>..=<span class="hljs-number">3</span> {
+        <span class="hljs-title function_ invoke__">send</span>(&amp;message, round);
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{message} is still mine.&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">send</span>(text: &amp;<span class="hljs-type">str</span>, round: <span class="hljs-type">u32</span>) {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;round {round}: {text}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>round 1: ping
+round 2: ping
+round 3: ping
+ping is still mine.</pre></div>
+<p>Note the parameter is <code>&amp;str</code>, not <code>&amp;String</code>. A <code>&amp;String</code> works, and <code>&amp;str</code>
+accepts more callers for free.</p>
+<h2 id="which-types-move-and-which-copy">Which types move and which copy</h2>
+<p>The dividing line is <strong>owned heap memory</strong>, not size.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Type</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>i32</code>, <code>u64</code>, <code>f64</code>, <code>bool</code>, <code>char</code></td>
+<td>copies</td>
+</tr>
+<tr>
+<td><code>&amp;T</code> and <code>&amp;str</code></td>
+<td>copies — a reference is an address</td>
+</tr>
+<tr>
+<td><code>(i32, bool)</code>, <code>[u8; 32]</code></td>
+<td>copies, because every part is <code>Copy</code></td>
+</tr>
+<tr>
+<td><code>String</code>, <code>Vec&lt;T&gt;</code>, <code>Box&lt;T&gt;</code>, <code>HashMap&lt;K, V&gt;</code></td>
+<td><strong>moves</strong></td>
+</tr>
+<tr>
+<td>a struct you wrote</td>
+<td><strong>moves</strong>, unless you derive <code>Copy</code></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>[u8; 1024]</code> is <code>Copy</code> and a 24-byte <code>String</code> is not. Size is not the rule. The
+rule is whether the type is responsible for freeing something.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Every value has exactly <strong>one owner</strong>. When the owner goes out of scope, Rust
+calls <code>drop</code> on it and the memory is released.</p>
+<p>That is the entire mechanism, and a move is what keeps it true.</p>
+<p>Make it visible by giving a type a <code>Drop</code> and watching when it runs:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Noisy</span> {
+    label: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Drop</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">Noisy</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">drop</span>(&amp;<span class="hljs-keyword">mut</span> <span class="hljs-keyword">self</span>) {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;dropping {}&quot;</span>, <span class="hljs-keyword">self</span>.label);
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">first</span> = Noisy { label: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;first&quot;</span>) };
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">second</span> = first; <span class="hljs-comment">// moved. Only ONE of these will be dropped.</span>
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;made it past the move&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">third</span> = Noisy { label: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;third&quot;</span>) };
+    <span class="hljs-title function_ invoke__">take</span>(third);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;back in main&quot;</span>);
+
+    <span class="hljs-title function_ invoke__">drop</span>(second);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;main is finishing&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">take</span>(item: Noisy) {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;take received {}&quot;</span>, item.label);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>made it past the move
+take received third
+dropping third
+back in main
+dropping first
+main is finishing</pre></div>
+<p>Six lines, and three of them are the proof:</p>
+<ul>
+<li><strong><code>dropping third</code> comes before <code>back in main</code>.</strong> Passing <code>third</code> to <code>take</code>
+moved it, so <code>take</code> became the owner and dropped it on the way out.</li>
+<li><strong><code>dropping first</code> appears once.</strong> Two names held that value. One drop ran.</li>
+<li><strong>It ran at <code>drop(second)</code></strong>, not where <code>first</code> went out of scope. Ownership
+really did transfer.</li>
+</ul>
+<p>Now imagine assignment copied the three words and left both names usable. Both
+would go out of scope. Both would call <code>drop</code>. The buffer would be freed twice.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A <strong>double free</strong> is one of the oldest exploitable bug classes in C and C++.
+Rust does not detect it at run time and does not garbage-collect around it. It
+makes the second owner impossible to write down.</p>
+</div>
+<p>The three claims of the ownership model follow from that:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Claim</th>
+<th>Why it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>no double free</td>
+<td>one owner, so one <code>drop</code></td>
+</tr>
+<tr>
+<td>no use after free</td>
+<td>the name is rejected after it is moved from</td>
+</tr>
+<tr>
+<td>no run-time cost</td>
+<td>the whole check happens at compile time</td>
+</tr>
+</tbody>
+</table></div><p>Copy types are the exception that proves the rule. An <code>i32</code> owns nothing, so a
+second copy has nothing to free, so a second copy is harmless.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading <code>let b = a;</code> as a copy</td>
+<td><code>a</code> is unusable from the next line</td>
+<td>borrow with <code>&amp;a</code> if you only need to read</td>
+</tr>
+<tr>
+<td>Taking <code>String</code> in a parameter that only reads</td>
+<td>every caller loses its value</td>
+<td>take <code>&amp;str</code></td>
+</tr>
+<tr>
+<td>Calling a consuming function inside a loop</td>
+<td>fails on the second iteration</td>
+<td>borrow in the loop, or clone per pass</td>
+</tr>
+<tr>
+<td>Adding <code>.clone()</code> wherever the compiler suggests it</td>
+<td>compiles, and allocates on every call</td>
+<td>fix the signature; clone when you need two values</td>
+</tr>
+<tr>
+<td>Assuming small structs are copied</td>
+<td>size is not the rule</td>
+<td>ownership of heap memory is the rule</td>
+</tr>
+<tr>
+<td>Expecting the moved-from variable to be empty or null</td>
+<td>nothing happens to it at run time</td>
+<td>it is simply no longer a usable name</td>
+</tr>
+<tr>
+<td>Thinking a move copies the data</td>
+<td>it copies three words</td>
+<td>the heap buffer is never touched</td>
+</tr>
+<tr>
+<td>Deriving <code>Copy</code> on a struct holding a <code>String</code></td>
+<td>it will not compile</td>
+<td><code>Copy</code> needs every field to be <code>Copy</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Read a value, then give it away on purpose.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">log</span> = <span class="hljs-type">Vec</span>::<span class="hljs-title function_ invoke__">new</span>();
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">note</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy finished&quot;</span>);
+
+    <span class="hljs-comment">// Borrow it to read it...</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;note is {} characters&quot;</span>, note.<span class="hljs-title function_ invoke__">len</span>());
+
+    <span class="hljs-comment">// ...then move it, deliberately, when the Vec should own it.</span>
+    log.<span class="hljs-title function_ invoke__">push</span>(note);
+
+    log.<span class="hljs-title function_ invoke__">push</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;cache cleared&quot;</span>));
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">line</span> <span class="hljs-keyword">in</span> &amp;log {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;- {line}&quot;</span>);
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} entries, still owned by log&quot;</span>, log.<span class="hljs-title function_ invoke__">len</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>note is 15 characters
+- deploy finished
+- cache cleared
+2 entries, still owned by log</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>note.len()</code> borrows.</strong> Reading never needs ownership, so <code>note</code> survives
+the call.</li>
+<li><strong><code>log.push(note)</code> moves.</strong> The <code>Vec</code> must own what it stores, so this is the
+right place to hand it over. <code>note</code> is finished afterwards, on purpose.</li>
+<li><strong><code>for line in &amp;log</code> borrows the Vec.</strong> Drop the <code>&amp;</code> and the loop consumes
+<code>log</code>, and the <code>log.len()</code> on the last line stops compiling.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>let b = a;</code> moves when the type owns heap memory, and copies when it is <code>Copy</code>.</li>
+<li>A move transfers three machine words. The heap buffer is never touched, so the cost does not depend on size.</li>
+<li>Moves happen on assignment, on passing by value, on returning, and on inserting into a collection.</li>
+<li>Ownership is tracked per field, so a struct can be half moved and the untouched fields stay readable.</li>
+<li>A consuming function called in a loop fails on the second iteration, and the compiler says so in those words.</li>
+<li>One owner means one <code>drop</code>, which is what rules out double frees at no run-time cost.</li>
+<li>Take <code>&amp;str</code> in parameters that only read. It is the single change that prevents most of these errors.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Is a move expensive?</summary><p>No. It copies three machine words — a pointer, a length and a capacity — and leaves the heap buffer alone. Moving a one-gigabyte Vec costs the same as moving an empty one.</p></details><details class="faq__item"><summary>Is the old variable set to null or emptied?</summary><p>Neither. Nothing happens to it at run time. The compiler simply stops accepting that name, so there is no flag to check and no cost to pay.</p></details><details class="faq__item"><summary>Why does Rust move instead of copying like other languages?</summary><p>So that exactly one variable is responsible for freeing the memory. One owner means the free happens once, which rules out double frees and use-after-free without a garbage collector.</p></details><details class="faq__item"><summary>How do I make my own type copy instead of move?</summary><p>Add derive Copy and Clone to it, which is only allowed when every field is itself Copy. A struct holding a String can never be Copy, because the String owns a buffer.</p></details><details class="faq__item"><summary>Does a move happen when I return a value?</summary><p>Yes. A return moves the value out to the caller, which is why handing ownership back from a function works and costs nothing.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Move%20semantics">Report an error on this page</a></div>
+</main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#use-the-old-name-and-the-build-stops">Use the old name and the build stops</a><a class="toc__link" href="#what-a-move-actually-transfers">What a move actually transfers</a><a class="toc__link" href="#the-four-places-a-move-happens">The four places a move happens</a><a class="toc__link" href="#a-struct-can-be-half-moved">A struct can be half moved</a><a class="toc__link" href="#the-loop-trap">The loop trap</a><a class="toc__link" href="#which-types-move-and-which-copy">Which types move and which copy</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Move semantics"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#webpage","url":"https://programming-learning-hub.pages.dev/rust/move-semantics/","name":"Move semantics","description":"Why let b = a makes a unusable, the four places a move happens, and the Drop output that proves a move is not a copy of the data.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Move semantics","item":"https://programming-learning-hub.pages.dev/rust/move-semantics/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#faq-1","name":"Is a move expensive?","acceptedAnswer":{"@type":"Answer","text":"No. It copies three machine words — a pointer, a length and a capacity — and leaves the heap buffer alone. Moving a one-gigabyte Vec costs the same as moving an empty one."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#faq-2","name":"Is the old variable set to null or emptied?","acceptedAnswer":{"@type":"Answer","text":"Neither. Nothing happens to it at run time. The compiler simply stops accepting that name, so there is no flag to check and no cost to pay."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#faq-3","name":"Why does Rust move instead of copying like other languages?","acceptedAnswer":{"@type":"Answer","text":"So that exactly one variable is responsible for freeing the memory. One owner means the free happens once, which rules out double frees and use-after-free without a garbage collector."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#faq-4","name":"How do I make my own type copy instead of move?","acceptedAnswer":{"@type":"Answer","text":"Add derive Copy and Clone to it, which is only allowed when every field is itself Copy. A struct holding a String can never be Copy, because the String owns a buffer."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/move-semantics/#faq-5","name":"Does a move happen when I return a value?","acceptedAnswer":{"@type":"Answer","text":"Yes. A return moves the value out to the caller, which is why handing ownership back from a function works and costs nothing."}}]}]}</script>
+</body>
+</html>
