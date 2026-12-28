@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Trait objects and dyn · Learn Hub</title>
+    <meta name="description" content="How one collection holds several types behind dyn, what the second half of a fat pointer is for, and which traits the compiler refuses to build an object from." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/trait-objects/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Trait objects and dyn" />
+    <meta property="og:description" content="How one collection holds several types behind dyn, what the second half of a fat pointer is for, and which traits the compiler refuses to build an object from." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/trait-objects/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">20 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li class="is-current"><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Trait objects and dyn</span></nav><h1>Trait objects and dyn</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A trait object is a value you can only reach through its trait, written dyn Trait and always behind a pointer such as a reference or a Box. It lets one collection hold several concrete types. The method is found through a table at run time instead of being chosen at compile time.</p></div>
+<div class="prose"><p>A trait object is a value reached <strong>only through its trait</strong>. One collection
+can then hold several different types.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">trait</span> <span class="hljs-title class_">Describe</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">describe</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span>;
+}
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Deploy</span> {
+    service: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Rollback</span> {
+    service: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Describe</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">Deploy</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">describe</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;deploy {}&quot;</span>, <span class="hljs-keyword">self</span>.service)
+    }
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Describe</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">Rollback</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">describe</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;roll {} back&quot;</span>, <span class="hljs-keyword">self</span>.service)
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// One Vec. Two different concrete types inside it.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">queue</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> Describe&gt;&gt; = <span class="hljs-built_in">vec!</span>[
+        <span class="hljs-type">Box</span>::<span class="hljs-title function_ invoke__">new</span>(Deploy { service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>) }),
+        <span class="hljs-type">Box</span>::<span class="hljs-title function_ invoke__">new</span>(Rollback { service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>) }),
+        <span class="hljs-type">Box</span>::<span class="hljs-title function_ invoke__">new</span>(Deploy { service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;worker&quot;</span>) }),
+    ];
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">job</span> <span class="hljs-keyword">in</span> &amp;queue {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, job.<span class="hljs-title function_ invoke__">describe</span>());
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deploy api
+roll web back
+deploy worker</pre></div>
+<p>A <code>Vec&lt;T&gt;</code> holds one type. <code>Vec&lt;Box&lt;dyn Describe&gt;&gt;</code> holds anything that
+implements the trait.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>when <code>dyn</code> does something a generic cannot</li>
+<li>why a trait object always sits behind a pointer</li>
+<li>what the extra pointer carries, measured rather than described</li>
+<li>which traits the compiler refuses to build an object from, and why</li>
+</ul>
+<h2 id="the-shape">The shape</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust">&amp;<span class="hljs-keyword">dyn</span> Describe              <span class="hljs-comment">// borrowed. No allocation. Caller keeps the value.</span>
+<span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> Describe&gt;          <span class="hljs-comment">// owned. Heap allocated. Can be stored and returned.</span>
+<span class="hljs-type">Vec</span>&lt;<span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> Describe&gt;&gt;     <span class="hljs-comment">// a collection of mixed types.</span></code></pre></figure>
+<p><code>dyn Trait</code> is never used bare. It is always behind a pointer.</p>
+</div>
+<h2 id="generic-or-dyn">Generic, or dyn</h2>
+<p>Both let one piece of code work with many types. They differ in <strong>when</strong> the
+type is chosen.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>&lt;T: Describe&gt;</code></th>
+<th><code>dyn Describe</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Type decided</td>
+<td>at compile time, per call site</td>
+<td>at run time, per value</td>
+</tr>
+<tr>
+<td>One collection, several types</td>
+<td>no</td>
+<td><strong>yes</strong></td>
+</tr>
+<tr>
+<td>Code generated</td>
+<td>one copy per concrete type</td>
+<td>one copy, shared</td>
+</tr>
+<tr>
+<td>Method call</td>
+<td>direct</td>
+<td>through a table</td>
+</tr>
+<tr>
+<td>Can be inlined</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>Binary size</td>
+<td>grows per type</td>
+<td>flat</td>
+</tr>
+</tbody>
+</table></div><p>The one-line rule: <strong>a generic is many functions for many types; a trait object
+is one function for many types.</strong></p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Reach for a generic first. Reach for <code>dyn</code> when you need a mixed collection, a
+value whose type is decided at run time, or when the generated copies are
+genuinely costing you build time.</p>
+</div>
+<h2 id="what-dyn-makes-possible">What dyn makes possible</h2>
+<p>The generics lesson ended on a limitation: <code>-&gt; impl Describe</code> is one concrete
+type, so two branches returning two types will not compile. <code>dyn</code> is the fix.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">trait</span> <span class="hljs-title class_">Describe</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">describe</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span>;
+}
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Deploy</span> {
+    service: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Rollback</span> {
+    service: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Describe</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">Deploy</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">describe</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;deploy {}&quot;</span>, <span class="hljs-keyword">self</span>.service)
+    }
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Describe</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">Rollback</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">describe</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;roll {} back&quot;</span>, <span class="hljs-keyword">self</span>.service)
+    }
+}
+
+<span class="hljs-comment">// Two branches, two DIFFERENT concrete types, one return type.</span>
+<span class="hljs-comment">// `-&gt; impl Describe` cannot do this. `-&gt; Box&lt;dyn Describe&gt;` can.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">next_job</span>(healthy: <span class="hljs-type">bool</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> Describe&gt; {
+    <span class="hljs-keyword">if</span> healthy {
+        <span class="hljs-type">Box</span>::<span class="hljs-title function_ invoke__">new</span>(Deploy { service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>) })
+    } <span class="hljs-keyword">else</span> {
+        <span class="hljs-type">Box</span>::<span class="hljs-title function_ invoke__">new</span>(Rollback { service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>) })
+    }
+}
+
+<span class="hljs-comment">// Borrowed, not owned: no allocation, and the caller keeps the value.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">louder</span>(job: &amp;<span class="hljs-keyword">dyn</span> Describe) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+    job.<span class="hljs-title function_ invoke__">describe</span>().<span class="hljs-title function_ invoke__">to_uppercase</span>()
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">next_job</span>(<span class="hljs-literal">true</span>).<span class="hljs-title function_ invoke__">describe</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">next_job</span>(<span class="hljs-literal">false</span>).<span class="hljs-title function_ invoke__">describe</span>());
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">one</span> = Deploy { service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>) };
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">louder</span>(&amp;one));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deploy api
+roll api back
+DEPLOY WEB</pre></div>
+<p>Note the two different pointers. <code>Box&lt;dyn Describe&gt;</code> owns and allocates;
+<code>&amp;dyn Describe</code> borrows and does not.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Use</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;dyn Trait</code></td>
+<td>a parameter that only reads. No allocation at all.</td>
+</tr>
+<tr>
+<td><code>Box&lt;dyn Trait&gt;</code></td>
+<td>storing it, returning it, or putting it in a <code>Vec</code></td>
+</tr>
+<tr>
+<td><code>Rc&lt;dyn Trait&gt;</code></td>
+<td>several owners of one value</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-has-to-be-behind-a-pointer">Why it has to be behind a pointer</h2>
+<p>Try to put a trait object in a plain variable and the compiler explains itself
+well.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">trait Describe {
+    fn describe(&amp;self) -&gt; String;
+}
+
+struct Deploy;
+
+impl Describe for Deploy {
+    fn describe(&amp;self) -&gt; String {
+        String::from(&quot;deploy api&quot;)
+    }
+}
+
+fn main() {
+    // No pointer. How many bytes should this variable reserve?
+    let job: dyn Describe = Deploy;
+
+    println!(&quot;{}&quot;, job.describe());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0308]: mismatched types
+  --&gt; main.rs:15:29
+   |
+15 |     let job: dyn Describe = Deploy;
+   |              ------------   ^^^^^^ expected `dyn Describe`, found `Deploy`
+   |              |
+   |              expected due to this
+   |
+   = note: expected trait object `dyn Describe`
+                    found struct `Deploy`
+   = help: `Deploy` implements `Describe` so you could box the found value and coerce it to the trait object `Box&lt;dyn Describe&gt;`, you will have to change the expected type as well
+
+error[E0277]: the size for values of type `dyn Describe` cannot be known at compilation time
+  --&gt; main.rs:15:9
+   |
+15 |     let job: dyn Describe = Deploy;
+   |         ^^^ doesn&#39;t have a size known at compile-time
+   |
+   = help: the trait `Sized` is not implemented for `dyn Describe`
+   = note: all local variables must have a statically known size
+help: consider borrowing here
+   |
+15 |     let job: &amp;dyn Describe = Deploy;
+   |              +
+
+error: aborting due to 2 previous errors
+
+Some errors have detailed explanations: E0277, E0308.
+For more information about an error, try `rustc --explain E0277`.</pre></div>
+<p>Two errors, and the second is the one that matters: <strong>the size cannot be known
+at compilation time</strong>.</p>
+<p>That is not a technicality. <code>Deploy</code> might be 0 bytes and some other
+implementor 200. A local variable has to reserve a fixed amount of stack, and
+<code>dyn Describe</code> does not say how much.</p>
+<p>A pointer, on the other hand, is always the same size — whatever it points at.</p>
+<h2 id="not-every-trait-can-be-an-object">Not every trait can be an object</h2>
+<p>Some traits cannot be used with <code>dyn</code> at all.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">trait Spawn {
+    // Returns Self, so every implementor returns a DIFFERENT type.
+    fn fresh() -&gt; Self;
+
+    fn describe(&amp;self) -&gt; String;
+}
+
+struct Deploy;
+
+impl Spawn for Deploy {
+    fn fresh() -&gt; Self {
+        Deploy
+    }
+
+    fn describe(&amp;self) -&gt; String {
+        String::from(&quot;deploy api&quot;)
+    }
+}
+
+fn main() {
+    let job: Box&lt;dyn Spawn&gt; = Box::new(Deploy::fresh());
+
+    println!(&quot;{}&quot;, job.describe());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0038]: the trait `Spawn` is not dyn compatible
+  --&gt; main.rs:21:22
+   |
+21 |     let job: Box&lt;dyn Spawn&gt; = Box::new(Deploy::fresh());
+   |                      ^^^^^ `Spawn` is not dyn compatible
+   |
+note: for a trait to be dyn compatible it needs to allow building a vtable
+      for more information, visit &lt;https://doc.rust-lang.org/reference/items/traits.html#dyn-compatibility&gt;
+  --&gt; main.rs:3:8
+   |
+ 1 | trait Spawn {
+   |       ----- this trait is not dyn compatible...
+ 2 |     // Returns Self, so every implementor returns a DIFFERENT type.
+ 3 |     fn fresh() -&gt; Self;
+   |        ^^^^^ ...because associated function `fresh` has no `self` parameter
+   = help: only type `Deploy` implements `Spawn`; consider using it directly instead.
+help: consider turning `fresh` into a method by giving it a `&amp;self` argument, so that it is accessible through the trait object&#39;s vtable
+   |
+ 3 |     fn fresh(&amp;self) -&gt; Self;
+   |              +++++
+help: alternatively, consider constraining `fresh` so it is explicitly marked as not applying to trait objects
+   |
+ 3 |     fn fresh() -&gt; Self where Self: Sized;
+   |                        +++++++++++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0038`.</pre></div>
+<p>Read the note: &quot;for a trait to be dyn compatible it needs to allow building a
+vtable&quot;. <code>fresh</code> has no <code>self</code>, so there is no value to dispatch on and nothing
+to put in the table.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>A method that</th>
+<th>Can go in a vtable</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>takes <code>&amp;self</code> or <code>&amp;mut self</code></td>
+<td>yes</td>
+<td>there is a value to dispatch on</td>
+</tr>
+<tr>
+<td>takes <code>self: Box&lt;Self&gt;</code></td>
+<td>yes</td>
+<td>still a pointer to one value</td>
+</tr>
+<tr>
+<td>has no <code>self</code> at all</td>
+<td><strong>no</strong></td>
+<td>nothing to look the table up from</td>
+</tr>
+<tr>
+<td>returns <code>Self</code></td>
+<td><strong>no</strong></td>
+<td>the size differs per implementor</td>
+</tr>
+<tr>
+<td>is generic over a type</td>
+<td><strong>no</strong></td>
+<td>one table cannot hold infinite copies</td>
+</tr>
+</tbody>
+</table></div><p>The compiler offers both fixes in its <code>help:</code> output: give the method a
+<code>&amp;self</code>, or mark it <code>where Self: Sized</code> so it is excluded from the object and
+the rest of the trait stays usable.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This rule used to be called <strong>object safety</strong>, and most older material still
+says that. The compiler now says <strong>dyn compatible</strong>. Same checks, newer name —
+worth knowing both, because searching for one finds the other.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>A trait object is <strong>two pointers</strong>, not one. This is measurable.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">trait</span> <span class="hljs-title class_">Describe</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">describe</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span>;
+}
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Deploy</span>;
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Describe</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">Deploy</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">describe</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;deploy api&quot;</span>)
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">job</span> = Deploy;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">plain</span>: &amp;Deploy = &amp;job;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">erased</span>: &amp;<span class="hljs-keyword">dyn</span> Describe = &amp;job;
+
+    <span class="hljs-comment">// Both reach the same method on the same value.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} / {}&quot;</span>, plain.<span class="hljs-title function_ invoke__">describe</span>(), erased.<span class="hljs-title function_ invoke__">describe</span>());
+
+    <span class="hljs-comment">// A plain reference is one address.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;&amp;Deploy            {}&quot;</span>, size_of::&lt;&amp;Deploy&gt;());
+
+    <span class="hljs-comment">// A trait object reference is an address AND a vtable pointer.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;&amp;dyn Describe      {}&quot;</span>, size_of::&lt;&amp;<span class="hljs-keyword">dyn</span> Describe&gt;());
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;Box&lt;Deploy&gt;        {}&quot;</span>, size_of::&lt;<span class="hljs-type">Box</span>&lt;Deploy&gt;&gt;());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;Box&lt;dyn Describe&gt;  {}&quot;</span>, size_of::&lt;<span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> Describe&gt;&gt;());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deploy api / deploy api
+&amp;Deploy            8
+&amp;dyn Describe      16
+Box&lt;Deploy&gt;        8
+Box&lt;dyn Describe&gt;  16</pre></div>
+<p>Eight bytes against sixteen, on this 64-bit build. The second word is the
+<strong>vtable</strong> pointer — a table of function addresses, one per method, built at
+compile time for each <code>(trait, type)</code> pair.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">&amp;dyn Describe
+   ├── data ptr  ──────►  the Deploy value
+   └── vtable ptr ─────►  [ drop ][ size ][ align ][ describe → Deploy::describe ]
+
+a second one, pointing at a Rollback, carries the SAME shape of table
+with a different `describe` address.</code></pre></figure>
+<p>That picture explains everything on this page.</p>
+<p><strong>Why the type can vary at run time.</strong> The call <code>job.describe()</code> does not need
+to know what <code>job</code> is. It reads the function address out of the table and calls
+it. Two values of two types take the same code path.</p>
+<p><strong>Why the trait must be dyn compatible.</strong> The table has a fixed layout, decided
+once for the trait. A method with no <code>self</code> has no entry to make. A method
+returning <code>Self</code> has no single return type to record. A generic method would
+need an unbounded number of entries.</p>
+<p><strong>Why the size is unknown without a pointer.</strong> The vtable holds the size and
+alignment precisely because the compiler does not know them statically. They
+have to be looked up, which is only possible once you already have the value.</p>
+<p><strong>What it costs.</strong> One extra word per pointer, and one memory read plus an
+indirect call per method:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Generic call</th>
+<th><code>dyn</code> call</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Instructions</td>
+<td>a direct call</td>
+<td>read the table, then an indirect call</td>
+</tr>
+<tr>
+<td>Inlining</td>
+<td>yes</td>
+<td>no — the target is unknown</td>
+</tr>
+<tr>
+<td>Typical real cost</td>
+<td>—</td>
+<td>the lost inlining, not the indirect jump</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>The indirect call itself is cheap. The cost that shows up in a profile is the
+inlining that did not happen, because the optimiser could not see through the
+call. That matters inside a hot loop and almost nowhere else.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>let x: dyn Trait = value;</code></td>
+<td>E0277, the size is not known at compile time</td>
+<td>put it behind <code>&amp;</code> or <code>Box</code></td>
+</tr>
+<tr>
+<td><code>Vec&lt;dyn Trait&gt;</code></td>
+<td>same error, for the same reason</td>
+<td><code>Vec&lt;Box&lt;dyn Trait&gt;&gt;</code></td>
+</tr>
+<tr>
+<td>A trait method returning <code>Self</code>, then used with <code>dyn</code></td>
+<td>E0038, not dyn compatible</td>
+<td>return <code>Box&lt;dyn Trait&gt;</code>, or add <code>where Self: Sized</code></td>
+</tr>
+<tr>
+<td>Reaching for <code>dyn</code> when a generic would do</td>
+<td>lost inlining for no benefit</td>
+<td>use <code>dyn</code> for mixed collections and run-time choice</td>
+</tr>
+<tr>
+<td>Boxing a parameter that is only read</td>
+<td>an allocation per call for nothing</td>
+<td>take <code>&amp;dyn Trait</code></td>
+</tr>
+<tr>
+<td>Expecting to call a concrete method through <code>dyn</code></td>
+<td>only the trait's methods exist on the object</td>
+<td>put the method on the trait, or downcast with <code>Any</code></td>
+</tr>
+<tr>
+<td>Assuming <code>dyn</code> means reflection</td>
+<td>there is no type information beyond the vtable</td>
+<td>the concrete type is genuinely erased</td>
+</tr>
+<tr>
+<td>Searching for &quot;object safety&quot; and finding nothing</td>
+<td>the compiler renamed it</td>
+<td>it is now &quot;dyn compatibility&quot;</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Build a queue of mixed job types, run it, and borrow one item without allocating.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">trait</span> <span class="hljs-title class_">Job</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">name</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span>;
+
+    <span class="hljs-comment">// A default method, so every job gets a line without writing one.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">line</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;-&gt; {}&quot;</span>, <span class="hljs-keyword">self</span>.<span class="hljs-title function_ invoke__">name</span>())
+    }
+}
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Deploy</span> {
+    service: <span class="hljs-type">String</span>,
+    version: <span class="hljs-type">u32</span>,
+}
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Rollback</span> {
+    service: <span class="hljs-type">String</span>,
+}
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Pause</span>;
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Job</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">Deploy</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">name</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;deploy {} v{}&quot;</span>, <span class="hljs-keyword">self</span>.service, <span class="hljs-keyword">self</span>.version)
+    }
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Job</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">Rollback</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">name</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;roll {} back&quot;</span>, <span class="hljs-keyword">self</span>.service)
+    }
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Job</span> <span class="hljs-keyword">for</span> <span class="hljs-title class_">Pause</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">name</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;pause&quot;</span>)
+    }
+
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">line</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;...&quot;</span>)
+    }
+}
+
+<span class="hljs-comment">// Borrowed. Works on any job, allocates nothing.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">shout</span>(job: &amp;<span class="hljs-keyword">dyn</span> Job) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+    job.<span class="hljs-title function_ invoke__">name</span>().<span class="hljs-title function_ invoke__">to_uppercase</span>()
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">queue</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">Box</span>&lt;<span class="hljs-keyword">dyn</span> Job&gt;&gt; = <span class="hljs-built_in">vec!</span>[
+        <span class="hljs-type">Box</span>::<span class="hljs-title function_ invoke__">new</span>(Deploy { service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>), version: <span class="hljs-number">4</span> }),
+        <span class="hljs-type">Box</span>::<span class="hljs-title function_ invoke__">new</span>(Pause),
+        <span class="hljs-type">Box</span>::<span class="hljs-title function_ invoke__">new</span>(Rollback { service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>) }),
+    ];
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">job</span> <span class="hljs-keyword">in</span> &amp;queue {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, job.<span class="hljs-title function_ invoke__">line</span>());
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} jobs queued&quot;</span>, queue.<span class="hljs-title function_ invoke__">len</span>());
+
+    <span class="hljs-comment">// `&amp;*job` turns a &amp;Box&lt;dyn Job&gt; into the &amp;dyn Job the function wants.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">shout</span>(&amp;*queue[<span class="hljs-number">0</span>]));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>-&gt; deploy api v4
+...
+-&gt; roll api back
+3 jobs queued
+DEPLOY API V4</pre></div>
+<p>Four decisions make this work:</p>
+<ul>
+<li><strong><code>Vec&lt;Box&lt;dyn Job&gt;&gt;</code>, not <code>Vec&lt;dyn Job&gt;</code>.</strong> The three types have three
+different sizes, so each element has to be a pointer.</li>
+<li><strong>A default method still dispatches.</strong> <code>Pause</code> overrides <code>line</code>, and the
+vtable for <code>Pause</code> carries that override. The loop does not know.</li>
+<li><strong><code>shout</code> takes <code>&amp;dyn Job</code>.</strong> It only reads, so it borrows, and no
+allocation happens per call.</li>
+<li><strong><code>&amp;*queue[0]</code> is the deref, not a cast.</strong> It goes from a borrowed <code>Box</code> to
+a borrowed trait object, which is what the signature asks for.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>dyn Trait</code> is a value reached only through its trait, and always lives behind a pointer.</li>
+<li>A generic fixes one type per call site; a trait object allows a different type per value.</li>
+<li><code>dyn Trait</code> has no statically known size, which is why <code>&amp;dyn</code> and <code>Box&lt;dyn&gt;</code> are mandatory.</li>
+<li>A trait object reference is two words: the data pointer and a vtable pointer.</li>
+<li>The vtable holds one function address per method, plus the size, alignment and destructor.</li>
+<li>A trait is dyn compatible only if every method can go in that table: no bare <code>Self</code> returns, no missing <code>self</code>, no generics.</li>
+<li>&quot;Object safety&quot; is the old name for dyn compatibility; the compiler now uses the new one.</li>
+<li>The real cost of <code>dyn</code> is lost inlining, not the indirect call.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>When should I use dyn instead of a generic?</summary><p>When one collection or one variable has to hold several different concrete types, or when the type is only known at run time. A generic cannot do that, because each instantiation is fixed to one type.</p></details><details class="faq__item"><summary>Why must a trait object be behind a reference or a Box?</summary><p>Because dyn Trait has no size the compiler can know. Different implementors have different sizes, so a local variable could not reserve the right number of bytes. A pointer to it always has a known size.</p></details><details class="faq__item"><summary>Why is my trait rejected as not dyn compatible?</summary><p>Usually because a method returns Self, has no self parameter, or is generic. None of those can be placed in a vtable, since the table has to be the same shape for every implementor.</p></details><details class="faq__item"><summary>What does dyn actually cost?</summary><p>One extra pointer per value and one indirect call per method. The larger cost is usually the lost inlining, because the compiler no longer knows which function will run.</p></details><details class="faq__item"><summary>Is object safety the same thing as dyn compatibility?</summary><p>Yes. It is the same rule under an older name. The compiler now says dyn compatible, so material using the phrase object safe predates that change but describes the same checks.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Trait%20objects%20and%20dyn">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/generics/"><span>← Previous</span><strong>Generics and trait bounds</strong></a><a class="pn pn--next" href="/rust/why-lifetimes-exist/"><span>Next lesson →</span><strong>Why lifetimes exist</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-shape">The shape</a><a class="toc__link" href="#generic-or-dyn">Generic, or dyn</a><a class="toc__link" href="#what-dyn-makes-possible">What dyn makes possible</a><a class="toc__link" href="#why-it-has-to-be-behind-a-pointer">Why it has to be behind a pointer</a><a class="toc__link" href="#not-every-trait-can-be-an-object">Not every trait can be an object</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Trait objects and dyn"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#webpage","url":"https://programming-learning-hub.pages.dev/rust/trait-objects/","name":"Trait objects and dyn","description":"How one collection holds several types behind dyn, what the second half of a fat pointer is for, and which traits the compiler refuses to build an object from.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Trait objects and dyn","item":"https://programming-learning-hub.pages.dev/rust/trait-objects/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#faq-1","name":"When should I use dyn instead of a generic?","acceptedAnswer":{"@type":"Answer","text":"When one collection or one variable has to hold several different concrete types, or when the type is only known at run time. A generic cannot do that, because each instantiation is fixed to one type."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#faq-2","name":"Why must a trait object be behind a reference or a Box?","acceptedAnswer":{"@type":"Answer","text":"Because dyn Trait has no size the compiler can know. Different implementors have different sizes, so a local variable could not reserve the right number of bytes. A pointer to it always has a known size."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#faq-3","name":"Why is my trait rejected as not dyn compatible?","acceptedAnswer":{"@type":"Answer","text":"Usually because a method returns Self, has no self parameter, or is generic. None of those can be placed in a vtable, since the table has to be the same shape for every implementor."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#faq-4","name":"What does dyn actually cost?","acceptedAnswer":{"@type":"Answer","text":"One extra pointer per value and one indirect call per method. The larger cost is usually the lost inlining, because the compiler no longer knows which function will run."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/trait-objects/#faq-5","name":"Is object safety the same thing as dyn compatibility?","acceptedAnswer":{"@type":"Answer","text":"Yes. It is the same rule under an older name. The compiler now says dyn compatible, so material using the phrase object safe predates that change but describes the same checks."}}]}]}</script>
+</body>
+</html>
