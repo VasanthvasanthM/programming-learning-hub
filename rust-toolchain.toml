@@ -1,0 +1,37 @@
+# The Rust compiler this track is written against, pinned to an exact version.
+#
+# WHY THIS FILE IS NOT OPTIONAL HERE
+#
+# On the Rust track the ERROR MESSAGES ARE THE CONTENT. A page about E0382
+# prints the real diagnostic, captured from this compiler, and asserts it byte
+# for byte on every build. Rust improves its diagnostics constantly and the
+# WORDING changes between releases — a new help line, a reworded label, a
+# different suggestion. Against `channel = "stable"` every error page on the
+# track would break on the next release, all at once, and the failure would
+# look like a content mistake rather than a compiler upgrade.
+#
+# So the version is pinned, stated in the front matter of every page that
+# captures output from it, and upgraded DELIBERATELY: bump the channel here,
+# re-capture, and re-review the pages whose wording moved.
+#
+# HOW THE RUNNER USES IT
+#
+# `scripts/rust-run.js` reads the channel below and is the single consumer of
+# it. It does not rely on rustup resolving this file by directory, because it
+# compiles each example in a temporary directory outside the repo, where a
+# `rust-toolchain.toml` in the repo root does not apply. It passes the
+# toolchain to rustup explicitly instead, and then ASSERTS that the compiler
+# which answered reports this exact version — so a drifting or mis-resolved
+# toolchain fails the build loudly instead of quietly re-wording 40 pages.
+#
+# The channel is the bare version, with no host triple, so this file means the
+# same thing on every machine. The runner appends the host suffix it needs:
+# the build machine for this track has no Visual Studio and no Windows SDK, so
+# the MSVC target cannot link (measured — `link.exe` resolves to coreutils
+# `link` and the real one is not installed), and the runner selects the
+# self-contained `x86_64-pc-windows-gnu` host there. Diagnostics are identical
+# across hosts; only linking differs.
+
+[toolchain]
+channel = "1.101.0"
+profile = "minimal"

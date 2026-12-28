@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rust error: borrow of moved value (E0382) · Learn Hub</title>
+    <meta name="description" content="Why Rust says borrow of moved value, what the borrow checker is protecting you from, and the three fixes — borrow it, clone it, or give the value back." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Rust error: borrow of moved value (E0382)" />
+    <meta property="og:description" content="Why Rust says borrow of moved value, what the borrow checker is protecting you from, and the three fixes — borrow it, clone it, or give the value back." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--error">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell shell--no-side">
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Errors</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Rust error: borrow of moved value (E0382)</span></nav><h1 class="h1--mono">Rust error: borrow of moved value (E0382)</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>You used a variable after its value was given away. Assigning a String to another variable does not copy it, it MOVES it, and the old name stops working. Borrow it with an ampersand if you only need to read it, or call .clone() if you genuinely need a second copy.</p></div>
+<div class="prose"><p>Rust moved the value out of the first variable, and you used that variable
+afterwards.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let s1 = String::from(&quot;hello&quot;);
+    let s2 = s1;
+
+    println!(&quot;{s1}&quot;);
+    println!(&quot;{s2}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0382]: borrow of moved value: `s1`
+ --&gt; main.rs:5:16
+  |
+2 |     let s1 = String::from(&quot;hello&quot;);
+  |         -- move occurs because `s1` has type `String`, which does not implement the `Copy` trait
+3 |     let s2 = s1;
+  |              -- value moved here
+4 |
+5 |     println!(&quot;{s1}&quot;);
+  |                ^^ value borrowed here after move
+  |
+help: consider cloning the value if the performance cost is acceptable
+  |
+3 |     let s2 = s1.clone();
+  |                ++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0382`.</pre></div>
+<p>Read the diagnostic bottom to top and it tells you the whole story. Line 3 moved
+the value. Line 5 tried to borrow it. Line 2 says why: <code>String</code> is not <code>Copy</code>.</p>
+<h2 id="the-fix">The fix</h2>
+<p>Pick by what you actually need, not by what makes the error go away.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>You need to</th>
+<th>Fix</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>only read the value</td>
+<td>borrow it with <code>&amp;</code></td>
+<td>nothing</td>
+</tr>
+<tr>
+<td>a second, independent value</td>
+<td><code>.clone()</code></td>
+<td>a heap allocation</td>
+</tr>
+<tr>
+<td>the function to own it, then carry on</td>
+<td>return it and rebind</td>
+<td>nothing</td>
+</tr>
+</tbody>
+</table></div><p><strong>Borrowing is the usual answer.</strong> Most code only reads.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">name</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;Ada&quot;</span>);
+
+    <span class="hljs-title function_ invoke__">greet</span>(&amp;name);
+    <span class="hljs-title function_ invoke__">greet</span>(&amp;name);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{name} is still here.&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">greet</span>(who: &amp;<span class="hljs-type">String</span>) {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;Hello, {who}!&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Hello, Ada!
+Hello, Ada!
+Ada is still here.</pre></div>
+<p><code>&amp;name</code> lends the value. <code>greet</code> reads it and gives it back, so <code>name</code> is still
+yours on the next line.</p>
+<h2 id="why-the-compiler-refuses">Why the compiler refuses</h2>
+<p>A <code>String</code> owns a buffer on the heap. The variable holds three words: a pointer
+to that buffer, a length, and a capacity.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">s1 ──► ptr ──────────────► [ h e l l o ]      the heap buffer
+       len 5
+       cap 5</code></pre></figure>
+<p>When the owner goes out of scope, Rust frees the buffer. That is the whole
+memory model, and it needs exactly one owner.</p>
+<p>Now suppose <code>let s2 = s1;</code> copied those three words and left <code>s1</code> usable. Both
+variables would point at the same buffer. Both would go out of scope. Both
+would free it.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>That is a <strong>double free</strong> — the bug class behind a long history of exploitable
+crashes in C and C++. Rust does not detect it at run time and does not
+garbage-collect around it. It makes the second variable's existence impossible
+to express.</p>
+</div>
+<p>So the assignment transfers ownership rather than duplicating it. <code>s1</code> is not
+emptied or zeroed. It is simply no longer a name you may use.</p>
+<h2 id="which-types-move-and-which-copy">Which types move and which copy</h2>
+<p>The same code with an integer compiles fine.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">a</span> = <span class="hljs-number">5</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">b</span> = a;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;a = {a}, b = {b}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>a = 5, b = 5</pre></div>
+<p>Nothing moved, because <code>i32</code> implements <code>Copy</code>. A <code>Copy</code> type is duplicated on
+assignment.</p>
+<p>The dividing line is <strong>owned heap memory</strong>.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Type</th>
+<th>Moves or copies</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>i32</code>, <code>f64</code>, <code>bool</code>, <code>char</code></td>
+<td>copies</td>
+<td>a fixed number of bytes, nothing owned</td>
+</tr>
+<tr>
+<td><code>&amp;str</code>, <code>&amp;T</code></td>
+<td>copies</td>
+<td>a reference is just an address</td>
+</tr>
+<tr>
+<td><code>(i32, bool)</code></td>
+<td>copies</td>
+<td>a tuple is <code>Copy</code> when every field is</td>
+</tr>
+<tr>
+<td><code>String</code></td>
+<td><strong>moves</strong></td>
+<td>owns a heap buffer</td>
+</tr>
+<tr>
+<td><code>Vec&lt;T&gt;</code></td>
+<td><strong>moves</strong></td>
+<td>owns a heap buffer</td>
+</tr>
+<tr>
+<td><code>Box&lt;T&gt;</code></td>
+<td><strong>moves</strong></td>
+<td>owns a heap allocation</td>
+</tr>
+<tr>
+<td>a struct you wrote</td>
+<td><strong>moves</strong>, unless you derive <code>Copy</code></td>
+<td>the default is ownership</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The error message names the trait for you: <em>&quot;does not implement the <code>Copy</code>
+trait&quot;</em>. That clause is the diagnosis, and it is the thing to search for when
+the type is one you have never heard of.</p>
+</div>
+<h2 id="the-same-error-from-a-function-call">The same error from a function call</h2>
+<p>This is where it bites in real code, and the message changes slightly.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let name = String::from(&quot;Ada&quot;);
+
+    greet(name);
+    greet(name);
+}
+
+fn greet(who: String) {
+    println!(&quot;Hello, {who}!&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0382]: use of moved value: `name`
+ --&gt; main.rs:5:11
+  |
+2 |     let name = String::from(&quot;Ada&quot;);
+  |         ---- move occurs because `name` has type `String`, which does not implement the `Copy` trait
+3 |
+4 |     greet(name);
+  |           ---- value moved here
+5 |     greet(name);
+  |           ^^^^ value used here after move
+  |
+note: consider changing this parameter type in function `greet` to borrow instead if owning the value isn&#39;t necessary
+ --&gt; main.rs:8:15
+  |
+8 | fn greet(who: String) {
+  |    -----      ^^^^^^ this parameter takes ownership of the value
+  |    |
+  |    in this function
+help: consider cloning the value if the performance cost is acceptable
+  |
+4 |     greet(name.clone());
+  |               ++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0382`.</pre></div>
+<p><strong>&quot;use of moved value&quot;</strong>, not &quot;borrow of&quot;. Same error code, same cause. The
+first version printed the variable, which is a borrow; this one passes it on,
+which is a use.</p>
+<p>Note what the compiler points at. It is not blaming the call — it is blaming the
+<em>signature</em>, and telling you to change <code>who: String</code> to <code>who: &amp;String</code>.</p>
+<p>A parameter taken by value is a parameter that consumes its argument. That is a
+design decision, and <code>greet</code> did not need to make it.</p>
+<h2 id="clone-and-when-it-is-right">clone, and when it is right</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">s1</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;hello&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">s2</span> = s1.<span class="hljs-title function_ invoke__">clone</span>();
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;s1 = {s1}, s2 = {s2}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>s1 = hello, s2 = hello</pre></div>
+<p>Two buffers now, each with one owner, each freed once. No rule is bent.</p>
+<p><code>.clone()</code> is the right fix when you genuinely need two independent values.
+It is the wrong fix when you reached for it to silence the compiler — and the
+suggestion says so, in those words: <em>&quot;if the performance cost is acceptable&quot;</em>.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The compiler offers <code>.clone()</code> rather than <code>&amp;</code> because cloning always works.
+Borrowing is usually better and sometimes needs the surrounding code to change,
+so it cannot be suggested blind.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reading <code>let s2 = s1;</code> as a copy</td>
+<td><code>s1</code> is unusable from the next line on</td>
+<td>it is a move; borrow with <code>&amp;s1</code> if you only wanted to read</td>
+</tr>
+<tr>
+<td>Adding <code>.clone()</code> everywhere the compiler suggests it</td>
+<td>compiles, and allocates on every call</td>
+<td>borrow instead; clone only when you need a second value</td>
+</tr>
+<tr>
+<td>Taking <code>String</code> in a parameter that only reads it</td>
+<td>every caller loses its value</td>
+<td>take <code>&amp;str</code>, or <code>&amp;String</code> at worst</td>
+</tr>
+<tr>
+<td>Expecting the variable to be reusable after a loop iteration moved it</td>
+<td>the move happens on the first pass</td>
+<td>borrow inside the loop, or clone per iteration</td>
+</tr>
+<tr>
+<td>Assuming the data was copied because the struct is small</td>
+<td>size has nothing to do with it</td>
+<td>what matters is whether the type owns heap memory</td>
+</tr>
+<tr>
+<td>Trying to assign something back into the moved variable</td>
+<td>a fresh <code>let</code> is clearer than reviving a name</td>
+<td>rebind, or return the value from the function</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-compiler-s-own-explanation">The compiler's own explanation</h2>
+<p><code>rustc</code> ships a full write-up of every numbered error. It is official, it is
+maintained alongside the compiler, and it is better than most blog posts.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust-explain</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-explain">rustc --explain E0382</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>A variable was used after its contents have been moved elsewhere.
+
+Erroneous code example:
+
+    struct MyStruct { s: u32 }
+
+    fn main() {
+        let mut x = MyStruct{ s: 5u32 };
+        let y = x;
+        x.s = 6;
+        println!(&quot;{}&quot;, x.s);
+    }
+
+Since `MyStruct` is a type that is not marked `Copy`, the data gets moved out
+of `x` when we set `y`. This is fundamental to Rust&#39;s ownership system: outside
+of workarounds like `Rc`, a value cannot be owned by more than one variable.
+
+Sometimes we don&#39;t need to move the value. Using a reference, we can let another
+function borrow the value without changing its ownership. In the example below,
+we don&#39;t actually have to move our string to `calculate_length`, we can give it
+a reference to it with `&amp;` instead.
+
+    fn main() {
+        let s1 = String::from(&quot;hello&quot;);
+
+        let len = calculate_length(&amp;s1);
+
+        println!(&quot;The length of &#39;{}&#39; is {}.&quot;, s1, len);
+    }
+
+    fn calculate_length(s: &amp;String) -&gt; usize {
+        s.len()
+    }
+
+A mutable reference can be created with `&amp;mut`.
+
+Sometimes we don&#39;t want a reference, but a duplicate. All types marked `Clone`
+can be duplicated by calling `.clone()`. Subsequent changes to a clone do not
+affect the original variable.
+
+Most types in the standard library are marked `Clone`. The example below
+demonstrates using `clone()` on a string. `s1` is first set to &quot;many&quot;, and then
+copied to `s2`. Then the first character of `s1` is removed, without affecting
+`s2`. &quot;any many&quot; is printed to the console.
+
+    fn main() {
+        let mut s1 = String::from(&quot;many&quot;);
+        let s2 = s1.clone();
+        s1.remove(0);
+        println!(&quot;{} {}&quot;, s1, s2);
+    }
+
+If we control the definition of a type, we can implement `Clone` on it ourselves
+with `#[derive(Clone)]`.
+
+Some types have no ownership semantics at all and are trivial to duplicate. An
+example is `i32` and the other number types. We don&#39;t have to call `.clone()` to
+clone them, because they are marked `Copy` in addition to `Clone`. Implicit
+cloning is more convenient in this case. We can mark our own types `Copy` if
+all their members also are marked `Copy`.
+
+In the example below, we implement a `Point` type. Because it only stores two
+integers, we opt-out of ownership semantics with `Copy`. Then we can
+`let p2 = p1` without `p1` being moved.
+
+    #[derive(Copy, Clone)]
+    struct Point { x: i32, y: i32 }
+
+    fn main() {
+        let mut p1 = Point{ x: -1, y: 2 };
+        let p2 = p1;
+        p1.x = 1;
+        println!(&quot;p1: {}, {}&quot;, p1.x, p1.y);
+        println!(&quot;p2: {}, {}&quot;, p2.x, p2.y);
+    }
+
+Alternatively, if we don&#39;t control the struct&#39;s definition, or mutable shared
+ownership is truly required, we can use `Rc` and `RefCell`:
+
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    struct MyStruct { s: u32 }
+
+    fn main() {
+        let mut x = Rc::new(RefCell::new(MyStruct{ s: 5u32 }));
+        let y = x.clone();
+        x.borrow_mut().s = 6;
+        println!(&quot;{}&quot;, x.borrow().s);
+    }
+
+With this approach, x and y share ownership of the data via the `Rc` (reference
+count type). `RefCell` essentially performs runtime borrow checking: ensuring
+that at most one writer or multiple readers can access the data at any one time.
+
+If you wish to learn more about ownership in Rust, start with the
+[Understanding Ownership][understanding-ownership] chapter in the Book.
+
+[understanding-ownership]: https://doc.rust-lang.org/book/ch04-00-understanding-ownership.html</pre></div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The code samples above are indented rather than fenced. That is the only change
+made to the compiler's output — markdown fences cannot be nested inside the
+block that shows them. Every word of the prose is as <code>rustc</code> printed it.</p>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What is the difference between &quot;borrow of moved value&quot; and &quot;use of moved value&quot;?</summary><p>Only how you touched it afterwards. Printing or taking a reference is a borrow; passing it on by value is a use. Both are E0382 and both have the same cause, so the fixes are identical.</p></details><details class="faq__item"><summary>Why does this not happen with integers?</summary><p>Because i32 implements the Copy trait. A Copy type is duplicated on assignment instead of moved, so the original stays usable. String, Vec and most types that own heap memory are deliberately not Copy.</p></details><details class="faq__item"><summary>Is clone() the normal fix?</summary><p>No, borrowing is. Reach for an ampersand first, because most code only needs to read the value. clone() is correct when you genuinely need a second independent copy, and the compiler says so in those words.</p></details><details class="faq__item"><summary>Can I get the value back after moving it into a function?</summary><p>Yes. Have the function return it, and rebind it at the call site. That was the common pattern before people learned to borrow, and it is still right when the function genuinely needs ownership.</p></details><details class="faq__item"><summary>Does the move actually copy the bytes?</summary><p>It copies the pointer, length and capacity, which is three machine words. The heap buffer is not touched. The move is about who is responsible for freeing it, not about the cost of the assignment.</p></details></section>
+
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Rust%20error%3A%20borrow%20of%20moved%20value%20(E0382)">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-fix">The fix</a><a class="toc__link" href="#why-the-compiler-refuses">Why the compiler refuses</a><a class="toc__link" href="#which-types-move-and-which-copy">Which types move and which copy</a><a class="toc__link" href="#the-same-error-from-a-function-call">The same error from a function call</a><a class="toc__link" href="#clone-and-when-it-is-right">clone, and when it is right</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-compiler-s-own-explanation">The compiler&#39;s own explanation</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Rust error: borrow of moved value (E0382)"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#webpage","url":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/","name":"Rust error: borrow of moved value (E0382)","description":"Why Rust says borrow of moved value, what the borrow checker is protecting you from, and the three fixes — borrow it, clone it, or give the value back.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Errors","item":"https://programming-learning-hub.pages.dev/rust/errors/"},{"@type":"ListItem","position":4,"name":"Rust error: borrow of moved value (E0382)","item":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#faq-1","name":"What is the difference between \"borrow of moved value\" and \"use of moved value\"?","acceptedAnswer":{"@type":"Answer","text":"Only how you touched it afterwards. Printing or taking a reference is a borrow; passing it on by value is a use. Both are E0382 and both have the same cause, so the fixes are identical."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#faq-2","name":"Why does this not happen with integers?","acceptedAnswer":{"@type":"Answer","text":"Because i32 implements the Copy trait. A Copy type is duplicated on assignment instead of moved, so the original stays usable. String, Vec and most types that own heap memory are deliberately not Copy."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#faq-3","name":"Is clone() the normal fix?","acceptedAnswer":{"@type":"Answer","text":"No, borrowing is. Reach for an ampersand first, because most code only needs to read the value. clone() is correct when you genuinely need a second independent copy, and the compiler says so in those words."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#faq-4","name":"Can I get the value back after moving it into a function?","acceptedAnswer":{"@type":"Answer","text":"Yes. Have the function return it, and rebind it at the call site. That was the common pattern before people learned to borrow, and it is still right when the function genuinely needs ownership."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/borrow-of-moved-value/#faq-5","name":"Does the move actually copy the bytes?","acceptedAnswer":{"@type":"Answer","text":"It copies the pointer, length and capacity, which is three machine words. The heap buffer is not touched. The move is about who is responsible for freeing it, not about the cost of the assignment."}}]}]}</script>
+</body>
+</html>
