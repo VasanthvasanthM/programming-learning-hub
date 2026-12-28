@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rust error: cannot move out of borrowed content (E0507) · Learn Hub</title>
+    <meta name="description" content="Why a reference cannot give its value away, the three places E0507 hides, and which of borrow, clone, take or consume is the right fix each time." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Rust error: cannot move out of borrowed content (E0507)" />
+    <meta property="og:description" content="Why a reference cannot give its value away, the three places E0507 hides, and which of borrow, clone, take or consume is the right fix each time." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--error">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">29 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li><li><a href="/rust/modules/" data-lesson="/rust/modules/">Modules and privacy</a></li><li><a href="/rust/cargo/" data-lesson="/rust/cargo/">Cargo and Cargo.toml</a></li><li><a href="/rust/testing/" data-lesson="/rust/testing/">Testing</a></li><li><a href="/rust/concurrency/" data-lesson="/rust/concurrency/">Concurrency</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span>Errors</span><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Rust error: cannot move out of borrowed content (E0507)</span></nav><h1 class="h1--mono">Rust error: cannot move out of borrowed content (E0507)</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>The code tried to move a value out of something it had only borrowed. A reference is a loan, so taking the value would leave the owner holding a hole. Either lend it instead of moving, clone it when an owned copy is genuinely needed, or swap a replacement into its place with take.</p></div>
+<div class="prose"><p>The code tried to give away something it had only <strong>borrowed</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">// expect: E0507
+struct Config {
+    name: String,
+    replicas: u32,
+}
+
+impl Config {
+    // &amp;self is a LOAN. This tries to give the name away.
+    fn name(&amp;self) -&gt; String {
+        self.name
+    }
+}
+
+fn main() {
+    let config = Config {
+        name: String::from(&quot;api&quot;),
+        replicas: 3,
+    };
+
+    println!(&quot;{} x{}&quot;, config.name(), config.replicas);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0507]: cannot move out of `self.name` which is behind a shared reference
+  --&gt; main.rs:10:9
+   |
+10 |         self.name
+   |         ^^^^^^^^^ move occurs because `self.name` has type `String`, which does not implement the `Copy` trait
+   |
+help: consider cloning the value if the performance cost is acceptable
+   |
+10 |         self.name.clone()
+   |                  ++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0507`.</pre></div>
+<h2 id="what-the-error-means">What the error means</h2>
+<p><code>&amp;self</code> is a loan. The caller still owns the <code>Config</code>, and expects to get it
+back intact.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">before      config ──► name ──► [ &quot;api&quot; ]
+                       replicas  3
+
+if the move were allowed:
+
+after       config ──► name ──► ???        the caller still has `config`
+                       replicas  3         and its `name` field is gone</code></pre></figure>
+<p>A <code>String</code> is three words pointing at a heap buffer. Moving it out would hand
+those words to the caller <strong>and</strong> leave them in the struct, which is exactly the
+double-free the ownership rules exist to prevent. So the compiler refuses
+instead of choosing for you.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The error is not about <code>String</code> being expensive. It is about <code>String</code> not being
+<code>Copy</code>. An <code>i32</code> field in the same position compiles, because copying it leaves
+the original untouched.</p>
+</div>
+<h2 id="fix-1-lend-it-clone-it-or-consume-it">Fix 1 · lend it, clone it, or consume it</h2>
+<p>Three answers, and the first one is right most of the time.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Config</span> {
+    name: <span class="hljs-type">String</span>,
+    replicas: <span class="hljs-type">u32</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Config</span> {
+    <span class="hljs-comment">// Lend it. Costs nothing, and the caller can still read it.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">name</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-type">str</span> {
+        &amp;<span class="hljs-keyword">self</span>.name
+    }
+
+    <span class="hljs-comment">// Copy it out, when the caller genuinely needs an owned String.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">name_owned</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-keyword">self</span>.name.<span class="hljs-title function_ invoke__">clone</span>()
+    }
+
+    <span class="hljs-comment">// Take the whole value. `self`, not `&amp;self`, so nothing is borrowed.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">into_name</span>(<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-keyword">self</span>.name
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">config</span> = Config {
+        name: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>),
+        replicas: <span class="hljs-number">3</span>,
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} x{}&quot;</span>, config.<span class="hljs-title function_ invoke__">name</span>(), config.replicas);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, config.<span class="hljs-title function_ invoke__">name_owned</span>());
+
+    <span class="hljs-comment">// This consumes `config`, so it goes last.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, config.<span class="hljs-title function_ invoke__">into_name</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>api x3
+api
+api</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Signature</th>
+<th>Gives the caller</th>
+<th>Costs</th>
+<th>Use when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fn name(&amp;self) -&gt; &amp;str</code></td>
+<td>a borrowed view</td>
+<td>nothing</td>
+<td>the caller only reads — almost always</td>
+</tr>
+<tr>
+<td><code>fn name_owned(&amp;self) -&gt; String</code></td>
+<td>an owned copy</td>
+<td>one allocation</td>
+<td>the value must outlive the borrow</td>
+</tr>
+<tr>
+<td><code>fn into_name(self) -&gt; String</code></td>
+<td>the original value</td>
+<td>the whole <code>Config</code></td>
+<td>the struct is finished with</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The compiler's own <code>help:</code> line suggests <code>.clone()</code>, because that is the fix it
+can prove correct without reading your intent. It is not usually the best one.
+Try changing the return type to <code>&amp;str</code> first.</p>
+</div>
+<h2 id="it-hides-in-an-index">It hides in an index</h2>
+<p>Same error, and it rarely looks like a move.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">// expect: E0507
+fn main() {
+    let services = vec![String::from(&quot;api&quot;), String::from(&quot;web&quot;)];
+
+    // Indexing gives you the value, and String cannot be copied out.
+    let first = services[0];
+
+    println!(&quot;{first}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0507]: cannot move out of index of `Vec&lt;String&gt;`
+ --&gt; main.rs:6:17
+  |
+6 |     let first = services[0];
+  |                 ^^^^^^^^^^^ move occurs because value has type `String`, which does not implement the `Copy` trait
+  |
+help: consider borrowing here
+  |
+6 |     let first = &amp;services[0];
+  |                 +
+help: consider cloning the value if the performance cost is acceptable
+  |
+6 |     let first = services[0].clone();
+  |                            ++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0507`.</pre></div>
+<p><code>services[0]</code> is the <code>String</code> itself, not a reference to it. The <code>Vec</code> still
+owns that slot, so the value cannot leave.</p>
+<p>Four ways out, depending on what you actually wanted:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">services</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>), <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>)];
+
+    <span class="hljs-comment">// 1. Borrow it. Nothing is moved and the Vec is untouched.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">first</span>: &amp;<span class="hljs-type">String</span> = &amp;services[<span class="hljs-number">0</span>];
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;borrowed: {first}&quot;</span>);
+
+    <span class="hljs-comment">// 2. Clone it, when an owned copy is genuinely needed.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">owned</span>: <span class="hljs-type">String</span> = services[<span class="hljs-number">0</span>].<span class="hljs-title function_ invoke__">clone</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;cloned:   {owned}&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;still here: {services:?}&quot;</span>);
+
+    <span class="hljs-comment">// 3. Remove it, when you want it OUT of the Vec.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">services</span> = services;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">taken</span> = services.<span class="hljs-title function_ invoke__">remove</span>(<span class="hljs-number">0</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;removed:  {taken}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;left:     {services:?}&quot;</span>);
+
+    <span class="hljs-comment">// 4. Consume the whole Vec, when nothing else needs it.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">all</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">String</span>&gt; = <span class="hljs-built_in">vec!</span>[<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;worker&quot;</span>), <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;cron&quot;</span>)];
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">service</span> <span class="hljs-keyword">in</span> all.<span class="hljs-title function_ invoke__">into_iter</span>() {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;consumed: {service}&quot;</span>);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>borrowed: api
+cloned:   api
+still here: [&quot;api&quot;, &quot;web&quot;]
+removed:  api
+left:     [&quot;web&quot;]
+consumed: worker
+consumed: cron</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What you want</th>
+<th>Write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>to read it</td>
+<td><code>&amp;services[0]</code>, or <code>services.get(0)</code> for an <code>Option</code></td>
+</tr>
+<tr>
+<td>an owned copy, keeping the original</td>
+<td><code>services[0].clone()</code></td>
+</tr>
+<tr>
+<td>it out, keeping the rest</td>
+<td><code>services.remove(0)</code>, or <code>swap_remove</code> if order does not matter</td>
+</tr>
+<tr>
+<td>every element, owned</td>
+<td><code>for s in services</code> — that is <code>into_iter()</code></td>
+</tr>
+<tr>
+<td>every element, borrowed</td>
+<td><code>for s in &amp;services</code> — that is <code>iter()</code></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>for service in services</code> consumes the <code>Vec</code>. <code>for service in &amp;services</code>
+borrows it. One character decides whether the collection still exists
+afterwards, and E0507's sibling E0382 is what you get for using it after.</p>
+</div>
+<h2 id="it-hides-in-a-method-that-takes-self">It hides in a method that takes self</h2>
+<p>The third form, and the one where the compiler's suggestions are incomplete.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">// expect: E0507
+struct Session {
+    token: Option&lt;String&gt;,
+}
+
+impl Session {
+    // &amp;mut self can CHANGE the field, but unwrap() consumes the Option.
+    fn consume_token(&amp;mut self) -&gt; String {
+        self.token.unwrap()
+    }
+}
+
+fn main() {
+    let mut session = Session {
+        token: Some(String::from(&quot;abc123&quot;)),
+    };
+
+    println!(&quot;{}&quot;, session.consume_token());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0507]: cannot move out of `self.token` which is behind a mutable reference
+ --&gt; main.rs:9:9
+  |
+9 |         self.token.unwrap()
+  |         ^^^^^^^^^^ -------- `self.token` moved due to this method call
+  |         |
+  |         move occurs because `self.token` has type `Option&lt;String&gt;`, which does not implement the `Copy` trait
+  |
+note: `std::option::Option::&lt;T&gt;::unwrap` takes ownership of the receiver `self`, which moves `self.token`
+ --&gt; /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core/src/option.rs:613:0
+help: consider calling `.as_ref()` to borrow the value&#39;s contents
+  |
+9 |         self.token.as_ref().unwrap()
+  |                   +++++++++
+help: consider calling `.as_mut()` to mutably borrow the value&#39;s contents
+  |
+9 |         self.token.as_mut().unwrap()
+  |                   +++++++++
+help: consider cloning the value if the performance cost is acceptable
+  |
+9 |         self.token.clone().unwrap()
+  |                   ++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0507`.</pre></div>
+<p>Read the <code>note:</code>. <code>Option::unwrap</code> <strong>takes ownership of the receiver</strong>, so
+calling it on a field behind <code>&amp;mut self</code> tries to move that field out.</p>
+<p>The compiler offers <code>as_ref()</code>, <code>as_mut()</code> and <code>clone()</code>. For a token you mean
+to consume once, none of those is what you want — and the right answer,
+<code>take()</code>, is not suggested.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">Session</span> {
+    token: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">String</span>&gt;,
+    retries: <span class="hljs-type">u32</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Session</span> {
+    <span class="hljs-comment">// take() swaps in None and hands you what was there. No clone, no error.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">consume_token</span>(&amp;<span class="hljs-keyword">mut</span> <span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;<span class="hljs-type">String</span>&gt; {
+        <span class="hljs-keyword">self</span>.token.<span class="hljs-title function_ invoke__">take</span>()
+    }
+
+    <span class="hljs-comment">// mem::take leaves the field&#x27;s Default in place. Works for any Default type.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">reset_retries</span>(&amp;<span class="hljs-keyword">mut</span> <span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">u32</span> {
+        std::mem::<span class="hljs-title function_ invoke__">take</span>(&amp;<span class="hljs-keyword">mut</span> <span class="hljs-keyword">self</span>.retries)
+    }
+
+    <span class="hljs-comment">// Read without taking.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">token</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;&amp;<span class="hljs-type">str</span>&gt; {
+        <span class="hljs-keyword">self</span>.token.<span class="hljs-title function_ invoke__">as_deref</span>()
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">session</span> = Session {
+        token: <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;abc123&quot;</span>)),
+        retries: <span class="hljs-number">4</span>,
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;peek:    {:?}&quot;</span>, session.<span class="hljs-title function_ invoke__">token</span>());
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;retries: {}&quot;</span>, session.<span class="hljs-title function_ invoke__">reset_retries</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;taken:   {:?}&quot;</span>, session.<span class="hljs-title function_ invoke__">consume_token</span>());
+
+    <span class="hljs-comment">// The field is None now, and the struct is still perfectly valid.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;peek:    {:?}&quot;</span>, session.<span class="hljs-title function_ invoke__">token</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;again:   {:?}&quot;</span>, session.<span class="hljs-title function_ invoke__">consume_token</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;retries: {}&quot;</span>, session.retries);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>peek:    Some(&quot;abc123&quot;)
+retries: 4
+taken:   Some(&quot;abc123&quot;)
+peek:    None
+again:   None
+retries: 0</pre></div>
+<p><code>take()</code> is the move the compiler will allow, because it puts something back.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">unwrap()        read the value out, leave a hole      REJECTED
+take()          read the value out, leave None        fine
+mem::take()     read the value out, leave Default     fine
+mem::replace()  read the value out, leave what you give it   fine</code></pre></figure>
+<p>That is the whole principle. A <code>&amp;mut</code> reference may change what it points at,
+so swapping is allowed. What it may not do is leave nothing there at all.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Method</th>
+<th>Leaves behind</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Option::take()</code></td>
+<td><code>None</code></td>
+<td>an <code>Option</code> field consumed once</td>
+</tr>
+<tr>
+<td><code>std::mem::take(&amp;mut x)</code></td>
+<td><code>T::default()</code></td>
+<td>any field whose type has a <code>Default</code></td>
+</tr>
+<tr>
+<td><code>std::mem::replace(&amp;mut x, v)</code></td>
+<td><code>v</code></td>
+<td>when the replacement is not the default</td>
+</tr>
+<tr>
+<td><code>Option::as_deref()</code></td>
+<td>nothing — it borrows</td>
+<td>reading an <code>Option&lt;String&gt;</code> as <code>Option&lt;&amp;str&gt;</code></td>
+</tr>
+<tr>
+<td><code>.clone()</code></td>
+<td>the original</td>
+<td>when you need both copies</td>
+</tr>
+</tbody>
+</table></div><h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Returning <code>String</code> from a <code>&amp;self</code> getter</td>
+<td>E0507 on the field</td>
+<td>return <code>&amp;str</code></td>
+</tr>
+<tr>
+<td>Reaching for <code>.clone()</code> first</td>
+<td>compiles, and allocates on every call</td>
+<td>change the return type to a reference</td>
+</tr>
+<tr>
+<td><code>vec[0]</code> where the element is not <code>Copy</code></td>
+<td>E0507 on the index</td>
+<td><code>&amp;vec[0]</code>, or <code>remove</code>, or <code>into_iter</code></td>
+</tr>
+<tr>
+<td><code>self.field.unwrap()</code> behind <code>&amp;mut self</code></td>
+<td>E0507 — <code>unwrap</code> consumes</td>
+<td><code>self.field.take()</code></td>
+</tr>
+<tr>
+<td><code>for x in collection</code> when the collection is needed later</td>
+<td>it is consumed; the next use is E0382</td>
+<td><code>for x in &amp;collection</code></td>
+</tr>
+<tr>
+<td>Matching a reference and binding by value</td>
+<td>E0507 in the arm</td>
+<td>bind by reference, or match on <code>&amp;value</code></td>
+</tr>
+<tr>
+<td>Assuming the error is about cost</td>
+<td>it is about <code>Copy</code>, not about size</td>
+<td>an <code>i32</code> in the same place compiles</td>
+</tr>
+<tr>
+<td>Adding <code>.clone()</code> inside a hot loop to silence it</td>
+<td>an allocation per iteration</td>
+<td>borrow, or restructure so ownership moves once</td>
+</tr>
+</tbody>
+</table></div><h2 id="the-compiler-s-own-explanation">The compiler's own explanation</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust-explain</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-explain">rustc --explain E0507</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>A borrowed value was moved out.
+
+Erroneous code example:
+
+    use std::cell::RefCell;
+
+    struct TheDarkKnight;
+
+    impl TheDarkKnight {
+        fn nothing_is_true(self) {}
+    }
+
+    fn main() {
+        let x = RefCell::new(TheDarkKnight);
+
+        x.borrow().nothing_is_true(); // error: cannot move out of borrowed content
+    }
+
+Here, the `nothing_is_true` method takes the ownership of `self`. However,
+`self` cannot be moved because `.borrow()` only provides an `&amp;TheDarkKnight`,
+which is a borrow of the content owned by the `RefCell`. To fix this error,
+you have three choices:
+
+* Try to avoid moving the variable.
+* Somehow reclaim the ownership.
+* Implement the `Copy` trait on the type.
+
+This can also happen when using a type implementing `Fn` or `FnMut`, as neither
+allows moving out of them (they usually represent closures which can be called
+more than once). Much of the text following applies equally well to non-`FnOnce`
+closure bodies.
+
+Examples:
+
+    use std::cell::RefCell;
+
+    struct TheDarkKnight;
+
+    impl TheDarkKnight {
+        fn nothing_is_true(&amp;self) {} // First case, we don&#39;t take ownership
+    }
+
+    fn main() {
+        let x = RefCell::new(TheDarkKnight);
+
+        x.borrow().nothing_is_true(); // ok!
+    }
+
+Or:
+
+    use std::cell::RefCell;
+
+    struct TheDarkKnight;
+
+    impl TheDarkKnight {
+        fn nothing_is_true(self) {}
+    }
+
+    fn main() {
+        let x = RefCell::new(TheDarkKnight);
+        let x = x.into_inner(); // we get back ownership
+
+        x.nothing_is_true(); // ok!
+    }
+
+Or:
+
+    use std::cell::RefCell;
+
+    #[derive(Clone, Copy)] // we implement the Copy trait
+    struct TheDarkKnight;
+
+    impl TheDarkKnight {
+        fn nothing_is_true(self) {}
+    }
+
+    fn main() {
+        let x = RefCell::new(TheDarkKnight);
+
+        x.borrow().nothing_is_true(); // ok!
+    }
+
+Moving a member out of a mutably borrowed struct will also cause E0507 error:
+
+    struct TheDarkKnight;
+
+    impl TheDarkKnight {
+        fn nothing_is_true(self) {}
+    }
+
+    struct Batcave {
+        knight: TheDarkKnight
+    }
+
+    fn main() {
+        let mut cave = Batcave {
+            knight: TheDarkKnight
+        };
+        let borrowed = &amp;mut cave;
+
+        borrowed.knight.nothing_is_true(); // E0507
+    }
+
+It is fine only if you put something back. `mem::replace` can be used for that:
+
+    use std::mem;
+
+    let mut cave = Batcave {
+        knight: TheDarkKnight
+    };
+    let borrowed = &amp;mut cave;
+
+    mem::replace(&amp;mut borrowed.knight, TheDarkKnight).nothing_is_true(); // ok!
+
+For more information on Rust&#39;s ownership system, take a look at the
+[References &amp; Borrowing][references-and-borrowing] section of the Book.
+
+[references-and-borrowing]: https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html</pre></div>
+</div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why is cloning not the default fix?</summary><p>Because most of the time nothing needed an owned value at all. Returning a string slice costs nothing and lets the caller read it. Reach for clone only when the value must outlive the borrow.</p></details><details class="faq__item"><summary>Why does indexing a vector of strings fail when a vector of numbers works?</summary><p>Because integers are Copy and String is not. Indexing produces the value itself, so a Copy type is duplicated and anything else would have to be moved out of a collection that still owns it.</p></details><details class="faq__item"><summary>What does take actually do?</summary><p>It swaps a replacement into the field and hands you what was there. For an Option that replacement is None, and for anything implementing Default it is that default. The struct stays valid throughout.</p></details><details class="faq__item"><summary>Why does the compiler suggest as_ref on an Option?</summary><p>Because unwrap consumes the Option. Calling as_ref first turns a borrowed Option of String into an Option of a borrowed String, so unwrap then consumes only the temporary wrapper.</p></details><details class="faq__item"><summary>Is E0507 the same as E0505 or E0382?</summary><p>No. E0382 is using a value after moving it away, E0505 is moving a value while it is borrowed, and E0507 is moving out of a borrow you never owned. The third never had the right to move at all.</p></details></section>
+<section class="related"><h2 id="related">Errors people hit right after this one</h2><div class="chips"><a class="chip" href="/rust/errors/borrow-of-moved-value/">Rust error: borrow of moved value (E0382)</a><a class="chip" href="/rust/errors/cannot-return-reference-to-local-variable/">Rust error: cannot return reference to local (E0515)</a><a class="chip" href="/rust/errors/cannot-borrow-as-mutable/">Rust error: cannot borrow as mutable (E0502)</a></div></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Rust%20error%3A%20cannot%20move%20out%20of%20borrowed%20content%20(E0507)">Report an error on this page</a></div></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#what-the-error-means">What the error means</a><a class="toc__link" href="#fix-1-lend-it-clone-it-or-consume-it">Fix 1 · lend it, clone it, or consume it</a><a class="toc__link" href="#it-hides-in-an-index">It hides in an index</a><a class="toc__link" href="#it-hides-in-a-method-that-takes-self">It hides in a method that takes self</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#the-compiler-s-own-explanation">The compiler&#39;s own explanation</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Rust error: cannot move out of borrowed content (E0507)"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#webpage","url":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/","name":"Rust error: cannot move out of borrowed content (E0507)","description":"Why a reference cannot give its value away, the three places E0507 hides, and which of borrow, clone, take or consume is the right fix each time.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Errors","item":"https://programming-learning-hub.pages.dev/rust/errors/"},{"@type":"ListItem","position":4,"name":"Rust error: cannot move out of borrowed content (E0507)","item":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#faq-1","name":"Why is cloning not the default fix?","acceptedAnswer":{"@type":"Answer","text":"Because most of the time nothing needed an owned value at all. Returning a string slice costs nothing and lets the caller read it. Reach for clone only when the value must outlive the borrow."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#faq-2","name":"Why does indexing a vector of strings fail when a vector of numbers works?","acceptedAnswer":{"@type":"Answer","text":"Because integers are Copy and String is not. Indexing produces the value itself, so a Copy type is duplicated and anything else would have to be moved out of a collection that still owns it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#faq-3","name":"What does take actually do?","acceptedAnswer":{"@type":"Answer","text":"It swaps a replacement into the field and hands you what was there. For an Option that replacement is None, and for anything implementing Default it is that default. The struct stays valid throughout."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#faq-4","name":"Why does the compiler suggest as_ref on an Option?","acceptedAnswer":{"@type":"Answer","text":"Because unwrap consumes the Option. Calling as_ref first turns a borrowed Option of String into an Option of a borrowed String, so unwrap then consumes only the temporary wrapper."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/errors/cannot-move-out-of-borrowed-content/#faq-5","name":"Is E0507 the same as E0505 or E0382?","acceptedAnswer":{"@type":"Answer","text":"No. E0382 is using a value after moving it away, E0505 is moving a value while it is borrowed, and E0507 is moving out of a borrow you never owned. The third never had the right to move at all."}}]}]}</script>
+</body>
+</html>
