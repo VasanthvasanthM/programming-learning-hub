@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Testing · Learn Hub</title>
+    <meta name="description" content="Where tests live, what a failing assertion actually prints, why integration tests see only your public API, and the single protocol every Rust test obeys." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/testing/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Testing" />
+    <meta property="og:description" content="Where tests live, what a failing assertion actually prints, why integration tests see only your public API, and the single protocol every Rust test obeys." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/testing/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">28 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li><li><a href="/rust/modules/" data-lesson="/rust/modules/">Modules and privacy</a></li><li><a href="/rust/cargo/" data-lesson="/rust/cargo/">Cargo and Cargo.toml</a></li><li class="is-current"><a href="/rust/testing/" data-lesson="/rust/testing/">Testing</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Testing</span></nav><h1>Testing</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A unit test is a function marked with the test attribute, usually in a cfg(test) module beside the code it checks. A test passes by returning and fails by panicking, which is the entire protocol. Integration tests live in a tests directory and can only reach the public API.</p></div>
+<div class="prose"><p>A test is a function marked <code>#[test]</code>. It lives beside the code it checks, in a
+module the release build never compiles.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">/// Parse a replica count, rejecting zero.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">parse_replicas</span>(<span class="hljs-keyword">raw</span>: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u32</span>&gt; {
+    <span class="hljs-keyword">match</span> <span class="hljs-keyword">raw</span>.parse::&lt;<span class="hljs-type">u32</span>&gt;() {
+        <span class="hljs-title function_ invoke__">Ok</span>(<span class="hljs-number">0</span>) =&gt; <span class="hljs-literal">None</span>,
+        <span class="hljs-title function_ invoke__">Ok</span>(count) =&gt; <span class="hljs-title function_ invoke__">Some</span>(count),
+        <span class="hljs-title function_ invoke__">Err</span>(_) =&gt; <span class="hljs-literal">None</span>,
+    }
+}
+
+<span class="hljs-meta">#[cfg(test)]</span>
+<span class="hljs-keyword">mod</span> tests {
+    <span class="hljs-comment">// Brings the parent module&#x27;s items into scope, private ones included.</span>
+    <span class="hljs-keyword">use</span> super::*;
+
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">parses_a_number</span>() {
+        <span class="hljs-built_in">assert_eq!</span>(<span class="hljs-title function_ invoke__">parse_replicas</span>(<span class="hljs-string">&quot;3&quot;</span>), <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-number">3</span>));
+    }
+
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">rejects_zero</span>() {
+        <span class="hljs-built_in">assert_eq!</span>(<span class="hljs-title function_ invoke__">parse_replicas</span>(<span class="hljs-string">&quot;0&quot;</span>), <span class="hljs-literal">None</span>);
+    }
+
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">rejects_words</span>() {
+        <span class="hljs-built_in">assert!</span>(<span class="hljs-title function_ invoke__">parse_replicas</span>(<span class="hljs-string">&quot;three&quot;</span>).<span class="hljs-title function_ invoke__">is_none</span>());
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">parse_replicas</span>(<span class="hljs-string">&quot;3&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">parse_replicas</span>(<span class="hljs-string">&quot;0&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">parse_replicas</span>(<span class="hljs-string">&quot;three&quot;</span>));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Some(3)
+None
+None</pre></div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><strong>What ran here was <code>main</code>.</strong> Examples on this site are compiled with <code>rustc</code>
+rather than with the test harness, so the <code>#[cfg(test)]</code> module above was
+compiled out and the three lines of output came from <code>main</code> exercising the same
+three cases. The failure report further down is captured for real — and a
+failing assertion is a panic, which is exactly what the harness shows you.</p>
+</div>
+<p>On this page you will learn:</p>
+<ul>
+<li>the one protocol that makes a test pass or fail</li>
+<li>what a failing assertion prints, and why that is the whole design</li>
+<li>where unit tests and integration tests go, and what each can reach</li>
+<li>the four attributes worth knowing beyond <code>#[test]</code></li>
+</ul>
+<h2 id="the-shape">The shape</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[cfg(test)]</span>           <span class="hljs-comment">// only compiled when building the test harness</span>
+<span class="hljs-keyword">mod</span> tests {
+    <span class="hljs-keyword">use</span> super::*;      <span class="hljs-comment">// the module under test, private items included</span>
+
+    <span class="hljs-meta">#[test]</span>            <span class="hljs-comment">// this function is a test</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">name_says_what_it_checks</span>() {
+        <span class="hljs-built_in">assert_eq!</span>(actual, expected);
+    }
+}</code></pre></figure>
+<p><code>cfg(test)</code> keeps it out of your binary. <code>super::*</code> gets you the private items.</p>
+</div>
+<h2 id="a-test-fails-by-panicking">A test fails by panicking</h2>
+<p>That is the entire protocol. Every assertion macro is a panic with a good
+message attached.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">parse_replicas</span>(<span class="hljs-keyword">raw</span>: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u32</span>&gt; {
+    <span class="hljs-keyword">match</span> <span class="hljs-keyword">raw</span>.parse::&lt;<span class="hljs-type">u32</span>&gt;() {
+        <span class="hljs-title function_ invoke__">Ok</span>(<span class="hljs-number">0</span>) =&gt; <span class="hljs-literal">None</span>,
+        <span class="hljs-title function_ invoke__">Ok</span>(count) =&gt; <span class="hljs-title function_ invoke__">Some</span>(count),
+        <span class="hljs-title function_ invoke__">Err</span>(_) =&gt; <span class="hljs-literal">None</span>,
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// Passing assertions print nothing at all.</span>
+    <span class="hljs-built_in">assert_eq!</span>(<span class="hljs-title function_ invoke__">parse_replicas</span>(<span class="hljs-string">&quot;3&quot;</span>), <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-number">3</span>));
+    <span class="hljs-built_in">assert!</span>(<span class="hljs-title function_ invoke__">parse_replicas</span>(<span class="hljs-string">&quot;0&quot;</span>).<span class="hljs-title function_ invoke__">is_none</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;two assertions passed, silently&quot;</span>);
+
+    <span class="hljs-comment">// This assertion expects the wrong thing, so that the failure report</span>
+    <span class="hljs-comment">// itself can be shown. The function is behaving correctly.</span>
+    <span class="hljs-built_in">assert_eq!</span>(<span class="hljs-title function_ invoke__">parse_replicas</span>(<span class="hljs-string">&quot;three&quot;</span>), <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-number">3</span>), <span class="hljs-string">&quot;input was {:?}&quot;</span>, <span class="hljs-string">&quot;three&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>two assertions passed, silently
+
+thread &#39;main&#39; (&lt;tid&gt;) panicked at main.rs:17:5:
+assertion `left == right` failed: input was &quot;three&quot;
+  left: None
+ right: Some(3)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[exit status 101]</pre></div>
+<p>That block is what you see inside a failing test, verbatim. Three parts are
+worth naming:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Line</th>
+<th>What it gives you</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>panicked at main.rs:17:5</code></td>
+<td>the exact assertion, by file, line and column</td>
+</tr>
+<tr>
+<td><code>assertion ... failed: input was &quot;three&quot;</code></td>
+<td>your own message, formatted</td>
+</tr>
+<tr>
+<td><code>left: None</code> / <code>right: Some(3)</code></td>
+<td>both values, so you need no debugger</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>assert_eq!</code> over <code>assert!(a == b)</code>, always. The first prints both values; the
+second prints only that something was false. The cost is identical.</p>
+</div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Macro</th>
+<th>Use for</th>
+<th>On failure prints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>assert!(cond)</code></td>
+<td>a boolean condition</td>
+<td>the condition's source text</td>
+</tr>
+<tr>
+<td><code>assert_eq!(a, b)</code></td>
+<td>equality</td>
+<td><code>left</code> and <code>right</code>, both <code>Debug</code>-formatted</td>
+</tr>
+<tr>
+<td><code>assert_ne!(a, b)</code></td>
+<td>inequality</td>
+<td>both values</td>
+</tr>
+<tr>
+<td><code>panic!(&quot;...&quot;)</code></td>
+<td>an unreachable branch</td>
+<td>your message</td>
+</tr>
+<tr>
+<td><code>unreachable!()</code></td>
+<td>a branch the types allow but logic forbids</td>
+<td>a standard message</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Both values must implement <code>Debug</code> for <code>assert_eq!</code> to print them, which is one
+more reason to put <code>#[derive(Debug)]</code> on every type you write.</p>
+</div>
+<h2 id="beyond-test">Beyond <code>#[test]</code></h2>
+<p>Four attributes cover almost everything.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug, PartialEq)]</span>
+<span class="hljs-keyword">enum</span> <span class="hljs-title class_">Status</span> {
+    Green,
+    <span class="hljs-title function_ invoke__">Failing</span>(<span class="hljs-type">u32</span>),
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">status_for</span>(code: <span class="hljs-type">u32</span>) <span class="hljs-punctuation">-&gt;</span> Status {
+    <span class="hljs-keyword">if</span> code == <span class="hljs-number">0</span> { Status::Green } <span class="hljs-keyword">else</span> { Status::<span class="hljs-title function_ invoke__">Failing</span>(code) }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">exit_code</span>(status: &amp;Status) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">u32</span> {
+    <span class="hljs-keyword">match</span> status {
+        Status::Green =&gt; <span class="hljs-number">0</span>,
+        Status::<span class="hljs-title function_ invoke__">Failing</span>(code) =&gt; *code,
+    }
+}
+
+<span class="hljs-meta">#[cfg(test)]</span>
+<span class="hljs-keyword">mod</span> tests {
+    <span class="hljs-keyword">use</span> super::*;
+
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">green_for_zero</span>() {
+        <span class="hljs-built_in">assert_eq!</span>(<span class="hljs-title function_ invoke__">status_for</span>(<span class="hljs-number">0</span>), Status::Green);
+    }
+
+    <span class="hljs-comment">// The test body returns a Result, so `?` works inside it.</span>
+    <span class="hljs-comment">// Returning Err fails the test; no assertion is needed.</span>
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">parses_a_code</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;(), std::num::ParseIntError&gt; {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">code</span>: <span class="hljs-type">u32</span> = <span class="hljs-string">&quot;101&quot;</span>.<span class="hljs-title function_ invoke__">parse</span>()?;
+        <span class="hljs-built_in">assert_eq!</span>(<span class="hljs-title function_ invoke__">status_for</span>(code), Status::<span class="hljs-title function_ invoke__">Failing</span>(<span class="hljs-number">101</span>));
+        <span class="hljs-title function_ invoke__">Ok</span>(())
+    }
+
+    <span class="hljs-comment">// Passes only if the body panics. The string must appear in the message.</span>
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-meta">#[should_panic(expected = <span class="hljs-string">&quot;no status for&quot;</span>)]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">rejects_an_unknown_code</span>() {
+        <span class="hljs-built_in">panic!</span>(<span class="hljs-string">&quot;no status for 999&quot;</span>);
+    }
+
+    <span class="hljs-comment">// Compiled, but skipped unless asked for with --ignored.</span>
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-meta">#[ignore = <span class="hljs-string">&quot;takes about a minute&quot;</span>]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">full_sweep</span>() {
+        <span class="hljs-keyword">for</span> <span class="hljs-variable">code</span> <span class="hljs-keyword">in</span> <span class="hljs-number">0</span>..<span class="hljs-number">1_000_000</span> {
+            <span class="hljs-keyword">let</span> <span class="hljs-variable">_</span> = <span class="hljs-title function_ invoke__">exit_code</span>(&amp;<span class="hljs-title function_ invoke__">status_for</span>(code));
+        }
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">status_for</span>(<span class="hljs-number">0</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">status_for</span>(<span class="hljs-number">101</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;exit code {}&quot;</span>, <span class="hljs-title function_ invoke__">exit_code</span>(&amp;<span class="hljs-title function_ invoke__">status_for</span>(<span class="hljs-number">101</span>)));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Green
+Failing(101)
+exit code 101</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Attribute</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#[test]</code></td>
+<td>the function is a test</td>
+</tr>
+<tr>
+<td><code>#[should_panic(expected = &quot;...&quot;)]</code></td>
+<td>passes only if it panics, with that text in the message</td>
+</tr>
+<tr>
+<td><code>#[ignore = &quot;reason&quot;]</code></td>
+<td>compiled but skipped; run with <code>--ignored</code></td>
+</tr>
+<tr>
+<td><code>-&gt; Result&lt;(), E&gt;</code> on a test</td>
+<td><code>?</code> works inside; <code>Err</code> fails the test</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>#[should_panic]</code> without <code>expected</code> passes on <strong>any</strong> panic, including one from
+a typo in the test itself. Always give it a substring of the real message.</p>
+</div>
+<h2 id="where-tests-live">Where tests live</h2>
+<p>Two places, and the difference is what they can see.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">deployer/
+├── src/
+│   ├── lib.rs          #[cfg(test)] mod tests   -&gt; can reach private items
+│   └── config.rs       #[cfg(test)] mod tests   -&gt; same, for this file
+└── tests/
+    ├── cli.rs          a separate crate         -&gt; public API only
+    └── common/
+        └── mod.rs      shared helpers, NOT a test file</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Unit test</th>
+<th>Integration test</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Lives in</td>
+<td><code>src/</code>, in a <code>#[cfg(test)] mod tests</code></td>
+<td><code>tests/</code>, one file per binary</td>
+</tr>
+<tr>
+<td>Compiled as</td>
+<td>part of your crate</td>
+<td>a separate crate that depends on yours</td>
+</tr>
+<tr>
+<td>Can reach</td>
+<td>everything, private included</td>
+<td>only <code>pub</code> items</td>
+</tr>
+<tr>
+<td>Tests</td>
+<td>one function or one module</td>
+<td>the crate as a user sees it</td>
+</tr>
+<tr>
+<td>Needs</td>
+<td>nothing</td>
+<td><code>use deployer::...</code>, like any other user</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>A subdirectory inside <code>tests/</code> is not run as a test. That is deliberate, and it
+is how shared helpers are kept out of the test list — <code>tests/common/mod.rs</code>
+holds setup code, and each test file says <code>mod common;</code> to use it.</p>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">cargo <span class="hljs-built_in">test</span>                       <span class="hljs-comment"># unit, integration and doc tests</span>
+cargo <span class="hljs-built_in">test</span> rejects               <span class="hljs-comment"># only tests whose name contains &quot;rejects&quot;</span>
+cargo <span class="hljs-built_in">test</span> <span class="hljs-attr">--</span> <span class="hljs-attr">--ignored</span>          <span class="hljs-comment"># only the ignored ones</span>
+cargo <span class="hljs-built_in">test</span> <span class="hljs-attr">--</span> <span class="hljs-attr">--nocapture</span>        <span class="hljs-comment"># show printing from passing tests too</span>
+cargo <span class="hljs-built_in">test</span> <span class="hljs-attr">--</span> <span class="hljs-attr">--test-threads</span>=1   <span class="hljs-comment"># run them one at a time</span>
+cargo <span class="hljs-built_in">test</span> <span class="hljs-attr">--lib</span>                 <span class="hljs-comment"># unit tests only</span>
+cargo <span class="hljs-built_in">test</span> <span class="hljs-attr">--test</span> cli            <span class="hljs-comment"># one integration file</span></code></pre></figure>
+<p>Documentation examples are tests too. A fenced block in a <code>///</code> comment is
+compiled and run by <code>cargo test</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">/// Parse a replica count, rejecting zero.
+///
+/// ```
+/// assert_eq!(deployer::parse_replicas(&quot;3&quot;), Some(3));
+/// assert_eq!(deployer::parse_replicas(&quot;0&quot;), None);
+/// ```
+pub fn parse_replicas(raw: &amp;str) -&gt; Option&lt;u32&gt; { /* ... */ }</code></pre></figure>
+<p>That is the feature this whole website is built on the principle of: an example
+in the documentation that cannot go stale, because the build runs it.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>cargo test</code> does not interpret your tests. It asks rustc to build a <strong>second
+binary</strong> with the harness linked in.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">cargo build    rustc              src/lib.rs   -&gt;  your library
+cargo test     rustc --test       src/lib.rs   -&gt;  a TEST BINARY with a main()
+                                                   that knows every #[test] fn</code></pre></figure>
+<p>Everything on this page falls out of that.</p>
+<p><strong>Why <code>cfg(test)</code> costs nothing.</strong> The flag is only set for the second
+invocation. In a normal build the module is not compiled, not type-checked and
+not present — so test-only helpers and dependencies never reach production.</p>
+<p><strong>Why a panic is the failure protocol.</strong> The harness calls each test function
+and catches the unwind. Returning means success; unwinding means failure. No
+reporting API is needed, which is why <code>assert_eq!</code> is an ordinary macro and why
+<code>should_panic</code> can exist at all.</p>
+<p><strong>Why <code>-&gt; Result</code> tests work.</strong> The harness accepts any return type
+implementing <code>Termination</code>, the same trait that decides what <code>main</code> returning
+<code>Err</code> does. An <code>Err</code> is reported as a failure, which is what lets <code>?</code> be used
+in a test body.</p>
+<p><strong>Why output is hidden until something fails.</strong> The harness replaces stdout per
+test and keeps the captured text. A passing test's text is thrown away so a
+thousand green tests print a thousand nothing; a failing test's is printed under
+its name. <code>--nocapture</code> turns the replacement off.</p>
+<p><strong>Why tests run in parallel.</strong> Each test is a function with no declared
+dependencies, so the harness spawns threads and runs them at once. That is also
+the one thing it cannot check: two tests writing the same file are a data race
+the compiler cannot see, because they never share a value.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Shared thing</th>
+<th>Why it breaks under parallel tests</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A fixed temporary file path</td>
+<td>two tests truncate each other's file</td>
+<td>one temporary directory per test</td>
+</tr>
+<tr>
+<td>An environment variable</td>
+<td>one test's value is read by another</td>
+<td>pass configuration as an argument</td>
+</tr>
+<tr>
+<td>A database or a port</td>
+<td>both bind, one fails</td>
+<td>a unique name or port per test</td>
+</tr>
+<tr>
+<td>A global counter</td>
+<td>the order is not fixed</td>
+<td>assert on content, not on order</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>--test-threads=1</code> makes a flaky suite pass and hides the reason. Use it to
+confirm that parallelism is the cause, then fix the sharing. Leaving it on makes
+every future test slower and keeps the real defect.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>assert!(a == b)</code> instead of <code>assert_eq!(a, b)</code></td>
+<td>the failure says <code>false</code>, not which values</td>
+<td><code>assert_eq!</code>, same cost</td>
+</tr>
+<tr>
+<td><code>#[should_panic]</code> with no <code>expected</code></td>
+<td>a typo in the test also makes it pass</td>
+<td>give it a substring of the message</td>
+</tr>
+<tr>
+<td>Testing private functions from <code>tests/</code></td>
+<td>they are not visible there</td>
+<td>unit tests go beside the code</td>
+</tr>
+<tr>
+<td>Forgetting <code>use super::*;</code></td>
+<td>nothing from the module is in scope</td>
+<td>add it; it is the first line of the module</td>
+</tr>
+<tr>
+<td>Two tests sharing one temporary file</td>
+<td>passes alone, fails in a suite</td>
+<td>a directory per test</td>
+</tr>
+<tr>
+<td><code>--test-threads=1</code> to stop flakiness</td>
+<td>the shared state is still shared</td>
+<td>fix the sharing</td>
+</tr>
+<tr>
+<td><code>println!</code> in a passing test and seeing nothing</td>
+<td>output is captured on purpose</td>
+<td><code>-- --nocapture</code></td>
+</tr>
+<tr>
+<td>A type with no <code>Debug</code> in <code>assert_eq!</code></td>
+<td>it does not compile at all</td>
+<td><code>#[derive(Debug)]</code></td>
+</tr>
+<tr>
+<td>Tests named <code>test_one</code>, <code>test_two</code></td>
+<td>the failure tells you nothing</td>
+<td>name the behaviour: <code>rejects_zero</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Test one function at its edges, with a Result test, a should_panic test and an ignored one.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug, PartialEq)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Plan</span> {
+    replicas: <span class="hljs-type">u32</span>,
+    dry_run: <span class="hljs-type">bool</span>,
+}
+
+<span class="hljs-comment">/// Build a deploy plan. Zero replicas is a dry run, not an error.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">plan</span>(<span class="hljs-keyword">raw</span>: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;Plan, <span class="hljs-type">String</span>&gt; {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">replicas</span>: <span class="hljs-type">u32</span> = <span class="hljs-keyword">raw</span>
+        .<span class="hljs-title function_ invoke__">parse</span>()
+        .<span class="hljs-title function_ invoke__">map_err</span>(|_| <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;not a number: {raw}&quot;</span>))?;
+
+    <span class="hljs-keyword">if</span> replicas &gt; <span class="hljs-number">100</span> {
+        <span class="hljs-built_in">panic!</span>(<span class="hljs-string">&quot;refusing to plan {replicas} replicas&quot;</span>);
+    }
+
+    <span class="hljs-title function_ invoke__">Ok</span>(Plan {
+        replicas,
+        dry_run: replicas == <span class="hljs-number">0</span>,
+    })
+}
+
+<span class="hljs-meta">#[cfg(test)]</span>
+<span class="hljs-keyword">mod</span> tests {
+    <span class="hljs-keyword">use</span> super::*;
+
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">parses_a_count</span>() {
+        <span class="hljs-built_in">assert_eq!</span>(<span class="hljs-title function_ invoke__">plan</span>(<span class="hljs-string">&quot;3&quot;</span>), <span class="hljs-title function_ invoke__">Ok</span>(Plan { replicas: <span class="hljs-number">3</span>, dry_run: <span class="hljs-literal">false</span> }));
+    }
+
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">zero_is_a_dry_run</span>() {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">built</span> = <span class="hljs-title function_ invoke__">plan</span>(<span class="hljs-string">&quot;0&quot;</span>).<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;zero is valid&quot;</span>);
+        <span class="hljs-built_in">assert!</span>(built.dry_run, <span class="hljs-string">&quot;zero replicas should be a dry run&quot;</span>);
+        <span class="hljs-built_in">assert_eq!</span>(built.replicas, <span class="hljs-number">0</span>);
+    }
+
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">rejects_words</span>() {
+        <span class="hljs-comment">// The whole Err is asserted, message included.</span>
+        <span class="hljs-built_in">assert_eq!</span>(<span class="hljs-title function_ invoke__">plan</span>(<span class="hljs-string">&quot;three&quot;</span>), <span class="hljs-title function_ invoke__">Err</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;not a number: three&quot;</span>)));
+    }
+
+    <span class="hljs-comment">// `?` inside the test body, because the test returns a Result.</span>
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">round_trips_through_a_string</span>() <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Result</span>&lt;(), <span class="hljs-type">String</span>&gt; {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">built</span> = <span class="hljs-title function_ invoke__">plan</span>(<span class="hljs-string">&quot;7&quot;</span>)?;
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">again</span> = <span class="hljs-title function_ invoke__">plan</span>(&amp;built.replicas.<span class="hljs-title function_ invoke__">to_string</span>())?;
+
+        <span class="hljs-built_in">assert_eq!</span>(built, again);
+        <span class="hljs-title function_ invoke__">Ok</span>(())
+    }
+
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-meta">#[should_panic(expected = <span class="hljs-string">&quot;refusing to plan 101&quot;</span>)]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">refuses_an_absurd_count</span>() {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">_</span> = <span class="hljs-title function_ invoke__">plan</span>(<span class="hljs-string">&quot;101&quot;</span>);
+    }
+
+    <span class="hljs-meta">#[test]</span>
+    <span class="hljs-meta">#[ignore = <span class="hljs-string">&quot;exercises every value up to the limit&quot;</span>]</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">every_valid_count</span>() {
+        <span class="hljs-keyword">for</span> <span class="hljs-variable">n</span> <span class="hljs-keyword">in</span> <span class="hljs-number">0</span>..=<span class="hljs-number">100u32</span> {
+            <span class="hljs-built_in">assert!</span>(<span class="hljs-title function_ invoke__">plan</span>(&amp;n.<span class="hljs-title function_ invoke__">to_string</span>()).<span class="hljs-title function_ invoke__">is_ok</span>());
+        }
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">plan</span>(<span class="hljs-string">&quot;3&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">plan</span>(<span class="hljs-string">&quot;0&quot;</span>));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, <span class="hljs-title function_ invoke__">plan</span>(<span class="hljs-string">&quot;three&quot;</span>));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Ok(Plan { replicas: 3, dry_run: false })
+Ok(Plan { replicas: 0, dry_run: true })
+Err(&quot;not a number: three&quot;)</pre></div>
+<p>Five decisions make this work:</p>
+<ul>
+<li><strong>Each test name says what it checks.</strong> <code>zero_is_a_dry_run</code> tells you what
+broke without opening the file; <code>test_plan_2</code> would not.</li>
+<li><strong><code>rejects_words</code> asserts the whole <code>Err</code>.</strong> Including the message, so a
+reworded error is a visible change rather than a silent one.</li>
+<li><strong>The round-trip test returns <code>Result</code>.</strong> Two <code>?</code> calls and one assertion,
+with no <code>unwrap</code> anywhere.</li>
+<li><strong><code>should_panic</code> names the text.</strong> <code>expected = &quot;refusing to plan 101&quot;</code> means
+a panic from anywhere else in the function fails the test.</li>
+<li><strong>The slow test is <code>#[ignore]</code>d, not deleted.</strong> It still compiles on every
+run, so it cannot rot, and <code>cargo test -- --ignored</code> executes it.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A test is <code>#[test]</code> on a function; it passes by returning and fails by panicking.</li>
+<li><code>#[cfg(test)]</code> means test code is never compiled into a normal build.</li>
+<li><code>use super::*;</code> is what lets a unit test reach the private items it is testing.</li>
+<li><code>assert_eq!</code> prints both values; <code>assert!(a == b)</code> prints neither. Prefer the first.</li>
+<li><code>#[should_panic]</code> needs an <code>expected</code> substring, or a broken test passes.</li>
+<li>A test may return <code>Result</code>, which makes <code>?</code> usable in the body.</li>
+<li>Unit tests live in <code>src/</code> and see everything; integration tests live in <code>tests/</code> and see only <code>pub</code> items.</li>
+<li>Tests run in parallel, so shared files, ports and environment variables are the usual cause of flakiness.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why are unit tests inside the file they test?</summary><p>Because a child module can reach its parent&#39;s private items. A tests module nested in the file can test private functions, which an integration test in the tests directory cannot.</p></details><details class="faq__item"><summary>What makes a test fail?</summary><p>A panic, and nothing else. Every assertion macro panics on failure, so a test that returns normally has passed. That is why a Result-returning test fails by returning Err rather than by asserting.</p></details><details class="faq__item"><summary>Why does my test output appear only when the test fails?</summary><p>Because the harness captures stdout and prints it only for failures, to keep a passing run quiet. Pass the nocapture flag when you want to see printing from tests that pass.</p></details><details class="faq__item"><summary>Do tests run in parallel?</summary><p>Yes, on several threads by default. Two tests that touch the same file or the same environment variable will interfere, so give each one its own temporary directory or run with a single test thread.</p></details><details class="faq__item"><summary>Does test code end up in my release binary?</summary><p>No. The cfg(test) attribute means the module is only compiled when the test harness is being built, so it costs nothing in a normal build and cannot be called from one.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Testing">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/cargo/"><span>← Previous</span><strong>Cargo and Cargo.toml</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-shape">The shape</a><a class="toc__link" href="#a-test-fails-by-panicking">A test fails by panicking</a><a class="toc__link" href="#beyond-test">Beyond `#[test]`</a><a class="toc__link" href="#where-tests-live">Where tests live</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/testing/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Testing"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/testing/#webpage","url":"https://programming-learning-hub.pages.dev/rust/testing/","name":"Testing","description":"Where tests live, what a failing assertion actually prints, why integration tests see only your public API, and the single protocol every Rust test obeys.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/testing/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/testing/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/testing/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/testing/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Testing","item":"https://programming-learning-hub.pages.dev/rust/testing/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/testing/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/testing/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/testing/#faq-1","name":"Why are unit tests inside the file they test?","acceptedAnswer":{"@type":"Answer","text":"Because a child module can reach its parent's private items. A tests module nested in the file can test private functions, which an integration test in the tests directory cannot."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/testing/#faq-2","name":"What makes a test fail?","acceptedAnswer":{"@type":"Answer","text":"A panic, and nothing else. Every assertion macro panics on failure, so a test that returns normally has passed. That is why a Result-returning test fails by returning Err rather than by asserting."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/testing/#faq-3","name":"Why does my test output appear only when the test fails?","acceptedAnswer":{"@type":"Answer","text":"Because the harness captures stdout and prints it only for failures, to keep a passing run quiet. Pass the nocapture flag when you want to see printing from tests that pass."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/testing/#faq-4","name":"Do tests run in parallel?","acceptedAnswer":{"@type":"Answer","text":"Yes, on several threads by default. Two tests that touch the same file or the same environment variable will interfere, so give each one its own temporary directory or run with a single test thread."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/testing/#faq-5","name":"Does test code end up in my release binary?","acceptedAnswer":{"@type":"Answer","text":"No. The cfg(test) attribute means the module is only compiled when the test harness is being built, so it costs nothing in a normal build and cannot be called from one."}}]}]}</script>
+</body>
+</html>
