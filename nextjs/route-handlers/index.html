@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Route handlers · Learn Hub</title>
+    <meta name="description" content="How a route.ts file serves an API endpoint instead of a page, which HTTP methods it exports, and why you rarely need one in an App Router project." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/nextjs/route-handlers/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Route handlers" />
+    <meta property="og:description" content="How a route.ts file serves an API endpoint instead of a page, which HTTP methods it exports, and why you rarely need one in an App Router project." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/nextjs/route-handlers/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/nextjs/" aria-current="page">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/nextjs/">Learn Next.js</a><p class="side__count" data-progress-for="nextjs">22 lessons</p><div class="side__bar"><i data-progress-bar="nextjs"></i></div><h3 class="side__block">A · Routing</h3><ul class="side__list"><li><a href="/nextjs/app-directory-and-pages/" data-lesson="/nextjs/app-directory-and-pages/">The app directory and pages</a></li><li><a href="/nextjs/layouts-and-nesting/" data-lesson="/nextjs/layouts-and-nesting/">Layouts and nesting</a></li><li><a href="/nextjs/dynamic-routes/" data-lesson="/nextjs/dynamic-routes/">Dynamic routes</a></li><li><a href="/nextjs/catch-all-routes/" data-lesson="/nextjs/catch-all-routes/">Catch-all routes</a></li><li><a href="/nextjs/route-groups/" data-lesson="/nextjs/route-groups/">Route groups</a></li><li><a href="/nextjs/linking-and-navigation/" data-lesson="/nextjs/linking-and-navigation/">Linking and navigation</a></li><li><a href="/nextjs/loading-and-streaming/" data-lesson="/nextjs/loading-and-streaming/">loading.tsx and streaming</a></li><li><a href="/nextjs/error-and-not-found/" data-lesson="/nextjs/error-and-not-found/">error.tsx and not-found.tsx</a></li><li class="is-current"><a href="/nextjs/route-handlers/" data-lesson="/nextjs/route-handlers/">Route handlers</a></li></ul><h3 class="side__block">B · Components</h3><ul class="side__list"><li><a href="/nextjs/use-client-boundary/" data-lesson="/nextjs/use-client-boundary/">The &#39;use client&#39; boundary</a></li><li><a href="/nextjs/server-vs-client-components/" data-lesson="/nextjs/server-vs-client-components/">Server and client components</a></li><li><a href="/nextjs/what-crosses-the-boundary/" data-lesson="/nextjs/what-crosses-the-boundary/">What crosses the boundary</a></li><li><a href="/nextjs/composition-patterns/" data-lesson="/nextjs/composition-patterns/">Composition patterns</a></li></ul><h3 class="side__block">C · Data</h3><ul class="side__list"><li><a href="/nextjs/fetching-in-server-components/" data-lesson="/nextjs/fetching-in-server-components/">Fetching in server components</a></li><li><a href="/nextjs/static-and-dynamic-rendering/" data-lesson="/nextjs/static-and-dynamic-rendering/">Static and dynamic rendering</a></li><li><a href="/nextjs/request-deduplication/" data-lesson="/nextjs/request-deduplication/">Request deduplication</a></li><li><a href="/nextjs/search-params/" data-lesson="/nextjs/search-params/">Search params</a></li></ul><h3 class="side__block">D · Mutations</h3><ul class="side__list"><li><a href="/nextjs/server-actions/" data-lesson="/nextjs/server-actions/">Server actions</a></li><li><a href="/nextjs/forms-and-useactionstate/" data-lesson="/nextjs/forms-and-useactionstate/">Forms and useActionState</a></li></ul><h3 class="side__block">E · Production</h3><ul class="side__list"><li><a href="/nextjs/reading-the-build-output/" data-lesson="/nextjs/reading-the-build-output/">Reading the build output</a></li><li><a href="/nextjs/metadata/" data-lesson="/nextjs/metadata/">Metadata</a></li><li><a href="/nextjs/images/" data-lesson="/nextjs/images/">Images</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/nextjs/">Learn Next.js</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Route handlers</span></nav><h1>Route handlers</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Next.js 16.5.3</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A route.ts file turns its folder into an HTTP endpoint instead of a page. Export a function named after each method you support, such as GET or POST, and return a Response. A folder cannot hold both route.ts and page.tsx.</p></div>
+<div class="prose"><p>A <code>route.ts</code> file makes its folder an <strong>HTTP endpoint</strong>, not a page.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">app/api/health/route.ts   -&gt;  GET /api/health</code></pre></figure>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">GET</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">return</span> <span class="hljs-title class_">Response</span>.<span class="hljs-title function_">json</span>({ <span class="hljs-attr">ok</span>: <span class="hljs-literal">true</span> });
+}</code></pre></figure>
+<p>One exported function per method. The name is the method.</p>
+</div>
+<h2 id="example">Example</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/page.tsx
+export default function Home() {
+  return &lt;h1&gt;Home&lt;/h1&gt;;
+}
+
+// file: app/api/health/route.ts
+export async function GET() {
+  return Response.json({ ok: true });
+}
+
+// file: app/api/orders/route.ts
+export async function GET() {
+  return Response.json([{ id: 1 }]);
+}
+
+export async function POST(request: Request) {
+  const body = await request.json();
+  return Response.json({ created: body }, { status: 201 });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+✓ Generating static pages using &lt;workers&gt; workers (5/5) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/health
+└ ƒ /api/orders
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand</pre></div>
+<h3 id="example-explained">Example explained</h3>
+<ul>
+<li>Both endpoints are in the route table beside the page.</li>
+<li>They are marked <code>ƒ</code>, so they run per request.</li>
+<li><code>/api/orders</code> exports two methods and appears <strong>once</strong>. The table lists URLs.</li>
+<li><code>request</code> is a standard <code>Request</code>. There is no custom req/res object.</li>
+</ul>
+<p>On this page you will learn:</p>
+<ul>
+<li>how a filename becomes an endpoint</li>
+<li>which method names Next looks for</li>
+<li>how to read params, the body and the query string</li>
+<li>when not to write one at all</li>
+</ul>
+<h2 id="the-method-exports">The method exports</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Export</th>
+<th>Handles</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET</code></td>
+<td><code>GET</code> requests</td>
+</tr>
+<tr>
+<td><code>POST</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code></td>
+<td>the matching method</td>
+</tr>
+<tr>
+<td><code>HEAD</code>, <code>OPTIONS</code></td>
+<td>those, with sensible defaults if omitted</td>
+</tr>
+<tr>
+<td>anything else</td>
+<td>nothing; the name must match exactly</td>
+</tr>
+</tbody>
+</table></div><p>A method you do not export returns <strong>405 Method Not Allowed</strong>. You do not write
+that check yourself.</p>
+<h2 id="reading-the-request">Reading the request</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">GET</span>(<span class="hljs-params"><span class="hljs-attr">request</span>: <span class="hljs-title class_">Request</span></span>) {
+  <span class="hljs-keyword">const</span> { searchParams } = <span class="hljs-keyword">new</span> <span class="hljs-title function_">URL</span>(request.<span class="hljs-property">url</span>);
+  <span class="hljs-keyword">const</span> q = searchParams.<span class="hljs-title function_">get</span>(<span class="hljs-string">&#x27;q&#x27;</span>);
+  <span class="hljs-keyword">return</span> <span class="hljs-title class_">Response</span>.<span class="hljs-title function_">json</span>({ q });
+}
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">POST</span>(<span class="hljs-params"><span class="hljs-attr">request</span>: <span class="hljs-title class_">Request</span></span>) {
+  <span class="hljs-keyword">const</span> body = <span class="hljs-keyword">await</span> request.<span class="hljs-title function_">json</span>();
+  <span class="hljs-keyword">return</span> <span class="hljs-title class_">Response</span>.<span class="hljs-title function_">json</span>(body, { <span class="hljs-attr">status</span>: <span class="hljs-number">201</span> });
+}</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What you want</th>
+<th>How to get it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Query string</td>
+<td><code>new URL(request.url).searchParams</code></td>
+</tr>
+<tr>
+<td>JSON body</td>
+<td><code>await request.json()</code></td>
+</tr>
+<tr>
+<td>Form body</td>
+<td><code>await request.formData()</code></td>
+</tr>
+<tr>
+<td>A header</td>
+<td><code>request.headers.get('…')</code></td>
+</tr>
+<tr>
+<td>A dynamic segment</td>
+<td>the second argument, <code>{ params }</code></td>
+</tr>
+</tbody>
+</table></div><p>Dynamic segments work exactly as they do for pages:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">ts</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-ts"><span class="hljs-comment">// app/api/orders/[id]/route.ts</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">GET</span>(<span class="hljs-params">
+  <span class="hljs-attr">request</span>: <span class="hljs-title class_">Request</span>,
+  { params }: { params: <span class="hljs-built_in">Promise</span>&lt;{ id: <span class="hljs-built_in">string</span> }&gt; },
+</span>) {
+  <span class="hljs-keyword">const</span> { id } = <span class="hljs-keyword">await</span> params;
+  <span class="hljs-keyword">return</span> <span class="hljs-title class_">Response</span>.<span class="hljs-title function_">json</span>({ id });
+}</code></pre></figure>
+<p><code>params</code> is a Promise here too, for the same reason it is on a page.</p>
+<h2 id="you-probably-do-not-need-one">You probably do not need one</h2>
+<p>This is the part most tutorials skip.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Goal</th>
+<th>Pages Router</th>
+<th>App Router</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Show data on a page</td>
+<td>endpoint + <code>fetch</code></td>
+<td>query the database in the page</td>
+</tr>
+<tr>
+<td>Submit a form</td>
+<td>endpoint + <code>fetch</code></td>
+<td>a server action</td>
+</tr>
+<tr>
+<td>Serve a webhook</td>
+<td>endpoint</td>
+<td><code>route.ts</code></td>
+</tr>
+<tr>
+<td>Serve a public API</td>
+<td>endpoint</td>
+<td><code>route.ts</code></td>
+</tr>
+</tbody>
+</table></div><p>A server component already runs on the server. Calling your own endpoint from
+it adds an HTTP hop, re-serialises the data and makes errors harder to trace.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Route handlers are for things <strong>outside</strong> your app: webhooks, a public API, a
+file download, an OAuth callback. For your own pages and forms, use server
+components and server actions.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>route.ts</code> and <code>page.tsx</code> are read by the same router, and they claim the same
+URL in two different ways.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">app/api/health/route.ts   -&gt;  a Response for /api/health
+app/about/page.tsx        -&gt;  HTML for /about</code></pre></figure>
+<p>Hence the three rules worth remembering:</p>
+<ul>
+<li><strong>One per folder.</strong> A URL cannot be both, so the two files conflict and the
+build says so.</li>
+<li><strong>The export name is the contract.</strong> The router looks for <code>GET</code>, not for a
+default export.</li>
+<li><strong>It is the Web API.</strong> <code>Request</code> and <code>Response</code> are the standard ones, so the
+same handler code runs on Node and on an edge runtime.</li>
+</ul>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>page.tsx</code> and <code>route.ts</code> in one folder</td>
+<td>the build fails on a conflict</td>
+<td>move the endpoint under <code>/api</code></td>
+</tr>
+<tr>
+<td><code>export default</code> instead of <code>GET</code></td>
+<td>the method is not found</td>
+<td>export a function named for the method</td>
+</tr>
+<tr>
+<td><code>res.json(...)</code> from Express habit</td>
+<td>there is no <code>res</code></td>
+<td>return <code>Response.json(...)</code></td>
+</tr>
+<tr>
+<td>Forgetting <code>await request.json()</code></td>
+<td>you hold a Promise, not the body</td>
+<td><code>await</code> it</td>
+</tr>
+<tr>
+<td>Calling your own endpoint from a server component</td>
+<td>an extra network hop</td>
+<td>query the data directly</td>
+</tr>
+<tr>
+<td>Reading <code>params</code> synchronously</td>
+<td>it is a Promise</td>
+<td><code>await params</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Add a health check and an orders endpoint that accepts a POST.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/page.tsx
+export default function Home() {
+  return &lt;h1&gt;Shop&lt;/h1&gt;;
+}
+
+// file: app/api/health/route.ts
+export async function GET() {
+  return Response.json({ ok: true }, { status: 200 });
+}
+
+// file: app/api/orders/[id]/route.ts
+export async function GET(
+  request: Request,
+  { params }: { params: Promise&lt;{ id: string }&gt; },
+) {
+  const { id } = await params;
+  return Response.json({ id });
+}
+
+export async function DELETE(
+  request: Request,
+  { params }: { params: Promise&lt;{ id: string }&gt; },
+) {
+  const { id } = await params;
+  return new Response(null, { status: 204 });
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+✓ Generating static pages using &lt;workers&gt; workers (4/4) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /api/health
+└ ƒ /api/orders/[id]
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand</pre></div>
+<p><code>/api/orders/[id]</code> appears once in the table with its bracket form, exactly as
+a dynamic page would. <code>PUT</code> and <code>POST</code> are not exported, so they answer 405.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>route.ts</code> makes its folder an endpoint; <code>page.tsx</code> makes it a page.</li>
+<li>One folder cannot hold both.</li>
+<li>Export one function per method, named <code>GET</code>, <code>POST</code> and so on.</li>
+<li>Unexported methods answer 405 automatically.</li>
+<li><code>Request</code> and <code>Response</code> are the standard Web APIs.</li>
+<li>For your own pages and forms, prefer server components and server actions.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Can a folder have both page.tsx and route.ts?</summary><p>No. One URL cannot be both a page and an endpoint, so the build fails with a conflict. Put the endpoint under a different path, such as /api.</p></details><details class="faq__item"><summary>Which methods can I export?</summary><p>GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS. Anything you do not export returns 405 Method Not Allowed automatically.</p></details><details class="faq__item"><summary>Do I need route handlers to fetch data for my own pages?</summary><p>Usually not. A server component can query the database directly, so an endpoint in the middle adds a network hop for nothing.</p></details><details class="faq__item"><summary>What should I return?</summary><p>A Response. Response.json(value) covers most cases, and the second argument sets the status and headers.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Next.js 16.5.3</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Route%20handlers">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/nextjs/error-and-not-found/"><span>← Previous</span><strong>error.tsx and not-found.tsx</strong></a><a class="pn pn--next" href="/nextjs/use-client-boundary/"><span>Next lesson →</span><strong>The &#39;use client&#39; boundary</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#example">Example</a><a class="toc__link" href="#the-method-exports">The method exports</a><a class="toc__link" href="#reading-the-request">Reading the request</a><a class="toc__link" href="#you-probably-do-not-need-one">You probably do not need one</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Route handlers"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#webpage","url":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/","name":"Route handlers","description":"How a route.ts file serves an API endpoint instead of a page, which HTTP methods it exports, and why you rarely need one in an App Router project.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Next.js","item":"https://programming-learning-hub.pages.dev/nextjs/"},{"@type":"ListItem","position":3,"name":"Route handlers","item":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#faq-1","name":"Can a folder have both page.tsx and route.ts?","acceptedAnswer":{"@type":"Answer","text":"No. One URL cannot be both a page and an endpoint, so the build fails with a conflict. Put the endpoint under a different path, such as /api."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#faq-2","name":"Which methods can I export?","acceptedAnswer":{"@type":"Answer","text":"GET, POST, PUT, PATCH, DELETE, HEAD and OPTIONS. Anything you do not export returns 405 Method Not Allowed automatically."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#faq-3","name":"Do I need route handlers to fetch data for my own pages?","acceptedAnswer":{"@type":"Answer","text":"Usually not. A server component can query the database directly, so an endpoint in the middle adds a network hop for nothing."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/route-handlers/#faq-4","name":"What should I return?","acceptedAnswer":{"@type":"Answer","text":"A Response. Response.json(value) covers most cases, and the second argument sets the status and headers."}}]}]}</script>
+</body>
+</html>

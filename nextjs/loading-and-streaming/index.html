@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>loading.tsx and streaming · Learn Hub</title>
+    <meta name="description" content="How a loading.tsx file becomes a Suspense boundary around a route, what the server really sends while data is pending, and when to place the boundary by hand." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="loading.tsx and streaming" />
+    <meta property="og:description" content="How a loading.tsx file becomes a Suspense boundary around a route, what the server really sends while data is pending, and when to place the boundary by hand." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/nextjs/" aria-current="page">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/nextjs/">Learn Next.js</a><p class="side__count" data-progress-for="nextjs">22 lessons</p><div class="side__bar"><i data-progress-bar="nextjs"></i></div><h3 class="side__block">A · Routing</h3><ul class="side__list"><li><a href="/nextjs/app-directory-and-pages/" data-lesson="/nextjs/app-directory-and-pages/">The app directory and pages</a></li><li><a href="/nextjs/layouts-and-nesting/" data-lesson="/nextjs/layouts-and-nesting/">Layouts and nesting</a></li><li><a href="/nextjs/dynamic-routes/" data-lesson="/nextjs/dynamic-routes/">Dynamic routes</a></li><li><a href="/nextjs/catch-all-routes/" data-lesson="/nextjs/catch-all-routes/">Catch-all routes</a></li><li><a href="/nextjs/route-groups/" data-lesson="/nextjs/route-groups/">Route groups</a></li><li><a href="/nextjs/linking-and-navigation/" data-lesson="/nextjs/linking-and-navigation/">Linking and navigation</a></li><li class="is-current"><a href="/nextjs/loading-and-streaming/" data-lesson="/nextjs/loading-and-streaming/">loading.tsx and streaming</a></li><li><a href="/nextjs/error-and-not-found/" data-lesson="/nextjs/error-and-not-found/">error.tsx and not-found.tsx</a></li><li><a href="/nextjs/route-handlers/" data-lesson="/nextjs/route-handlers/">Route handlers</a></li></ul><h3 class="side__block">B · Components</h3><ul class="side__list"><li><a href="/nextjs/use-client-boundary/" data-lesson="/nextjs/use-client-boundary/">The &#39;use client&#39; boundary</a></li><li><a href="/nextjs/server-vs-client-components/" data-lesson="/nextjs/server-vs-client-components/">Server and client components</a></li><li><a href="/nextjs/what-crosses-the-boundary/" data-lesson="/nextjs/what-crosses-the-boundary/">What crosses the boundary</a></li><li><a href="/nextjs/composition-patterns/" data-lesson="/nextjs/composition-patterns/">Composition patterns</a></li></ul><h3 class="side__block">C · Data</h3><ul class="side__list"><li><a href="/nextjs/fetching-in-server-components/" data-lesson="/nextjs/fetching-in-server-components/">Fetching in server components</a></li><li><a href="/nextjs/static-and-dynamic-rendering/" data-lesson="/nextjs/static-and-dynamic-rendering/">Static and dynamic rendering</a></li><li><a href="/nextjs/request-deduplication/" data-lesson="/nextjs/request-deduplication/">Request deduplication</a></li><li><a href="/nextjs/search-params/" data-lesson="/nextjs/search-params/">Search params</a></li></ul><h3 class="side__block">D · Mutations</h3><ul class="side__list"><li><a href="/nextjs/server-actions/" data-lesson="/nextjs/server-actions/">Server actions</a></li><li><a href="/nextjs/forms-and-useactionstate/" data-lesson="/nextjs/forms-and-useactionstate/">Forms and useActionState</a></li></ul><h3 class="side__block">E · Production</h3><ul class="side__list"><li><a href="/nextjs/reading-the-build-output/" data-lesson="/nextjs/reading-the-build-output/">Reading the build output</a></li><li><a href="/nextjs/metadata/" data-lesson="/nextjs/metadata/">Metadata</a></li><li><a href="/nextjs/images/" data-lesson="/nextjs/images/">Images</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/nextjs/">Learn Next.js</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">loading.tsx and streaming</span></nav><h1>loading.tsx and streaming</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Next.js 16.5.3</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A loading.tsx file wraps its route in a Suspense boundary automatically. The server sends the layout and that fallback immediately, then streams the real content into the same response when the data is ready.</p></div>
+<div class="prose"><p>A <code>loading.tsx</code> file wraps its route in a <strong>Suspense boundary</strong>.</p>
+<p>The server sends the fallback at once, then streams the content in.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">app/
+  dashboard/
+    loading.tsx   &lt;- the fallback
+    page.tsx      &lt;- the slow page</code></pre></figure>
+<p>No imports, no wiring. The file being there is the whole setup.</p>
+</div>
+<h2 id="example">Example</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return &lt;html lang=&quot;en&quot;&gt;&lt;body&gt;{children}&lt;/body&gt;&lt;/html&gt;;
+}
+
+// file: app/loading.tsx
+export default function Loading() {
+  return &lt;p&gt;Loading…&lt;/p&gt;;
+}
+
+// file: app/page.tsx
+export default async function Page() {
+  const rows = await new Promise&lt;string[]&gt;((done) =&gt; setTimeout(() =&gt; done([&#39;a&#39;, &#39;b&#39;]), 30));
+  return &lt;ul&gt;{rows.map((r) =&gt; &lt;li key={r}&gt;{r}&lt;/li&gt;)}&lt;/ul&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;!--$?--&gt;&lt;template id=&quot;B:0&quot;&gt;&lt;/template&gt;&lt;p&gt;Loading…&lt;/p&gt;&lt;!--/$--&gt;&lt;script&gt;[react hydration runtime]&lt;/script&gt;&lt;div hidden id=&quot;S:0&quot;&gt;&lt;ul&gt;&lt;li&gt;a&lt;/li&gt;&lt;li&gt;b&lt;/li&gt;&lt;/ul&gt;&lt;/div&gt;&lt;script&gt;[react hydration runtime]&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;</pre></div>
+<h3 id="example-explained">Example explained</h3>
+<p>Read the HTML in order. It is one response, in two parts.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Piece</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;!--$?--&gt;</code></td>
+<td>&quot;a boundary starts here, still pending&quot;</td>
+</tr>
+<tr>
+<td><code>&lt;p&gt;Loading…&lt;/p&gt;</code></td>
+<td>your <code>loading.tsx</code>, sent immediately</td>
+</tr>
+<tr>
+<td><code>&lt;!--/$--&gt;</code></td>
+<td>the boundary ends</td>
+</tr>
+<tr>
+<td><code>&lt;div hidden id=&quot;S:0&quot;&gt;</code></td>
+<td>the real content, streamed in later</td>
+</tr>
+<tr>
+<td><code>[react hydration runtime]</code></td>
+<td>the script that swaps one for the other</td>
+</tr>
+</tbody>
+</table></div><p>The user sees the fallback first. Nothing is fetched twice.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>what <code>loading.tsx</code> does without being imported</li>
+<li>what the server really sends while data is pending</li>
+<li>when to place a boundary by hand instead</li>
+<li>why a fallback sometimes never appears</li>
+</ul>
+<h2 id="where-the-boundary-goes">Where the boundary goes</h2>
+<p><code>loading.tsx</code> wraps <strong>its own segment and everything below it</strong>, inside that
+segment's layout.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">app/dashboard/layout.tsx     stays visible
+app/dashboard/loading.tsx    the fallback for everything below
+app/dashboard/page.tsx       replaced when ready</code></pre></figure>
+<p>So the layout keeps rendering while the page is pending. That is what makes a
+sidebar stay put during a slow load.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>File</th>
+<th>Scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app/loading.tsx</code></td>
+<td>the whole app</td>
+</tr>
+<tr>
+<td><code>app/dashboard/loading.tsx</code></td>
+<td><code>/dashboard</code> and below</td>
+</tr>
+<tr>
+<td><code>&lt;Suspense&gt;</code> in a page</td>
+<td>just the part you wrapped</td>
+</tr>
+</tbody>
+</table></div><h2 id="streaming-one-slow-part">Streaming one slow part</h2>
+<p>A route-wide fallback hides the whole page. Often only one part is slow.</p>
+<p>Place the boundary yourself and the rest of the page renders straight away.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return &lt;html lang=&quot;en&quot;&gt;&lt;body&gt;{children}&lt;/body&gt;&lt;/html&gt;;
+}
+
+// file: app/page.tsx
+import { Suspense } from &#39;react&#39;;
+import { Slow } from &#39;./slow&#39;;
+
+export default function Page() {
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Dashboard&lt;/h1&gt;
+      &lt;Suspense fallback={&lt;p&gt;Loading sales…&lt;/p&gt;}&gt;
+        &lt;Slow /&gt;
+      &lt;/Suspense&gt;
+    &lt;/main&gt;
+  );
+}
+
+// file: app/slow.tsx
+export async function Slow() {
+  const total = await new Promise&lt;number&gt;((done) =&gt; setTimeout(() =&gt; done(42), 30));
+  return &lt;p&gt;Sales: {total}&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;h1&gt;Dashboard&lt;/h1&gt;&lt;!--$?--&gt;&lt;template id=&quot;B:0&quot;&gt;&lt;/template&gt;&lt;p&gt;Loading sales…&lt;/p&gt;&lt;!--/$--&gt;&lt;/main&gt;&lt;script&gt;[react hydration runtime]&lt;/script&gt;&lt;div hidden id=&quot;S:0&quot;&gt;&lt;p&gt;Sales: &lt;!-- --&gt;42&lt;/p&gt;&lt;/div&gt;&lt;script&gt;[react hydration runtime]&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;</pre></div>
+<h3 id="example-explained">Example explained</h3>
+<ul>
+<li><code>&lt;h1&gt;Dashboard&lt;/h1&gt;</code> is in the first part. It was never pending.</li>
+<li>Only <code>&lt;Slow /&gt;</code> sits inside the boundary.</li>
+<li>The page is useful before the slow data arrives.</li>
+</ul>
+<p>That is the whole difference: <code>loading.tsx</code> covers a route, <code>&lt;Suspense&gt;</code>
+covers a component.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The page itself is <strong>not</strong> <code>async</code> here. The <code>await</code> lives in <code>Slow</code>, which is
+what lets the rest of the page render immediately.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Next renders to a <strong>stream</strong>, not to a string.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1. render the tree
+2. hit a pending component inside a boundary
+3. flush everything up to that point, with the fallback
+4. keep rendering
+5. flush the real content when it resolves</code></pre></figure>
+<p>The markers in the HTML are how the browser finishes the job:</p>
+<ul>
+<li><code>&lt;!--$?--&gt;</code> tells React this boundary is still pending.</li>
+<li><code>&lt;div hidden id=&quot;S:0&quot;&gt;</code> carries the content, out of view.</li>
+<li>The script moves the content into the boundary and removes the fallback.</li>
+</ul>
+<p>Two rules follow:</p>
+<ul>
+<li><strong>Only components inside a boundary can stream.</strong> An <code>await</code> in the page
+itself blocks the whole page unless a <code>loading.tsx</code> wraps it.</li>
+<li><strong>A fast page shows no fallback.</strong> If nothing is pending when the shell is
+flushed, there is nothing to replace.</li>
+</ul>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>loading.tsx</code> at the app root for one slow page</td>
+<td>the entire app flashes a spinner</td>
+<td>put it next to the slow route</td>
+</tr>
+<tr>
+<td>Expecting a fallback with no slow data</td>
+<td>nothing appears</td>
+<td>the content was ready first</td>
+</tr>
+<tr>
+<td><code>await</code> in the page, hoping one part streams</td>
+<td>the whole page waits</td>
+<td>move the await into a child inside <code>&lt;Suspense&gt;</code></td>
+</tr>
+<tr>
+<td><code>'use client'</code> in <code>loading.tsx</code></td>
+<td>unnecessary bundle</td>
+<td>it is a server component</td>
+</tr>
+<tr>
+<td>A fallback of a different height</td>
+<td>layout shift when it swaps</td>
+<td>match the real content's shape</td>
+</tr>
+<tr>
+<td>Fetching the same data in the fallback</td>
+<td>two fetches, slower page</td>
+<td>the fallback shows nothing real</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Keep a header visible while two slow panels stream in separately.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return &lt;html lang=&quot;en&quot;&gt;&lt;body&gt;{children}&lt;/body&gt;&lt;/html&gt;;
+}
+
+// file: app/page.tsx
+import { Suspense } from &#39;react&#39;;
+import { Panel } from &#39;./panel&#39;;
+
+export default function Page() {
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Reports&lt;/h1&gt;
+      &lt;Suspense fallback={&lt;p&gt;Loading sales…&lt;/p&gt;}&gt;
+        &lt;Panel name=&quot;sales&quot; ms={20} /&gt;
+      &lt;/Suspense&gt;
+      &lt;Suspense fallback={&lt;p&gt;Loading refunds…&lt;/p&gt;}&gt;
+        &lt;Panel name=&quot;refunds&quot; ms={40} /&gt;
+      &lt;/Suspense&gt;
+    &lt;/main&gt;
+  );
+}
+
+// file: app/panel.tsx
+export async function Panel({ name, ms }: { name: string; ms: number }) {
+  await new Promise((done) =&gt; setTimeout(done, ms));
+  return &lt;p&gt;{name} ready&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;h1&gt;Reports&lt;/h1&gt;&lt;!--$?--&gt;&lt;template id=&quot;B:0&quot;&gt;&lt;/template&gt;&lt;p&gt;Loading sales…&lt;/p&gt;&lt;!--/$--&gt;&lt;!--$?--&gt;&lt;template id=&quot;B:1&quot;&gt;&lt;/template&gt;&lt;p&gt;Loading refunds…&lt;/p&gt;&lt;!--/$--&gt;&lt;/main&gt;&lt;script&gt;[react hydration runtime]&lt;/script&gt;&lt;div hidden id=&quot;S:0&quot;&gt;&lt;p&gt;sales&lt;!-- --&gt; ready&lt;/p&gt;&lt;/div&gt;&lt;script&gt;[react hydration runtime]&lt;/script&gt;&lt;div hidden id=&quot;S:1&quot;&gt;&lt;p&gt;refunds&lt;!-- --&gt; ready&lt;/p&gt;&lt;/div&gt;&lt;script&gt;[react hydration runtime]&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;</pre></div>
+<p>Two boundaries, two ids. The header and both fallbacks are in the first part,
+and each panel arrives in its own later chunk.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>loading.tsx</code> wraps its segment in Suspense, with no imports.</li>
+<li>The layout stays visible while the page below it is pending.</li>
+<li>The response is one stream: fallback first, content later, one fetch.</li>
+<li><code>&lt;!--$?--&gt;</code> and <code>&lt;div hidden id=&quot;S:0&quot;&gt;</code> are the markers that make it work.</li>
+<li>Use <code>&lt;Suspense&gt;</code> by hand to stream one slow part of a page.</li>
+<li>Move the <code>await</code> into the component you wrapped, not the page.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Do I have to write Suspense myself?</summary><p>Not for a whole route. loading.tsx does it for you, at that segment. Write Suspense by hand when you want one slow part to stream while the rest of the page shows.</p></details><details class="faq__item"><summary>Does loading.tsx need &#39;use client&#39;?</summary><p>No. It is an ordinary server component. It renders once as the fallback and needs no state or events.</p></details><details class="faq__item"><summary>Why does my loading.tsx never appear?</summary><p>Because nothing suspended. If the page awaits nothing slow, the content is ready before the shell is flushed and there is no pending state to show.</p></details><details class="faq__item"><summary>Is the page sent twice?</summary><p>No. It is one HTTP response. The fallback arrives in the first part and the real content arrives later in the same stream, with a small script that swaps them.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Next.js 16.5.3</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20loading.tsx%20and%20streaming">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/nextjs/linking-and-navigation/"><span>← Previous</span><strong>Linking and navigation</strong></a><a class="pn pn--next" href="/nextjs/error-and-not-found/"><span>Next lesson →</span><strong>error.tsx and not-found.tsx</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#example">Example</a><a class="toc__link" href="#where-the-boundary-goes">Where the boundary goes</a><a class="toc__link" href="#streaming-one-slow-part">Streaming one slow part</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"loading.tsx and streaming"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#webpage","url":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/","name":"loading.tsx and streaming","description":"How a loading.tsx file becomes a Suspense boundary around a route, what the server really sends while data is pending, and when to place the boundary by hand.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Next.js","item":"https://programming-learning-hub.pages.dev/nextjs/"},{"@type":"ListItem","position":3,"name":"loading.tsx and streaming","item":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#faq-1","name":"Do I have to write Suspense myself?","acceptedAnswer":{"@type":"Answer","text":"Not for a whole route. loading.tsx does it for you, at that segment. Write Suspense by hand when you want one slow part to stream while the rest of the page shows."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#faq-2","name":"Does loading.tsx need 'use client'?","acceptedAnswer":{"@type":"Answer","text":"No. It is an ordinary server component. It renders once as the fallback and needs no state or events."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#faq-3","name":"Why does my loading.tsx never appear?","acceptedAnswer":{"@type":"Answer","text":"Because nothing suspended. If the page awaits nothing slow, the content is ready before the shell is flushed and there is no pending state to show."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/loading-and-streaming/#faq-4","name":"Is the page sent twice?","acceptedAnswer":{"@type":"Answer","text":"No. It is one HTTP response. The fallback arrives in the first part and the real content arrives later in the same stream, with a small script that swaps them."}}]}]}</script>
+</body>
+</html>

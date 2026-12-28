@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Request deduplication · Learn Hub</title>
+    <meta name="description" content="Why two components can ask for the same data without querying twice, what React&#39;s cache wrapper really covers, and the boundary where the deduplication stops." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/nextjs/request-deduplication/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Request deduplication" />
+    <meta property="og:description" content="Why two components can ask for the same data without querying twice, what React&#39;s cache wrapper really covers, and the boundary where the deduplication stops." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/nextjs/request-deduplication/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/nextjs/" aria-current="page">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/nextjs/">Learn Next.js</a><p class="side__count" data-progress-for="nextjs">22 lessons</p><div class="side__bar"><i data-progress-bar="nextjs"></i></div><h3 class="side__block">A · Routing</h3><ul class="side__list"><li><a href="/nextjs/app-directory-and-pages/" data-lesson="/nextjs/app-directory-and-pages/">The app directory and pages</a></li><li><a href="/nextjs/layouts-and-nesting/" data-lesson="/nextjs/layouts-and-nesting/">Layouts and nesting</a></li><li><a href="/nextjs/dynamic-routes/" data-lesson="/nextjs/dynamic-routes/">Dynamic routes</a></li><li><a href="/nextjs/catch-all-routes/" data-lesson="/nextjs/catch-all-routes/">Catch-all routes</a></li><li><a href="/nextjs/route-groups/" data-lesson="/nextjs/route-groups/">Route groups</a></li><li><a href="/nextjs/linking-and-navigation/" data-lesson="/nextjs/linking-and-navigation/">Linking and navigation</a></li><li><a href="/nextjs/loading-and-streaming/" data-lesson="/nextjs/loading-and-streaming/">loading.tsx and streaming</a></li><li><a href="/nextjs/error-and-not-found/" data-lesson="/nextjs/error-and-not-found/">error.tsx and not-found.tsx</a></li><li><a href="/nextjs/route-handlers/" data-lesson="/nextjs/route-handlers/">Route handlers</a></li></ul><h3 class="side__block">B · Components</h3><ul class="side__list"><li><a href="/nextjs/use-client-boundary/" data-lesson="/nextjs/use-client-boundary/">The &#39;use client&#39; boundary</a></li><li><a href="/nextjs/server-vs-client-components/" data-lesson="/nextjs/server-vs-client-components/">Server and client components</a></li><li><a href="/nextjs/what-crosses-the-boundary/" data-lesson="/nextjs/what-crosses-the-boundary/">What crosses the boundary</a></li><li><a href="/nextjs/composition-patterns/" data-lesson="/nextjs/composition-patterns/">Composition patterns</a></li></ul><h3 class="side__block">C · Data</h3><ul class="side__list"><li><a href="/nextjs/fetching-in-server-components/" data-lesson="/nextjs/fetching-in-server-components/">Fetching in server components</a></li><li><a href="/nextjs/static-and-dynamic-rendering/" data-lesson="/nextjs/static-and-dynamic-rendering/">Static and dynamic rendering</a></li><li class="is-current"><a href="/nextjs/request-deduplication/" data-lesson="/nextjs/request-deduplication/">Request deduplication</a></li><li><a href="/nextjs/search-params/" data-lesson="/nextjs/search-params/">Search params</a></li></ul><h3 class="side__block">D · Mutations</h3><ul class="side__list"><li><a href="/nextjs/server-actions/" data-lesson="/nextjs/server-actions/">Server actions</a></li><li><a href="/nextjs/forms-and-useactionstate/" data-lesson="/nextjs/forms-and-useactionstate/">Forms and useActionState</a></li></ul><h3 class="side__block">E · Production</h3><ul class="side__list"><li><a href="/nextjs/reading-the-build-output/" data-lesson="/nextjs/reading-the-build-output/">Reading the build output</a></li><li><a href="/nextjs/metadata/" data-lesson="/nextjs/metadata/">Metadata</a></li><li><a href="/nextjs/images/" data-lesson="/nextjs/images/">Images</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/nextjs/">Learn Next.js</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Request deduplication</span></nav><h1>Request deduplication</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Next.js 16.5.3</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Wrap a data function in cache() from React and every component in one page tree can call it while it runs once. That removes the need to thread props through components that do not use the data. A layout and its page do not share it.</p></div>
+<div class="prose"><p>Wrap a data function in <code>cache()</code> and it runs <strong>once per render</strong>, however many
+components ask for it.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-keyword">import</span> { cache } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;react&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> getSettings = <span class="hljs-title function_">cache</span>(<span class="hljs-title function_">async</span> () =&gt; {
+  <span class="hljs-keyword">return</span> db.<span class="hljs-property">settings</span>.<span class="hljs-title function_">find</span>();
+});</code></pre></figure>
+<p>Wrap the function where it is defined, not where it is called.</p>
+</div>
+<h2 id="example">Example</h2>
+<p>Two calls to a cached function, two to an uncached one. The <code>console.log</code>
+lines in the build output are the proof.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/db.ts
+import { cache } from &#39;react&#39;;
+
+export const getSettings = cache(async () =&gt; {
+  console.log(&#39;getSettings ran&#39;);
+  return { theme: &#39;dark&#39; };
+});
+
+export async function getPlain() {
+  console.log(&#39;getPlain ran&#39;);
+  return { theme: &#39;light&#39; };
+}
+
+// file: app/page.tsx
+import { getSettings, getPlain } from &#39;./db&#39;;
+
+export default async function Page() {
+  const a = await getSettings();
+  const b = await getSettings();
+  const c = await getPlain();
+  const d = await getPlain();
+  return &lt;p&gt;{a.theme} {b.theme} {c.theme} {d.theme}&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+getSettings ran
+getPlain ran
+getPlain ran
+✓ Generating static pages using &lt;workers&gt; workers (3/3) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+○  (Static)  prerendered as static content</pre></div>
+<h3 id="example-explained">Example explained</h3>
+<ul>
+<li><code>getSettings</code> was called twice and the log shows it <strong>once</strong>.</li>
+<li><code>getPlain</code> was called twice and the log shows it <strong>twice</strong>.</li>
+<li>Both returned the right value. Deduplication is invisible to the caller.</li>
+<li>Same page, same build. The only difference is <code>cache()</code>.</li>
+</ul>
+<p>On this page you will learn:</p>
+<ul>
+<li>what <code>cache()</code> deduplicates</li>
+<li>how far the deduplication reaches</li>
+<li>where it stops, measured rather than assumed</li>
+<li>how it differs from a persistent cache</li>
+</ul>
+<h2 id="it-spans-the-component-tree">It spans the component tree</h2>
+<p>This is the useful part. Two sibling components, neither aware of the other,
+one query.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/db.ts
+import { cache } from &#39;react&#39;;
+
+export const getUser = cache(async (id: number) =&gt; {
+  console.log(&#39;getUser &#39; + id);
+  return { id, name: &#39;Ada&#39; };
+});
+
+// file: app/page.tsx
+import { Header } from &#39;./header&#39;;
+import { Sidebar } from &#39;./sidebar&#39;;
+
+export default function Page() {
+  return (
+    &lt;main&gt;
+      &lt;Header /&gt;
+      &lt;Sidebar /&gt;
+    &lt;/main&gt;
+  );
+}
+
+// file: app/header.tsx
+import { getUser } from &#39;./db&#39;;
+
+export async function Header() {
+  const user = await getUser(1);
+  return &lt;header&gt;{user.name}&lt;/header&gt;;
+}
+
+// file: app/sidebar.tsx
+import { getUser } from &#39;./db&#39;;
+
+export async function Sidebar() {
+  const user = await getUser(1);
+  return &lt;aside&gt;{user.name}&lt;/aside&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+getUser 1
+✓ Generating static pages using &lt;workers&gt; workers (3/3) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+○  (Static)  prerendered as static content</pre></div>
+<p>One line. <code>Header</code> and <code>Sidebar</code> both asked, and neither had to be given the
+user as a prop.</p>
+<p>That is the pattern this feature exists for.</p>
+<h2 id="where-it-stops">Where it stops</h2>
+<p>A layout and its page do <strong>not</strong> share the memo.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+import { getUser } from &#39;./db&#39;;
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const user = await getUser(1);
+
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;
+        &lt;header&gt;{user.name}&lt;/header&gt;
+        {children}
+      &lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/db.ts
+import { cache } from &#39;react&#39;;
+
+export const getUser = cache(async (id: number) =&gt; {
+  console.log(&#39;getUser &#39; + id);
+  return { id, name: &#39;Ada&#39; };
+});
+
+// file: app/page.tsx
+import { getUser } from &#39;./db&#39;;
+
+export default async function Page() {
+  const user = await getUser(1);
+  return &lt;p&gt;Signed in as {user.name}&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+getUser 1
+getUser 1
+✓ Generating static pages using &lt;workers&gt; workers (3/3) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+○  (Static)  prerendered as static content</pre></div>
+<h3 id="example-explained">Example explained</h3>
+<ul>
+<li>Same cached function, same argument, <strong>two</strong> log lines.</li>
+<li>The layout and the page are rendered as separate units, so each gets its own
+memo.</li>
+<li>Inside either one, deduplication still works, as the previous example shows.</li>
+</ul>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Most guides describe <code>cache()</code> as deduplicating &quot;across your app&quot;. On
+Next 16.5.3 it deduplicates across a <strong>page tree</strong>, and a layout is not part of
+its page's tree. If a layout and a page both need the same record, expect two
+queries.</p>
+</div>
+<h2 id="what-is-deduplicated">What is deduplicated</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Call</th>
+<th>Deduplicated</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two identical <code>fetch()</code> calls in one render</td>
+<td>yes, by Next</td>
+</tr>
+<tr>
+<td>Two <code>cache()</code> calls in one component</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Two <code>cache()</code> calls in sibling components</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>The same call in a layout and its page</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>A plain <code>async</code> function, called twice</td>
+<td>no</td>
+</tr>
+<tr>
+<td>The same call in a later request</td>
+<td>no, by design</td>
+</tr>
+</tbody>
+</table></div><p>The <strong>arguments</strong> are the key. <code>getUser(1)</code> and <code>getUser(2)</code> are separate
+entries; <code>getUser(1)</code> twice is one.</p>
+<h2 id="not-a-persistent-cache">Not a persistent cache</h2>
+<p><code>cache()</code> lives for one render. It is a memo, not storage.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>cache()</code></th>
+<th><code>'use cache'</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scope</td>
+<td>one render</td>
+<td>between requests</td>
+</tr>
+<tr>
+<td>Shared between users</td>
+<td>never</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Risk if misused</td>
+<td>none</td>
+<td>serving one user's data to another</td>
+</tr>
+<tr>
+<td>Cleared by</td>
+<td>finishing the render</td>
+<td>revalidation</td>
+</tr>
+</tbody>
+</table></div><p>So <code>cache()</code> is always safe for per-user data. A persistent cache is not.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p><code>cache()</code> gives the function a memo keyed on its arguments, stored in the
+render that is currently running.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1. first call   -&gt; run the function, store the promise
+2. later calls  -&gt; return the stored promise
+3. render ends  -&gt; the store is discarded</code></pre></figure>
+<p>Which explains every row of the table:</p>
+<ul>
+<li><strong>The arguments are the key</strong>, so different arguments do not share an entry.</li>
+<li><strong>A promise is stored, not a value</strong>, so two callers during one in-flight
+request wait on the same one.</li>
+<li><strong>Nothing leaks between users</strong>, because the store belongs to the render.</li>
+<li><strong>A layout is its own render</strong>, so it has its own store.</li>
+<li><strong>It must wrap the definition.</strong> Wrapping at the call site builds a new memo
+every time and caches nothing.</li>
+</ul>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cache(fn)</code> called inside a component</td>
+<td>a new memo each render, no deduplication</td>
+<td>wrap it where it is defined</td>
+</tr>
+<tr>
+<td>Expecting a layout and page to share one call</td>
+<td>two queries, as measured above</td>
+<td>fetch in one of them and pass it down</td>
+</tr>
+<tr>
+<td>Expecting it to last between requests</td>
+<td>every request runs the function</td>
+<td>that is <code>'use cache'</code></td>
+</tr>
+<tr>
+<td>Caching a function that takes an object</td>
+<td>the key compares by identity and misses</td>
+<td>pass primitives</td>
+</tr>
+<tr>
+<td>Threading props only to avoid a second query</td>
+<td>needless coupling</td>
+<td><code>cache()</code> the function</td>
+</tr>
+<tr>
+<td>Assuming your ORM dedupes</td>
+<td>most do not within a render</td>
+<td>wrap your own helpers</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Let two unrelated components show the same user, with one query.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/db.ts
+import { cache } from &#39;react&#39;;
+
+export const getUser = cache(async (id: number) =&gt; {
+  console.log(&#39;getUser &#39; + id);
+  return { id, name: &#39;Ada&#39;, unread: 2 };
+});
+
+// file: app/page.tsx
+import { Avatar } from &#39;./avatar&#39;;
+import { Inbox } from &#39;./inbox&#39;;
+
+export default function Page() {
+  return (
+    &lt;main&gt;
+      &lt;Avatar /&gt;
+      &lt;Inbox /&gt;
+    &lt;/main&gt;
+  );
+}
+
+// file: app/avatar.tsx
+import { getUser } from &#39;./db&#39;;
+
+export async function Avatar() {
+  const user = await getUser(1);
+  return &lt;span&gt;{user.name}&lt;/span&gt;;
+}
+
+// file: app/inbox.tsx
+import { getUser } from &#39;./db&#39;;
+
+export async function Inbox() {
+  const user = await getUser(1);
+  return &lt;span&gt;{user.unread} unread&lt;/span&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+getUser 1
+✓ Generating static pages using &lt;workers&gt; workers (3/3) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+○  (Static)  prerendered as static content</pre></div>
+<p>Both components are in the page tree, so one query serves both. Move either
+one into <code>app/layout.tsx</code> and the log gains a second line.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>cache()</code> from React makes a function run once per render, whatever calls it.</li>
+<li>The arguments are the cache key.</li>
+<li>It spans a page's component tree, so siblings share one query.</li>
+<li>It does <strong>not</strong> span a layout and its page: that is two renders, measured.</li>
+<li>Identical <code>fetch()</code> calls are already deduplicated by Next.</li>
+<li>Wrap the definition, never the call site.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Does fetch dedupe on its own?</summary><p>Identical fetch calls within one render are deduplicated by Next. Your own database functions are not, which is what cache() is for.</p></details><details class="faq__item"><summary>How long does the cache last?</summary><p>One render. It is a per-request memo, not shared storage, so no two users ever see each other&#39;s data.</p></details><details class="faq__item"><summary>Can I just pass the data down as props instead?</summary><p>Yes, and often you should. cache() earns its place when passing props would mean threading them through components that do not use the data.</p></details><details class="faq__item"><summary>Is this the same as &#39;use cache&#39;?</summary><p>No. cache() dedupes within one render. &#39;use cache&#39; persists a result between requests, which is a different problem with a different risk.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Next.js 16.5.3</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Request%20deduplication">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/nextjs/static-and-dynamic-rendering/"><span>← Previous</span><strong>Static and dynamic rendering</strong></a><a class="pn pn--next" href="/nextjs/search-params/"><span>Next lesson →</span><strong>Search params</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#example">Example</a><a class="toc__link" href="#it-spans-the-component-tree">It spans the component tree</a><a class="toc__link" href="#where-it-stops">Where it stops</a><a class="toc__link" href="#what-is-deduplicated">What is deduplicated</a><a class="toc__link" href="#not-a-persistent-cache">Not a persistent cache</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Request deduplication"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#webpage","url":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/","name":"Request deduplication","description":"Why two components can ask for the same data without querying twice, what React's cache wrapper really covers, and the boundary where the deduplication stops.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Next.js","item":"https://programming-learning-hub.pages.dev/nextjs/"},{"@type":"ListItem","position":3,"name":"Request deduplication","item":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#faq-1","name":"Does fetch dedupe on its own?","acceptedAnswer":{"@type":"Answer","text":"Identical fetch calls within one render are deduplicated by Next. Your own database functions are not, which is what cache() is for."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#faq-2","name":"How long does the cache last?","acceptedAnswer":{"@type":"Answer","text":"One render. It is a per-request memo, not shared storage, so no two users ever see each other's data."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#faq-3","name":"Can I just pass the data down as props instead?","acceptedAnswer":{"@type":"Answer","text":"Yes, and often you should. cache() earns its place when passing props would mean threading them through components that do not use the data."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/request-deduplication/#faq-4","name":"Is this the same as 'use cache'?","acceptedAnswer":{"@type":"Answer","text":"No. cache() dedupes within one render. 'use cache' persists a result between requests, which is a different problem with a different risk."}}]}]}</script>
+</body>
+</html>

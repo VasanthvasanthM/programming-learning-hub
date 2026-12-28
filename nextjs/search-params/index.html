@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Search params · Learn Hub</title>
+    <meta name="description" content="How a page reads the query string, why searchParams is a Promise that makes a route dynamic, and the pattern that keeps the rest of the page prerendered." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/nextjs/search-params/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Search params" />
+    <meta property="og:description" content="How a page reads the query string, why searchParams is a Promise that makes a route dynamic, and the pattern that keeps the rest of the page prerendered." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/nextjs/search-params/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/nextjs/" aria-current="page">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/nextjs/">Learn Next.js</a><p class="side__count" data-progress-for="nextjs">22 lessons</p><div class="side__bar"><i data-progress-bar="nextjs"></i></div><h3 class="side__block">A · Routing</h3><ul class="side__list"><li><a href="/nextjs/app-directory-and-pages/" data-lesson="/nextjs/app-directory-and-pages/">The app directory and pages</a></li><li><a href="/nextjs/layouts-and-nesting/" data-lesson="/nextjs/layouts-and-nesting/">Layouts and nesting</a></li><li><a href="/nextjs/dynamic-routes/" data-lesson="/nextjs/dynamic-routes/">Dynamic routes</a></li><li><a href="/nextjs/catch-all-routes/" data-lesson="/nextjs/catch-all-routes/">Catch-all routes</a></li><li><a href="/nextjs/route-groups/" data-lesson="/nextjs/route-groups/">Route groups</a></li><li><a href="/nextjs/linking-and-navigation/" data-lesson="/nextjs/linking-and-navigation/">Linking and navigation</a></li><li><a href="/nextjs/loading-and-streaming/" data-lesson="/nextjs/loading-and-streaming/">loading.tsx and streaming</a></li><li><a href="/nextjs/error-and-not-found/" data-lesson="/nextjs/error-and-not-found/">error.tsx and not-found.tsx</a></li><li><a href="/nextjs/route-handlers/" data-lesson="/nextjs/route-handlers/">Route handlers</a></li></ul><h3 class="side__block">B · Components</h3><ul class="side__list"><li><a href="/nextjs/use-client-boundary/" data-lesson="/nextjs/use-client-boundary/">The &#39;use client&#39; boundary</a></li><li><a href="/nextjs/server-vs-client-components/" data-lesson="/nextjs/server-vs-client-components/">Server and client components</a></li><li><a href="/nextjs/what-crosses-the-boundary/" data-lesson="/nextjs/what-crosses-the-boundary/">What crosses the boundary</a></li><li><a href="/nextjs/composition-patterns/" data-lesson="/nextjs/composition-patterns/">Composition patterns</a></li></ul><h3 class="side__block">C · Data</h3><ul class="side__list"><li><a href="/nextjs/fetching-in-server-components/" data-lesson="/nextjs/fetching-in-server-components/">Fetching in server components</a></li><li><a href="/nextjs/static-and-dynamic-rendering/" data-lesson="/nextjs/static-and-dynamic-rendering/">Static and dynamic rendering</a></li><li><a href="/nextjs/request-deduplication/" data-lesson="/nextjs/request-deduplication/">Request deduplication</a></li><li class="is-current"><a href="/nextjs/search-params/" data-lesson="/nextjs/search-params/">Search params</a></li></ul><h3 class="side__block">D · Mutations</h3><ul class="side__list"><li><a href="/nextjs/server-actions/" data-lesson="/nextjs/server-actions/">Server actions</a></li><li><a href="/nextjs/forms-and-useactionstate/" data-lesson="/nextjs/forms-and-useactionstate/">Forms and useActionState</a></li></ul><h3 class="side__block">E · Production</h3><ul class="side__list"><li><a href="/nextjs/reading-the-build-output/" data-lesson="/nextjs/reading-the-build-output/">Reading the build output</a></li><li><a href="/nextjs/metadata/" data-lesson="/nextjs/metadata/">Metadata</a></li><li><a href="/nextjs/images/" data-lesson="/nextjs/images/">Images</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/nextjs/">Learn Next.js</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Search params</span></nav><h1>Search params</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Next.js 16.5.3</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A page receives searchParams as a Promise of the query string. Awaiting it makes the route dynamic, because the query is part of the request. Pass the unawaited promise to a child inside Suspense to keep the shell prerendered.</p></div>
+<div class="prose"><p>A page receives <code>searchParams</code>: a <strong>Promise</strong> of the query string.</p>
+<p>Awaiting it makes the route dynamic.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Page</span>(<span class="hljs-params">{
+  searchParams,
+}: {
+  searchParams: <span class="hljs-built_in">Promise</span>&lt;{ q?: <span class="hljs-built_in">string</span> }&gt;;
+}</span>) {
+  <span class="hljs-keyword">const</span> { q } = <span class="hljs-keyword">await</span> searchParams;
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span>{q}<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span></span>;
+}</code></pre></figure>
+<p>Only <code>page.tsx</code> receives it. Layouts do not.</p>
+</div>
+<h2 id="example">Example</h2>
+<p>For the URL <code>/search?q=socks&amp;page=2&amp;tag=new&amp;tag=sale</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next">// route: /search
+// query: q=socks&amp;page=2&amp;tag=new&amp;tag=sale
+// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return &lt;html lang=&quot;en&quot;&gt;&lt;body&gt;{children}&lt;/body&gt;&lt;/html&gt;;
+}
+
+// file: app/search/page.tsx
+export default async function Search({
+  searchParams,
+}: {
+  searchParams: Promise&lt;{ q?: string; page?: string; tag?: string | string[] }&gt;;
+}) {
+  const { q, page, tag } = await searchParams;
+  const tags = Array.isArray(tag) ? tag : tag ? [tag] : [];
+
+  return (
+    &lt;main&gt;
+      &lt;p&gt;q: {q ?? &#39;(none)&#39;}&lt;/p&gt;
+      &lt;p&gt;page: {page ?? &#39;1&#39;}&lt;/p&gt;
+      &lt;p&gt;tags: {tags.length}&lt;/p&gt;
+    &lt;/main&gt;
+  );
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;p&gt;q: &lt;!-- --&gt;socks&lt;/p&gt;&lt;p&gt;page: &lt;!-- --&gt;2&lt;/p&gt;&lt;p&gt;tags: &lt;!-- --&gt;2&lt;/p&gt;&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;</pre></div>
+<h3 id="example-explained">Example explained</h3>
+<ul>
+<li><code>q</code> and <code>page</code> arrived as <strong>strings</strong>. <code>page</code> is <code>&quot;2&quot;</code>, not <code>2</code>.</li>
+<li><code>tag</code> appeared twice in the URL, so it arrived as an array of two.</li>
+<li>A key that is absent is <code>undefined</code>, which is why every read has a fallback.</li>
+<li>The single-or-array shape is why the <code>Array.isArray</code> line exists.</li>
+</ul>
+<p>On this page you will learn:</p>
+<ul>
+<li>the shape of every value</li>
+<li>why reading it makes the route dynamic</li>
+<li>how to keep the rest of the page static</li>
+<li>how to read the query in a client component</li>
+</ul>
+<h2 id="the-value-shapes">The value shapes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>In the URL</th>
+<th>Arrives as</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>?q=socks</code></td>
+<td><code>'socks'</code></td>
+</tr>
+<tr>
+<td><code>?tag=new&amp;tag=sale</code></td>
+<td><code>['new', 'sale']</code></td>
+</tr>
+<tr>
+<td>nothing</td>
+<td><code>undefined</code></td>
+</tr>
+<tr>
+<td><code>?page=2</code></td>
+<td><code>'2'</code>, a string</td>
+</tr>
+<tr>
+<td><code>?flag</code></td>
+<td><code>''</code>, an empty string</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A key can be a string <strong>or</strong> an array, depending on the URL a visitor typed.
+Code that assumes a string will break on <code>?tag=a&amp;tag=b</code>, and a visitor can
+always send that.</p>
+</div>
+<h2 id="reading-it-makes-the-route-dynamic">Reading it makes the route dynamic</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/page.tsx
+export default function Home() {
+  return &lt;h1&gt;Home&lt;/h1&gt;;
+}
+
+// file: app/search/page.tsx
+export default async function Search({
+  searchParams,
+}: {
+  searchParams: Promise&lt;{ q?: string }&gt;;
+}) {
+  const { q } = await searchParams;
+  return &lt;p&gt;{q ?? &#39;nothing&#39;}&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+✓ Generating static pages using &lt;workers&gt; workers (4/4) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+└ ƒ /search
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand</pre></div>
+<p><code>/</code> is static. <code>/search</code> is dynamic, because the query belongs to the request
+and no build can know it.</p>
+<h2 id="keeping-the-shell-static">Keeping the shell static</h2>
+<p>Do not await it in the page. Pass the <strong>promise</strong> to a child inside a Suspense
+boundary, and await it there.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next">// route: /search
+// query: q=socks
+// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return &lt;html lang=&quot;en&quot;&gt;&lt;body&gt;{children}&lt;/body&gt;&lt;/html&gt;;
+}
+
+// file: app/search/layout.tsx
+import { Suspense } from &#39;react&#39;;
+
+export default function SearchLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Search&lt;/h1&gt;
+      &lt;Suspense fallback={&lt;p&gt;Searching…&lt;/p&gt;}&gt;{children}&lt;/Suspense&gt;
+    &lt;/main&gt;
+  );
+}
+
+// file: app/search/page.tsx
+import { Results } from &#39;./results&#39;;
+
+export default function Search({
+  searchParams,
+}: {
+  searchParams: Promise&lt;{ q?: string }&gt;;
+}) {
+  return &lt;Results query={searchParams} /&gt;;
+}
+
+// file: app/search/results.tsx
+export async function Results({ query }: { query: Promise&lt;{ q?: string }&gt; }) {
+  const { q } = await query;
+  return &lt;p&gt;Results for {q ?? &#39;everything&#39;}&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;h1&gt;Search&lt;/h1&gt;&lt;!--$?--&gt;&lt;template id=&quot;B:0&quot;&gt;&lt;/template&gt;&lt;p&gt;Searching…&lt;/p&gt;&lt;!--/$--&gt;&lt;/main&gt;&lt;script&gt;[react hydration runtime]&lt;/script&gt;&lt;div hidden id=&quot;S:0&quot;&gt;&lt;p&gt;Results for &lt;!-- --&gt;socks&lt;/p&gt;&lt;/div&gt;&lt;script&gt;[react hydration runtime]&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;</pre></div>
+<h3 id="example-explained">Example explained</h3>
+<ul>
+<li><code>page.tsx</code> is <strong>not</strong> <code>async</code>. It never awaits, so it never blocks.</li>
+<li><code>&lt;h1&gt;Search&lt;/h1&gt;</code> is in the first part of the stream.</li>
+<li><code>Results</code> awaited the promise and arrived later, inside the boundary.</li>
+<li>A promise is a valid prop. Passing it is how you defer the await.</li>
+</ul>
+<h2 id="in-a-client-component">In a client component</h2>
+<p><code>useSearchParams</code> reads the query in the browser.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-string">&#x27;use client&#x27;</span>;
+
+<span class="hljs-keyword">import</span> { useSearchParams } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;next/navigation&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Sort</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> params = <span class="hljs-title function_">useSearchParams</span>();
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span>Sorted by {params.get(&#x27;sort&#x27;) ?? &#x27;relevance&#x27;}<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span></span>;
+}</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>searchParams</code> prop</th>
+<th><code>useSearchParams()</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where</td>
+<td><code>page.tsx</code> only</td>
+<td>any client component</td>
+</tr>
+<tr>
+<td>Type</td>
+<td><code>Promise&lt;object&gt;</code></td>
+<td>a <code>URLSearchParams</code></td>
+</tr>
+<tr>
+<td>Needs <code>'use client'</code></td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>Needs a Suspense boundary</td>
+<td>no</td>
+<td><strong>yes</strong></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A client component calling <code>useSearchParams</code> must sit inside a <code>&lt;Suspense&gt;</code>
+boundary. Without one the build fails, because the component cannot be
+prerendered and Next has nothing to show in its place.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>The query string is part of the request, and a build has no request.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1. Next tries to prerender /search
+2. the page awaits searchParams
+3. there is no answer at build time
+4. the route is marked dynamic</code></pre></figure>
+<p>So the await is the trigger, not the prop:</p>
+<ul>
+<li><strong>Receiving the prop is free.</strong> A page that never awaits it stays static.</li>
+<li><strong>Awaiting it opts in.</strong> That is the exact line that makes the route dynamic.</li>
+<li><strong>The promise can be handed on.</strong> Whoever awaits it is the part that waits,
+which is why passing it into a boundary keeps the shell prerendered.</li>
+<li><strong>Layouts never get it.</strong> A layout survives a query change without
+re-rendering, so the value would be stale by design.</li>
+</ul>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>searchParams.q</code> without <code>await</code></td>
+<td>you hold a Promise, not the value</td>
+<td><code>await searchParams</code></td>
+</tr>
+<tr>
+<td>Assuming a value is a string</td>
+<td><code>?tag=a&amp;tag=b</code> gives an array</td>
+<td>check with <code>Array.isArray</code></td>
+</tr>
+<tr>
+<td>Using <code>page</code> as a number</td>
+<td>it is the string <code>'2'</code></td>
+<td><code>Number(page)</code> and validate</td>
+</tr>
+<tr>
+<td>Expecting <code>searchParams</code> in a layout</td>
+<td>it is not passed there</td>
+<td>read it in the page</td>
+</tr>
+<tr>
+<td><code>useSearchParams</code> with no Suspense boundary</td>
+<td>the build fails</td>
+<td>wrap the component</td>
+</tr>
+<tr>
+<td>Awaiting in the page when a child could</td>
+<td>the whole route waits</td>
+<td>pass the promise down</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Read a page number and a filter, with the shell still prerendered.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next">// route: /orders
+// query: status=open&amp;page=3
+// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return &lt;html lang=&quot;en&quot;&gt;&lt;body&gt;{children}&lt;/body&gt;&lt;/html&gt;;
+}
+
+// file: app/orders/layout.tsx
+import { Suspense } from &#39;react&#39;;
+
+export default function OrdersLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;Orders&lt;/h1&gt;
+      &lt;Suspense fallback={&lt;p&gt;Loading orders…&lt;/p&gt;}&gt;{children}&lt;/Suspense&gt;
+    &lt;/main&gt;
+  );
+}
+
+// file: app/orders/page.tsx
+import { List } from &#39;./list&#39;;
+
+export default function Orders({
+  searchParams,
+}: {
+  searchParams: Promise&lt;{ status?: string; page?: string }&gt;;
+}) {
+  return &lt;List query={searchParams} /&gt;;
+}
+
+// file: app/orders/list.tsx
+export async function List({
+  query,
+}: {
+  query: Promise&lt;{ status?: string; page?: string }&gt;;
+}) {
+  const { status, page } = await query;
+  const pageNumber = Number(page ?? &#39;1&#39;);
+  const safePage = Number.isFinite(pageNumber) &amp;&amp; pageNumber &gt; 0 ? pageNumber : 1;
+
+  return (
+    &lt;p&gt;
+      {status ?? &#39;all&#39;} orders, page {safePage}
+    &lt;/p&gt;
+  );
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;h1&gt;Orders&lt;/h1&gt;&lt;!--$?--&gt;&lt;template id=&quot;B:0&quot;&gt;&lt;/template&gt;&lt;p&gt;Loading orders…&lt;/p&gt;&lt;!--/$--&gt;&lt;/main&gt;&lt;script&gt;[react hydration runtime]&lt;/script&gt;&lt;div hidden id=&quot;S:0&quot;&gt;&lt;p&gt;open&lt;!-- --&gt; orders, page &lt;!-- --&gt;3&lt;/p&gt;&lt;/div&gt;&lt;script&gt;[react hydration runtime]&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;</pre></div>
+<p>Three choices make this work:</p>
+<ul>
+<li><strong>The page is not <code>async</code>.</strong> It hands the promise on and returns immediately.</li>
+<li><strong>The boundary is in the layout</strong>, so the heading is in the first chunk.</li>
+<li><strong><code>page</code> is validated.</strong> A visitor can send <code>?page=banana</code>, and <code>Number</code>
+would give <code>NaN</code>.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>searchParams</code> is a <code>Promise</code> and only <code>page.tsx</code> receives it.</li>
+<li>Values are a string, an array of strings, or <code>undefined</code>.</li>
+<li>Awaiting it is what makes the route dynamic.</li>
+<li>Pass the promise into a <code>&lt;Suspense&gt;</code> boundary to keep the shell prerendered.</li>
+<li><code>useSearchParams</code> reads it in a client component and requires a boundary.</li>
+<li>Every value comes from the visitor, so validate before use.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why is searchParams a Promise?</summary><p>So Next can start rendering before the query is read. Awaiting it is the moment the route becomes dynamic, and delaying that await is what lets the shell prerender.</p></details><details class="faq__item"><summary>Which pages receive searchParams?</summary><p>Only page.tsx. Layouts do not get it, because a layout is shared across navigations that change the query.</p></details><details class="faq__item"><summary>What type are the values?</summary><p>A string, or an array of strings when the key repeats, or undefined when it is absent. Always convert and validate before using them.</p></details><details class="faq__item"><summary>How do I read the query in a client component?</summary><p>useSearchParams from next/navigation. It needs &#39;use client&#39;, and the component must sit inside a Suspense boundary.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Next.js 16.5.3</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Search%20params">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/nextjs/request-deduplication/"><span>← Previous</span><strong>Request deduplication</strong></a><a class="pn pn--next" href="/nextjs/server-actions/"><span>Next lesson →</span><strong>Server actions</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#example">Example</a><a class="toc__link" href="#the-value-shapes">The value shapes</a><a class="toc__link" href="#reading-it-makes-the-route-dynamic">Reading it makes the route dynamic</a><a class="toc__link" href="#keeping-the-shell-static">Keeping the shell static</a><a class="toc__link" href="#in-a-client-component">In a client component</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Search params"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#webpage","url":"https://programming-learning-hub.pages.dev/nextjs/search-params/","name":"Search params","description":"How a page reads the query string, why searchParams is a Promise that makes a route dynamic, and the pattern that keeps the rest of the page prerendered.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Next.js","item":"https://programming-learning-hub.pages.dev/nextjs/"},{"@type":"ListItem","position":3,"name":"Search params","item":"https://programming-learning-hub.pages.dev/nextjs/search-params/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#faq-1","name":"Why is searchParams a Promise?","acceptedAnswer":{"@type":"Answer","text":"So Next can start rendering before the query is read. Awaiting it is the moment the route becomes dynamic, and delaying that await is what lets the shell prerender."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#faq-2","name":"Which pages receive searchParams?","acceptedAnswer":{"@type":"Answer","text":"Only page.tsx. Layouts do not get it, because a layout is shared across navigations that change the query."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#faq-3","name":"What type are the values?","acceptedAnswer":{"@type":"Answer","text":"A string, or an array of strings when the key repeats, or undefined when it is absent. Always convert and validate before using them."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/search-params/#faq-4","name":"How do I read the query in a client component?","acceptedAnswer":{"@type":"Answer","text":"useSearchParams from next/navigation. It needs 'use client', and the component must sit inside a Suspense boundary."}}]}]}</script>
+</body>
+</html>

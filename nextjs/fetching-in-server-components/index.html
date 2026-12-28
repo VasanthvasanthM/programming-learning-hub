@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fetching in server components · Learn Hub</title>
+    <meta name="description" content="How a server component awaits data directly, why that removes the loading state you used to write, and how to spot a waterfall in your own build output." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Fetching in server components" />
+    <meta property="og:description" content="How a server component awaits data directly, why that removes the loading state you used to write, and how to spot a waterfall in your own build output." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/nextjs/" aria-current="page">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/nextjs/">Learn Next.js</a><p class="side__count" data-progress-for="nextjs">22 lessons</p><div class="side__bar"><i data-progress-bar="nextjs"></i></div><h3 class="side__block">A · Routing</h3><ul class="side__list"><li><a href="/nextjs/app-directory-and-pages/" data-lesson="/nextjs/app-directory-and-pages/">The app directory and pages</a></li><li><a href="/nextjs/layouts-and-nesting/" data-lesson="/nextjs/layouts-and-nesting/">Layouts and nesting</a></li><li><a href="/nextjs/dynamic-routes/" data-lesson="/nextjs/dynamic-routes/">Dynamic routes</a></li><li><a href="/nextjs/catch-all-routes/" data-lesson="/nextjs/catch-all-routes/">Catch-all routes</a></li><li><a href="/nextjs/route-groups/" data-lesson="/nextjs/route-groups/">Route groups</a></li><li><a href="/nextjs/linking-and-navigation/" data-lesson="/nextjs/linking-and-navigation/">Linking and navigation</a></li><li><a href="/nextjs/loading-and-streaming/" data-lesson="/nextjs/loading-and-streaming/">loading.tsx and streaming</a></li><li><a href="/nextjs/error-and-not-found/" data-lesson="/nextjs/error-and-not-found/">error.tsx and not-found.tsx</a></li><li><a href="/nextjs/route-handlers/" data-lesson="/nextjs/route-handlers/">Route handlers</a></li></ul><h3 class="side__block">B · Components</h3><ul class="side__list"><li><a href="/nextjs/use-client-boundary/" data-lesson="/nextjs/use-client-boundary/">The &#39;use client&#39; boundary</a></li><li><a href="/nextjs/server-vs-client-components/" data-lesson="/nextjs/server-vs-client-components/">Server and client components</a></li><li><a href="/nextjs/what-crosses-the-boundary/" data-lesson="/nextjs/what-crosses-the-boundary/">What crosses the boundary</a></li><li><a href="/nextjs/composition-patterns/" data-lesson="/nextjs/composition-patterns/">Composition patterns</a></li></ul><h3 class="side__block">C · Data</h3><ul class="side__list"><li class="is-current"><a href="/nextjs/fetching-in-server-components/" data-lesson="/nextjs/fetching-in-server-components/">Fetching in server components</a></li><li><a href="/nextjs/static-and-dynamic-rendering/" data-lesson="/nextjs/static-and-dynamic-rendering/">Static and dynamic rendering</a></li><li><a href="/nextjs/request-deduplication/" data-lesson="/nextjs/request-deduplication/">Request deduplication</a></li><li><a href="/nextjs/search-params/" data-lesson="/nextjs/search-params/">Search params</a></li></ul><h3 class="side__block">D · Mutations</h3><ul class="side__list"><li><a href="/nextjs/server-actions/" data-lesson="/nextjs/server-actions/">Server actions</a></li><li><a href="/nextjs/forms-and-useactionstate/" data-lesson="/nextjs/forms-and-useactionstate/">Forms and useActionState</a></li></ul><h3 class="side__block">E · Production</h3><ul class="side__list"><li><a href="/nextjs/reading-the-build-output/" data-lesson="/nextjs/reading-the-build-output/">Reading the build output</a></li><li><a href="/nextjs/metadata/" data-lesson="/nextjs/metadata/">Metadata</a></li><li><a href="/nextjs/images/" data-lesson="/nextjs/images/">Images</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/nextjs/">Learn Next.js</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Fetching in server components</span></nav><h1>Fetching in server components</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Next.js 16.5.3</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A server component can be async, so it awaits data directly and returns finished HTML. There is no effect, no loading state and no client-side fetch. Independent requests must be started together or they queue into a waterfall.</p></div>
+<div class="prose"><p>A server component can be <code>async</code>. So it awaits its data and returns HTML.</p>
+<p>No effect. No loading flag. No second request from the browser.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Page</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> user = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getUser</span>(<span class="hljs-number">1</span>);
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>{user.name}<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span></span>;
+}</code></pre></figure>
+<p><code>await</code> at the top of the component. That is the whole pattern.</p>
+</div>
+<h2 id="example">Example</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return &lt;html lang=&quot;en&quot;&gt;&lt;body&gt;{children}&lt;/body&gt;&lt;/html&gt;;
+}
+
+// file: app/db.ts
+export async function getUser(id: number) {
+  return { id, name: &#39;Ada&#39;, teamId: 3 };
+}
+
+export async function getTeam(id: number) {
+  return { id, name: &#39;Platform&#39; };
+}
+
+export async function getInvoices(userId: number) {
+  return [{ id: 1, total: &#39;12.00&#39; }, { id: 2, total: &#39;8.50&#39; }];
+}
+
+// file: app/page.tsx
+import { getUser, getTeam, getInvoices } from &#39;./db&#39;;
+
+export default async function Page() {
+  const user = await getUser(1);
+
+  const [team, invoices] = await Promise.all([
+    getTeam(user.teamId),
+    getInvoices(user.id),
+  ]);
+
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;{user.name}&lt;/h1&gt;
+      &lt;p&gt;Team: {team.name}&lt;/p&gt;
+      &lt;ul&gt;
+        {invoices.map((invoice) =&gt; (
+          &lt;li key={invoice.id}&gt;{invoice.total}&lt;/li&gt;
+        ))}
+      &lt;/ul&gt;
+    &lt;/main&gt;
+  );
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>&lt;!DOCTYPE html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;h1&gt;Ada&lt;/h1&gt;&lt;p&gt;Team: &lt;!-- --&gt;Platform&lt;/p&gt;&lt;ul&gt;&lt;li&gt;12.00&lt;/li&gt;&lt;li&gt;8.50&lt;/li&gt;&lt;/ul&gt;&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;</pre></div>
+<h3 id="example-explained">Example explained</h3>
+<ul>
+<li>The page is <code>async</code> and awaits three things.</li>
+<li><code>getUser</code> runs first, because the other two need its result.</li>
+<li><code>getTeam</code> and <code>getInvoices</code> are independent, so they run <strong>together</strong>.</li>
+<li>The HTML contains the finished data. Nothing is fetched in the browser.</li>
+</ul>
+<p>On this page you will learn:</p>
+<ul>
+<li>how to await data in a component</li>
+<li>how to see a waterfall in your own build</li>
+<li>when to use <code>Promise.all</code></li>
+<li>where errors should go</li>
+</ul>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>These examples use a local <code>async</code> function rather than a network call, so the
+page does not depend on anybody's server. <code>fetch</code> behaves the same way: it
+returns a promise, and you <code>await</code> it.</p>
+</div>
+<h2 id="seeing-a-waterfall">Seeing a waterfall</h2>
+<p>Two independent awaits, one after the other. Watch the build output.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/db.ts
+export async function load(name: string) {
+  console.log(&#39;start &#39; + name);
+  await new Promise((done) =&gt; setTimeout(done, 20));
+  console.log(&#39;done &#39; + name);
+  return name;
+}
+
+// file: app/page.tsx
+import { load } from &#39;./db&#39;;
+
+export default async function Page() {
+  const user = await load(&#39;user&#39;);
+  const team = await load(&#39;team&#39;);
+
+  return &lt;p&gt;{user} {team}&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+start user
+done user
+start team
+done team
+✓ Generating static pages using &lt;workers&gt; workers (3/3) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+○  (Static)  prerendered as static content</pre></div>
+<p><code>team</code> did not start until <code>user</code> finished. The page took both waits, one after
+the other.</p>
+<h2 id="fixing-it-with-promise-all">Fixing it with Promise.all</h2>
+<p>Same two loads, started together.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/db.ts
+export async function load(name: string) {
+  console.log(&#39;start &#39; + name);
+  await new Promise((done) =&gt; setTimeout(done, 20));
+  console.log(&#39;done &#39; + name);
+  return name;
+}
+
+// file: app/page.tsx
+import { load } from &#39;./db&#39;;
+
+export default async function Page() {
+  const [user, team] = await Promise.all([load(&#39;user&#39;), load(&#39;team&#39;)]);
+
+  return &lt;p&gt;{user} {team}&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+start user
+start team
+done user
+done team
+✓ Generating static pages using &lt;workers&gt; workers (3/3) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+○  (Static)  prerendered as static content</pre></div>
+<h3 id="compare-the-two">Compare the two</h3>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Shape</th>
+<th>Order in the log</th>
+<th>Total wait</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>await a; await b;</code></td>
+<td>start a, done a, start b, done b</td>
+<td>a <strong>plus</strong> b</td>
+</tr>
+<tr>
+<td><code>await Promise.all([a, b])</code></td>
+<td>start a, start b, done a, done b</td>
+<td>the slower of the two</td>
+</tr>
+</tbody>
+</table></div><p>Both starts now happen before either finishes. That is what you are looking for.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>console.log</code> in a server component prints to your terminal during the build
+and during a request. It is the quickest way to find a waterfall in a real
+page.</p>
+</div>
+<h2 id="when-a-waterfall-is-unavoidable">When a waterfall is unavoidable</h2>
+<p>Sometimes the second request genuinely needs the first result.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-keyword">const</span> user = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getUser</span>(<span class="hljs-number">1</span>);
+<span class="hljs-keyword">const</span> team = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getTeam</span>(user.<span class="hljs-property">teamId</span>);   <span class="hljs-comment">// needs user</span></code></pre></figure>
+<p>That is a dependency, not a mistake. The fix is not <code>Promise.all</code> — it is to
+start the independent parts alongside it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-keyword">const</span> user = <span class="hljs-keyword">await</span> <span class="hljs-title function_">getUser</span>(<span class="hljs-number">1</span>);
+<span class="hljs-keyword">const</span> [team, invoices] = <span class="hljs-keyword">await</span> <span class="hljs-title class_">Promise</span>.<span class="hljs-title function_">all</span>([
+  <span class="hljs-title function_">getTeam</span>(user.<span class="hljs-property">teamId</span>),
+  <span class="hljs-title function_">getInvoices</span>(user.<span class="hljs-property">id</span>),
+]);</code></pre></figure>
+<h2 id="why-it-works">Why it works</h2>
+<p>A server component returns a promise, and React waits for it before writing
+that part of the HTML.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1. call the component
+2. it returns a promise
+3. React awaits it
+4. the resolved JSX becomes HTML</code></pre></figure>
+<p>Three things follow:</p>
+<ul>
+<li><strong>No loading state.</strong> The HTML is not written until the data is there, so
+there is no &quot;empty then filled&quot; step to manage.</li>
+<li><strong>Awaits are sequential by default.</strong> JavaScript's <code>await</code> blocks the
+function, exactly as it does anywhere else. Nothing about Next changes that.</li>
+<li><strong>Errors propagate.</strong> A rejected promise throws, and the nearest <code>error.tsx</code>
+catches it.</li>
+</ul>
+<p>To overlap work, start the promises before awaiting any of them. <code>Promise.all</code>
+does that; two <code>await</code> lines do not.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>useEffect</code> to fetch in a server component</td>
+<td>hooks are not allowed there</td>
+<td><code>await</code> the data</td>
+</tr>
+<tr>
+<td>Two <code>await</code> lines for independent data</td>
+<td>a waterfall, twice the wait</td>
+<td><code>Promise.all</code></td>
+</tr>
+<tr>
+<td>Calling your own <code>/api</code> route from a page</td>
+<td>an extra network hop</td>
+<td>query the data directly</td>
+</tr>
+<tr>
+<td><code>Promise.all</code> on dependent calls</td>
+<td>the second needs the first's result</td>
+<td>keep the dependency, parallelise the rest</td>
+</tr>
+<tr>
+<td>A loading flag in a server component</td>
+<td>there is no state to hold it</td>
+<td>use <code>loading.tsx</code> or <code>&lt;Suspense&gt;</code></td>
+</tr>
+<tr>
+<td>Swallowing a fetch error with <code>catch</code></td>
+<td>the page renders half-empty</td>
+<td>throw and let <code>error.tsx</code> handle it</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Load a user, then that user's team and invoices, without a third wait.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/db.ts
+export async function load(name: string) {
+  console.log(&#39;start &#39; + name);
+  await new Promise((done) =&gt; setTimeout(done, 20));
+  console.log(&#39;done &#39; + name);
+  return name;
+}
+
+// file: app/page.tsx
+import { load } from &#39;./db&#39;;
+
+export default async function Page() {
+  const user = await load(&#39;user&#39;);
+  const [team, invoices] = await Promise.all([load(&#39;team&#39;), load(&#39;invoices&#39;)]);
+
+  return &lt;p&gt;{user} {team} {invoices}&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+start user
+done user
+start team
+start invoices
+done team
+done invoices
+✓ Generating static pages using &lt;workers&gt; workers (3/3) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+○  (Static)  prerendered as static content</pre></div>
+<p>One unavoidable wait, then two in parallel. The log shows <code>done user</code> before
+either of the other two starts, and then both starts together.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A server component can be <code>async</code> and awaits data directly.</li>
+<li>There is no effect, no loading flag and no browser fetch.</li>
+<li>Two <code>await</code> lines run one after the other. That is a waterfall.</li>
+<li><code>Promise.all</code> starts independent work together.</li>
+<li><code>console.log</code> in a server component prints during the build, which is how you find one.</li>
+<li>Throw on failure and let <code>error.tsx</code> catch it.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Do I still need useEffect to fetch data?</summary><p>Not in a server component. Mark the component async and await the data. useEffect is for the browser, and a server component never runs there.</p></details><details class="faq__item"><summary>Can I query a database directly in a page?</summary><p>Yes, and you should. The page runs on the server, so there is no reason to call your own API endpoint from it.</p></details><details class="faq__item"><summary>What is a waterfall?</summary><p>Two independent requests that run one after the other because the second await cannot start until the first finishes. Promise.all starts them together instead.</p></details><details class="faq__item"><summary>Where does error handling go?</summary><p>Throw, and let error.tsx catch it. A try/catch in the component works too, but the boundary is usually what you want for a failed fetch.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Next.js 16.5.3</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Fetching%20in%20server%20components">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/nextjs/composition-patterns/"><span>← Previous</span><strong>Composition patterns</strong></a><a class="pn pn--next" href="/nextjs/static-and-dynamic-rendering/"><span>Next lesson →</span><strong>Static and dynamic rendering</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#example">Example</a><a class="toc__link" href="#seeing-a-waterfall">Seeing a waterfall</a><a class="toc__link" href="#fixing-it-with-promise-all">Fixing it with Promise.all</a><a class="toc__link" href="#when-a-waterfall-is-unavoidable">When a waterfall is unavoidable</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Fetching in server components"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#webpage","url":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/","name":"Fetching in server components","description":"How a server component awaits data directly, why that removes the loading state you used to write, and how to spot a waterfall in your own build output.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Next.js","item":"https://programming-learning-hub.pages.dev/nextjs/"},{"@type":"ListItem","position":3,"name":"Fetching in server components","item":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#faq-1","name":"Do I still need useEffect to fetch data?","acceptedAnswer":{"@type":"Answer","text":"Not in a server component. Mark the component async and await the data. useEffect is for the browser, and a server component never runs there."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#faq-2","name":"Can I query a database directly in a page?","acceptedAnswer":{"@type":"Answer","text":"Yes, and you should. The page runs on the server, so there is no reason to call your own API endpoint from it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#faq-3","name":"What is a waterfall?","acceptedAnswer":{"@type":"Answer","text":"Two independent requests that run one after the other because the second await cannot start until the first finishes. Promise.all starts them together instead."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/fetching-in-server-components/#faq-4","name":"Where does error handling go?","acceptedAnswer":{"@type":"Answer","text":"Throw, and let error.tsx catch it. A try/catch in the component works too, but the boundary is usually what you want for a failed fetch."}}]}]}</script>
+</body>
+</html>

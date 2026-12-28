@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Static and dynamic rendering · Learn Hub</title>
+    <meta name="description" content="How Next decides whether a route is prerendered or rendered per request, which APIs force the dynamic choice, and how to read both markers in the route table." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Static and dynamic rendering" />
+    <meta property="og:description" content="How Next decides whether a route is prerendered or rendered per request, which APIs force the dynamic choice, and how to read both markers in the route table." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/nextjs/" aria-current="page">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/nextjs/">Learn Next.js</a><p class="side__count" data-progress-for="nextjs">22 lessons</p><div class="side__bar"><i data-progress-bar="nextjs"></i></div><h3 class="side__block">A · Routing</h3><ul class="side__list"><li><a href="/nextjs/app-directory-and-pages/" data-lesson="/nextjs/app-directory-and-pages/">The app directory and pages</a></li><li><a href="/nextjs/layouts-and-nesting/" data-lesson="/nextjs/layouts-and-nesting/">Layouts and nesting</a></li><li><a href="/nextjs/dynamic-routes/" data-lesson="/nextjs/dynamic-routes/">Dynamic routes</a></li><li><a href="/nextjs/catch-all-routes/" data-lesson="/nextjs/catch-all-routes/">Catch-all routes</a></li><li><a href="/nextjs/route-groups/" data-lesson="/nextjs/route-groups/">Route groups</a></li><li><a href="/nextjs/linking-and-navigation/" data-lesson="/nextjs/linking-and-navigation/">Linking and navigation</a></li><li><a href="/nextjs/loading-and-streaming/" data-lesson="/nextjs/loading-and-streaming/">loading.tsx and streaming</a></li><li><a href="/nextjs/error-and-not-found/" data-lesson="/nextjs/error-and-not-found/">error.tsx and not-found.tsx</a></li><li><a href="/nextjs/route-handlers/" data-lesson="/nextjs/route-handlers/">Route handlers</a></li></ul><h3 class="side__block">B · Components</h3><ul class="side__list"><li><a href="/nextjs/use-client-boundary/" data-lesson="/nextjs/use-client-boundary/">The &#39;use client&#39; boundary</a></li><li><a href="/nextjs/server-vs-client-components/" data-lesson="/nextjs/server-vs-client-components/">Server and client components</a></li><li><a href="/nextjs/what-crosses-the-boundary/" data-lesson="/nextjs/what-crosses-the-boundary/">What crosses the boundary</a></li><li><a href="/nextjs/composition-patterns/" data-lesson="/nextjs/composition-patterns/">Composition patterns</a></li></ul><h3 class="side__block">C · Data</h3><ul class="side__list"><li><a href="/nextjs/fetching-in-server-components/" data-lesson="/nextjs/fetching-in-server-components/">Fetching in server components</a></li><li class="is-current"><a href="/nextjs/static-and-dynamic-rendering/" data-lesson="/nextjs/static-and-dynamic-rendering/">Static and dynamic rendering</a></li><li><a href="/nextjs/request-deduplication/" data-lesson="/nextjs/request-deduplication/">Request deduplication</a></li><li><a href="/nextjs/search-params/" data-lesson="/nextjs/search-params/">Search params</a></li></ul><h3 class="side__block">D · Mutations</h3><ul class="side__list"><li><a href="/nextjs/server-actions/" data-lesson="/nextjs/server-actions/">Server actions</a></li><li><a href="/nextjs/forms-and-useactionstate/" data-lesson="/nextjs/forms-and-useactionstate/">Forms and useActionState</a></li></ul><h3 class="side__block">E · Production</h3><ul class="side__list"><li><a href="/nextjs/reading-the-build-output/" data-lesson="/nextjs/reading-the-build-output/">Reading the build output</a></li><li><a href="/nextjs/metadata/" data-lesson="/nextjs/metadata/">Metadata</a></li><li><a href="/nextjs/images/" data-lesson="/nextjs/images/">Images</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/nextjs/">Learn Next.js</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Static and dynamic rendering</span></nav><h1>Static and dynamic rendering</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Next.js 16.5.3</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Next prerenders every route it can at build time. Reading cookies, headers or searchParams needs the request, so those routes become dynamic instead. The route table marks them, and you never configure it by hand unless you want to.</p></div>
+<div class="prose"><p>Next <strong>prerenders</strong> every route it can, at build time.</p>
+<p>A route that needs the request cannot be prerendered. It becomes dynamic.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Marker</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>○ (Static)</code></td>
+<td>rendered once at build time</td>
+</tr>
+<tr>
+<td><code>ƒ (Dynamic)</code></td>
+<td>rendered on every request</td>
+</tr>
+<tr>
+<td><code>● (SSG)</code></td>
+<td>prerendered from <code>generateStaticParams</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="example">Example</h2>
+<p>Three routes, three decisions, one build.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/page.tsx
+export default function Home() {
+  return &lt;h1&gt;Home&lt;/h1&gt;;
+}
+
+// file: app/profile/page.tsx
+import { cookies } from &#39;next/headers&#39;;
+
+export default async function Profile() {
+  const store = await cookies();
+  return &lt;p&gt;Theme: {store.get(&#39;theme&#39;)?.value ?? &#39;default&#39;}&lt;/p&gt;;
+}
+
+// file: app/now/page.tsx
+export const dynamic = &#39;force-dynamic&#39;;
+
+export default async function Now() {
+  return &lt;p&gt;Rendered on demand&lt;/p&gt;;
+}
+
+// file: app/static/page.tsx
+export default async function Static() {
+  return &lt;p&gt;Rendered at build time&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+✓ Generating static pages using &lt;workers&gt; workers (5/5) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /now
+├ ƒ /profile
+└ ○ /static
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand</pre></div>
+<h3 id="example-explained">Example explained</h3>
+<ul>
+<li><code>/profile</code> called <code>cookies()</code>, so it <strong>must</strong> see the request. Dynamic.</li>
+<li><code>/now</code> is dynamic because it says so. Nothing in its code required it.</li>
+<li><code>/static</code> is <code>async</code> and awaits nothing from the request. Still static.</li>
+<li><code>/</code> and <code>/static</code> were rendered once, during this build.</li>
+</ul>
+<p>Being <code>async</code> does not make a route dynamic. Needing the <strong>request</strong> does.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>what makes a route dynamic</li>
+<li>how to read the markers</li>
+<li>how to force either choice</li>
+<li>how to keep most of a page static</li>
+</ul>
+<h2 id="what-forces-dynamic">What forces dynamic</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>In your code</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>await cookies()</code></td>
+<td>dynamic</td>
+</tr>
+<tr>
+<td><code>await headers()</code></td>
+<td>dynamic</td>
+</tr>
+<tr>
+<td><code>searchParams</code> in a page</td>
+<td>dynamic</td>
+</tr>
+<tr>
+<td><code>await connection()</code></td>
+<td>dynamic</td>
+</tr>
+<tr>
+<td><code>export const dynamic = 'force-dynamic'</code></td>
+<td>dynamic</td>
+</tr>
+<tr>
+<td><code>export const revalidate = 0</code></td>
+<td>dynamic</td>
+</tr>
+<tr>
+<td><code>fetch(..., { cache: 'no-store' })</code></td>
+<td>dynamic</td>
+</tr>
+<tr>
+<td><code>await</code> on your own database</td>
+<td><strong>no effect</strong></td>
+</tr>
+</tbody>
+</table></div><p>The last row surprises people. Awaiting a database is fine: the result is
+baked into the prerendered HTML at build time.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>If your data changes between builds, static rendering will serve the old
+value. That is what <code>revalidate</code> is for, not <code>dynamic</code>.</p>
+</div>
+<h2 id="choosing-on-purpose">Choosing on purpose</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-comment">// app/reports/page.tsx</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> dynamic = <span class="hljs-string">&#x27;force-dynamic&#x27;</span>;   <span class="hljs-comment">// always per request</span>
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">const</span> revalidate = <span class="hljs-number">60</span>;             <span class="hljs-comment">// or: rebuild at most once a minute</span></code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>You want</th>
+<th>Export</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Always fresh, per request</td>
+<td><code>dynamic = 'force-dynamic'</code></td>
+</tr>
+<tr>
+<td>Rebuilt periodically</td>
+<td><code>revalidate = &lt;seconds&gt;</code></td>
+</tr>
+<tr>
+<td>Never changes</td>
+<td>nothing; the default is static</td>
+</tr>
+<tr>
+<td>Fail the build if it is not static</td>
+<td><code>dynamic = 'error'</code></td>
+</tr>
+</tbody>
+</table></div><p><code>dynamic = 'error'</code> is the useful one. It turns an accidental dynamic route
+into a build failure instead of a surprise on the bill.</p>
+<h2 id="keeping-most-of-a-page-static">Keeping most of a page static</h2>
+<p>A single cookie read makes the whole route dynamic. Move it into a child
+inside a Suspense boundary and only that child waits.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-comment">// app/page.tsx — stays static</span>
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">Suspense</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;react&#x27;</span>;
+<span class="hljs-keyword">import</span> { <span class="hljs-title class_">Greeting</span> } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;./greeting&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Page</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">main</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">h1</span>&gt;</span>Shop<span class="hljs-tag">&lt;/<span class="hljs-name">h1</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">Suspense</span> <span class="hljs-attr">fallback</span>=<span class="hljs-string">{</span>&lt;<span class="hljs-attr">p</span>&gt;</span>…<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span>}&gt;
+        <span class="hljs-tag">&lt;<span class="hljs-name">Greeting</span> /&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">Suspense</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span></span>
+  );
+}</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-comment">// app/greeting.tsx — the only dynamic part</span>
+<span class="hljs-keyword">import</span> { cookies } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;next/headers&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Greeting</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> store = <span class="hljs-keyword">await</span> <span class="hljs-title function_">cookies</span>();
+  <span class="hljs-keyword">return</span> <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">p</span>&gt;</span>Hello {store.get(&#x27;name&#x27;)?.value ?? &#x27;there&#x27;}<span class="hljs-tag">&lt;/<span class="hljs-name">p</span>&gt;</span></span>;
+}</code></pre></figure>
+<p>The shell is prerendered and the greeting streams in. This is <strong>partial
+prerendering</strong>, and it is the reason the boundary matters.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Next tries to render every route at build time, with no request available.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1. render the route during the build
+2. if it asks for the request -&gt; it cannot be prerendered
+3. mark it dynamic and render it per request instead</code></pre></figure>
+<p>So the decision is <strong>discovered</strong>, not declared:</p>
+<ul>
+<li><strong>Any request API forces it.</strong> <code>cookies()</code> cannot answer without a request,
+so the route is pushed to request time.</li>
+<li><strong>Your own data does not.</strong> A database read has an answer at build time, and
+that answer is baked in.</li>
+<li><strong>The markers are the proof.</strong> The route table is the only place the
+decision is visible, which is why reading it is a habit worth forming.</li>
+<li><strong>A boundary limits the damage.</strong> Only what is inside it waits for the
+request.</li>
+</ul>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A stale page in production</td>
+<td>it was prerendered at build time</td>
+<td>add <code>revalidate</code>, or make it dynamic</td>
+</tr>
+<tr>
+<td><code>cookies()</code> in a layout</td>
+<td>every route below it becomes dynamic</td>
+<td>read it in a leaf inside <code>&lt;Suspense&gt;</code></td>
+</tr>
+<tr>
+<td><code>force-dynamic</code> to fix stale data</td>
+<td>every request now renders</td>
+<td><code>revalidate</code> is usually what you meant</td>
+</tr>
+<tr>
+<td>Assuming <code>async</code> means dynamic</td>
+<td>awaiting data is fine at build time</td>
+<td>only request APIs force it</td>
+</tr>
+<tr>
+<td>Never running <code>next build</code></td>
+<td>you cannot see any of this</td>
+<td>the route table is the report</td>
+</tr>
+<tr>
+<td><code>searchParams</code> on a page you want static</td>
+<td>reading it forces dynamic</td>
+<td>read it in a child inside a boundary</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Make one route static, one revalidating and one per request, then prove it.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/page.tsx
+export default async function Home() {
+  const posts = await Promise.resolve(3);
+  return &lt;p&gt;{posts} posts&lt;/p&gt;;
+}
+
+// file: app/feed/page.tsx
+export const revalidate = 60;
+
+export default async function Feed() {
+  const items = await Promise.resolve([&#39;a&#39;, &#39;b&#39;]);
+  return &lt;p&gt;{items.length} items&lt;/p&gt;;
+}
+
+// file: app/me/page.tsx
+import { headers } from &#39;next/headers&#39;;
+
+export default async function Me() {
+  const list = await headers();
+  return &lt;p&gt;{list.get(&#39;user-agent&#39;) ? &#39;known&#39; : &#39;unknown&#39;}&lt;/p&gt;;
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+✓ Generating static pages using &lt;workers&gt; workers (5/5) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)      Revalidate  Expire
+┌ ○ /
+├ ○ /_not-found
+├ ○ /feed                1m      1y
+└ ƒ /me
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand</pre></div>
+<p><code>/</code> awaits data and stays static. <code>/feed</code> is static with a revalidate window.
+<code>/me</code> read a header, so it is dynamic.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Next prerenders every route it can; needing the request makes a route dynamic.</li>
+<li><code>cookies()</code>, <code>headers()</code>, <code>searchParams</code> and <code>connection()</code> all force it.</li>
+<li>Awaiting your own database does <strong>not</strong> force it.</li>
+<li><code>○</code> is prerendered, <code>ƒ</code> is per request, <code>●</code> is from <code>generateStaticParams</code>.</li>
+<li><code>revalidate</code> keeps a route static but refreshes it on a timer.</li>
+<li>Wrap the request-dependent part in <code>&lt;Suspense&gt;</code> to keep the rest static.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>How do I know whether a route is static or dynamic?</summary><p>Run next build and read the markers. A circle means prerendered at build time, and the f-shaped mark means server-rendered on demand.</p></details><details class="faq__item"><summary>What makes a route dynamic?</summary><p>Using cookies(), headers(), searchParams or connection(), or exporting dynamic = &#39;force-dynamic&#39;. Any one of them is enough.</p></details><details class="faq__item"><summary>Is static always better?</summary><p>It is faster and cheaper, but it cannot see the request. A page that greets the signed-in user has to be dynamic, or has to fetch that part in the browser.</p></details><details class="faq__item"><summary>Can I keep most of a page static and still read a cookie?</summary><p>Yes. Move the cookie-reading part into its own component inside a Suspense boundary, so only that part waits for the request.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Next.js 16.5.3</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Static%20and%20dynamic%20rendering">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/nextjs/fetching-in-server-components/"><span>← Previous</span><strong>Fetching in server components</strong></a><a class="pn pn--next" href="/nextjs/request-deduplication/"><span>Next lesson →</span><strong>Request deduplication</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#example">Example</a><a class="toc__link" href="#what-forces-dynamic">What forces dynamic</a><a class="toc__link" href="#choosing-on-purpose">Choosing on purpose</a><a class="toc__link" href="#keeping-most-of-a-page-static">Keeping most of a page static</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Static and dynamic rendering"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#webpage","url":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/","name":"Static and dynamic rendering","description":"How Next decides whether a route is prerendered or rendered per request, which APIs force the dynamic choice, and how to read both markers in the route table.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Next.js","item":"https://programming-learning-hub.pages.dev/nextjs/"},{"@type":"ListItem","position":3,"name":"Static and dynamic rendering","item":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#faq-1","name":"How do I know whether a route is static or dynamic?","acceptedAnswer":{"@type":"Answer","text":"Run next build and read the markers. A circle means prerendered at build time, and the f-shaped mark means server-rendered on demand."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#faq-2","name":"What makes a route dynamic?","acceptedAnswer":{"@type":"Answer","text":"Using cookies(), headers(), searchParams or connection(), or exporting dynamic = 'force-dynamic'. Any one of them is enough."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#faq-3","name":"Is static always better?","acceptedAnswer":{"@type":"Answer","text":"It is faster and cheaper, but it cannot see the request. A page that greets the signed-in user has to be dynamic, or has to fetch that part in the browser."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/static-and-dynamic-rendering/#faq-4","name":"Can I keep most of a page static and still read a cookie?","acceptedAnswer":{"@type":"Answer","text":"Yes. Move the cookie-reading part into its own component inside a Suspense boundary, so only that part waits for the request."}}]}]}</script>
+</body>
+</html>

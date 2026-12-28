@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Server actions · Learn Hub</title>
+    <meta name="description" content="How a function marked &#39;use server&#39; becomes something a form or a button can call, the two rules the build enforces, and what to do after the data changes." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/nextjs/server-actions/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Server actions" />
+    <meta property="og:description" content="How a function marked &#39;use server&#39; becomes something a form or a button can call, the two rules the build enforces, and what to do after the data changes." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/nextjs/server-actions/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/nextjs/" aria-current="page">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/nextjs/">Learn Next.js</a><p class="side__count" data-progress-for="nextjs">22 lessons</p><div class="side__bar"><i data-progress-bar="nextjs"></i></div><h3 class="side__block">A · Routing</h3><ul class="side__list"><li><a href="/nextjs/app-directory-and-pages/" data-lesson="/nextjs/app-directory-and-pages/">The app directory and pages</a></li><li><a href="/nextjs/layouts-and-nesting/" data-lesson="/nextjs/layouts-and-nesting/">Layouts and nesting</a></li><li><a href="/nextjs/dynamic-routes/" data-lesson="/nextjs/dynamic-routes/">Dynamic routes</a></li><li><a href="/nextjs/catch-all-routes/" data-lesson="/nextjs/catch-all-routes/">Catch-all routes</a></li><li><a href="/nextjs/route-groups/" data-lesson="/nextjs/route-groups/">Route groups</a></li><li><a href="/nextjs/linking-and-navigation/" data-lesson="/nextjs/linking-and-navigation/">Linking and navigation</a></li><li><a href="/nextjs/loading-and-streaming/" data-lesson="/nextjs/loading-and-streaming/">loading.tsx and streaming</a></li><li><a href="/nextjs/error-and-not-found/" data-lesson="/nextjs/error-and-not-found/">error.tsx and not-found.tsx</a></li><li><a href="/nextjs/route-handlers/" data-lesson="/nextjs/route-handlers/">Route handlers</a></li></ul><h3 class="side__block">B · Components</h3><ul class="side__list"><li><a href="/nextjs/use-client-boundary/" data-lesson="/nextjs/use-client-boundary/">The &#39;use client&#39; boundary</a></li><li><a href="/nextjs/server-vs-client-components/" data-lesson="/nextjs/server-vs-client-components/">Server and client components</a></li><li><a href="/nextjs/what-crosses-the-boundary/" data-lesson="/nextjs/what-crosses-the-boundary/">What crosses the boundary</a></li><li><a href="/nextjs/composition-patterns/" data-lesson="/nextjs/composition-patterns/">Composition patterns</a></li></ul><h3 class="side__block">C · Data</h3><ul class="side__list"><li><a href="/nextjs/fetching-in-server-components/" data-lesson="/nextjs/fetching-in-server-components/">Fetching in server components</a></li><li><a href="/nextjs/static-and-dynamic-rendering/" data-lesson="/nextjs/static-and-dynamic-rendering/">Static and dynamic rendering</a></li><li><a href="/nextjs/request-deduplication/" data-lesson="/nextjs/request-deduplication/">Request deduplication</a></li><li><a href="/nextjs/search-params/" data-lesson="/nextjs/search-params/">Search params</a></li></ul><h3 class="side__block">D · Mutations</h3><ul class="side__list"><li class="is-current"><a href="/nextjs/server-actions/" data-lesson="/nextjs/server-actions/">Server actions</a></li><li><a href="/nextjs/forms-and-useactionstate/" data-lesson="/nextjs/forms-and-useactionstate/">Forms and useActionState</a></li></ul><h3 class="side__block">E · Production</h3><ul class="side__list"><li><a href="/nextjs/reading-the-build-output/" data-lesson="/nextjs/reading-the-build-output/">Reading the build output</a></li><li><a href="/nextjs/metadata/" data-lesson="/nextjs/metadata/">Metadata</a></li><li><a href="/nextjs/images/" data-lesson="/nextjs/images/">Images</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/nextjs/">Learn Next.js</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Server actions</span></nav><h1>Server actions</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Next.js 16.5.3</span><span class="meta__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A server action is an async function marked &#39;use server&#39;. Next registers it on the server and gives the browser a reference, so a form can call it directly. No endpoint, no fetch and no client-side JSON handling.</p></div>
+<div class="prose"><p>A server action is an <code>async</code> function marked <code>'use server'</code>.</p>
+<p>Next registers it on the server. The browser gets a <strong>reference</strong>, not the code.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-comment">// app/actions.ts</span>
+<span class="hljs-string">&#x27;use server&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">addTodo</span>(<span class="hljs-params"><span class="hljs-attr">formData</span>: <span class="hljs-title class_">FormData</span></span>) {
+  <span class="hljs-keyword">await</span> db.<span class="hljs-property">todos</span>.<span class="hljs-title function_">insert</span>({ <span class="hljs-attr">title</span>: formData.<span class="hljs-title function_">get</span>(<span class="hljs-string">&#x27;title&#x27;</span>) });
+}</code></pre></figure>
+<p>Then: <code>&lt;form action={addTodo}&gt;</code>. No endpoint, no <code>fetch</code>.</p>
+</div>
+<h2 id="a-form-that-calls-one">A form that calls one</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-comment">// app/actions.ts</span>
+<span class="hljs-string">&#x27;use server&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">addTodo</span>(<span class="hljs-params"><span class="hljs-attr">formData</span>: <span class="hljs-title class_">FormData</span></span>) {
+  <span class="hljs-keyword">const</span> title = <span class="hljs-title class_">String</span>(formData.<span class="hljs-title function_">get</span>(<span class="hljs-string">&#x27;title&#x27;</span>) ?? <span class="hljs-string">&#x27;&#x27;</span>);
+  <span class="hljs-keyword">await</span> db.<span class="hljs-property">todos</span>.<span class="hljs-title function_">insert</span>({ title });
+}</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-comment">// app/page.tsx</span>
+<span class="hljs-keyword">import</span> { addTodo } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;./actions&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Page</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">form</span> <span class="hljs-attr">action</span>=<span class="hljs-string">{addTodo}</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">name</span>=<span class="hljs-string">&quot;title&quot;</span> /&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;submit&quot;</span>&gt;</span>Add<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">form</span>&gt;</span></span>
+  );
+}</code></pre></figure>
+<p>The page stays a server component. The form posts to the action, and the
+browser never sees the insert.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>the two rules the build enforces</li>
+<li>where an action may be defined</li>
+<li>how to read the form data</li>
+<li>what to do after the data changes</li>
+</ul>
+<h2 id="rule-1-it-must-be-async">Rule 1 — it must be async</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-errors</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-errors">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/actions.ts
+&#39;use server&#39;;
+
+export function addTodo(formData: FormData) {
+  console.log(formData.get(&#39;title&#39;));
+}
+
+// file: app/page.tsx
+import { addTodo } from &#39;./actions&#39;;
+
+export default function Page() {
+  return (
+    &lt;form action={addTodo}&gt;
+      &lt;button type=&quot;submit&quot;&gt;Add&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+
+&gt; Build error occurred
+Error: Turbopack build failed with 1 error:
+./app/actions.ts:3:17
+Error: Server Actions must be async functions.
+  1 | &#39;use server&#39;;
+  2 |
+&gt; 3 | export function addTodo(formData: FormData) {
+    |                 ^^^^^^^
+  4 |   console.log(formData.get(&#39;title&#39;));
+  5 | }
+  6 |
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./app/actions.ts
+    ./app/page.tsx</pre></div>
+<p>Every export of a <code>'use server'</code> file must be <code>async</code>. The call always crosses
+the network, so the return value is always a promise.</p>
+<h2 id="rule-2-not-inline-in-a-client-component">Rule 2 — not inline in a client component</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-errors</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-errors">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/page.tsx
+import { Form } from &#39;./form&#39;;
+
+export default function Page() {
+  return &lt;Form /&gt;;
+}
+
+// file: app/form.tsx
+&#39;use client&#39;;
+
+export function Form() {
+  async function save(formData: FormData) {
+    &#39;use server&#39;;
+    console.log(formData.get(&#39;title&#39;));
+  }
+
+  return (
+    &lt;form action={save}&gt;
+      &lt;button type=&quot;submit&quot;&gt;Add&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+
+&gt; Build error occurred
+Error: Turbopack build failed with 1 error:
+./app/form.tsx:5:5
+Error: It is not allowed to define inline &quot;use server&quot; annotated Server Actions in Client Components.
+    To use Server Actions in a Client Component, you can either export them from a separate file with &quot;use server&quot; at the top, or pass them down through props from a Server Component.
+
+    Read more: https://nextjs.org/docs/app/api-reference/directives/use-server#using-server-functions-in-a-client-component
+  3 | export function Form() {
+  4 |   async function save(formData: FormData) {
+&gt; 5 |     &#39;use server&#39;;
+    |     ^^^^^^^^^^^^
+  6 |     console.log(formData.get(&#39;title&#39;));
+  7 |   }
+  8 |
+
+Ecmascript file had an error
+
+Import trace:
+  Server Component:
+    ./app/form.tsx
+    ./app/page.tsx</pre></div>
+<p>The message gives you both fixes. A client component's code is in the browser,
+so a server function cannot be written inside it.</p>
+<h2 id="where-an-action-may-live">Where an action may live</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Defined in</th>
+<th>Allowed</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A file starting with <code>'use server'</code></td>
+<td>yes</td>
+<td>the usual place</td>
+</tr>
+<tr>
+<td>Inside a server component, with <code>'use server'</code> in the body</td>
+<td>yes</td>
+<td>fine for one-offs</td>
+</tr>
+<tr>
+<td>Inside a client component</td>
+<td><strong>no</strong></td>
+<td>the error above</td>
+</tr>
+<tr>
+<td>Imported by a client component from a <code>'use server'</code> file</td>
+<td>yes</td>
+<td>this is the way</td>
+</tr>
+</tbody>
+</table></div><h2 id="reading-the-form">Reading the form</h2>
+<p>The argument is a standard <code>FormData</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-string">&#x27;use server&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">addTodo</span>(<span class="hljs-params"><span class="hljs-attr">formData</span>: <span class="hljs-title class_">FormData</span></span>) {
+  <span class="hljs-keyword">const</span> title = <span class="hljs-title class_">String</span>(formData.<span class="hljs-title function_">get</span>(<span class="hljs-string">&#x27;title&#x27;</span>) ?? <span class="hljs-string">&#x27;&#x27;</span>);
+  <span class="hljs-keyword">const</span> done = formData.<span class="hljs-title function_">get</span>(<span class="hljs-string">&#x27;done&#x27;</span>) === <span class="hljs-string">&#x27;on&#x27;</span>;
+
+  <span class="hljs-keyword">if</span> (!title) <span class="hljs-keyword">return</span>;
+  <span class="hljs-keyword">await</span> db.<span class="hljs-property">todos</span>.<span class="hljs-title function_">insert</span>({ title, done });
+}</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Input</th>
+<th>Read with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;input name=&quot;title&quot;&gt;</code></td>
+<td><code>formData.get('title')</code></td>
+</tr>
+<tr>
+<td>A checkbox</td>
+<td><code>formData.get('done') === 'on'</code></td>
+</tr>
+<tr>
+<td>Several values</td>
+<td><code>formData.getAll('tag')</code></td>
+</tr>
+<tr>
+<td>A file</td>
+<td><code>formData.get('file') as File</code></td>
+</tr>
+</tbody>
+</table></div><p>Everything arrives as a string or a <code>File</code>. Convert and validate it yourself —
+the browser is not to be trusted here.</p>
+<h2 id="after-the-data-changes">After the data changes</h2>
+<p>The action runs, and the page still shows the old data. Tell Next what to
+refresh.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-string">&#x27;use server&#x27;</span>;
+
+<span class="hljs-keyword">import</span> { revalidatePath } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;next/cache&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">addTodo</span>(<span class="hljs-params"><span class="hljs-attr">formData</span>: <span class="hljs-title class_">FormData</span></span>) {
+  <span class="hljs-keyword">await</span> db.<span class="hljs-property">todos</span>.<span class="hljs-title function_">insert</span>({ <span class="hljs-attr">title</span>: formData.<span class="hljs-title function_">get</span>(<span class="hljs-string">&#x27;title&#x27;</span>) });
+  <span class="hljs-title function_">revalidatePath</span>(<span class="hljs-string">&#x27;/todos&#x27;</span>);
+}</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Call</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>revalidatePath('/todos')</code></td>
+<td>that route is re-rendered on the next visit</td>
+</tr>
+<tr>
+<td><code>revalidateTag('todos')</code></td>
+<td>every fetch tagged <code>todos</code> is refreshed</td>
+</tr>
+<tr>
+<td><code>redirect('/todos')</code></td>
+<td>navigate, which also loads fresh data</td>
+</tr>
+<tr>
+<td>nothing</td>
+<td>the user sees stale data</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works">Why it works</h2>
+<p>Next compiles a <code>'use server'</code> function into a <strong>registered endpoint</strong>, and
+gives the client an id for it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">build:    register addTodo    -&gt; id
+browser:  &lt;form action=…&gt;     -&gt; POST the id plus the form data
+server:   look up the id, run the function</code></pre></figure>
+<p>That single mechanism explains every rule:</p>
+<ul>
+<li><strong>It must be async</strong>, because the call is a network round trip.</li>
+<li><strong>It cannot be inline in a client component</strong>, because there is no server
+module to register.</li>
+<li><strong>It may be passed as a prop</strong>, because only the id crosses, which is why
+this one function type escapes the serialisation rule.</li>
+<li><strong>It does not refresh the page</strong>, because rendering and mutating are
+separate steps. <code>revalidatePath</code> joins them.</li>
+</ul>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A non-async export in a <code>'use server'</code> file</td>
+<td>the build fails</td>
+<td>make it <code>async</code></td>
+</tr>
+<tr>
+<td><code>'use server'</code> inside a client component</td>
+<td>the build fails</td>
+<td>move it to its own file</td>
+</tr>
+<tr>
+<td>Trusting <code>formData</code> values</td>
+<td>invalid or hostile data reaches the database</td>
+<td>validate on the server</td>
+</tr>
+<tr>
+<td>Forgetting <code>revalidatePath</code></td>
+<td>the page shows stale data</td>
+<td>revalidate or redirect</td>
+</tr>
+<tr>
+<td>Returning a class instance from an action</td>
+<td>it cannot be serialised back</td>
+<td>return plain data</td>
+</tr>
+<tr>
+<td>Using an action as a general API</td>
+<td>it is tied to your UI</td>
+<td>use <code>route.ts</code> for public endpoints</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Write an action that validates, writes, and refreshes the list.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-comment">// app/actions.ts</span>
+<span class="hljs-string">&#x27;use server&#x27;</span>;
+
+<span class="hljs-keyword">import</span> { revalidatePath } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;next/cache&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">addTodo</span>(<span class="hljs-params"><span class="hljs-attr">formData</span>: <span class="hljs-title class_">FormData</span></span>) {
+  <span class="hljs-keyword">const</span> title = <span class="hljs-title class_">String</span>(formData.<span class="hljs-title function_">get</span>(<span class="hljs-string">&#x27;title&#x27;</span>) ?? <span class="hljs-string">&#x27;&#x27;</span>).<span class="hljs-title function_">trim</span>();
+
+  <span class="hljs-comment">// Validate on the server. The browser&#x27;s `required` attribute is a hint.</span>
+  <span class="hljs-keyword">if</span> (title.<span class="hljs-property">length</span> === <span class="hljs-number">0</span> || title.<span class="hljs-property">length</span> &gt; <span class="hljs-number">200</span>) <span class="hljs-keyword">return</span>;
+
+  <span class="hljs-keyword">await</span> db.<span class="hljs-property">todos</span>.<span class="hljs-title function_">insert</span>({ title });
+  <span class="hljs-title function_">revalidatePath</span>(<span class="hljs-string">&#x27;/todos&#x27;</span>);
+}</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-comment">// app/todos/page.tsx</span>
+<span class="hljs-keyword">import</span> { addTodo } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;../actions&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Todos</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> todos = <span class="hljs-keyword">await</span> db.<span class="hljs-property">todos</span>.<span class="hljs-title function_">all</span>();
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">main</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">form</span> <span class="hljs-attr">action</span>=<span class="hljs-string">{addTodo}</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">name</span>=<span class="hljs-string">&quot;title&quot;</span> <span class="hljs-attr">required</span> <span class="hljs-attr">maxLength</span>=<span class="hljs-string">{200}</span> /&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;submit&quot;</span>&gt;</span>Add<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">form</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">ul</span>&gt;</span>
+        {todos.map((todo) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">li</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{todo.id}</span>&gt;</span>{todo.title}<span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">ul</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span></span>
+  );
+}</code></pre></figure>
+<p>Three things make this correct:</p>
+<ul>
+<li><strong>The action is <code>async</code> and in its own file</strong>, so both build rules are met.</li>
+<li><strong>Validation happens on the server.</strong> <code>required</code> and <code>maxLength</code> are
+convenience, not enforcement.</li>
+<li><strong><code>revalidatePath</code> runs after the write</strong>, so the list reflects it.</li>
+</ul>
+<p>These two blocks are shown without output because <code>db</code> is a stand-in for your
+own database. Every block on this page with an <code>Output</code> panel was really built.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A server action is an <code>async</code> function marked <code>'use server'</code>.</li>
+<li>Every export of a <code>'use server'</code> file must be async, or the build fails.</li>
+<li>An action cannot be defined inline in a client component.</li>
+<li>It may be passed to a client component as a prop, because only an id crosses.</li>
+<li><code>formData</code> values are strings or files, and must be validated on the server.</li>
+<li>Call <code>revalidatePath</code> or <code>redirect</code> afterwards, or the page stays stale.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Do server actions replace API routes?</summary><p>For your own forms and buttons, yes. Route handlers are still right for webhooks and public APIs, where the caller is not your own UI.</p></details><details class="faq__item"><summary>Must a server action be async?</summary><p>Yes. The build fails with &quot;Server Actions must be async functions&quot; if it is not, because the browser always calls it across the network.</p></details><details class="faq__item"><summary>Can I define one inside a client component?</summary><p>No. Put it in a file with &#39;use server&#39; at the top and import it, or define it in a server component and pass it down as a prop.</p></details><details class="faq__item"><summary>Does the page update after the action runs?</summary><p>Not by itself. Call revalidatePath or revalidateTag inside the action, or redirect, so the next render sees the new data.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Next.js 16.5.3</p><p class="trust__date">Last reviewed <time datetime="2026-12-27">27 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Server%20actions">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/nextjs/search-params/"><span>← Previous</span><strong>Search params</strong></a><a class="pn pn--next" href="/nextjs/forms-and-useactionstate/"><span>Next lesson →</span><strong>Forms and useActionState</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#a-form-that-calls-one">A form that calls one</a><a class="toc__link" href="#rule-1-it-must-be-async">Rule 1 — it must be async</a><a class="toc__link" href="#rule-2-not-inline-in-a-client-component">Rule 2 — not inline in a client component</a><a class="toc__link" href="#where-an-action-may-live">Where an action may live</a><a class="toc__link" href="#reading-the-form">Reading the form</a><a class="toc__link" href="#after-the-data-changes">After the data changes</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Server actions"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#webpage","url":"https://programming-learning-hub.pages.dev/nextjs/server-actions/","name":"Server actions","description":"How a function marked 'use server' becomes something a form or a button can call, the two rules the build enforces, and what to do after the data changes.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-27","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Next.js","item":"https://programming-learning-hub.pages.dev/nextjs/"},{"@type":"ListItem","position":3,"name":"Server actions","item":"https://programming-learning-hub.pages.dev/nextjs/server-actions/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#faq-1","name":"Do server actions replace API routes?","acceptedAnswer":{"@type":"Answer","text":"For your own forms and buttons, yes. Route handlers are still right for webhooks and public APIs, where the caller is not your own UI."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#faq-2","name":"Must a server action be async?","acceptedAnswer":{"@type":"Answer","text":"Yes. The build fails with \"Server Actions must be async functions\" if it is not, because the browser always calls it across the network."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#faq-3","name":"Can I define one inside a client component?","acceptedAnswer":{"@type":"Answer","text":"No. Put it in a file with 'use server' at the top and import it, or define it in a server component and pass it down as a prop."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/server-actions/#faq-4","name":"Does the page update after the action runs?","acceptedAnswer":{"@type":"Answer","text":"Not by itself. Call revalidatePath or revalidateTag inside the action, or redirect, so the next render sees the new data."}}]}]}</script>
+</body>
+</html>
