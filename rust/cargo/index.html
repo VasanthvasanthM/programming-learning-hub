@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cargo and Cargo.toml · Learn Hub</title>
+    <meta name="description" content="What cargo runs underneath, how a version requirement is actually resolved, which files belong in git, and the two profile differences that change your program." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/cargo/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Cargo and Cargo.toml" />
+    <meta property="og:description" content="What cargo runs underneath, how a version requirement is actually resolved, which files belong in git, and the two profile differences that change your program." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/cargo/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">27 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li><li><a href="/rust/modules/" data-lesson="/rust/modules/">Modules and privacy</a></li><li class="is-current"><a href="/rust/cargo/" data-lesson="/rust/cargo/">Cargo and Cargo.toml</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Cargo and Cargo.toml</span></nav><h1>Cargo and Cargo.toml</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Cargo is the build tool, the package manager and the test runner. It reads Cargo.toml for your dependencies and settings, records the exact versions it chose in Cargo.lock, and drives rustc for you. Its dev and release profiles produce programs that behave differently.</p></div>
+<div class="prose"><p>Cargo is the build tool, the package manager and the test runner. One file
+describes the project.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Cargo.toml</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-toml"><span class="hljs-section">[package]</span>
+<span class="hljs-attr">name</span> = <span class="hljs-string">&quot;deployer&quot;</span>
+<span class="hljs-attr">version</span> = <span class="hljs-string">&quot;0.1.0&quot;</span>
+<span class="hljs-attr">edition</span> = <span class="hljs-string">&quot;2024&quot;</span>
+
+<span class="hljs-section">[dependencies]</span>
+<span class="hljs-comment"># ^1.0.228 — anything semver-compatible with 1.0.228, below 2.0.0.</span>
+<span class="hljs-attr">serde</span> = { version = <span class="hljs-string">&quot;1.0.228&quot;</span>, features = [<span class="hljs-string">&quot;derive&quot;</span>] }
+
+<span class="hljs-section">[dev-dependencies]</span>
+<span class="hljs-comment"># Only compiled for tests and benchmarks, never for the shipped binary.</span>
+<span class="hljs-attr">tempfile</span> = <span class="hljs-string">&quot;3&quot;</span>
+
+<span class="hljs-section">[profile.release]</span>
+<span class="hljs-comment"># Smaller binary: one code generation unit, no unwinding machinery.</span>
+<span class="hljs-attr">codegen-units</span> = <span class="hljs-number">1</span>
+<span class="hljs-attr">panic</span> = <span class="hljs-string">&quot;abort&quot;</span></code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">cargo new deployer     <span class="hljs-comment"># create the project, with a git repo and a .gitignore</span>
+cargo check            <span class="hljs-comment"># type-check only. The one to run while writing code.</span>
+cargo build            <span class="hljs-comment"># dev profile  -&gt; target/debug/deployer</span>
+cargo build <span class="hljs-attr">--release</span>  <span class="hljs-comment"># release profile -&gt; target/release/deployer</span>
+cargo run <span class="hljs-attr">--</span> <span class="hljs-attr">--dry-run</span> <span class="hljs-comment"># build, then run, passing everything after -- to it</span>
+cargo <span class="hljs-built_in">test</span>             <span class="hljs-comment"># build the test harness and run every test</span>
+cargo <span class="hljs-built_in">fmt</span>              <span class="hljs-comment"># format. No options worth arguing about.</span>
+cargo clippy           <span class="hljs-comment"># lints that catch real mistakes, not style</span></code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><strong>No captured command output on this page.</strong> Every other page on this track
+shows bytes the compiler actually printed, and this one cannot: examples here
+compile a single file with <code>rustc</code>, not a cargo project, so a <code>cargo build</code>
+transcript would be transcribed rather than captured. The two <code>rust</code> blocks
+further down ARE captured — they show the part of cargo that changes your
+program rather than its console output.</p>
+</div>
+<p>On this page you will learn:</p>
+<ul>
+<li>what each cargo command actually does, and which one to live in</li>
+<li>how a version requirement is resolved, and what the lockfile is for</li>
+<li>which files belong in git</li>
+<li>the two profile differences that change how your code behaves</li>
+</ul>
+<h2 id="the-commands-worth-knowing">The commands worth knowing</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cargo check</code></td>
+<td>type-checks, emits no binary</td>
+<td>constantly, while writing</td>
+</tr>
+<tr>
+<td><code>cargo build</code></td>
+<td>builds with the dev profile</td>
+<td>when you need to run it</td>
+</tr>
+<tr>
+<td><code>cargo build --release</code></td>
+<td>builds optimised</td>
+<td>shipping, or measuring speed</td>
+</tr>
+<tr>
+<td><code>cargo run</code></td>
+<td>build, then execute</td>
+<td>a binary crate</td>
+</tr>
+<tr>
+<td><code>cargo test</code></td>
+<td>builds and runs every test</td>
+<td>before every commit</td>
+</tr>
+<tr>
+<td><code>cargo fmt</code></td>
+<td>formats to one standard</td>
+<td>before every commit</td>
+</tr>
+<tr>
+<td><code>cargo clippy</code></td>
+<td>lints beyond the compiler's</td>
+<td>before every commit</td>
+</tr>
+<tr>
+<td><code>cargo add serde</code></td>
+<td>adds a dependency and picks a version</td>
+<td>instead of editing by hand</td>
+</tr>
+<tr>
+<td><code>cargo tree</code></td>
+<td>prints the dependency graph</td>
+<td>&quot;why is this crate here?&quot;</td>
+</tr>
+<tr>
+<td><code>cargo doc --open</code></td>
+<td>builds your docs and opens them</td>
+<td>checking what you published</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>cargo check</code> is the one to keep in a terminal or on a key binding. It skips
+code generation and linking entirely, which is most of the time a build costs,
+and it still reports every error this track teaches.</p>
+</div>
+<h2 id="version-requirements">Version requirements</h2>
+<p>The bare string in <code>[dependencies]</code> is not an exact version. It is a range.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Cargo.toml</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-toml"><span class="hljs-section">[dependencies]</span>
+<span class="hljs-attr">serde</span> = <span class="hljs-string">&quot;1.0.228&quot;</span>        <span class="hljs-comment"># same as ^1.0.228 : &gt;=1.0.228, &lt;2.0.0</span>
+<span class="hljs-attr">rand</span>  = <span class="hljs-string">&quot;^0.8.5&quot;</span>         <span class="hljs-comment">#                    &gt;=0.8.5,  &lt;0.9.0</span>
+<span class="hljs-attr">regex</span> = <span class="hljs-string">&quot;~1.10.2&quot;</span>        <span class="hljs-comment">#                    &gt;=1.10.2, &lt;1.11.0</span>
+<span class="hljs-attr">once</span>  = <span class="hljs-string">&quot;=1.19.0&quot;</span>        <span class="hljs-comment"># exactly 1.19.0, and nothing else</span>
+<span class="hljs-attr">anyhow</span> = <span class="hljs-string">&quot;&gt;=1.0, &lt;2.0&quot;</span>   <span class="hljs-comment"># spelled out</span></code></pre></figure>
+<p>The caret is the default and is implied when you write nothing. What counts as
+&quot;compatible&quot; changes below 1.0, which is the part people get wrong:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>You write</th>
+<th>Cargo accepts</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&quot;1.2.3&quot;</code></td>
+<td><code>&gt;=1.2.3, &lt;2.0.0</code></td>
+<td>the usual case</td>
+</tr>
+<tr>
+<td><code>&quot;0.8.5&quot;</code></td>
+<td><code>&gt;=0.8.5, &lt;0.9.0</code></td>
+<td><strong>the minor becomes the breaking slot</strong></td>
+</tr>
+<tr>
+<td><code>&quot;0.0.3&quot;</code></td>
+<td><code>&gt;=0.0.3, &lt;0.0.4</code></td>
+<td>nothing is compatible below 0.1</td>
+</tr>
+<tr>
+<td><code>&quot;1&quot;</code></td>
+<td><code>&gt;=1.0.0, &lt;2.0.0</code></td>
+<td>fine, and common</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>Below 1.0 a minor bump is a breaking change. <code>0.8</code> to <code>0.9</code> is the same kind of
+event as <code>1.0</code> to <code>2.0</code>, and cargo will not take it for you. That is why
+upgrading a pre-1.0 dependency is an edit to <code>Cargo.toml</code>, not a <code>cargo update</code>.</p>
+</div>
+<h2 id="cargo-lock-and-what-to-commit">Cargo.lock, and what to commit</h2>
+<p><code>Cargo.toml</code> says what you will accept. <code>Cargo.lock</code> records what you got.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">Cargo.toml   serde = &quot;1.0.228&quot;     a RANGE, written by you
+Cargo.lock   serde 1.0.231         one EXACT version, written by cargo</code></pre></figure>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>File or directory</th>
+<th>In git</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Cargo.toml</code></td>
+<td>yes</td>
+<td>it is the project</td>
+</tr>
+<tr>
+<td><code>Cargo.lock</code></td>
+<td><strong>yes</strong></td>
+<td>everyone builds the versions you tested</td>
+</tr>
+<tr>
+<td><code>src/</code></td>
+<td>yes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>target/</code></td>
+<td><strong>no</strong></td>
+<td>build output, large, machine-specific</td>
+</tr>
+<tr>
+<td><code>.cargo/config.toml</code></td>
+<td>usually</td>
+<td>shared build settings for the team</td>
+</tr>
+</tbody>
+</table></div><p>The lockfile advice used to be &quot;binaries yes, libraries no&quot;. It is now <strong>commit
+it either way</strong>: a library's lockfile governs that library's own test and CI
+builds, and is ignored entirely by anyone who depends on it. Leaving it out
+only means your CI tests a different set of versions each week.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">bash</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-bash">cargo update                  <span class="hljs-comment"># move within the ranges, rewrite the lockfile</span>
+cargo update <span class="hljs-attr">-p</span> serde         <span class="hljs-comment"># just that one</span>
+cargo build <span class="hljs-attr">--locked</span>          <span class="hljs-comment"># fail if the lockfile would change. Use in CI.</span></code></pre></figure>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>--locked</code> in CI is the check that makes a committed lockfile mean something.
+Without it a stale lockfile is silently updated during the build, and the
+versions you tested are not the versions you shipped.</p>
+</div>
+<h2 id="the-profiles-change-your-program">The profiles change your program</h2>
+<p>This is the part that is not about convenience. The dev and release profiles
+produce code that <strong>behaves differently</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// cargo build          -&gt; this is true</span>
+    <span class="hljs-comment">// cargo build --release -&gt; this is false</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;debug_assertions: {}&quot;</span>, <span class="hljs-built_in">cfg!</span>(debug_assertions));
+
+    <span class="hljs-meta">#[cfg(debug_assertions)]</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;compiled with the dev profile&quot;</span>);
+
+    <span class="hljs-meta">#[cfg(not(debug_assertions))]</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;compiled with the release profile&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>debug_assertions: true
+compiled with the dev profile</pre></div>
+<p>That is a debug build — the same settings <code>cargo build</code> gives you. The second
+difference is the one that catches people out.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">replicas_per_node</span>(total: <span class="hljs-type">u8</span>, nodes: <span class="hljs-type">u8</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">u8</span> {
+    total * nodes
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;small: {}&quot;</span>, <span class="hljs-title function_ invoke__">replicas_per_node</span>(<span class="hljs-number">3</span>, <span class="hljs-number">4</span>));
+
+    <span class="hljs-comment">// 200 * 2 does not fit in a u8. What happens next depends on the PROFILE.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;big: {}&quot;</span>, <span class="hljs-title function_ invoke__">replicas_per_node</span>(<span class="hljs-number">200</span>, <span class="hljs-number">2</span>));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>small: 12
+
+thread &#39;main&#39; (&lt;tid&gt;) panicked at main.rs:2:5:
+attempt to multiply with overflow
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[exit status 101]</pre></div>
+<p><code>200 * 2</code> is 400, and a <code>u8</code> holds up to 255. Under the dev profile that
+<strong>panics</strong>, as captured above. Under the release profile the same line wraps
+around to 144 and the program keeps going.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>dev</code> (<code>cargo build</code>)</th>
+<th><code>release</code> (<code>--release</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>opt-level</code></td>
+<td>0</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>debug_assertions</code></td>
+<td><strong>on</strong></td>
+<td>off</td>
+</tr>
+<tr>
+<td>Integer overflow</td>
+<td><strong>panics</strong></td>
+<td>wraps</td>
+</tr>
+<tr>
+<td><code>debug</code> info</td>
+<td>full</td>
+<td>none by default</td>
+</tr>
+<tr>
+<td>Compile speed</td>
+<td>fast</td>
+<td>slow</td>
+</tr>
+<tr>
+<td>Run speed</td>
+<td>slow — often 10x or worse</td>
+<td>fast</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>&quot;It works on my machine and breaks in production&quot; is sometimes exactly this.
+Overflow that panicked loudly in development becomes a silently wrong number in
+release. If a value can legitimately exceed its type, say so in the code with
+<code>checked_mul</code>, <code>saturating_mul</code> or <code>wrapping_mul</code> — all three behave the same
+in both profiles.</p>
+</div>
+<p>Both profiles are adjustable, and two settings earn their place:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Cargo.toml</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-toml"><span class="hljs-section">[profile.release]</span>
+<span class="hljs-attr">codegen-units</span> = <span class="hljs-number">1</span>       <span class="hljs-comment"># slower build, faster and smaller output</span>
+<span class="hljs-attr">panic</span> = <span class="hljs-string">&quot;abort&quot;</span>         <span class="hljs-comment"># no unwinding: smaller binary, no catch_unwind</span>
+
+<span class="hljs-section">[profile.dev]</span>
+<span class="hljs-attr">opt-level</span> = <span class="hljs-number">1</span>           <span class="hljs-comment"># when debug builds are too slow to use</span>
+
+<span class="hljs-section">[profile.dev.package.&quot;*&quot;]</span>
+<span class="hljs-attr">opt-level</span> = <span class="hljs-number">3</span>           <span class="hljs-comment"># optimise DEPENDENCIES only, keep your crate debuggable</span></code></pre></figure>
+<p>That last one is the trick worth remembering. Your own crate stays unoptimised
+and debuggable while the libraries it leans on are compiled properly.</p>
+<h2 id="workspaces">Workspaces</h2>
+<p>Several crates, one lockfile, one <code>target/</code> directory.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">deployer/
+├── Cargo.toml          [workspace] members = [&quot;cli&quot;, &quot;core&quot;]
+├── Cargo.lock          ONE lockfile for every member
+├── target/             ONE build directory, shared
+├── cli/
+│   ├── Cargo.toml      depends on core by path
+│   └── src/main.rs
+└── core/
+    ├── Cargo.toml
+    └── src/lib.rs</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">Cargo.toml</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-toml"><span class="hljs-section">[workspace]</span>
+<span class="hljs-attr">members</span> = [<span class="hljs-string">&quot;cli&quot;</span>, <span class="hljs-string">&quot;core&quot;</span>]
+<span class="hljs-attr">resolver</span> = <span class="hljs-string">&quot;3&quot;</span>
+
+<span class="hljs-comment"># Versions declared once, inherited by every member.</span>
+<span class="hljs-section">[workspace.dependencies]</span>
+<span class="hljs-attr">serde</span> = { version = <span class="hljs-string">&quot;1.0.228&quot;</span>, features = [<span class="hljs-string">&quot;derive&quot;</span>] }</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">cli/Cargo.toml</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-toml"><span class="hljs-section">[dependencies]</span>
+<span class="hljs-attr">core</span> = { path = <span class="hljs-string">&quot;../core&quot;</span> }
+<span class="hljs-attr">serde</span> = { workspace = <span class="hljs-literal">true</span> }</code></pre></figure>
+<p>A shared <code>target/</code> is the real benefit: a dependency compiled for one member is
+not compiled again for the next.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Cargo does not compile anything. It is a <strong>front end that decides what to pass
+to rustc</strong>, and everything on this page follows from that.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">Cargo.toml  ──► resolve versions ──► Cargo.lock
+                                        │
+                                        ▼
+                     for each crate, in dependency order:
+                     rustc --edition 2024 -C opt-level=0 --extern serde=... src/lib.rs
+                                        │
+                                        ▼
+                                    target/debug/</code></pre></figure>
+<p><strong>Why the lockfile exists.</strong> Resolution has to pick one version per crate from
+a graph of ranges, and the answer depends on when you asked. Recording it is
+the only way for two builds to be the same build.</p>
+<p><strong>Why <code>target/</code> must not be committed.</strong> It holds the output of that rustc
+invocation for your exact compiler, profile and platform. It is regenerated,
+large, and wrong on anyone else's machine.</p>
+<p><strong>Why <code>cargo check</code> is so much faster.</strong> It stops after type checking and never
+asks rustc to generate code or to link. On this very site, that same split is
+why error pages compile with <code>--emit=metadata</code> and only the running examples
+pay for a full build.</p>
+<p><strong>Why a profile changes behaviour.</strong> <code>debug_assertions</code> and overflow checks are
+flags passed to rustc, and rustc compiles different code with them. The
+overflow panic is not a runtime option being read — it is a check that is in
+the binary or is not.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>What cargo adds over bare rustc</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dependency resolution</td>
+<td>finds, downloads and version-matches crates</td>
+</tr>
+<tr>
+<td>Build ordering</td>
+<td>compiles the graph bottom-up, in parallel</td>
+</tr>
+<tr>
+<td>Incremental state</td>
+<td>reuses what has not changed, in <code>target/</code></td>
+</tr>
+<tr>
+<td>Conventions</td>
+<td><code>src/main.rs</code>, <code>src/lib.rs</code>, <code>tests/</code>, <code>benches/</code></td>
+</tr>
+<tr>
+<td>Uniform commands</td>
+<td>the same five commands work on every Rust project</td>
+</tr>
+</tbody>
+</table></div><p>That last row is underrated. Any Rust project you clone builds with
+<code>cargo build</code> and tests with <code>cargo test</code>, with no build file to read first.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Committing <code>target/</code></td>
+<td>an enormous repository full of machine-specific output</td>
+<td><code>cargo new</code> writes the <code>.gitignore</code>; keep it</td>
+</tr>
+<tr>
+<td>Leaving <code>Cargo.lock</code> out of git</td>
+<td>CI tests versions you never ran</td>
+<td>commit it, for libraries too</td>
+</tr>
+<tr>
+<td>No <code>--locked</code> in CI</td>
+<td>the lockfile is quietly updated mid-build</td>
+<td><code>cargo build --locked</code></td>
+</tr>
+<tr>
+<td>Expecting <code>&quot;0.8&quot;</code> to accept <code>0.9</code></td>
+<td>it does not — a pre-1.0 minor is breaking</td>
+<td>edit <code>Cargo.toml</code> to upgrade</td>
+</tr>
+<tr>
+<td>Benchmarking a debug build</td>
+<td>the numbers are meaningless, often 10x out</td>
+<td>measure <code>--release</code> only</td>
+</tr>
+<tr>
+<td>Shipping a debug build</td>
+<td>slow, and large</td>
+<td><code>cargo build --release</code></td>
+</tr>
+<tr>
+<td>Relying on overflow panicking</td>
+<td>release wraps instead, silently</td>
+<td><code>checked_mul</code> and friends say what you meant</td>
+</tr>
+<tr>
+<td>Running <code>cargo build</code> for feedback</td>
+<td>you wait for codegen you do not need</td>
+<td><code>cargo check</code> while writing</td>
+</tr>
+<tr>
+<td>A dependency added for one function</td>
+<td>compile time and audit surface for a two-line helper</td>
+<td>write the two lines</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Make overflow behave the same in both profiles, and show the three ways to choose.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">total</span>: <span class="hljs-type">u8</span> = <span class="hljs-number">200</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">nodes</span>: <span class="hljs-type">u8</span> = <span class="hljs-number">2</span>;
+
+    <span class="hljs-comment">// 1. checked_: ask whether it fits, and handle the case where it does not.</span>
+    <span class="hljs-keyword">match</span> total.<span class="hljs-title function_ invoke__">checked_mul</span>(nodes) {
+        <span class="hljs-title function_ invoke__">Some</span>(value) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;checked:    {value}&quot;</span>),
+        <span class="hljs-literal">None</span> =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;checked:    too big for a u8, handled&quot;</span>),
+    }
+
+    <span class="hljs-comment">// 2. saturating_: clamp to the maximum. Right for limits and counters.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;saturating: {}&quot;</span>, total.<span class="hljs-title function_ invoke__">saturating_mul</span>(nodes));
+
+    <span class="hljs-comment">// 3. wrapping_: wrap on purpose. Right for hashes and checksums.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;wrapping:   {}&quot;</span>, total.<span class="hljs-title function_ invoke__">wrapping_mul</span>(nodes));
+
+    <span class="hljs-comment">// And the one that always fits, by choosing a bigger type.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">wide</span> = <span class="hljs-type">u16</span>::<span class="hljs-title function_ invoke__">from</span>(total) * <span class="hljs-type">u16</span>::<span class="hljs-title function_ invoke__">from</span>(nodes);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;u16:        {wide}&quot;</span>);
+
+    <span class="hljs-comment">// All four lines above behave identically in dev and in release.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;profile-independent: true&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>checked:    too big for a u8, handled
+saturating: 255
+wrapping:   144
+u16:        400
+profile-independent: true</pre></div>
+<p>Four decisions make this work:</p>
+<ul>
+<li><strong><code>checked_mul</code> returns an <code>Option</code>.</strong> The overflow becomes a case you
+handle, which is the only version that lets you report it.</li>
+<li><strong><code>saturating_mul</code> clamps at 255.</strong> For a replica count or a retry budget,
+clamping is usually the behaviour you actually want.</li>
+<li><strong><code>wrapping_mul</code> wraps to 144.</strong> The same number release mode would have
+produced silently — but here it is asked for, so a reader knows it is meant.</li>
+<li><strong><code>u16::from</code> sidesteps the question.</strong> If the value genuinely needs more
+range, the type was wrong, and widening is cheaper than handling overflow.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>Cargo resolves dependencies and drives rustc; it compiles nothing itself.</li>
+<li><code>cargo check</code> skips code generation and linking, so keep it open while you write.</li>
+<li>A bare version string means caret: <code>&quot;1.2.3&quot;</code> accepts anything below <code>2.0.0</code>.</li>
+<li>Below 1.0 the minor is the breaking slot, so <code>&quot;0.8&quot;</code> will never take <code>0.9</code>.</li>
+<li>Commit <code>Cargo.toml</code> and <code>Cargo.lock</code>, never <code>target/</code>, and pass <code>--locked</code> in CI.</li>
+<li>The dev profile panics on integer overflow; release wraps. Same source, different program.</li>
+<li><code>checked_</code>, <code>saturating_</code> and <code>wrapping_</code> behave identically in both profiles.</li>
+<li>A workspace shares one lockfile and one <code>target/</code>, so shared dependencies compile once.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>What does a caret version requirement allow?</summary><p>Any version that is semver-compatible with the one you wrote. For 1.2.3 that means anything below 2.0.0, so new features and fixes arrive automatically but a breaking release never does.</p></details><details class="faq__item"><summary>Should Cargo.lock be committed?</summary><p>Yes, for anything you deploy or ship, so every build uses the versions you tested. Current guidance is to commit it for libraries too, since it only affects that library&#39;s own builds and never its users.</p></details><details class="faq__item"><summary>Why is my release build so much slower to compile?</summary><p>Because optimisation is the work. The release profile turns it on, so the compiler does far more per crate. Development builds stay fast on purpose, which is why the two profiles exist at all.</p></details><details class="faq__item"><summary>What is the difference between cargo build and cargo check?</summary><p>Check stops after type checking and never produces a binary, so it is much faster. Use it while writing code, and build when you actually need something to run.</p></details><details class="faq__item"><summary>Does the dev profile really change how my program behaves?</summary><p>Yes, in two ways that matter. Integer overflow panics instead of wrapping, and debug assertions are compiled in. A bug that only appears in production may simply be overflow that was panicking for you all along.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Cargo%20and%20Cargo.toml">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/modules/"><span>← Previous</span><strong>Modules and privacy</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-commands-worth-knowing">The commands worth knowing</a><a class="toc__link" href="#version-requirements">Version requirements</a><a class="toc__link" href="#cargo-lock-and-what-to-commit">Cargo.lock, and what to commit</a><a class="toc__link" href="#the-profiles-change-your-program">The profiles change your program</a><a class="toc__link" href="#workspaces">Workspaces</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/cargo/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Cargo and Cargo.toml"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/cargo/#webpage","url":"https://programming-learning-hub.pages.dev/rust/cargo/","name":"Cargo and Cargo.toml","description":"What cargo runs underneath, how a version requirement is actually resolved, which files belong in git, and the two profile differences that change your program.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/cargo/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/cargo/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/cargo/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/cargo/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Cargo and Cargo.toml","item":"https://programming-learning-hub.pages.dev/rust/cargo/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/cargo/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/cargo/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/cargo/#faq-1","name":"What does a caret version requirement allow?","acceptedAnswer":{"@type":"Answer","text":"Any version that is semver-compatible with the one you wrote. For 1.2.3 that means anything below 2.0.0, so new features and fixes arrive automatically but a breaking release never does."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/cargo/#faq-2","name":"Should Cargo.lock be committed?","acceptedAnswer":{"@type":"Answer","text":"Yes, for anything you deploy or ship, so every build uses the versions you tested. Current guidance is to commit it for libraries too, since it only affects that library's own builds and never its users."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/cargo/#faq-3","name":"Why is my release build so much slower to compile?","acceptedAnswer":{"@type":"Answer","text":"Because optimisation is the work. The release profile turns it on, so the compiler does far more per crate. Development builds stay fast on purpose, which is why the two profiles exist at all."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/cargo/#faq-4","name":"What is the difference between cargo build and cargo check?","acceptedAnswer":{"@type":"Answer","text":"Check stops after type checking and never produces a binary, so it is much faster. Use it while writing code, and build when you actually need something to run."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/cargo/#faq-5","name":"Does the dev profile really change how my program behaves?","acceptedAnswer":{"@type":"Answer","text":"Yes, in two ways that matter. Integer overflow panics instead of wrapping, and debug assertions are compiled in. A bug that only appears in production may simply be overflow that was panicking for you all along."}}]}]}</script>
+</body>
+</html>
