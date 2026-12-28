@@ -4,7 +4,7 @@ description: How a function marked 'use server' becomes something a form or a bu
 kind: lesson
 track: nextjs
 block: D · Mutations
-order: 30
+order: 40
 runtime: nextjs
 version: Next.js 16.5.3
 tested: yes

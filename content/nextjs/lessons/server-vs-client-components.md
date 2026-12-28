@@ -4,7 +4,7 @@ description: What each kind of component can do, how to decide which one you nee
 kind: lesson
 track: nextjs
 block: B · Components
-order: 11
+order: 21
 runtime: nextjs
 version: Next.js 16.5.3
 tested: yes

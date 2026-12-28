@@ -4,7 +4,7 @@ description: Why two components can ask for the same data without querying twice
 kind: lesson
 track: nextjs
 block: C · Data
-order: 22
+order: 32
 runtime: nextjs
 version: Next.js 16.5.3
 tested: yes

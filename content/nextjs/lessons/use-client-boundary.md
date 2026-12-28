@@ -4,7 +4,7 @@ description: Why Next.js rejects useState in a server component, what the 'use c
 kind: lesson
 track: nextjs
 block: B · Components
-order: 10
+order: 20
 runtime: nextjs
 version: Next.js 16.5.3
 tested: yes

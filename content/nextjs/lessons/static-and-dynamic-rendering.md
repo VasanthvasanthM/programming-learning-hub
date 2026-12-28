@@ -4,7 +4,7 @@ description: How Next decides whether a route is prerendered or rendered per req
 kind: lesson
 track: nextjs
 block: C · Data
-order: 21
+order: 31
 runtime: nextjs
 version: Next.js 16.5.3
 tested: yes

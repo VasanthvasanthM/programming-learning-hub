@@ -4,7 +4,7 @@ description: What next/image actually renders, why width and height are required
 kind: lesson
 track: nextjs
 block: E · Production
-order: 42
+order: 52
 runtime: nextjs
 version: Next.js 16.5.3
 tested: yes

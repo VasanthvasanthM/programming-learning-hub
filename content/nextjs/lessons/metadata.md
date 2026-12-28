@@ -4,7 +4,7 @@ description: How the metadata export becomes real tags in the head, how a title 
 kind: lesson
 track: nextjs
 block: E · Production
-order: 41
+order: 51
 runtime: nextjs
 version: Next.js 16.5.3
 tested: yes

@@ -4,7 +4,7 @@ description: How a server component awaits data directly, why that removes the l
 kind: lesson
 track: nextjs
 block: C · Data
-order: 20
+order: 30
 runtime: nextjs
 version: Next.js 16.5.3
 tested: yes

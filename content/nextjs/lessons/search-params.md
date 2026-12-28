@@ -4,7 +4,7 @@ description: How a page reads the query string, why searchParams is a Promise th
 kind: lesson
 track: nextjs
 block: C · Data
-order: 23
+order: 33
 runtime: nextjs
 version: Next.js 16.5.3
 tested: yes

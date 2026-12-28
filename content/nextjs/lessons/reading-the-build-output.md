@@ -4,7 +4,7 @@ description: What every marker in the Next.js route table means, which numbers a
 kind: lesson
 track: nextjs
 block: E · Production
-order: 40
+order: 50
 runtime: nextjs
 version: Next.js 16.5.3
 tested: yes

@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Revalidating after a mutation · Learn Hub</title>
+    <meta name="description" content="Why a page still shows old data after a successful write, what revalidatePath and revalidateTag each clear, and where the call has to go." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Revalidating after a mutation" />
+    <meta property="og:description" content="Why a page still shows old data after a successful write, what revalidatePath and revalidateTag each clear, and where the call has to go." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link is-current" href="/nextjs/" aria-current="page">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link" href="/rust/">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/nextjs/">Learn Next.js</a><p class="side__count" data-progress-for="nextjs">33 lessons</p><div class="side__bar"><i data-progress-bar="nextjs"></i></div><h3 class="side__block">A · Routing</h3><ul class="side__list"><li><a href="/nextjs/app-directory-and-pages/" data-lesson="/nextjs/app-directory-and-pages/">The app directory and pages</a></li><li><a href="/nextjs/layouts-and-nesting/" data-lesson="/nextjs/layouts-and-nesting/">Layouts and nesting</a></li><li><a href="/nextjs/dynamic-routes/" data-lesson="/nextjs/dynamic-routes/">Dynamic routes</a></li><li><a href="/nextjs/catch-all-routes/" data-lesson="/nextjs/catch-all-routes/">Catch-all routes</a></li><li><a href="/nextjs/route-groups/" data-lesson="/nextjs/route-groups/">Route groups</a></li><li><a href="/nextjs/linking-and-navigation/" data-lesson="/nextjs/linking-and-navigation/">Linking and navigation</a></li><li><a href="/nextjs/loading-and-streaming/" data-lesson="/nextjs/loading-and-streaming/">loading.tsx and streaming</a></li><li><a href="/nextjs/error-and-not-found/" data-lesson="/nextjs/error-and-not-found/">error.tsx and not-found.tsx</a></li><li><a href="/nextjs/route-handlers/" data-lesson="/nextjs/route-handlers/">Route handlers</a></li><li><a href="/nextjs/parallel-routes/" data-lesson="/nextjs/parallel-routes/">Parallel routes</a></li><li><a href="/nextjs/intercepting-routes/" data-lesson="/nextjs/intercepting-routes/">Intercepting routes</a></li></ul><h3 class="side__block">B · Components</h3><ul class="side__list"><li><a href="/nextjs/use-client-boundary/" data-lesson="/nextjs/use-client-boundary/">The &#39;use client&#39; boundary</a></li><li><a href="/nextjs/server-vs-client-components/" data-lesson="/nextjs/server-vs-client-components/">Server and client components</a></li><li><a href="/nextjs/what-crosses-the-boundary/" data-lesson="/nextjs/what-crosses-the-boundary/">What crosses the boundary</a></li><li><a href="/nextjs/composition-patterns/" data-lesson="/nextjs/composition-patterns/">Composition patterns</a></li><li><a href="/nextjs/third-party-components/" data-lesson="/nextjs/third-party-components/">Third-party components</a></li></ul><h3 class="side__block">C · Data</h3><ul class="side__list"><li><a href="/nextjs/fetching-in-server-components/" data-lesson="/nextjs/fetching-in-server-components/">Fetching in server components</a></li><li><a href="/nextjs/static-and-dynamic-rendering/" data-lesson="/nextjs/static-and-dynamic-rendering/">Static and dynamic rendering</a></li><li><a href="/nextjs/request-deduplication/" data-lesson="/nextjs/request-deduplication/">Request deduplication</a></li><li><a href="/nextjs/search-params/" data-lesson="/nextjs/search-params/">Search params</a></li><li><a href="/nextjs/using-cache/" data-lesson="/nextjs/using-cache/">The &#39;use cache&#39; directive</a></li><li><a href="/nextjs/handling-fetch-errors/" data-lesson="/nextjs/handling-fetch-errors/">Handling data errors</a></li></ul><h3 class="side__block">D · Mutations</h3><ul class="side__list"><li><a href="/nextjs/server-actions/" data-lesson="/nextjs/server-actions/">Server actions</a></li><li><a href="/nextjs/forms-and-useactionstate/" data-lesson="/nextjs/forms-and-useactionstate/">Forms and useActionState</a></li><li class="is-current"><a href="/nextjs/revalidating-after-a-mutation/" data-lesson="/nextjs/revalidating-after-a-mutation/">Revalidating after a mutation</a></li><li><a href="/nextjs/redirecting/" data-lesson="/nextjs/redirecting/">Redirecting</a></li><li><a href="/nextjs/optimistic-updates/" data-lesson="/nextjs/optimistic-updates/">Optimistic updates</a></li></ul><h3 class="side__block">E · Production</h3><ul class="side__list"><li><a href="/nextjs/reading-the-build-output/" data-lesson="/nextjs/reading-the-build-output/">Reading the build output</a></li><li><a href="/nextjs/metadata/" data-lesson="/nextjs/metadata/">Metadata</a></li><li><a href="/nextjs/images/" data-lesson="/nextjs/images/">Images</a></li><li><a href="/nextjs/environment-variables/" data-lesson="/nextjs/environment-variables/">Environment variables</a></li><li><a href="/nextjs/what-reached-the-browser/" data-lesson="/nextjs/what-reached-the-browser/">What reached the browser</a></li><li><a href="/nextjs/deployment/" data-lesson="/nextjs/deployment/">Deployment</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/nextjs/">Learn Next.js</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Revalidating after a mutation</span></nav><h1>Revalidating after a mutation</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Next.js 16.5.3</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A server action changes the data but not the rendered page. Call revalidatePath to mark a route stale, or revalidateTag to mark every fetch carrying that tag stale. Without one of them the next render serves the cached version.</p></div>
+<div class="prose"><p>A write changes the <strong>data</strong>. It does not change the <strong>rendered page</strong>.</p>
+<p>So the next visit serves the cached render, with the old rows in it.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-string">&#x27;use server&#x27;</span>;
+
+<span class="hljs-keyword">import</span> { revalidatePath } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;next/cache&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">addTodo</span>(<span class="hljs-params"><span class="hljs-attr">formData</span>: <span class="hljs-title class_">FormData</span></span>) {
+  <span class="hljs-keyword">await</span> db.<span class="hljs-property">todos</span>.<span class="hljs-title function_">insert</span>({ <span class="hljs-attr">title</span>: formData.<span class="hljs-title function_">get</span>(<span class="hljs-string">&#x27;title&#x27;</span>) });
+  <span class="hljs-title function_">revalidatePath</span>(<span class="hljs-string">&#x27;/todos&#x27;</span>);
+}</code></pre></figure>
+<p>The call goes <strong>after</strong> the write, inside the action.</p>
+</div>
+<h2 id="example">Example</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">next-build</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-next-build">// file: app/layout.tsx
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    &lt;html lang=&quot;en&quot;&gt;
+      &lt;body&gt;{children}&lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+
+// file: app/actions.ts
+&#39;use server&#39;;
+
+import { revalidatePath } from &#39;next/cache&#39;;
+
+export async function refresh() {
+  revalidatePath(&#39;/&#39;);
+}
+
+// file: app/page.tsx
+import { refresh } from &#39;./actions&#39;;
+
+export default function Page() {
+  return (
+    &lt;form action={refresh}&gt;
+      &lt;button type=&quot;submit&quot;&gt;Refresh&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>▲ Next.js 16.5.3 (Turbopack)
+
+  Creating an optimized production build ...
+✓ Compiled successfully in &lt;time&gt;
+  Running TypeScript ...
+  Finished TypeScript in &lt;time&gt; ...
+  Collecting page data using &lt;workers&gt; workers ...
+✓ Generating static pages using &lt;workers&gt; workers (3/3) in &lt;time&gt;
+  Finalizing page optimization ...
+
+Route (app)
+┌ ○ /
+└ ○ /_not-found
+
+○  (Static)  prerendered as static content</pre></div>
+<h3 id="example-explained">Example explained</h3>
+<ul>
+<li>The route is still <code>○</code>, prerendered at build time.</li>
+<li><code>revalidatePath</code> does not make the route dynamic.</li>
+<li>It marks the prerendered output stale, so the <strong>next</strong> request rebuilds it.</li>
+<li>The action is in its own <code>'use server'</code> file, as actions must be.</li>
+</ul>
+<p>On this page you will learn:</p>
+<ul>
+<li>what each function clears</li>
+<li>where the call must go</li>
+<li>how tags avoid listing every route</li>
+<li>why a redirect can hide the problem</li>
+</ul>
+<h2 id="path-or-tag">Path or tag</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Call</th>
+<th>Clears</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>revalidatePath('/todos')</code></td>
+<td>that one route</td>
+</tr>
+<tr>
+<td><code>revalidatePath('/blog/[slug]', 'page')</code></td>
+<td>every URL of that dynamic route</td>
+</tr>
+<tr>
+<td><code>revalidatePath('/', 'layout')</code></td>
+<td>that route and everything below it</td>
+</tr>
+<tr>
+<td><code>revalidateTag('todos')</code></td>
+<td>every cached fetch carrying that tag</td>
+</tr>
+</tbody>
+</table></div><p>A path is precise and needs you to know the routes. A tag is indirect and does
+not.</p>
+<h3 id="tagging-a-fetch">Tagging a fetch</h3>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-keyword">const</span> res = <span class="hljs-keyword">await</span> <span class="hljs-title function_">fetch</span>(<span class="hljs-string">&#x27;https://api.example.com/todos&#x27;</span>, {
+  <span class="hljs-attr">next</span>: { <span class="hljs-attr">tags</span>: [<span class="hljs-string">&#x27;todos&#x27;</span>] },
+});</code></pre></figure>
+<p>Then one call reaches every route that used it:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-title function_">revalidateTag</span>(<span class="hljs-string">&#x27;todos&#x27;</span>);</code></pre></figure>
+<p>Use a tag when three pages show the same list. Use a path when one page does.</p>
+<h2 id="where-the-call-goes">Where the call goes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Called from</th>
+<th>Allowed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A server action</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>A route handler</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>During a render</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td>A client component</td>
+<td>no, call an action instead</td>
+</tr>
+</tbody>
+</table></div><p>Revalidating while rendering asks Next to throw away the thing it is building.
+It belongs after a write, not during a read.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>revalidatePath</code> is not a refresh of the current response. It marks the cache
+stale so the <strong>next</strong> request rebuilds. The user who submitted the form sees
+the new data because the action's response carries the fresh render with it.</p>
+</div>
+<h2 id="a-redirect-is-not-a-revalidation">A redirect is not a revalidation</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">addTodo</span>(<span class="hljs-params"><span class="hljs-attr">formData</span>: <span class="hljs-title class_">FormData</span></span>) {
+  <span class="hljs-keyword">await</span> db.<span class="hljs-property">todos</span>.<span class="hljs-title function_">insert</span>({ <span class="hljs-attr">title</span>: formData.<span class="hljs-title function_">get</span>(<span class="hljs-string">&#x27;title&#x27;</span>) });
+  <span class="hljs-title function_">redirect</span>(<span class="hljs-string">&#x27;/todos&#x27;</span>);   <span class="hljs-comment">// navigates, but clears nothing</span>
+}</code></pre></figure>
+<p>Navigating loads the destination, so the list often looks correct — and the
+route the user came <strong>from</strong> is still stale.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>After a write</th>
+<th>Needed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stay on the page</td>
+<td><code>revalidatePath</code></td>
+</tr>
+<tr>
+<td>Redirect elsewhere</td>
+<td><code>revalidatePath</code> for the route you left, then <code>redirect</code></td>
+</tr>
+<tr>
+<td>Nothing is cached anywhere</td>
+<td>neither</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works">Why it works</h2>
+<p>Next caches the rendered output of a route, not just the data inside it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">1. build       render /todos, store the HTML
+2. a request   serve the stored HTML
+3. a write     the database changes; the stored HTML does not
+4. revalidate  mark the stored HTML stale
+5. next request  render again, store again</code></pre></figure>
+<p>Which explains the parts people get wrong:</p>
+<ul>
+<li><strong>The write succeeding is not the problem.</strong> Step 3 really did happen.</li>
+<li><strong>The cache does not know what your action touched.</strong> Step 4 is manual
+because only you know which routes show that data.</li>
+<li><strong>It affects the next request.</strong> Marking something stale is not the same as
+rebuilding it now.</li>
+<li><strong>Tags exist because paths do not compose.</strong> One piece of data can appear on
+routes you have never thought about.</li>
+</ul>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No revalidation after a write</td>
+<td>the list never updates</td>
+<td>call <code>revalidatePath</code></td>
+</tr>
+<tr>
+<td>Calling it during a render</td>
+<td>it is not allowed there</td>
+<td>move it into the action</td>
+</tr>
+<tr>
+<td><code>revalidatePath('/todos')</code> for a dynamic route</td>
+<td>only that exact URL</td>
+<td>pass the pattern and <code>'page'</code></td>
+</tr>
+<tr>
+<td>Relying on <code>redirect</code> to refresh</td>
+<td>the previous route stays stale</td>
+<td>revalidate, then redirect</td>
+</tr>
+<tr>
+<td>Revalidating the whole layout every time</td>
+<td>every route below rebuilds</td>
+<td>target the route that changed</td>
+</tr>
+<tr>
+<td>Tagging nothing and using tags</td>
+<td>the call matches no fetch</td>
+<td>add <code>next: { tags: [...] }</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Add a row, refresh just the list, and leave the rest of the site cached.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-comment">// app/actions.ts</span>
+<span class="hljs-string">&#x27;use server&#x27;</span>;
+
+<span class="hljs-keyword">import</span> { revalidatePath } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;next/cache&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">addTodo</span>(<span class="hljs-params"><span class="hljs-attr">formData</span>: <span class="hljs-title class_">FormData</span></span>) {
+  <span class="hljs-keyword">const</span> title = <span class="hljs-title class_">String</span>(formData.<span class="hljs-title function_">get</span>(<span class="hljs-string">&#x27;title&#x27;</span>) ?? <span class="hljs-string">&#x27;&#x27;</span>).<span class="hljs-title function_">trim</span>();
+  <span class="hljs-keyword">if</span> (!title) <span class="hljs-keyword">return</span>;
+
+  <span class="hljs-keyword">await</span> db.<span class="hljs-property">todos</span>.<span class="hljs-title function_">insert</span>({ title });
+
+  <span class="hljs-comment">// Just this route. Not the layout, and not the whole site.</span>
+  <span class="hljs-title function_">revalidatePath</span>(<span class="hljs-string">&#x27;/todos&#x27;</span>);
+}</code></pre></figure>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">tsx</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-tsx"><span class="hljs-comment">// app/todos/page.tsx</span>
+<span class="hljs-keyword">import</span> { addTodo } <span class="hljs-keyword">from</span> <span class="hljs-string">&#x27;../actions&#x27;</span>;
+
+<span class="hljs-keyword">export</span> <span class="hljs-keyword">default</span> <span class="hljs-keyword">async</span> <span class="hljs-keyword">function</span> <span class="hljs-title function_">Todos</span>(<span class="hljs-params"></span>) {
+  <span class="hljs-keyword">const</span> todos = <span class="hljs-keyword">await</span> db.<span class="hljs-property">todos</span>.<span class="hljs-title function_">all</span>();
+
+  <span class="hljs-keyword">return</span> (
+    <span class="language-xml"><span class="hljs-tag">&lt;<span class="hljs-name">main</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">form</span> <span class="hljs-attr">action</span>=<span class="hljs-string">{addTodo}</span>&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">input</span> <span class="hljs-attr">name</span>=<span class="hljs-string">&quot;title&quot;</span> <span class="hljs-attr">required</span> /&gt;</span>
+        <span class="hljs-tag">&lt;<span class="hljs-name">button</span> <span class="hljs-attr">type</span>=<span class="hljs-string">&quot;submit&quot;</span>&gt;</span>Add<span class="hljs-tag">&lt;/<span class="hljs-name">button</span>&gt;</span>
+      <span class="hljs-tag">&lt;/<span class="hljs-name">form</span>&gt;</span>
+      <span class="hljs-tag">&lt;<span class="hljs-name">ul</span>&gt;</span>
+        {todos.map((todo) =&gt; (
+          <span class="hljs-tag">&lt;<span class="hljs-name">li</span> <span class="hljs-attr">key</span>=<span class="hljs-string">{todo.id}</span>&gt;</span>{todo.title}<span class="hljs-tag">&lt;/<span class="hljs-name">li</span>&gt;</span>
+        ))}
+      <span class="hljs-tag">&lt;/<span class="hljs-name">ul</span>&gt;</span>
+    <span class="hljs-tag">&lt;/<span class="hljs-name">main</span>&gt;</span></span>
+  );
+}</code></pre></figure>
+<p>Three choices make this right:</p>
+<ul>
+<li><strong>The call is after the write.</strong> Revalidating first would cache the old rows
+again.</li>
+<li><strong>One path, not the layout.</strong> <code>'layout'</code> would rebuild every route below <code>/</code>.</li>
+<li><strong>No redirect.</strong> The user stays where they are, and the action's response
+already carries the new list.</li>
+</ul>
+<p>These blocks show no output because <code>db</code> stands in for your own database. Every
+block on this page with an <code>Output</code> panel was really built.</p>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A successful write leaves the rendered page unchanged until you say otherwise.</li>
+<li><code>revalidatePath</code> marks a route stale; <code>revalidateTag</code> marks tagged fetches stale.</li>
+<li>The call belongs in a server action or a route handler, never in a render.</li>
+<li>It affects the next request, not the current response.</li>
+<li><code>redirect</code> navigates but clears nothing.</li>
+<li>Target the route that changed, not the layout above it.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does my list not update after adding a row?</summary><p>Because the page was cached. The write succeeded and nothing told Next the render was out of date, so it served the old HTML.</p></details><details class="faq__item"><summary>Which should I use, path or tag?</summary><p>A path when you know exactly which route changed. A tag when several routes show the same data and you do not want to list them all.</p></details><details class="faq__item"><summary>Can I call revalidatePath during a render?</summary><p>No. It belongs in a server action or a route handler. Calling it while rendering is a request to invalidate what you are currently producing.</p></details><details class="faq__item"><summary>Does redirect also refresh the data?</summary><p>Navigating loads the destination fresh, so a redirect often hides the problem. It does not clear the cache, so the route you left can still be stale.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Next.js 16.5.3</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Revalidating%20after%20a%20mutation">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/nextjs/forms-and-useactionstate/"><span>← Previous</span><strong>Forms and useActionState</strong></a><a class="pn pn--next" href="/nextjs/redirecting/"><span>Next lesson →</span><strong>Redirecting</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#example">Example</a><a class="toc__link" href="#path-or-tag">Path or tag</a><a class="toc__link" href="#where-the-call-goes">Where the call goes</a><a class="toc__link" href="#a-redirect-is-not-a-revalidation">A redirect is not a revalidation</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Revalidating after a mutation"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#webpage","url":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/","name":"Revalidating after a mutation","description":"Why a page still shows old data after a successful write, what revalidatePath and revalidateTag each clear, and where the call has to go.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Next.js","item":"https://programming-learning-hub.pages.dev/nextjs/"},{"@type":"ListItem","position":3,"name":"Revalidating after a mutation","item":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#faq-1","name":"Why does my list not update after adding a row?","acceptedAnswer":{"@type":"Answer","text":"Because the page was cached. The write succeeded and nothing told Next the render was out of date, so it served the old HTML."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#faq-2","name":"Which should I use, path or tag?","acceptedAnswer":{"@type":"Answer","text":"A path when you know exactly which route changed. A tag when several routes show the same data and you do not want to list them all."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#faq-3","name":"Can I call revalidatePath during a render?","acceptedAnswer":{"@type":"Answer","text":"No. It belongs in a server action or a route handler. Calling it while rendering is a request to invalidate what you are currently producing."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/nextjs/revalidating-after-a-mutation/#faq-4","name":"Does redirect also refresh the data?","acceptedAnswer":{"@type":"Answer","text":"Navigating loads the destination fresh, so a redirect often hides the problem. It does not clear the cache, so the route you left can still be stale."}}]}]}</script>
+</body>
+</html>

@@ -4,7 +4,7 @@ description: The three arrangements that keep a client wrapper from pulling your
 kind: lesson
 track: nextjs
 block: B · Components
-order: 13
+order: 23
 runtime: nextjs
 version: Next.js 16.5.3
 tested: yes

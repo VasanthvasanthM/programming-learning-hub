@@ -32,6 +32,9 @@
  *
  *   // route: /blog/hello     which route to render (default `/`)
  *   // query: q=socks&page=2   the searchParams to render with (default none)
+ *   // env: KEY=value          an environment variable for the build
+ *   // find: some-string       after a build, report whether that string
+ *                              reached the CLIENT bundle (yes or no)
  *   // show: head             on a ```next-build example, report the
  *                             prerendered <head> instead of the route
  *                             table — the only place metadata is visible
@@ -232,6 +235,44 @@ const SHOW_MARKER = /^\/\/\s*show:\s*(\S+)\s*$/;
 const QUERY_MARKER = /^\/\/\s*query:\s*(\S+)\s*$/;
 
 /**
+ * `// find: SOME_STRING` — is this string in the CLIENT bundle?
+ *
+ * Repeatable. After a successful build, each string is searched for in the
+ * JavaScript Next wrote for the browser, and the answer is reported yes or no.
+ * That makes two otherwise unverifiable topics real: whether a secret stayed
+ * on the server, and what a given import actually shipped.
+ *
+ * The report is SYNTHESISED — Next prints nothing like it — so it is
+ * documented here, and the output names it as a measurement rather than
+ * dressing it up as framework output.
+ */
+const FIND_MARKER = /^\/\/\s*find:\s*(.+?)\s*$/;
+
+/**
+ * `// env: PAYMENT_KEY=sk-live-7f3a9` — an environment variable for the BUILD.
+ *
+ * Repeatable. Declared in the example rather than exported by whoever runs the
+ * verifier, so the example is self-contained: an env-var lesson whose values
+ * came from the harness would prove nothing about the code on the page, and
+ * would pass or fail depending on the shell.
+ */
+/**
+ * `// flag: cacheComponents` — turn on a Next feature flag for the build.
+ *
+ * Repeatable. Some directives do not compile at all without one: 'use cache'
+ * fails with "please enable the feature flag cacheComponents", so a lesson
+ * about it cannot show a working example otherwise.
+ *
+ * Restricted to a NAMED LIST. A general "put anything in next.config" hook
+ * would let a page quietly change how it is verified, which is the one thing
+ * this pipeline must not allow.
+ */
+const FLAG_MARKER = /^\/\/\s*flag:\s*([A-Za-z][A-Za-z0-9]*)\s*$/;
+const ALLOWED_FLAGS = new Set(['cacheComponents', 'partialPrefetching', 'ppr', 'typedRoutes']);
+
+const ENV_MARKER = /^\/\/\s*env:\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$/;
+
+/**
  * Split one block into the project it describes.
  *
  * Paths are validated rather than trusted: this writes files to disk, and a
@@ -243,6 +284,9 @@ function parseExample(source) {
   let route = '/';
   let query = {};
   let show = null;
+  const find = [];
+  const env = {};
+  const flags = [];
   let current = null;
 
   for (const line of lines) {
@@ -269,6 +313,24 @@ function parseExample(source) {
           bail(`\`// show: ${declaredShow[1]}\` is not a thing. Only \`head\` is.`);
         }
         show = declaredShow[1];
+        continue;
+      }
+      const declaredFlag = FLAG_MARKER.exec(line);
+      if (declaredFlag) {
+        if (!ALLOWED_FLAGS.has(declaredFlag[1])) {
+          bail(`flag "${declaredFlag[1]}" is not on the permitted list: ${[...ALLOWED_FLAGS].join(", ")}`);
+        }
+        flags.push(declaredFlag[1]);
+        continue;
+      }
+      const declaredEnv = ENV_MARKER.exec(line);
+      if (declaredEnv) {
+        env[declaredEnv[1]] = declaredEnv[2];
+        continue;
+      }
+      const declaredFind = FIND_MARKER.exec(line);
+      if (declaredFind) {
+        find.push(declaredFind[1]);
         continue;
       }
       const declaredQuery = QUERY_MARKER.exec(line);
@@ -311,7 +373,7 @@ function parseExample(source) {
     file.code = `${file.lines.join('\n').replace(/^\n+/, '').replace(/\s+$/, '')}\n`;
   }
 
-  return { files, route, query, show };
+  return { files, route, query, show, find, env, flags };
 }
 
 /** Write the parsed project into a directory. */
@@ -898,7 +960,7 @@ function clearProject(dir) {
  * runner starts quietly lying: the config is the harness's, not the example's,
  * so attributing it to the example would be the bigger lie of the two.
  */
-function writeProjectConfig(dir, root) {
+function writeProjectConfig(dir, root, flags = []) {
   writeFileSync(
     join(dir, 'package.json'),
     `${JSON.stringify({ name: 'example', private: true, version: '0.0.0' }, null, 2)}\n`,
@@ -911,6 +973,7 @@ function writeProjectConfig(dir, root) {
     `const nextConfig = {\n` +
       `  turbopack: { root: ${JSON.stringify(slashed)} },\n` +
       `  outputFileTracingRoot: ${JSON.stringify(slashed)},\n` +
+      flags.map((flag) => `  ${flag}: true,\n`).join('') +
       `};\n\nexport default nextConfig;\n`,
     'utf8',
   );
@@ -1056,16 +1119,69 @@ function prerenderedHead(work, route) {
   return tags.join('\n');
 }
 
+/**
+ * Which of these strings reached the browser?
+ *
+ * Searches every .js file Next wrote under .next/static, which is exactly the
+ * set of files a browser downloads. That answers two questions no other output
+ * can:
+ *
+ *   - did a server-only secret stay on the server?
+ *   - did this import really ship, or did tree-shaking drop it?
+ *
+ * The report is this runner's own sentence, not Next's. It is labelled
+ * "client bundle" in the output so a reader cannot mistake it for framework
+ * output, and it is listed in the header beside the redirect line as the
+ * second thing here that Next did not print.
+ *
+ * Searched case-sensitively and literally, and that limits what it can answer.
+ * A minifier renames IDENTIFIERS and keeps STRING LITERALS, so:
+ *
+ *   works      a config value, an env value, a distinctive message string
+ *   does NOT   a function or component name — searching for one reports
+ *              "no" even when that function is in the bundle, because its
+ *              name was minified away. Measured: two helper functions, one
+ *              of which really shipped, both reported "no" by name and
+ *              correctly by the strings they return.
+ */
+function searchClientBundle(work, needles) {
+  const root = join(work, '.next', 'static');
+  if (!existsSync(root)) bail('the build produced no .next/static directory');
+
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (entry.name.endsWith('.js')) files.push(path);
+    }
+  };
+  walk(root);
+  if (files.length === 0) bail('the build wrote no client JavaScript at all');
+
+  const haystack = files.map((file) => readFileSync(file, 'utf8')).join(String.fromCharCode(10));
+
+  return needles
+    .map((needle) => `client bundle contains "${needle}": ${haystack.includes(needle) ? 'yes' : 'no'}`)
+    .join(String.fromCharCode(10));
+}
+
 function build(source, { diagnosticsAreOutput }) {
   const version = nextVersion();
   const root = cacheRoot(version);
   provision(root, version);
 
-  const { files, route, show } = parseExample(source);
+  const { files, route, show, find, env, flags } = parseExample(source);
   const key = createHash('sha256')
     .update(version)
     .update(String.fromCharCode(0))
     .update(files.map((file) => `${file.path}\n${file.code}`).join(String.fromCharCode(0)))
+    // The DIRECTIVES belong in the key as well, not just the files. `// env:`
+    // changes what the build inlines, so two examples with identical files and
+    // different env would otherwise share a work directory and one of them
+    // would be served the other's `.next`.
+    .update(String.fromCharCode(0))
+    .update(JSON.stringify({ env, show, find, route, flags }))
     .digest('hex')
     .slice(0, 24);
 
@@ -1074,7 +1190,7 @@ function build(source, { diagnosticsAreOutput }) {
 
   try {
     clearProject(work);
-    writeProjectConfig(work, root);
+    writeProjectConfig(work, root, flags);
     writeProject(work, files);
 
     const built = step(
@@ -1082,6 +1198,7 @@ function build(source, { diagnosticsAreOutput }) {
       [join(root, 'node_modules', 'next', 'dist', 'bin', 'next'), 'build'],
       work,
       BUILD_TIMEOUT,
+      env,
     );
 
     const out = maskBuild(built.text, work);
@@ -1109,6 +1226,7 @@ function build(source, { diagnosticsAreOutput }) {
     }
 
     if (show === 'head') return prerenderedHead(work, route);
+    if (find.length > 0) return searchClientBundle(work, find);
     return out;
   } finally {
     if (claim.temporary) rmSync(work, { recursive: true, force: true });
