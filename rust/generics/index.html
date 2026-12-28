@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Generics and trait bounds · Learn Hub</title>
+    <meta name="description" content="Why a type parameter can do nothing until a trait bound says what it is, what the compiler generates for each concrete type, and when impl Trait is the shorter way." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/generics/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Generics and trait bounds" />
+    <meta property="og:description" content="Why a type parameter can do nothing until a trait bound says what it is, what the compiler generates for each concrete type, and when impl Trait is the shorter way." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/generics/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">18 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li class="is-current"><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Generics and trait bounds</span></nav><h1>Generics and trait bounds</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A type parameter stands in for a type the caller picks. A trait bound states what that type must be able to do, and the body may use only what the bound promises. The compiler then writes one specialised copy per concrete type, so a generic costs nothing at run time.</p></div>
+<div class="prose"><p>A type parameter stands in for a type the <strong>caller</strong> picks. A trait bound says
+what that type must be able to do.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">// One function. T is filled in by the compiler at each call.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">largest</span>&lt;T: <span class="hljs-built_in">PartialOrd</span>&gt;(items: &amp;[T]) <span class="hljs-punctuation">-&gt;</span> &amp;T {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">best</span> = &amp;items[<span class="hljs-number">0</span>];
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">item</span> <span class="hljs-keyword">in</span> items {
+        <span class="hljs-keyword">if</span> item &gt; best {
+            best = item;
+        }
+    }
+
+    best
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">codes</span> = [<span class="hljs-number">101</span>, <span class="hljs-number">0</span>, <span class="hljs-number">2</span>];
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">names</span> = [<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>), <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>)];
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">largest</span>(&amp;codes));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">largest</span>(&amp;names));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>101
+web</pre></div>
+<p>One body, two types, no duplication and no casting.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why an unbounded type parameter can do almost nothing</li>
+<li>the two sides of a bound, and the two different errors they produce</li>
+<li>how to put a method on a generic struct only for some of its types</li>
+<li>what the compiler actually generates, and what it costs</li>
+</ul>
+<h2 id="the-shape">The shape</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">largest</span>&lt;T: <span class="hljs-built_in">PartialOrd</span>&gt;(items: &amp;[T]) <span class="hljs-punctuation">-&gt;</span> &amp;T      <span class="hljs-comment">// declare T, bound it</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">show</span>(item: <span class="hljs-keyword">impl</span> <span class="hljs-title class_">Display</span>)                        <span class="hljs-comment">// same thing, unnamed</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">report</span>&lt;T&gt;(items: &amp;[T]) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span>                <span class="hljs-comment">// the long form,</span>
+<span class="hljs-keyword">where</span>                                              <span class="hljs-comment">// for two or more bounds</span>
+    T: Display + <span class="hljs-built_in">PartialOrd</span>,</code></pre></figure>
+<p><code>&lt;T&gt;</code> introduces the parameter. Everything after the colon is the promise.</p>
+</div>
+<p>Read <code>&lt;T: PartialOrd&gt;</code> as a sentence: &quot;for any type <code>T</code>, provided <code>T</code> can be
+compared.&quot;</p>
+<h2 id="without-a-bound-t-can-do-nothing">Without a bound, T can do nothing</h2>
+<p>This is the first error everyone meets, and it is worth understanding rather
+than pattern-matching.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn largest&lt;T&gt;(items: &amp;[T]) -&gt; &amp;T {
+    let mut best = &amp;items[0];
+
+    for item in items {
+        if item &gt; best {
+            best = item;
+        }
+    }
+
+    best
+}
+
+fn main() {
+    println!(&quot;{}&quot;, largest(&amp;[3, 9, 2]));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0369]: binary operation `&gt;` cannot be applied to type `&amp;T`
+ --&gt; main.rs:5:17
+  |
+5 |         if item &gt; best {
+  |            ---- ^ ---- &amp;T
+  |            |
+  |            &amp;T
+  |
+help: consider restricting type parameter `T` with trait `PartialOrd`
+  |
+1 | fn largest&lt;T: std::cmp::PartialOrd&gt;(items: &amp;[T]) -&gt; &amp;T {
+  |             ++++++++++++++++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0369`.</pre></div>
+<p>Nothing is wrong with the logic. The problem is that <code>T</code> has promised nothing,
+so there is no <code>&gt;</code> to call.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th><code>T</code> is declared as</th>
+<th>The body may use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&lt;T&gt;</code></td>
+<td>moving it, dropping it, taking references to it — nothing else</td>
+</tr>
+<tr>
+<td><code>&lt;T: PartialOrd&gt;</code></td>
+<td><code>&lt;</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&gt;=</code></td>
+</tr>
+<tr>
+<td><code>&lt;T: Display&gt;</code></td>
+<td><code>{}</code> in a format string</td>
+</tr>
+<tr>
+<td><code>&lt;T: Clone&gt;</code></td>
+<td><code>.clone()</code></td>
+</tr>
+<tr>
+<td><code>&lt;T: Display + PartialOrd&gt;</code></td>
+<td>all of both</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>A type parameter is not &quot;any type, do what you like&quot;. It is <strong>exactly</strong> the
+operations its bounds name, and the compiler checks the body against that list
+alone.</p>
+</div>
+<h2 id="the-bound-is-a-contract-with-two-sides">The bound is a contract with two sides</h2>
+<p>Add the bound and the body compiles. Now the obligation moves to the caller.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">use std::fmt::Display;
+
+fn show&lt;T: Display&gt;(item: T) {
+    println!(&quot;{item}&quot;);
+}
+
+struct Deploy {
+    service: String,
+}
+
+fn main() {
+    show(101);
+    show(&quot;api&quot;);
+
+    let job = Deploy { service: String::from(&quot;api&quot;) };
+    show(job);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0277]: `Deploy` doesn&#39;t implement `std::fmt::Display`
+  --&gt; main.rs:16:10
+   |
+16 |     show(job);
+   |     ---- ^^^ unsatisfied trait bound
+   |     |
+   |     required by a bound introduced by this call
+   |
+help: the trait `std::fmt::Display` is not implemented for `Deploy`
+  --&gt; main.rs:7:1
+   |
+ 7 | struct Deploy {
+   | ^^^^^^^^^^^^^
+note: required by a bound in `show`
+  --&gt; main.rs:3:12
+   |
+ 3 | fn show&lt;T: Display&gt;(item: T) {
+   |            ^^^^^^^ required by this bound in `show`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0277`.</pre></div>
+<p>Two calls were fine. The third was not, and the diagnostic reads as the
+contract it is: <code>required by a bound in show</code>, pointing at the bound, then at
+the struct that fails it.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Where the error appears</th>
+<th>What it means</th>
+<th>The error code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>inside the generic body</td>
+<td>the bound does not promise enough</td>
+<td>E0369, E0599 and friends</td>
+</tr>
+<tr>
+<td>at the call site</td>
+<td>this type does not satisfy the bound</td>
+<td>E0277</td>
+</tr>
+</tbody>
+</table></div><p>That split is the whole design. The body is checked <strong>once</strong>, against its
+bounds. Each call is checked separately, against the same bounds.</p>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Read the <code>note: required by a bound in ...</code> line first. It names the function
+and the exact bound, which turns a confusing error into a two-item checklist:
+either widen the bound, or implement the trait for your type.</p>
+</div>
+<h2 id="generic-structs-and-methods-only-some-of-them-have">Generic structs, and methods only some of them have</h2>
+<p>A struct can be generic too, and its <code>impl</code> blocks can carry different bounds.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::fmt::Display;
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Pair</span>&lt;T&gt; {
+    left: T,
+    right: T,
+}
+
+<span class="hljs-comment">// Available for every T.</span>
+<span class="hljs-keyword">impl</span>&lt;T&gt; Pair&lt;T&gt; {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">new</span>(left: T, right: T) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-keyword">Self</span> {
+        Pair { left, right }
+    }
+}
+
+<span class="hljs-comment">// Available ONLY where T can be printed and compared.</span>
+<span class="hljs-keyword">impl</span>&lt;T: Display + <span class="hljs-built_in">PartialOrd</span>&gt; Pair&lt;T&gt; {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">larger</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> &amp;T {
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">self</span>.left &gt; <span class="hljs-keyword">self</span>.right { &amp;<span class="hljs-keyword">self</span>.left } <span class="hljs-keyword">else</span> { &amp;<span class="hljs-keyword">self</span>.right }
+    }
+}
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Opaque</span>;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">numbers</span> = Pair::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-number">3</span>, <span class="hljs-number">9</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">words</span> = Pair::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>), <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>));
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, numbers.<span class="hljs-title function_ invoke__">larger</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, words.<span class="hljs-title function_ invoke__">larger</span>());
+
+    <span class="hljs-comment">// Still constructible: `new` needs nothing of T.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">hidden</span> = Pair::<span class="hljs-title function_ invoke__">new</span>(Opaque, Opaque);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">size_of_val</span>(&amp;hidden.left));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>9
+web
+0</pre></div>
+<p><code>Pair&lt;Opaque&gt;</code> exists and can be built. It simply has no <code>larger</code> method,
+because <code>Opaque</code> satisfies no bound that would give it one.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">impl&lt;T&gt; Pair&lt;T&gt;                          new()      every Pair
+impl&lt;T: Display + PartialOrd&gt; Pair&lt;T&gt;    larger()   only the ones that qualify</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The method is not missing at run time and then checked. It was never generated
+for that type at all. Calling it is the same kind of error as calling a method
+that does not exist.</p>
+</div>
+<h2 id="impl-trait-the-shorter-spelling">impl Trait, the shorter spelling</h2>
+<p>For one argument used once, naming the parameter is noise.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::fmt::Display;
+
+<span class="hljs-comment">// These two signatures mean the same thing.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">show_long</span>&lt;T: Display&gt;(item: T) {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;long: {item}&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">show_short</span>(item: <span class="hljs-keyword">impl</span> <span class="hljs-title class_">Display</span>) {
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;short: {item}&quot;</span>);
+}
+
+<span class="hljs-comment">// In return position it means something different: &quot;some one concrete type</span>
+<span class="hljs-comment">// that implements Display, and I am not telling you which&quot;.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">label</span>(code: <span class="hljs-type">u32</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-keyword">impl</span> <span class="hljs-title class_">Display</span> {
+    <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;exit {code}&quot;</span>)
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-title function_ invoke__">show_long</span>(<span class="hljs-number">101</span>);
+    <span class="hljs-title function_ invoke__">show_short</span>(<span class="hljs-string">&quot;api&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">label</span>(<span class="hljs-number">0</span>));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>long: 101
+short: api
+exit 0</pre></div>
+<p>The two argument forms are identical to the compiler. Reach for the named one
+when the name is needed:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Situation</th>
+<th>Write</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>one argument, used once</td>
+<td><code>item: impl Display</code></td>
+</tr>
+<tr>
+<td>two arguments that must be the <strong>same</strong> type</td>
+<td><code>&lt;T: Display&gt;(a: T, b: T)</code></td>
+</tr>
+<tr>
+<td>the caller should be able to say the type</td>
+<td><code>&lt;T&gt;</code>, so <code>show::&lt;u32&gt;(x)</code> works</td>
+</tr>
+<tr>
+<td>a return type you do not want to name</td>
+<td><code>-&gt; impl Display</code></td>
+</tr>
+<tr>
+<td>several bounds and a long signature</td>
+<td><code>&lt;T&gt;</code> with a <code>where</code> clause</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>-&gt; impl Display</code> is one concrete type, chosen by the function. Two branches
+returning two different types will not compile, however much both implement
+the trait. That case needs the next lesson.</p>
+</div>
+<h2 id="why-it-works">Why it works</h2>
+<p>The compiler does not run your generic function. It <strong>writes a new one</strong> for
+every concrete type you use it with.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">// One source function. The compiler writes one COPY of it per concrete type.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">stamped</span>&lt;T&gt;(_value: &amp;T) <span class="hljs-punctuation">-&gt;</span> &amp;<span class="hljs-symbol">&#x27;static</span> <span class="hljs-type">str</span> {
+    std::any::type_name::&lt;T&gt;()
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">count</span>: <span class="hljs-type">u32</span> = <span class="hljs-number">4</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">name</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">codes</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">101u8</span>, <span class="hljs-number">0</span>];
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">stamped</span>(&amp;count));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">stamped</span>(&amp;name));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">stamped</span>(&amp;codes));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>u32
+alloc::string::String
+alloc::vec::Vec&lt;u8&gt;</pre></div>
+<p>Three different answers from one function body. <code>T</code> is not a value being
+inspected — each line is a different, separately compiled function that happens
+to have been written once.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">you wrote          fn stamped&lt;T&gt;(value: &amp;T)
+
+the compiler made  fn stamped_u32(value: &amp;u32)
+                   fn stamped_String(value: &amp;String)
+                   fn stamped_Vec_u8(value: &amp;Vec&lt;u8&gt;)</code></pre></figure>
+<p>This is called <strong>monomorphisation</strong>, and three things follow from it.</p>
+<p><strong>Generic code is not slower.</strong> By the time the program runs there are no
+generics left. Each call site calls an ordinary function with concrete types,
+and the optimiser treats it exactly like hand-written code.</p>
+<p><strong>The cost is compile time and binary size.</strong> Ten types means ten copies to
+compile and ten copies in the executable. That is the real trade, and it is
+paid at build time rather than run time.</p>
+<p><strong>The bound has to be declared.</strong> This is the part worth dwelling on, because
+C++ templates make the opposite choice.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Rust generic</th>
+<th>C++ template</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Body checked</td>
+<td>once, against the bounds</td>
+<td>once per instantiation</td>
+</tr>
+<tr>
+<td>Missing capability found</td>
+<td>at the definition</td>
+<td>at the use, inside the expansion</td>
+</tr>
+<tr>
+<td>Error names</td>
+<td>the bound to add</td>
+<td>the line that failed, deep in the library</td>
+</tr>
+</tbody>
+</table></div><p>Rust type-checks <code>largest</code> <strong>once</strong>, knowing only <code>T: PartialOrd</code>. If the body
+needs something the bound does not promise, that is an error right there — the
+E0369 above — and the caller is never involved.</p>
+<p>The payoff is the diagnostic. A missing bound is one error naming one bound,
+rather than a page of instantiation failures from inside a library you did not
+write.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This also means a generic function you can compile is a generic function that
+works for every type satisfying its bounds — including types that do not exist
+yet. The check did not depend on any particular caller.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Comparing or printing an unbounded <code>T</code></td>
+<td>E0369 or E0277 inside your own function</td>
+<td>add the bound the compiler names</td>
+</tr>
+<tr>
+<td>Reading <code>&lt;T&gt;</code> as &quot;any type, anything goes&quot;</td>
+<td>every operation in the body is rejected</td>
+<td>a parameter can do exactly what its bounds say</td>
+</tr>
+<tr>
+<td>Adding <code>Clone</code> to get past a borrow error</td>
+<td>compiles, and clones on every call</td>
+<td>fix the borrow; see the borrowing lesson</td>
+</tr>
+<tr>
+<td>Using <code>impl Trait</code> for two arguments that must match</td>
+<td>each becomes its own independent type</td>
+<td>name the parameter: <code>&lt;T&gt;(a: T, b: T)</code></td>
+</tr>
+<tr>
+<td>Returning <code>impl Trait</code> from two branches with different types</td>
+<td>rejected — it is one concrete type</td>
+<td>box it, or use an enum</td>
+</tr>
+<tr>
+<td>Bounding the struct instead of the <code>impl</code> block</td>
+<td>the type cannot be built at all without the bound</td>
+<td>bound the <code>impl</code> block that needs it</td>
+</tr>
+<tr>
+<td>Adding bounds &quot;just in case&quot;</td>
+<td>callers must satisfy promises you never use</td>
+<td>bound only what the body calls</td>
+</tr>
+<tr>
+<td>Expecting a generic to be resolved at run time</td>
+<td>there is nothing left to resolve</td>
+<td>each concrete type got its own compiled copy</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Write one function with two bounds that works on numbers and strings, and handles the empty case.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::fmt::Display;
+
+<span class="hljs-comment">// Two bounds. A where clause keeps the signature readable once there is</span>
+<span class="hljs-comment">// more than one.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">report</span>&lt;T&gt;(label: &amp;<span class="hljs-type">str</span>, items: &amp;[T]) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span>
+<span class="hljs-keyword">where</span>
+    T: Display + <span class="hljs-built_in">PartialOrd</span>,
+{
+    <span class="hljs-keyword">if</span> items.<span class="hljs-title function_ invoke__">is_empty</span>() {
+        <span class="hljs-keyword">return</span> <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{label}: nothing to report&quot;</span>);
+    }
+
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">best</span> = &amp;items[<span class="hljs-number">0</span>];
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">item</span> <span class="hljs-keyword">in</span> items {
+        <span class="hljs-keyword">if</span> item &gt; best {
+            best = item;
+        }
+    }
+
+    <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{label}: {} items, largest {best}&quot;</span>, items.<span class="hljs-title function_ invoke__">len</span>())
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">codes</span> = [<span class="hljs-number">101u32</span>, <span class="hljs-number">0</span>, <span class="hljs-number">2</span>];
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">names</span> = [<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>), <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>)];
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">empty</span>: [<span class="hljs-type">u32</span>; <span class="hljs-number">0</span>] = [];
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">report</span>(<span class="hljs-string">&quot;codes&quot;</span>, &amp;codes));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">report</span>(<span class="hljs-string">&quot;services&quot;</span>, &amp;names));
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">report</span>(<span class="hljs-string">&quot;queue&quot;</span>, &amp;empty));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>codes: 3 items, largest 101
+services: 2 items, largest web
+queue: nothing to report</pre></div>
+<p>Four decisions make this work:</p>
+<ul>
+<li><strong><code>Display + PartialOrd</code>, and nothing else.</strong> The body formats and compares,
+so it asks for exactly those two. Adding <code>Clone</code> would make callers satisfy
+a promise the body never uses.</li>
+<li><strong>A <code>where</code> clause.</strong> Two bounds inline would push the parameter list past
+the point where it can be read at a glance.</li>
+<li><strong><code>&amp;[T]</code>, not <code>Vec&lt;T&gt;</code>.</strong> An array, a <code>Vec</code> and a slice all call it, and
+nothing is moved — the same reason the borrowing lesson gives.</li>
+<li><strong>The empty case is checked first.</strong> <code>items[0]</code> would panic otherwise, and
+no bound protects against that. A bound describes a type, not a length.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>&lt;T&gt;</code> introduces a type parameter the caller fills in; the bound after the colon says what it must do.</li>
+<li>An unbounded <code>T</code> can be moved, dropped and referenced, and nothing else.</li>
+<li>A missing capability is an error in your function body; an unsuitable argument is a separate error at the call site.</li>
+<li><code>impl Trait</code> in an argument is identical to a named parameter; name it when two arguments must be the same type.</li>
+<li><code>-&gt; impl Trait</code> is one concrete type the function picks, not a choice between several.</li>
+<li>An <code>impl</code> block can carry bounds the struct does not, so a method can exist for only some instantiations.</li>
+<li>Monomorphisation writes one copy per concrete type: no run-time cost, paid in compile time and binary size.</li>
+<li>The body is checked once against its bounds, which is why Rust names the bound instead of printing an instantiation trace.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does the compiler reject a comparison inside a generic function?</summary><p>Because an unbounded type parameter promises nothing. Comparison comes from PartialOrd, so until the bound names it the body has no comparison to call. The compiler suggests the exact bound to add.</p></details><details class="faq__item"><summary>Are generics slower than concrete types?</summary><p>No. The compiler generates a separate copy of the function for each concrete type used, so each call is a direct call to ordinary non-generic code. The cost is compile time and binary size, not speed.</p></details><details class="faq__item"><summary>What is the difference between a bound and impl Trait in an argument?</summary><p>Nothing, for a single parameter. They compile to the same thing. A named parameter is needed when two arguments must be the same type, or when you want to write the type out at the call site.</p></details><details class="faq__item"><summary>Should I use a where clause or inline bounds?</summary><p>Inline reads better for one short bound. A where clause reads better for two or more, or for bounds on associated types, because it keeps the parameter list short enough to scan.</p></details><details class="faq__item"><summary>Why are generic errors reported in my function and not at the call site?</summary><p>Both happen, and they are different errors. A generic body is type-checked once against its bounds, so a missing bound is reported there. A caller passing an unsuitable type is a separate error at the call.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Generics%20and%20trait%20bounds">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/traits/"><span>← Previous</span><strong>Traits</strong></a><a class="pn pn--next" href="/rust/why-lifetimes-exist/"><span>Next lesson →</span><strong>Why lifetimes exist</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-shape">The shape</a><a class="toc__link" href="#without-a-bound-t-can-do-nothing">Without a bound, T can do nothing</a><a class="toc__link" href="#the-bound-is-a-contract-with-two-sides">The bound is a contract with two sides</a><a class="toc__link" href="#generic-structs-and-methods-only-some-of-them-have">Generic structs, and methods only some of them have</a><a class="toc__link" href="#impl-trait-the-shorter-spelling">impl Trait, the shorter spelling</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/generics/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Generics and trait bounds"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/generics/#webpage","url":"https://programming-learning-hub.pages.dev/rust/generics/","name":"Generics and trait bounds","description":"Why a type parameter can do nothing until a trait bound says what it is, what the compiler generates for each concrete type, and when impl Trait is the shorter way.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/generics/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/generics/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/generics/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/generics/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Generics and trait bounds","item":"https://programming-learning-hub.pages.dev/rust/generics/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/generics/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/generics/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/generics/#faq-1","name":"Why does the compiler reject a comparison inside a generic function?","acceptedAnswer":{"@type":"Answer","text":"Because an unbounded type parameter promises nothing. Comparison comes from PartialOrd, so until the bound names it the body has no comparison to call. The compiler suggests the exact bound to add."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/generics/#faq-2","name":"Are generics slower than concrete types?","acceptedAnswer":{"@type":"Answer","text":"No. The compiler generates a separate copy of the function for each concrete type used, so each call is a direct call to ordinary non-generic code. The cost is compile time and binary size, not speed."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/generics/#faq-3","name":"What is the difference between a bound and impl Trait in an argument?","acceptedAnswer":{"@type":"Answer","text":"Nothing, for a single parameter. They compile to the same thing. A named parameter is needed when two arguments must be the same type, or when you want to write the type out at the call site."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/generics/#faq-4","name":"Should I use a where clause or inline bounds?","acceptedAnswer":{"@type":"Answer","text":"Inline reads better for one short bound. A where clause reads better for two or more, or for bounds on associated types, because it keeps the parameter list short enough to scan."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/generics/#faq-5","name":"Why are generic errors reported in my function and not at the call site?","acceptedAnswer":{"@type":"Answer","text":"Both happen, and they are different errors. A generic body is type-checked once against its bounds, so a missing bound is reported there. A caller passing an unsuitable type is a separate error at the call."}}]}]}</script>
+</body>
+</html>
