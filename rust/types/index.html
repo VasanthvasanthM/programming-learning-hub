@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Types and inference · Learn Hub</title>
+    <meta name="description" content="The scalar types worth memorising, why a char is four bytes, what integer overflow really does, and when inference needs you to write the type down." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/types/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Types and inference" />
+    <meta property="og:description" content="The scalar types worth memorising, why a char is four bytes, what integer overflow really does, and when inference needs you to write the type down." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/types/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">12 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li class="is-current"><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Types and inference</span></nav><h1>Types and inference</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Rust infers most types from how a value is used, so annotations are rare. The defaults are i32 for whole numbers and f64 for fractions. You must annotate when inference has nothing to work from — a parse, an empty collection, or a numeric literal whose width matters.</p></div>
+<div class="prose"><p>Rust infers most types. You annotate when there is nothing to infer <strong>from</strong>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">count</span> = <span class="hljs-number">42</span>;          <span class="hljs-comment">// i32 by default</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">ratio</span> = <span class="hljs-number">0.5</span>;         <span class="hljs-comment">// f64 by default</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">ready</span> = <span class="hljs-literal">true</span>;        <span class="hljs-comment">// bool</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">grade</span> = <span class="hljs-string">&#x27;A&#x27;</span>;         <span class="hljs-comment">// char — four bytes, any Unicode scalar</span>
+
+    <span class="hljs-comment">// Nothing here says what the text should become, so the type is written.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">parsed</span>: <span class="hljs-type">u16</span> = <span class="hljs-string">&quot;8080&quot;</span>.<span class="hljs-title function_ invoke__">parse</span>().<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;not a number&quot;</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{count} {ratio} {ready} {grade} {parsed}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>42 0.5 true A 8080</pre></div>
+<p>On this page you will learn:</p>
+<ul>
+<li>the scalar types, and the two defaults</li>
+<li>what overflow actually does in each build</li>
+<li>why <code>char</code> is four bytes and <code>String</code> counts bytes</li>
+<li>the three places inference gives up</li>
+</ul>
+<h2 id="the-scalar-types">The scalar types</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Type</th>
+<th>Size</th>
+<th>Range or meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>i8</code> … <code>i128</code></td>
+<td>1–16 bytes</td>
+<td>signed whole numbers</td>
+</tr>
+<tr>
+<td><code>u8</code> … <code>u128</code></td>
+<td>1–16 bytes</td>
+<td>unsigned whole numbers</td>
+</tr>
+<tr>
+<td><code>isize</code> / <code>usize</code></td>
+<td>pointer-sized</td>
+<td><strong>indexes and lengths</strong></td>
+</tr>
+<tr>
+<td><code>f32</code> / <code>f64</code></td>
+<td>4 / 8 bytes</td>
+<td>fractions; <code>f64</code> is the default</td>
+</tr>
+<tr>
+<td><code>bool</code></td>
+<td>1 byte</td>
+<td><code>true</code> or <code>false</code></td>
+</tr>
+<tr>
+<td><code>char</code></td>
+<td><strong>4 bytes</strong></td>
+<td>one Unicode scalar value</td>
+</tr>
+</tbody>
+</table></div><p>Two defaults are worth memorising: <strong><code>i32</code> for whole numbers, <code>f64</code> for
+fractions.</strong> Those are what a bare literal becomes.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">a</span> = <span class="hljs-number">10</span>;              <span class="hljs-comment">// i32</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">b</span> = <span class="hljs-number">10u8</span>;            <span class="hljs-comment">// suffix picks the type</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">c</span> = <span class="hljs-number">10_000_000</span>;      <span class="hljs-comment">// underscores are ignored, for readability</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">d</span> = <span class="hljs-number">0xff</span>;            <span class="hljs-comment">// hex</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">e</span> = <span class="hljs-number">0b1010_1010</span>;     <span class="hljs-comment">// binary</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">f</span> = <span class="hljs-string">b&#x27;A&#x27;</span>;            <span class="hljs-comment">// u8, a byte literal</span>
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{a} {b} {c} {d} {e} {f}&quot;</span>);
+
+    <span class="hljs-comment">// usize is what indexing and len() use.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">items</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>];
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">length</span>: <span class="hljs-type">usize</span> = items.<span class="hljs-title function_ invoke__">len</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{length}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>10 10 10000000 255 170 65
+3</pre></div>
+<h2 id="overflow-is-not-undefined">Overflow is not undefined</h2>
+<p>This is where Rust differs sharply from C, and the behaviour depends on the
+build.</p>
+<p>If the compiler can work the sum out itself, it refuses to build at all:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let small: u8 = 250;
+
+    let bigger = small + 10;
+
+    println!(&quot;{bigger}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error: this arithmetic operation will overflow
+ --&gt; main.rs:4:18
+  |
+4 |     let bigger = small + 10;
+  |                  ^^^^^^^^^^ attempt to compute `250_u8 + 10_u8`, which would overflow
+  |
+  = note: `#[deny(arithmetic_overflow)]` on by default
+
+error: aborting due to 1 previous error</pre></div>
+<p>That is a <strong>compile error</strong>, not a lint you can ignore —
+<code>#[deny(arithmetic_overflow)]</code> is on by default. It only reaches that verdict
+when both operands are known at compile time.</p>
+<p>Give it a value it cannot predict and the check moves to run time:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// From a Vec, so the compiler cannot fold it away.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">readings</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">u8</span>&gt; = <span class="hljs-built_in">vec!</span>[<span class="hljs-number">250</span>];
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">small</span> = readings[<span class="hljs-number">0</span>];
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;about to add&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">bigger</span> = small + <span class="hljs-number">10</span>;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{bigger}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>about to add
+
+thread &#39;main&#39; (&lt;tid&gt;) panicked at main.rs:8:18:
+attempt to add with overflow
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+[exit status 101]</pre></div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A <strong>debug</strong> build panics, as above. A <strong>release</strong> build wraps around to 4
+instead. Neither is undefined behaviour — but they are different answers, so
+relying on either by accident is a bug.</p>
+</div>
+<p>When you have an opinion, say which one:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">small</span>: <span class="hljs-type">u8</span> = <span class="hljs-number">250</span>;
+
+    <span class="hljs-comment">// Each of these names its behaviour, in both build profiles.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, small.<span class="hljs-title function_ invoke__">checked_add</span>(<span class="hljs-number">10</span>));   <span class="hljs-comment">// None on overflow</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, small.<span class="hljs-title function_ invoke__">wrapping_add</span>(<span class="hljs-number">10</span>));    <span class="hljs-comment">// wraps, deliberately</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, small.<span class="hljs-title function_ invoke__">saturating_add</span>(<span class="hljs-number">10</span>));  <span class="hljs-comment">// clamps to the maximum</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, small.<span class="hljs-title function_ invoke__">overflowing_add</span>(<span class="hljs-number">10</span>)); <span class="hljs-comment">// value plus a flag</span>
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}&quot;</span>, small.<span class="hljs-title function_ invoke__">checked_add</span>(<span class="hljs-number">5</span>));     <span class="hljs-comment">// Some, because it fits</span>
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;u8 goes up to {}&quot;</span>, <span class="hljs-type">u8</span>::MAX);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>None
+4
+255
+(4, true)
+Some(255)
+u8 goes up to 255</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Method</th>
+<th>On overflow</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+</code></td>
+<td>panics in debug, wraps in release</td>
+</tr>
+<tr>
+<td><code>checked_add</code></td>
+<td>returns <code>None</code></td>
+</tr>
+<tr>
+<td><code>wrapping_add</code></td>
+<td>wraps, in every build</td>
+</tr>
+<tr>
+<td><code>saturating_add</code></td>
+<td>stops at the maximum</td>
+</tr>
+<tr>
+<td><code>overflowing_add</code></td>
+<td>the wrapped value and a <code>bool</code></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>saturating_</code> is usually what a human means by &quot;add, and do not go mad&quot;.
+<code>checked_</code> is what you want when overflow is a real error worth reporting.</p>
+</div>
+<h2 id="char-is-not-a-byte">char is not a byte</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">letter</span> = <span class="hljs-string">&#x27;A&#x27;</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">accented</span> = <span class="hljs-string">&#x27;é&#x27;</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">symbol</span> = <span class="hljs-string">&#x27;中&#x27;</span>;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} {} {}&quot;</span>, letter, accented, symbol);
+
+    <span class="hljs-comment">// Every char is 4 bytes, whatever it holds.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;a char is {} bytes&quot;</span>, size_of::&lt;<span class="hljs-type">char</span>&gt;());
+
+    <span class="hljs-comment">// A String stores UTF-8, so its length is in bytes.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">text</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;Aé中&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} bytes, {} chars&quot;</span>, text.<span class="hljs-title function_ invoke__">len</span>(), text.<span class="hljs-title function_ invoke__">chars</span>().<span class="hljs-title function_ invoke__">count</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>A é 中
+a char is 4 bytes
+6 bytes, 3 chars</pre></div>
+<p>A <code>char</code> is a Unicode scalar value, so it is four bytes wide even for <code>'A'</code>. A
+<code>String</code> stores UTF-8, which is compact, so its <code>len()</code> is a byte count.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Holds</th>
+<th>Length of <code>&quot;Aé中&quot;</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>char</code></td>
+<td>one scalar value, 4 bytes</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td><code>String</code> / <code>&amp;str</code></td>
+<td>UTF-8 bytes</td>
+<td><code>len()</code> is 6</td>
+</tr>
+<tr>
+<td><code>.chars()</code></td>
+<td>an iterator of <code>char</code></td>
+<td><code>.count()</code> is 3</td>
+</tr>
+</tbody>
+</table></div><h2 id="tuples-and-arrays">Tuples and arrays</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// A tuple: fixed length, mixed types.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">pair</span>: (<span class="hljs-type">i32</span>, &amp;<span class="hljs-type">str</span>) = (<span class="hljs-number">200</span>, <span class="hljs-string">&quot;OK&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} {}&quot;</span>, pair.<span class="hljs-number">0</span>, pair.<span class="hljs-number">1</span>);
+
+    <span class="hljs-comment">// Destructuring is the usual way to read one.</span>
+    <span class="hljs-keyword">let</span> (code, message) = pair;
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{code} {message}&quot;</span>);
+
+    <span class="hljs-comment">// An array: fixed length, ONE type, known at compile time.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">scores</span>: [<span class="hljs-type">i32</span>; <span class="hljs-number">4</span>] = [<span class="hljs-number">10</span>, <span class="hljs-number">20</span>, <span class="hljs-number">30</span>, <span class="hljs-number">40</span>];
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:?}, {} items&quot;</span>, scores, scores.<span class="hljs-title function_ invoke__">len</span>());
+
+    <span class="hljs-comment">// Repeat syntax.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">zeros</span> = [<span class="hljs-number">0u8</span>; <span class="hljs-number">5</span>];
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{zeros:?}&quot;</span>);
+
+    <span class="hljs-comment">// The unit type: no value at all. What a function returns by default.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">nothing</span>: () = ();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{nothing:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>200 OK
+200 OK
+[10, 20, 30, 40], 4 items
+[0, 0, 0, 0, 0]
+()</pre></div>
+<p>An array's length is part of its type, so <code>[i32; 4]</code> and <code>[i32; 5]</code> are
+different types. That is why <code>Vec&lt;T&gt;</code> exists for anything that grows.</p>
+<h2 id="where-inference-gives-up">Where inference gives up</h2>
+<p>Three situations, and you will meet all three.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    // 1. parse: the target type is the whole question.
+    let port = &quot;8080&quot;.parse();
+
+    println!(&quot;{port:?}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0284]: type annotations needed for `Result&lt;_, _&gt;`
+ --&gt; main.rs:3:9
+  |
+3 |     let port = &quot;8080&quot;.parse();
+  |         ^^^^          ----- type must be known at this point
+  |
+  = note: cannot satisfy `&lt;_ as FromStr&gt;::Err == _`
+  = note: the type must also implement `FromStr`
+note: required by a bound in `core::str::&lt;impl str&gt;::parse`
+ --&gt; /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/core/src/str/mod.rs:2778:4
+help: consider giving `port` an explicit type, where the type for type parameter `F` is specified
+  |
+3 |     let port: Result&lt;F, _&gt; = &quot;8080&quot;.parse();
+  |             ++++++++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0284`.</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// 1. Annotate the binding...</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port</span>: <span class="hljs-type">u16</span> = <span class="hljs-string">&quot;8080&quot;</span>.<span class="hljs-title function_ invoke__">parse</span>().<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;not a number&quot;</span>);
+
+    <span class="hljs-comment">// ...or tell the method directly, with the turbofish.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">timeout</span> = <span class="hljs-string">&quot;30&quot;</span>.parse::&lt;<span class="hljs-type">u64</span>&gt;().<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;not a number&quot;</span>);
+
+    <span class="hljs-comment">// 2. collect needs to know what to collect INTO.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">doubled</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">i32</span>&gt; = (<span class="hljs-number">1</span>..<span class="hljs-number">4</span>).<span class="hljs-title function_ invoke__">map</span>(|n| n * <span class="hljs-number">2</span>).<span class="hljs-title function_ invoke__">collect</span>();
+
+    <span class="hljs-comment">// 3. An empty collection has nothing to learn from.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">names</span>: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">String</span>&gt; = <span class="hljs-type">Vec</span>::<span class="hljs-title function_ invoke__">new</span>();
+    names.<span class="hljs-title function_ invoke__">push</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>));
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{port} {timeout} {doubled:?} {names:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>8080 30 [2, 4, 6] [&quot;api&quot;]</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Situation</th>
+<th>Why inference fails</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.parse()</code></td>
+<td>any <code>FromStr</code> type would do</td>
+<td>annotate, or <code>parse::&lt;T&gt;()</code></td>
+</tr>
+<tr>
+<td><code>.collect()</code></td>
+<td>any collection would do</td>
+<td>annotate, or <code>collect::&lt;Vec&lt;_&gt;&gt;()</code></td>
+</tr>
+<tr>
+<td><code>Vec::new()</code> with no pushes nearby</td>
+<td>nothing determines the item type</td>
+<td>annotate the binding</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p><code>::&lt;T&gt;</code> is called the turbofish. It goes on the method when annotating the
+binding would be awkward — inside a larger expression, for instance.</p>
+</div>
+<h2 id="casting-with-as">Casting with as</h2>
+<p><code>as</code> always compiles. That is the problem with it.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">big</span> = <span class="hljs-number">300i32</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">narrowed</span> = big <span class="hljs-keyword">as</span> <span class="hljs-type">u8</span>;          <span class="hljs-comment">// 300 does not fit in a u8</span>
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">negative</span> = -<span class="hljs-number">1i32</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">unsigned</span> = negative <span class="hljs-keyword">as</span> <span class="hljs-type">u32</span>;    <span class="hljs-comment">// reinterpreted, not clamped</span>
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">precise</span> = <span class="hljs-number">3.99f64</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">truncated</span> = precise <span class="hljs-keyword">as</span> <span class="hljs-type">i32</span>;    <span class="hljs-comment">// towards zero, not rounded</span>
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{big} as u8 = {narrowed}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{negative} as u32 = {unsigned}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{precise} as i32 = {truncated}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>300 as u8 = 44
+-1 as u32 = 4294967295
+3.99 as i32 = 3</pre></div>
+<p>Every line there is legal, silent, and probably not what you wanted.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::convert::TryInto;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">big</span> = <span class="hljs-number">300i32</span>;
+
+    <span class="hljs-comment">// Fails instead of lying.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">narrowed</span>: <span class="hljs-type">Result</span>&lt;<span class="hljs-type">u8</span>, _&gt; = big.<span class="hljs-title function_ invoke__">try_into</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{narrowed:?}&quot;</span>);
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">small</span> = <span class="hljs-number">42i32</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">fits</span>: <span class="hljs-type">u8</span> = small.<span class="hljs-title function_ invoke__">try_into</span>().<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;does not fit&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{fits}&quot;</span>);
+
+    <span class="hljs-comment">// Widening is always safe, so From has no failure case.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">widened</span>: <span class="hljs-type">i64</span> = <span class="hljs-type">i64</span>::<span class="hljs-title function_ invoke__">from</span>(small);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{widened}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Err(TryFromIntError(PosOverflow))
+42
+42</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Conversion</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>widening, always safe</td>
+<td><code>i64::from(x)</code> or <code>.into()</code></td>
+</tr>
+<tr>
+<td>narrowing, may fail</td>
+<td><code>.try_into()</code></td>
+</tr>
+<tr>
+<td>deliberate truncation or reinterpretation</td>
+<td><code>as</code></td>
+</tr>
+<tr>
+<td>float to integer</td>
+<td><code>as</code>, knowing it truncates towards zero</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works">Why it works</h2>
+<p>Rust's inference is <strong>local and complete</strong>. It looks at a whole function body
+and solves for every type at once, but it never looks outside that body.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">let port: u16 = &quot;8080&quot;.parse().expect(&quot;..&quot;);
+                       ▲
+        parse returns Result&lt;F, F::Err&gt; for ANY F: FromStr.
+        The annotation on `port` flows backwards and picks F = u16.</code></pre></figure>
+<p>That is why annotating the <em>binding</em> fixes a <code>parse</code> on the line above it. The
+information flows through the expression, not just left to right.</p>
+<p>Two consequences worth knowing:</p>
+<p><strong>Function signatures are never inferred.</strong> Every parameter and return type is
+written out, always. That is what keeps inference local — a function body can
+change freely without altering what callers see.</p>
+<p><strong>Inference never crosses a function boundary.</strong> The same decision that makes
+lifetimes explicit makes types explicit at the edges.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is the opposite trade from a dynamic language and from Haskell-style
+global inference. The cost is a few annotations at boundaries; the benefit is
+that a signature tells you everything, and compiling is parallelisable.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Expecting <code>+</code> to wrap in a debug build</td>
+<td>it panics instead</td>
+<td>use <code>wrapping_add</code> when you mean wrapping</td>
+</tr>
+<tr>
+<td>Relying on overflow panicking in release</td>
+<td>release wraps silently</td>
+<td>use <code>checked_</code> or <code>saturating_</code></td>
+</tr>
+<tr>
+<td>Using <code>as</code> for narrowing</td>
+<td>silent truncation or sign change</td>
+<td><code>.try_into()</code></td>
+</tr>
+<tr>
+<td>Expecting <code>3.99 as i32</code> to round</td>
+<td>it truncates to 3</td>
+<td><code>.round() as i32</code></td>
+</tr>
+<tr>
+<td>Reading <code>String::len()</code> as a character count</td>
+<td>it is bytes</td>
+<td><code>.chars().count()</code></td>
+</tr>
+<tr>
+<td>Indexing with an <code>i32</code></td>
+<td>indexes are <code>usize</code></td>
+<td>cast, or use <code>usize</code> throughout</td>
+</tr>
+<tr>
+<td>Omitting the type on <code>Vec::new()</code></td>
+<td>type annotations needed</td>
+<td>annotate, or push before the compiler needs to know</td>
+</tr>
+<tr>
+<td>Mixing integer types in arithmetic</td>
+<td>there is no implicit widening</td>
+<td>convert explicitly with <code>from</code> or <code>try_into</code></td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Parse configuration text into the right types, and handle a value that does not fit.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// Everything arrives as text.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">raw_port</span> = <span class="hljs-string">&quot;8080&quot;</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">raw_retries</span> = <span class="hljs-string">&quot;300&quot;</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">raw_ratio</span> = <span class="hljs-string">&quot;0.75&quot;</span>;
+
+    <span class="hljs-comment">// Annotated, because parse cannot know what you want.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port</span>: <span class="hljs-type">u16</span> = raw_port.<span class="hljs-title function_ invoke__">parse</span>().<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;port is not a number&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">ratio</span>: <span class="hljs-type">f64</span> = raw_ratio.<span class="hljs-title function_ invoke__">parse</span>().<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;ratio is not a number&quot;</span>);
+
+    <span class="hljs-comment">// Retries must fit in a u8, and 300 does not. try_into says so.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">retries</span>: <span class="hljs-type">i32</span> = raw_retries.<span class="hljs-title function_ invoke__">parse</span>().<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;retries is not a number&quot;</span>);
+    <span class="hljs-keyword">match</span> <span class="hljs-type">u8</span>::<span class="hljs-title function_ invoke__">try_from</span>(retries) {
+        <span class="hljs-title function_ invoke__">Ok</span>(value) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;retries = {value}&quot;</span>),
+        <span class="hljs-title function_ invoke__">Err</span>(_) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;retries {retries} does not fit in a u8, clamping&quot;</span>),
+    }
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">clamped</span> = retries.<span class="hljs-title function_ invoke__">clamp</span>(<span class="hljs-number">0</span>, <span class="hljs-type">u8</span>::MAX <span class="hljs-keyword">as</span> <span class="hljs-type">i32</span>) <span class="hljs-keyword">as</span> <span class="hljs-type">u8</span>;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;port = {port}, ratio = {ratio}, retries = {clamped}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;a char is {} bytes, a usize is {}&quot;</span>, size_of::&lt;<span class="hljs-type">char</span>&gt;(), size_of::&lt;<span class="hljs-type">usize</span>&gt;());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>retries 300 does not fit in a u8, clamping
+port = 8080, ratio = 0.75, retries = 255
+a char is 4 bytes, a usize is 8</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong>Every <code>parse</code> is annotated.</strong> The target type is the whole question, so
+there is nothing for inference to use.</li>
+<li><strong><code>try_from</code> reports the bad value instead of truncating.</strong> <code>retries as u8</code>
+would have silently produced 44.</li>
+<li><strong><code>clamp</code> then <code>as</code> is a deliberate narrowing.</strong> The <code>as</code> is safe here
+because the value is already known to be in range — which is the only time
+<code>as</code> should be reached for.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>The defaults are <code>i32</code> for whole numbers and <code>f64</code> for fractions.</li>
+<li><code>usize</code> is for indexes and lengths, and is what <code>len()</code> returns.</li>
+<li>Overflow panics in debug and wraps in release. Name the behaviour you want with <code>checked_</code>, <code>wrapping_</code> or <code>saturating_</code>.</li>
+<li>A <code>char</code> is four bytes and holds one Unicode scalar; a <code>String</code> stores UTF-8 and <code>len()</code> counts bytes.</li>
+<li>Inference gives up on <code>parse</code>, <code>collect</code>, and empty collections — annotate the binding or use the turbofish.</li>
+<li><code>as</code> always compiles and can truncate or change sign silently. Prefer <code>from</code> and <code>try_into</code>.</li>
+<li>Function signatures are never inferred, which is what keeps inference local and fast.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Which integer type should I use by default?</summary><p>i32 unless you have a reason otherwise. It is the inference default and fast on every target. Use usize for indexes and lengths, and a sized type like u64 when the range genuinely demands it.</p></details><details class="faq__item"><summary>What happens when an integer overflows?</summary><p>It depends on the build. A debug build panics; a release build wraps around. Neither is undefined behaviour, and if you want a specific behaviour there are methods that name it.</p></details><details class="faq__item"><summary>Why is a char four bytes?</summary><p>Because it holds any Unicode scalar value, not a byte. That means an emoji or an accented letter is one char, while a String stores UTF-8 and counts bytes instead.</p></details><details class="faq__item"><summary>When do I have to write a type annotation?</summary><p>When nothing in the code determines it — parse, collect, and an empty Vec are the three you will meet. The compiler says &quot;type annotations needed&quot; and names the position.</p></details><details class="faq__item"><summary>Is as a safe way to convert numbers?</summary><p>It always compiles and it can silently truncate or change sign. Use it for deliberate narrowing, and try_into when you want a failure rather than a wrong number.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Types%20and%20inference">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/variables-and-mutability/"><span>← Previous</span><strong>Variables and mutability</strong></a><a class="pn pn--next" href="/rust/functions/"><span>Next lesson →</span><strong>Functions</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-scalar-types">The scalar types</a><a class="toc__link" href="#overflow-is-not-undefined">Overflow is not undefined</a><a class="toc__link" href="#char-is-not-a-byte">char is not a byte</a><a class="toc__link" href="#tuples-and-arrays">Tuples and arrays</a><a class="toc__link" href="#where-inference-gives-up">Where inference gives up</a><a class="toc__link" href="#casting-with-as">Casting with as</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/types/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Types and inference"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/types/#webpage","url":"https://programming-learning-hub.pages.dev/rust/types/","name":"Types and inference","description":"The scalar types worth memorising, why a char is four bytes, what integer overflow really does, and when inference needs you to write the type down.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/types/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/types/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/types/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/types/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Types and inference","item":"https://programming-learning-hub.pages.dev/rust/types/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/types/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/types/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/types/#faq-1","name":"Which integer type should I use by default?","acceptedAnswer":{"@type":"Answer","text":"i32 unless you have a reason otherwise. It is the inference default and fast on every target. Use usize for indexes and lengths, and a sized type like u64 when the range genuinely demands it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/types/#faq-2","name":"What happens when an integer overflows?","acceptedAnswer":{"@type":"Answer","text":"It depends on the build. A debug build panics; a release build wraps around. Neither is undefined behaviour, and if you want a specific behaviour there are methods that name it."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/types/#faq-3","name":"Why is a char four bytes?","acceptedAnswer":{"@type":"Answer","text":"Because it holds any Unicode scalar value, not a byte. That means an emoji or an accented letter is one char, while a String stores UTF-8 and counts bytes instead."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/types/#faq-4","name":"When do I have to write a type annotation?","acceptedAnswer":{"@type":"Answer","text":"When nothing in the code determines it — parse, collect, and an empty Vec are the three you will meet. The compiler says \"type annotations needed\" and names the position."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/types/#faq-5","name":"Is as a safe way to convert numbers?","acceptedAnswer":{"@type":"Answer","text":"It always compiles and it can silently truncate or change sign. Use it for deliberate narrowing, and try_into when you want a failure rather than a wrong number."}}]}]}</script>
+</body>
+</html>

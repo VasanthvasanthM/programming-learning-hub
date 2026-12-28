@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Structs · Learn Hub</title>
+    <meta name="description" content="How to define a struct and give it methods, what the three forms of self actually mean, and why Rust separates data from behaviour instead of having classes." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/structs/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Structs" />
+    <meta property="og:description" content="How to define a struct and give it methods, what the three forms of self actually mean, and why Rust separates data from behaviour instead of having classes." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/structs/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">12 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li class="is-current"><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Structs</span></nav><h1>Structs</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>A struct groups named fields. Methods go in a separate impl block, not inside the struct. The first parameter decides what a method may do — &amp;self reads, &amp;mut self writes, and self consumes the value. There is no inheritance.</p></div>
+<div class="prose"><p>A struct groups named fields. Methods live in a separate <code>impl</code> block.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Server</span> {
+    name: <span class="hljs-type">String</span>,
+    port: <span class="hljs-type">u16</span>,
+    healthy: <span class="hljs-type">bool</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Server</span> {
+    <span class="hljs-comment">// An associated function: no self, called with ::</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">new</span>(name: &amp;<span class="hljs-type">str</span>, port: <span class="hljs-type">u16</span>) <span class="hljs-punctuation">-&gt;</span> Server {
+        Server {
+            name: name.<span class="hljs-title function_ invoke__">to_string</span>(),
+            port,
+            healthy: <span class="hljs-literal">true</span>,
+        }
+    }
+
+    <span class="hljs-comment">// A method: takes &amp;self, so it reads.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">address</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{}:{}&quot;</span>, <span class="hljs-keyword">self</span>.name, <span class="hljs-keyword">self</span>.port)
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">api</span> = Server::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;api&quot;</span>, <span class="hljs-number">8080</span>);
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, api.<span class="hljs-title function_ invoke__">address</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;healthy: {}&quot;</span>, api.healthy);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{api:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>api:8080
+healthy: true
+Server { name: &quot;api&quot;, port: 8080, healthy: true }</pre></div>
+<p>On this page you will learn:</p>
+<ul>
+<li>the three forms of <code>self</code>, and what each permits</li>
+<li>field init shorthand and struct update syntax</li>
+<li>the other two kinds of struct</li>
+<li>why there is no inheritance</li>
+</ul>
+<h2 id="the-three-forms-of-self">The three forms of self</h2>
+<p>This is the ownership model applied to the receiver, and nothing more.</p>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">read</span>(&amp;<span class="hljs-keyword">self</span>)            <span class="hljs-comment">// borrows. Many at once. Cannot change anything.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">change</span>(&amp;<span class="hljs-keyword">mut</span> <span class="hljs-keyword">self</span>)      <span class="hljs-comment">// borrows mutably. One at a time. Can change fields.</span>
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">consume</span>(<span class="hljs-keyword">self</span>)          <span class="hljs-comment">// takes ownership. The caller&#x27;s value is gone.</span></code></pre></figure>
+</div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Counter</span> {
+    label: <span class="hljs-type">String</span>,
+    value: <span class="hljs-type">i32</span>,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Counter</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">new</span>(label: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> Counter {
+        Counter { label: label.<span class="hljs-title function_ invoke__">to_string</span>(), value: <span class="hljs-number">0</span> }
+    }
+
+    <span class="hljs-comment">// Reads only.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">describe</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{} = {}&quot;</span>, <span class="hljs-keyword">self</span>.label, <span class="hljs-keyword">self</span>.value)
+    }
+
+    <span class="hljs-comment">// Writes, so &amp;mut self.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">bump</span>(&amp;<span class="hljs-keyword">mut</span> <span class="hljs-keyword">self</span>) {
+        <span class="hljs-keyword">self</span>.value += <span class="hljs-number">1</span>;
+    }
+
+    <span class="hljs-comment">// Consumes: the Counter is gone afterwards.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">into_label</span>(<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-keyword">self</span>.label
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">counter</span> = Counter::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;requests&quot;</span>);
+
+    counter.<span class="hljs-title function_ invoke__">bump</span>();
+    counter.<span class="hljs-title function_ invoke__">bump</span>();
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, counter.<span class="hljs-title function_ invoke__">describe</span>());
+
+    <span class="hljs-comment">// This MOVES the counter. Nothing may use it afterwards.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">label</span> = counter.<span class="hljs-title function_ invoke__">into_label</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;label was {label}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>requests = 2
+label was requests</pre></div>
+<p>Use the wrong one and the compiler says exactly which:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">struct Counter {
+    value: i32,
+}
+
+impl Counter {
+    // Claims to only read, but writes.
+    fn bump(&amp;self) {
+        self.value += 1;
+    }
+}
+
+fn main() {
+    let counter = Counter { value: 0 };
+    counter.bump();
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0594]: cannot assign to `self.value`, which is behind a `&amp;` reference
+ --&gt; main.rs:8:9
+  |
+8 |         self.value += 1;
+  |         ^^^^^^^^^^^^^^^ `self` is a `&amp;` reference, so it cannot be written to
+  |
+help: consider changing this to be a mutable reference
+  |
+7 |     fn bump(&amp;mut self) {
+  |              +++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0594`.</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Receiver</th>
+<th>Caller keeps the value</th>
+<th>May change fields</th>
+<th>Naming convention</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>&amp;self</code></td>
+<td>yes</td>
+<td>no</td>
+<td><code>len</code>, <code>address</code>, <code>is_ready</code></td>
+</tr>
+<tr>
+<td><code>&amp;mut self</code></td>
+<td>yes</td>
+<td><strong>yes</strong></td>
+<td><code>push</code>, <code>bump</code>, <code>set_port</code></td>
+</tr>
+<tr>
+<td><code>self</code></td>
+<td><strong>no</strong></td>
+<td>yes</td>
+<td><code>into_label</code>, <code>into_parts</code></td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>The <code>into_</code> prefix is a real convention: it tells a reader at the call site
+that the value is about to be consumed. <code>to_</code> means a copy is made, and <code>as_</code>
+means a cheap view.</p>
+</div>
+<h2 id="shorthand-worth-knowing">Shorthand worth knowing</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Config</span> {
+    host: <span class="hljs-type">String</span>,
+    port: <span class="hljs-type">u16</span>,
+    retries: <span class="hljs-type">u32</span>,
+    verbose: <span class="hljs-type">bool</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port</span> = <span class="hljs-number">8080</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">host</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;localhost&quot;</span>);
+
+    <span class="hljs-comment">// Field init shorthand: `port,` instead of `port: port,`</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">base</span> = Config {
+        host,
+        port,
+        retries: <span class="hljs-number">3</span>,
+        verbose: <span class="hljs-literal">false</span>,
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{base:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;retries: {}&quot;</span>, base.retries);
+
+    <span class="hljs-comment">// Struct update syntax: take the rest from another value.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">verbose</span> = Config {
+        verbose: <span class="hljs-literal">true</span>,
+        ..base
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{verbose:?}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} on port {}&quot;</span>, verbose.host, verbose.port);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;verbose: {}&quot;</span>, verbose.verbose);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Config { host: &quot;localhost&quot;, port: 8080, retries: 3, verbose: false }
+retries: 3
+Config { host: &quot;localhost&quot;, port: 8080, retries: 3, verbose: true }
+localhost on port 8080
+verbose: true</pre></div>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>..base</code> <strong>moves</strong> any field that is not <code>Copy</code>. After building <code>verbose</code>, the
+<code>host</code> String has moved out of <code>base</code> and <code>base</code> can no longer be used as a
+whole. Put <code>..base.clone()</code> if you need both.</p>
+</div>
+<h2 id="tuple-structs-and-unit-structs">Tuple structs and unit structs</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">// A tuple struct: fields by position, no names.</span>
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Port</span>(<span class="hljs-type">u16</span>);
+
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Point</span>(<span class="hljs-type">i32</span>, <span class="hljs-type">i32</span>);
+
+<span class="hljs-comment">// A unit struct: no fields at all.</span>
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Marker</span>;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">port</span> = <span class="hljs-title function_ invoke__">Port</span>(<span class="hljs-number">8080</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">origin</span> = <span class="hljs-title function_ invoke__">Point</span>(<span class="hljs-number">0</span>, <span class="hljs-number">0</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">marker</span> = Marker;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} {:?} {:?}&quot;</span>, port.<span class="hljs-number">0</span>, origin, marker);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} {}&quot;</span>, origin.<span class="hljs-number">0</span>, origin.<span class="hljs-number">1</span>);
+
+    <span class="hljs-comment">// The real reason tuple structs exist: a distinct TYPE for a number.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, <span class="hljs-title function_ invoke__">connect</span>(<span class="hljs-title function_ invoke__">Port</span>(<span class="hljs-number">443</span>)));
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">connect</span>(port: Port) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+    <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;connecting on {}&quot;</span>, port.<span class="hljs-number">0</span>)
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>8080 Point(0, 0) Marker
+0 0
+connecting on 443</pre></div>
+<p>A tuple struct with one field is called a <strong>newtype</strong>, and it is how you stop a
+port number being passed where a user id belongs:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">struct Port(u16);
+struct UserId(u16);
+
+fn connect(port: Port) -&gt; String {
+    format!(&quot;connecting on {}&quot;, port.0)
+}
+
+fn main() {
+    println!(&quot;{}&quot;, connect(UserId(443)));
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0308]: mismatched types
+ --&gt; main.rs:9:28
+  |
+9 |     println!(&quot;{}&quot;, connect(UserId(443)));
+  |                    ------- ^^^^^^^^^^^ expected `Port`, found `UserId`
+  |                    |
+  |                    arguments to this function are incorrect
+  |
+note: function defined here
+ --&gt; main.rs:4:4
+  |
+4 | fn connect(port: Port) -&gt; String {
+  |    ^^^^^^^ ----------
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0308`.</pre></div>
+<p>Both are a <code>u16</code> underneath, and the compiler still refuses. That is the whole
+point.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Kind</th>
+<th>Written</th>
+<th>Use for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>named-field struct</td>
+<td><code>struct S { a: i32 }</code></td>
+<td>most data</td>
+</tr>
+<tr>
+<td>tuple struct</td>
+<td><code>struct S(i32, i32)</code></td>
+<td>a pair whose field names add nothing</td>
+</tr>
+<tr>
+<td>newtype</td>
+<td><code>struct S(i32)</code></td>
+<td>giving a primitive a distinct type</td>
+</tr>
+<tr>
+<td>unit struct</td>
+<td><code>struct S;</code></td>
+<td>a type with no data, usually for a trait impl</td>
+</tr>
+</tbody>
+</table></div><h2 id="printing-a-struct">Printing a struct</h2>
+<p>Printing is <strong>opt in</strong>, which surprises people.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">struct Server {
+    name: String,
+}
+
+fn main() {
+    let api = Server { name: String::from(&quot;api&quot;) };
+    println!(&quot;{api}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0277]: `Server` doesn&#39;t implement `std::fmt::Display`
+ --&gt; main.rs:7:15
+  |
+7 |     println!(&quot;{api}&quot;);
+  |               ^^^^^ `Server` cannot be formatted with the default formatter
+  |
+help: the trait `std::fmt::Display` is not implemented for `Server`
+ --&gt; main.rs:1:1
+  |
+1 | struct Server {
+  | ^^^^^^^^^^^^^
+  = note: in format strings you may be able to use `{:?}` (or `{:#?}` for pretty-print) instead
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0277`.</pre></div>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::fmt;
+
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Server</span> {
+    name: <span class="hljs-type">String</span>,
+    port: <span class="hljs-type">u16</span>,
+}
+
+<span class="hljs-comment">// Display is for output a USER reads. It is never derived.</span>
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">fmt</span>::Display <span class="hljs-keyword">for</span> <span class="hljs-title class_">Server</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">fmt</span>(&amp;<span class="hljs-keyword">self</span>, formatter: &amp;<span class="hljs-keyword">mut</span> fmt::Formatter) <span class="hljs-punctuation">-&gt;</span> fmt::<span class="hljs-type">Result</span> {
+        <span class="hljs-built_in">write!</span>(formatter, <span class="hljs-string">&quot;{} on port {}&quot;</span>, <span class="hljs-keyword">self</span>.name, <span class="hljs-keyword">self</span>.port)
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">api</span> = Server { name: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>), port: <span class="hljs-number">8080</span> };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{api}&quot;</span>);        <span class="hljs-comment">// Display</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{api:?}&quot;</span>);      <span class="hljs-comment">// Debug, from the derive</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{api:#?}&quot;</span>);     <span class="hljs-comment">// Debug, pretty-printed</span>
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>api on port 8080
+Server { name: &quot;api&quot;, port: 8080 }
+Server {
+    name: &quot;api&quot;,
+    port: 8080,
+}</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Format</th>
+<th>Trait</th>
+<th>Derived</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{}</code></td>
+<td><code>Display</code></td>
+<td><strong>never</strong></td>
+<td>output a user reads</td>
+</tr>
+<tr>
+<td><code>{:?}</code></td>
+<td><code>Debug</code></td>
+<td><code>#[derive(Debug)]</code></td>
+<td>developers, logs, tests</td>
+</tr>
+<tr>
+<td><code>{:#?}</code></td>
+<td><code>Debug</code></td>
+<td>same derive</td>
+<td>the same, one field per line</td>
+</tr>
+</tbody>
+</table></div><h2 id="why-it-works">Why it works</h2>
+<p>Rust separates <strong>what data a type holds</strong> from <strong>what it can do</strong>, and keeps
+inheritance out of both.</p>
+<p>A struct declaration is therefore exactly a description of memory:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">struct Server {        Server is 32 bytes:
+    name: String,        0..24   the String&#x27;s ptr, len, cap
+    port: u16,          24..26   the port
+    healthy: bool,      26..27   the flag
+}                       27..32   padding</code></pre></figure>
+<p>No vtable pointer, no header, no hidden fields. A <code>struct</code> with the same fields
+as a C struct has the same layout when you ask for it.</p>
+<p>Three things follow from having no inheritance:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Instead of</th>
+<th>Rust uses</th>
+<th>Why it is better here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>extending a base class</td>
+<td>a field holding that struct</td>
+<td>no ambiguity about what you inherited</td>
+</tr>
+<tr>
+<td>overriding a method</td>
+<td>a trait implementation</td>
+<td>the signature is written down</td>
+</tr>
+<tr>
+<td>an abstract base class</td>
+<td>a trait</td>
+<td>a type can implement many</td>
+</tr>
+<tr>
+<td>a protected field</td>
+<td>a module-private field</td>
+<td>visibility is per module, not per hierarchy</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The fragile base class problem — where changing a parent breaks children in
+ways nobody predicted — cannot happen, because there are no parents. Shared
+behaviour is a trait a type opts into, and opting in is visible at the <code>impl</code>.</p>
+</div>
+<p>Several <code>impl</code> blocks for one struct are allowed and normal. The inherent
+methods go in one, and each trait implementation gets its own.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Writing methods inside the <code>struct</code> braces</td>
+<td>a parse error</td>
+<td>methods go in <code>impl</code></td>
+</tr>
+<tr>
+<td><code>&amp;self</code> on a method that writes</td>
+<td>E0594, cannot assign</td>
+<td>use <code>&amp;mut self</code></td>
+</tr>
+<tr>
+<td>Calling a method after a <code>self</code> method consumed the value</td>
+<td>E0382, use of moved value</td>
+<td>reorder, or take <code>&amp;self</code></td>
+</tr>
+<tr>
+<td><code>println!(&quot;{thing}&quot;)</code> on your own struct</td>
+<td>E0277, <code>Display</code> is not implemented</td>
+<td><code>{:?}</code> with <code>#[derive(Debug)]</code></td>
+</tr>
+<tr>
+<td>Expecting <code>#[derive(Display)]</code> to exist</td>
+<td>it does not</td>
+<td>implement <code>fmt::Display</code> by hand</td>
+</tr>
+<tr>
+<td>Using <code>..base</code> and then using <code>base</code></td>
+<td>non-<code>Copy</code> fields moved out</td>
+<td><code>..base.clone()</code>, or build in the other order</td>
+</tr>
+<tr>
+<td>Looking for inheritance</td>
+<td>there is none</td>
+<td>hold the other struct as a field; share behaviour with traits</td>
+</tr>
+<tr>
+<td>Forgetting <code>let mut</code> before calling a <code>&amp;mut self</code> method</td>
+<td>cannot borrow as mutable</td>
+<td>the binding itself must be mutable</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Build a type with all three receivers, and prove which calls end its life.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Report</span> {
+    title: <span class="hljs-type">String</span>,
+    lines: <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">String</span>&gt;,
+}
+
+<span class="hljs-keyword">impl</span> <span class="hljs-title class_">Report</span> {
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">new</span>(title: &amp;<span class="hljs-type">str</span>) <span class="hljs-punctuation">-&gt;</span> Report {
+        Report { title: title.<span class="hljs-title function_ invoke__">to_string</span>(), lines: <span class="hljs-type">Vec</span>::<span class="hljs-title function_ invoke__">new</span>() }
+    }
+
+    <span class="hljs-comment">// Writes: &amp;mut self.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">add</span>(&amp;<span class="hljs-keyword">mut</span> <span class="hljs-keyword">self</span>, line: &amp;<span class="hljs-type">str</span>) {
+        <span class="hljs-keyword">self</span>.lines.<span class="hljs-title function_ invoke__">push</span>(line.<span class="hljs-title function_ invoke__">to_string</span>());
+    }
+
+    <span class="hljs-comment">// Reads: &amp;self. Can be called any number of times.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">summary</span>(&amp;<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">String</span> {
+        <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{} ({} lines)&quot;</span>, <span class="hljs-keyword">self</span>.title, <span class="hljs-keyword">self</span>.lines.<span class="hljs-title function_ invoke__">len</span>())
+    }
+
+    <span class="hljs-comment">// Consumes: self. This is the last thing you may call.</span>
+    <span class="hljs-keyword">fn</span> <span class="hljs-title function_">into_lines</span>(<span class="hljs-keyword">self</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Vec</span>&lt;<span class="hljs-type">String</span>&gt; {
+        <span class="hljs-keyword">self</span>.lines
+    }
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">report</span> = Report::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-string">&quot;nightly&quot;</span>);
+
+    report.<span class="hljs-title function_ invoke__">add</span>(<span class="hljs-string">&quot;checks passed&quot;</span>);
+    report.<span class="hljs-title function_ invoke__">add</span>(<span class="hljs-string">&quot;artefacts uploaded&quot;</span>);
+
+    <span class="hljs-comment">// &amp;self, so these do not interfere with each other.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, report.<span class="hljs-title function_ invoke__">summary</span>());
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, report.<span class="hljs-title function_ invoke__">summary</span>());
+
+    <span class="hljs-comment">// self: the Report is consumed here and cannot be used again.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">lines</span> = report.<span class="hljs-title function_ invoke__">into_lines</span>();
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">line</span> <span class="hljs-keyword">in</span> &amp;lines {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;- {line}&quot;</span>);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>nightly (2 lines)
+nightly (2 lines)
+- checks passed
+- artefacts uploaded</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>add</code> takes <code>&amp;mut self</code>, so <code>report</code> must be <code>let mut</code>.</strong> The binding's
+mutability and the method's receiver have to agree.</li>
+<li><strong><code>summary</code> takes <code>&amp;self</code>, so it can be called twice.</strong> A <code>self</code> receiver
+there would make the first call the last.</li>
+<li><strong><code>into_lines</code> goes last, and its name says so.</strong> It returns the <code>Vec</code> by
+moving it out — no copy — and ends the <code>Report</code>.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li>A struct declares named fields; methods go in a separate <code>impl</code> block.</li>
+<li><code>&amp;self</code> reads, <code>&amp;mut self</code> writes, <code>self</code> consumes — the ownership rules applied to the receiver.</li>
+<li>An associated function has no <code>self</code> and is called with <code>::</code>. <code>new</code> is a convention, not a keyword.</li>
+<li>Field init shorthand drops <code>port: port</code>; <code>..base</code> fills the rest and <strong>moves</strong> non-<code>Copy</code> fields.</li>
+<li>A newtype gives a primitive a distinct type, and the compiler enforces it.</li>
+<li>Printing is opt-in: <code>#[derive(Debug)]</code> for <code>{:?}</code>, and <code>Display</code> written by hand for <code>{}</code>.</li>
+<li>There is no inheritance. Hold a struct as a field for data, use a trait for behaviour.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why are methods in a separate impl block?</summary><p>Because data and behaviour are different concerns. One struct can have several impl blocks, including ones that implement traits, and the field list stays readable as a description of the data.</p></details><details class="faq__item"><summary>What is the difference between self, &amp;self and &amp;mut self?</summary><p>self takes ownership and consumes the value, &amp;self borrows it for reading, and &amp;mut self borrows it for writing. They are the ownership rules applied to the receiver.</p></details><details class="faq__item"><summary>What is an associated function?</summary><p>A function in an impl block with no self parameter, called with a double colon. new is the usual example, and it is a convention rather than a keyword.</p></details><details class="faq__item"><summary>Why can I not print my struct?</summary><p>Because printing is opt-in. Add derive Debug and print with the question-mark format, or implement Display when you want prose output for users.</p></details><details class="faq__item"><summary>Does Rust have inheritance?</summary><p>No. A struct cannot extend another struct. Shared behaviour comes from traits, and shared data comes from holding another struct as a field.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Structs">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/slices/"><span>← Previous</span><strong>Slices</strong></a><a class="pn pn--next" href="/rust/why-lifetimes-exist/"><span>Next lesson →</span><strong>Why lifetimes exist</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-three-forms-of-self">The three forms of self</a><a class="toc__link" href="#shorthand-worth-knowing">Shorthand worth knowing</a><a class="toc__link" href="#tuple-structs-and-unit-structs">Tuple structs and unit structs</a><a class="toc__link" href="#printing-a-struct">Printing a struct</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/structs/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Structs"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/structs/#webpage","url":"https://programming-learning-hub.pages.dev/rust/structs/","name":"Structs","description":"How to define a struct and give it methods, what the three forms of self actually mean, and why Rust separates data from behaviour instead of having classes.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/structs/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/structs/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/structs/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/structs/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Structs","item":"https://programming-learning-hub.pages.dev/rust/structs/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/structs/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/structs/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/structs/#faq-1","name":"Why are methods in a separate impl block?","acceptedAnswer":{"@type":"Answer","text":"Because data and behaviour are different concerns. One struct can have several impl blocks, including ones that implement traits, and the field list stays readable as a description of the data."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/structs/#faq-2","name":"What is the difference between self, &self and &mut self?","acceptedAnswer":{"@type":"Answer","text":"self takes ownership and consumes the value, &self borrows it for reading, and &mut self borrows it for writing. They are the ownership rules applied to the receiver."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/structs/#faq-3","name":"What is an associated function?","acceptedAnswer":{"@type":"Answer","text":"A function in an impl block with no self parameter, called with a double colon. new is the usual example, and it is a convention rather than a keyword."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/structs/#faq-4","name":"Why can I not print my struct?","acceptedAnswer":{"@type":"Answer","text":"Because printing is opt-in. Add derive Debug and print with the question-mark format, or implement Display when you want prose output for users."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/structs/#faq-5","name":"Does Rust have inheritance?","acceptedAnswer":{"@type":"Answer","text":"No. A struct cannot extend another struct. Shared behaviour comes from traits, and shared data comes from holding another struct as a field."}}]}]}</script>
+</body>
+</html>

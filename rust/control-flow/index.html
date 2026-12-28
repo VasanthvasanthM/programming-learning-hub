@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Control flow · Learn Hub</title>
+    <meta name="description" content="Why if is an expression and needs no parentheses, how loop returns a value, and what labelled breaks do that a flag variable should not have to." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/control-flow/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Control flow" />
+    <meta property="og:description" content="Why if is an expression and needs no parentheses, how loop returns a value, and what labelled breaks do that a flag variable should not have to." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/control-flow/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">12 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li class="is-current"><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Control flow</span></nav><h1>Control flow</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Rust has if, loop, while and for, and the first two produce values. There are no parentheses around conditions and the condition must be a real bool. loop with break value is how you return a result from a retry, and labelled breaks exit an outer loop directly.</p></div>
+<div class="prose"><p><code>if</code> and <code>loop</code> produce <strong>values</strong>. There are no parentheses around conditions,
+and a condition must be a real <code>bool</code>.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">count</span> = <span class="hljs-number">7</span>;
+
+    <span class="hljs-comment">// if is an expression: no parentheses, and it has a value.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">size</span> = <span class="hljs-keyword">if</span> count &gt; <span class="hljs-number">5</span> { <span class="hljs-string">&quot;big&quot;</span> } <span class="hljs-keyword">else</span> { <span class="hljs-string">&quot;small&quot;</span> };
+
+    <span class="hljs-comment">// loop is an expression too: `break` carries the value out.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">tries</span> = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">result</span> = <span class="hljs-keyword">loop</span> {
+        tries += <span class="hljs-number">1</span>;
+        <span class="hljs-keyword">if</span> tries == <span class="hljs-number">3</span> {
+            <span class="hljs-keyword">break</span> tries * <span class="hljs-number">10</span>;
+        }
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{size}, settled on {result} after {tries} tries&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>big, settled on 30 after 3 tries</pre></div>
+<p>On this page you will learn:</p>
+<ul>
+<li>why a condition must be a <code>bool</code></li>
+<li>which loop to reach for, and why <code>loop</code> exists</li>
+<li>how <code>break</code> returns a value</li>
+<li>what labelled breaks replace</li>
+</ul>
+<h2 id="conditions-are-bools-with-no-exceptions">Conditions are bools, with no exceptions</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let count = 7;
+
+    if count {
+        println!(&quot;truthy?&quot;);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0308]: mismatched types
+ --&gt; main.rs:4:8
+  |
+4 |     if count {
+  |        ^^^^^ expected `bool`, found integer
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0308`.</pre></div>
+<p>No implicit truthiness. A zero is not false, an empty <code>String</code> is not false,
+and <code>None</code> is not false.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">count</span> = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">name</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;&quot;</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">maybe</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">i32</span>&gt; = <span class="hljs-literal">None</span>;
+
+    <span class="hljs-comment">// Each check says what it actually means.</span>
+    <span class="hljs-keyword">if</span> count == <span class="hljs-number">0</span> { <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;count is zero&quot;</span>); }
+    <span class="hljs-keyword">if</span> name.<span class="hljs-title function_ invoke__">is_empty</span>() { <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;name is empty&quot;</span>); }
+    <span class="hljs-keyword">if</span> maybe.<span class="hljs-title function_ invoke__">is_none</span>() { <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;nothing there&quot;</span>); }
+
+    <span class="hljs-comment">// No parentheses, and braces are never optional.</span>
+    <span class="hljs-keyword">if</span> count &lt; <span class="hljs-number">5</span> &amp;&amp; name.<span class="hljs-title function_ invoke__">is_empty</span>() {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;both&quot;</span>);
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>count is zero
+name is empty
+nothing there
+both</pre></div>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Braces are mandatory even for one line. That removes the whole class of bug
+where adding a second statement to an unbraced <code>if</code> silently changes the
+control flow.</p>
+</div>
+<h2 id="the-three-loops">The three loops</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Loop</th>
+<th>Use it when</th>
+<th>Produces a value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>loop</code></td>
+<td>it must run at least once, or the exit is in the middle</td>
+<td><strong>yes</strong>, via <code>break value</code></td>
+</tr>
+<tr>
+<td><code>while cond</code></td>
+<td>the condition is checked before each pass</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>for x in thing</code></td>
+<td>you are walking a range or a collection</td>
+<td>no</td>
+</tr>
+</tbody>
+</table></div><figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// for over a range. The end is exclusive unless you write ..=</span>
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">n</span> <span class="hljs-keyword">in</span> <span class="hljs-number">1</span>..<span class="hljs-number">4</span> {
+        <span class="hljs-built_in">print!</span>(<span class="hljs-string">&quot;{n} &quot;</span>);
+    }
+    <span class="hljs-built_in">println!</span>();
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">n</span> <span class="hljs-keyword">in</span> <span class="hljs-number">1</span>..=<span class="hljs-number">3</span> {
+        <span class="hljs-built_in">print!</span>(<span class="hljs-string">&quot;{n} &quot;</span>);
+    }
+    <span class="hljs-built_in">println!</span>();
+
+    <span class="hljs-comment">// for over a collection, borrowed so it survives.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">items</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;api&quot;</span>, <span class="hljs-string">&quot;web&quot;</span>, <span class="hljs-string">&quot;worker&quot;</span>];
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">item</span> <span class="hljs-keyword">in</span> &amp;items {
+        <span class="hljs-built_in">print!</span>(<span class="hljs-string">&quot;{item} &quot;</span>);
+    }
+    <span class="hljs-built_in">println!</span>();
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;still have {} items&quot;</span>, items.<span class="hljs-title function_ invoke__">len</span>());
+
+    <span class="hljs-comment">// with the index, when you genuinely need it</span>
+    <span class="hljs-keyword">for</span> (index, item) <span class="hljs-keyword">in</span> items.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">enumerate</span>() {
+        <span class="hljs-built_in">print!</span>(<span class="hljs-string">&quot;{index}:{item} &quot;</span>);
+    }
+    <span class="hljs-built_in">println!</span>();
+
+    <span class="hljs-comment">// while, for a condition checked up front</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">remaining</span> = <span class="hljs-number">3</span>;
+    <span class="hljs-keyword">while</span> remaining &gt; <span class="hljs-number">0</span> {
+        <span class="hljs-built_in">print!</span>(<span class="hljs-string">&quot;{remaining} &quot;</span>);
+        remaining -= <span class="hljs-number">1</span>;
+    }
+    <span class="hljs-built_in">println!</span>();
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>1 2 3
+1 2 3
+api web worker
+still have 3 items
+0:api 1:web 2:worker
+3 2 1</pre></div>
+<p>There is no three-part <code>for (i = 0; i &lt; n; i++)</code> header. A <code>for</code> always
+iterates something.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>for item in items</code> <strong>moves</strong> the collection. Use <code>&amp;items</code> to borrow it, or
+<code>&amp;mut items</code> to change each item. This is the ownership rule from block B, and
+it is the most common surprise in a loop header.</p>
+</div>
+<h2 id="loop-returns-a-value">loop returns a value</h2>
+<p>This is the one most languages cannot express.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">attempt</span> = <span class="hljs-number">0</span>;
+
+    <span class="hljs-comment">// A retry that produces its result.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">connection</span> = <span class="hljs-keyword">loop</span> {
+        attempt += <span class="hljs-number">1</span>;
+
+        <span class="hljs-keyword">match</span> <span class="hljs-title function_ invoke__">try_connect</span>(attempt) {
+            <span class="hljs-title function_ invoke__">Some</span>(handle) =&gt; <span class="hljs-keyword">break</span> handle,
+            <span class="hljs-literal">None</span> =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;attempt {attempt} failed&quot;</span>),
+        }
+
+        <span class="hljs-keyword">if</span> attempt &gt;= <span class="hljs-number">5</span> {
+            <span class="hljs-keyword">break</span> <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;gave up&quot;</span>);
+        }
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{connection}&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">try_connect</span>(attempt: <span class="hljs-type">u32</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;<span class="hljs-type">String</span>&gt; {
+    <span class="hljs-keyword">if</span> attempt == <span class="hljs-number">3</span> {
+        <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;connected on attempt {attempt}&quot;</span>))
+    } <span class="hljs-keyword">else</span> {
+        <span class="hljs-literal">None</span>
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>attempt 1 failed
+attempt 2 failed
+connected on attempt 3</pre></div>
+<p>The alternative in other languages is a mutable variable declared before the
+loop and assigned inside it. <code>break value</code> removes the variable and the
+uncertainty about whether it was ever set.</p>
+<h2 id="labelled-breaks">Labelled breaks</h2>
+<p>When the thing you want to leave is the <strong>outer</strong> loop.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">grid</span> = <span class="hljs-built_in">vec!</span>[
+        <span class="hljs-built_in">vec!</span>[<span class="hljs-number">1</span>, <span class="hljs-number">2</span>, <span class="hljs-number">3</span>],
+        <span class="hljs-built_in">vec!</span>[<span class="hljs-number">4</span>, <span class="hljs-number">5</span>, <span class="hljs-number">6</span>],
+        <span class="hljs-built_in">vec!</span>[<span class="hljs-number">7</span>, <span class="hljs-number">8</span>, <span class="hljs-number">9</span>],
+    ];
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">target</span> = <span class="hljs-number">5</span>;
+
+    <span class="hljs-comment">// The label goes on the loop you want to leave.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">found</span> = <span class="hljs-symbol">&#x27;search</span>: <span class="hljs-keyword">loop</span> {
+        <span class="hljs-keyword">for</span> (row_index, row) <span class="hljs-keyword">in</span> grid.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">enumerate</span>() {
+            <span class="hljs-keyword">for</span> (column_index, value) <span class="hljs-keyword">in</span> row.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">enumerate</span>() {
+                <span class="hljs-keyword">if</span> *value == target {
+                    <span class="hljs-keyword">break</span> <span class="hljs-symbol">&#x27;search</span> <span class="hljs-title function_ invoke__">Some</span>((row_index, column_index));
+                }
+            }
+        }
+        <span class="hljs-keyword">break</span> <span class="hljs-symbol">&#x27;search</span> <span class="hljs-literal">None</span>;
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{found:?}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>Some((1, 1))</pre></div>
+<p>A label can also be applied to <code>continue</code>:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-symbol">&#x27;rows</span>: <span class="hljs-keyword">for</span> <span class="hljs-variable">row</span> <span class="hljs-keyword">in</span> <span class="hljs-number">1</span>..<span class="hljs-number">4</span> {
+        <span class="hljs-keyword">for</span> <span class="hljs-variable">column</span> <span class="hljs-keyword">in</span> <span class="hljs-number">1</span>..<span class="hljs-number">4</span> {
+            <span class="hljs-keyword">if</span> column == <span class="hljs-number">2</span> {
+                <span class="hljs-comment">// Skip to the next ROW, not the next column.</span>
+                <span class="hljs-keyword">continue</span> <span class="hljs-symbol">&#x27;rows</span>;
+            }
+            <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;row {row}, column {column}&quot;</span>);
+        }
+    }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>row 1, column 1
+row 2, column 1
+row 3, column 1</pre></div>
+<div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>A labelled break replaces the <code>found</code> flag that other languages make you
+declare, check in the outer condition, and reset. Fewer variables, and the
+intent is on the line that does it.</p>
+</div>
+<h2 id="if-let-for-one-pattern">if let, for one pattern</h2>
+<p>Full pattern matching has its own lesson. One shape is worth knowing now.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">configured</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u16</span>&gt; = <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-number">8080</span>);
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">missing</span>: <span class="hljs-type">Option</span>&lt;<span class="hljs-type">u16</span>&gt; = <span class="hljs-literal">None</span>;
+
+    <span class="hljs-comment">// Instead of a match with a `_ =&gt; {}` arm you do not care about.</span>
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">let</span> <span class="hljs-variable">Some</span>(port) = configured {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;port {port}&quot;</span>);
+    }
+
+    <span class="hljs-comment">// With an else branch.</span>
+    <span class="hljs-keyword">if</span> <span class="hljs-keyword">let</span> <span class="hljs-variable">Some</span>(port) = missing {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;port {port}&quot;</span>);
+    } <span class="hljs-keyword">else</span> {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;no port configured&quot;</span>);
+    }
+
+    <span class="hljs-comment">// let else: bind, or leave. The else branch must diverge.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">Some</span>(port) = configured <span class="hljs-keyword">else</span> {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;cannot continue&quot;</span>);
+        <span class="hljs-keyword">return</span>;
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;carrying on with {port}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>port 8080
+no port configured
+carrying on with 8080</pre></div>
+<h2 id="why-it-works">Why it works</h2>
+<p>Making <code>if</code> and <code>loop</code> expressions is not a convenience. It removes a category
+of bug.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">statement style   let label;                      // declared, not set
+                  if (x) { label = &quot;a&quot;; }         // one branch assigns
+                  print(label);                   // ...and the other?
+
+expression style  let label = if x { &quot;a&quot; } else { &quot;b&quot; };
+                  // cannot compile unless BOTH branches produce a value</code></pre></figure>
+<p>The compiler checks that every path produces the type the binding needs. A
+missing <code>else</code> is a type error rather than an uninitialised read.</p>
+<p>Three rules work together to make that reliable:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Rule</th>
+<th>What it prevents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>conditions must be <code>bool</code></td>
+<td><code>if (x = 5)</code> and truthiness surprises</td>
+</tr>
+<tr>
+<td>braces are mandatory</td>
+<td>the dangling-else and the misleading indent</td>
+</tr>
+<tr>
+<td>all branches share one type</td>
+<td>half-assigned bindings</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>The <code>bool</code> requirement also explains why there is no <code>++</code>. An expression whose
+value is a side effect fits badly in a language where expressions are how you
+build values.</p>
+</div>
+<p>And <code>loop</code> exists as its own keyword, rather than as <code>while true</code>, because the
+compiler treats it differently: it knows the body runs at least once, and that a
+<code>loop</code> with no <code>break</code> never returns at all. That is what lets <code>break value</code>
+have a type.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>if (condition)</code> with parentheses</td>
+<td>compiles, with an unused-parens warning</td>
+<td>drop them</td>
+</tr>
+<tr>
+<td>Using a number or <code>Option</code> as a condition</td>
+<td>E0308, expected <code>bool</code></td>
+<td>write the comparison out</td>
+</tr>
+<tr>
+<td><code>for item in items</code> when you need <code>items</code> afterwards</td>
+<td>the collection is moved</td>
+<td><code>&amp;items</code> or <code>&amp;mut items</code></td>
+</tr>
+<tr>
+<td>Expecting <code>1..5</code> to include 5</td>
+<td>one short</td>
+<td><code>1..=5</code></td>
+</tr>
+<tr>
+<td>A flag variable to break two loops</td>
+<td>extra state to get wrong</td>
+<td>label the outer loop and <code>break 'label</code></td>
+</tr>
+<tr>
+<td><code>while true</code></td>
+<td>works, but the compiler cannot reason about it</td>
+<td><code>loop</code></td>
+</tr>
+<tr>
+<td><code>break value</code> out of a <code>for</code> or <code>while</code></td>
+<td>only <code>loop</code> can produce a value</td>
+<td>restructure as <code>loop</code>, or collect the result</td>
+</tr>
+<tr>
+<td>Omitting braces for a single statement</td>
+<td>not allowed</td>
+<td>braces are always required</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Retry an operation, return its value from the loop, and bail out of a nested search.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// A retry whose result comes out of the loop itself.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">attempt</span> = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">outcome</span> = <span class="hljs-keyword">loop</span> {
+        attempt += <span class="hljs-number">1</span>;
+        <span class="hljs-keyword">if</span> <span class="hljs-keyword">let</span> <span class="hljs-variable">Some</span>(value) = <span class="hljs-title function_ invoke__">fetch</span>(attempt) {
+            <span class="hljs-keyword">break</span> <span class="hljs-title function_ invoke__">Ok</span>(value);
+        }
+        <span class="hljs-keyword">if</span> attempt &gt;= <span class="hljs-number">4</span> {
+            <span class="hljs-keyword">break</span> <span class="hljs-title function_ invoke__">Err</span>(<span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;failed after {attempt} attempts&quot;</span>));
+        }
+    };
+
+    <span class="hljs-keyword">match</span> outcome {
+        <span class="hljs-title function_ invoke__">Ok</span>(value) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;got {value}&quot;</span>),
+        <span class="hljs-title function_ invoke__">Err</span>(message) =&gt; <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{message}&quot;</span>),
+    }
+
+    <span class="hljs-comment">// A nested search that leaves both loops at once.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">names</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;api&quot;</span>, <span class="hljs-string">&quot;web&quot;</span>], <span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;worker&quot;</span>, <span class="hljs-string">&quot;cron&quot;</span>]];
+
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">position</span> = <span class="hljs-symbol">&#x27;outer</span>: {
+        <span class="hljs-keyword">for</span> (group, members) <span class="hljs-keyword">in</span> names.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">enumerate</span>() {
+            <span class="hljs-keyword">for</span> (index, member) <span class="hljs-keyword">in</span> members.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">enumerate</span>() {
+                <span class="hljs-keyword">if</span> *member == <span class="hljs-string">&quot;worker&quot;</span> {
+                    <span class="hljs-keyword">break</span> <span class="hljs-symbol">&#x27;outer</span> <span class="hljs-title function_ invoke__">Some</span>((group, index));
+                }
+            }
+        }
+        <span class="hljs-literal">None</span>
+    };
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{position:?}&quot;</span>);
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">fetch</span>(attempt: <span class="hljs-type">u32</span>) <span class="hljs-punctuation">-&gt;</span> <span class="hljs-type">Option</span>&lt;<span class="hljs-type">String</span>&gt; {
+    <span class="hljs-keyword">if</span> attempt == <span class="hljs-number">2</span> { <span class="hljs-title function_ invoke__">Some</span>(<span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;payload&quot;</span>)) } <span class="hljs-keyword">else</span> { <span class="hljs-literal">None</span> }
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>got payload
+Some((1, 0))</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>break Ok(..)</code> and <code>break Err(..)</code> both leave the loop with a value.</strong> No
+mutable <code>result</code> declared before the loop, and no doubt that it was set.</li>
+<li><strong>The label is on a labelled block, not a loop.</strong> <code>'outer: { .. }</code> is a block
+you can <code>break</code> out of with a value, which is the tidiest form of this
+pattern.</li>
+<li><strong><code>if let</code> replaces a <code>match</code> with a branch we do not care about.</strong> One
+pattern is all that is being tested.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>if</code> and <code>loop</code> are expressions and produce values; <code>while</code> and <code>for</code> do not.</li>
+<li>Conditions must be <code>bool</code>. There is no truthiness and no implicit conversion.</li>
+<li>Braces are always required, and conditions take no parentheses.</li>
+<li><code>for x in items</code> <strong>moves</strong> the collection; use <code>&amp;items</code> or <code>&amp;mut items</code>.</li>
+<li>Ranges exclude the end unless written <code>..=</code>.</li>
+<li><code>break value</code> is how a retry returns its result without a pre-declared variable.</li>
+<li>Label a loop or a block to break out of an outer one, instead of keeping a flag.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why can I not use a number as a condition?</summary><p>Because a condition must be a bool, with no implicit truthiness. A zero is not false and an empty string is not false, so the comparison has to be written out.</p></details><details class="faq__item"><summary>What is the point of loop when while exists?</summary><p>loop is the only one that can produce a value with break, and the compiler knows it runs at least once. Use it for retries and for anything whose exit condition is in the middle.</p></details><details class="faq__item"><summary>How do I break out of two loops at once?</summary><p>Label the outer loop with a tick name and break to that label. It replaces the flag variable that other languages force you to write.</p></details><details class="faq__item"><summary>Is for in Rust the same as a C for loop?</summary><p>No. Rust&#39;s for always iterates something — a range or a collection. There is no three-part header, and a range is written start..end or start..=end.</p></details><details class="faq__item"><summary>Why does my for loop consume the collection?</summary><p>Because for x in items moves it. Write &amp;items to borrow, or &amp;mut items to borrow mutably, and the collection survives the loop.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Control%20flow">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/functions/"><span>← Previous</span><strong>Functions</strong></a><a class="pn pn--next" href="/rust/move-semantics/"><span>Next lesson →</span><strong>Move semantics</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#conditions-are-bools-with-no-exceptions">Conditions are bools, with no exceptions</a><a class="toc__link" href="#the-three-loops">The three loops</a><a class="toc__link" href="#loop-returns-a-value">loop returns a value</a><a class="toc__link" href="#labelled-breaks">Labelled breaks</a><a class="toc__link" href="#if-let-for-one-pattern">if let, for one pattern</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Control flow"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#webpage","url":"https://programming-learning-hub.pages.dev/rust/control-flow/","name":"Control flow","description":"Why if is an expression and needs no parentheses, how loop returns a value, and what labelled breaks do that a flag variable should not have to.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Control flow","item":"https://programming-learning-hub.pages.dev/rust/control-flow/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#faq-1","name":"Why can I not use a number as a condition?","acceptedAnswer":{"@type":"Answer","text":"Because a condition must be a bool, with no implicit truthiness. A zero is not false and an empty string is not false, so the comparison has to be written out."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#faq-2","name":"What is the point of loop when while exists?","acceptedAnswer":{"@type":"Answer","text":"loop is the only one that can produce a value with break, and the compiler knows it runs at least once. Use it for retries and for anything whose exit condition is in the middle."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#faq-3","name":"How do I break out of two loops at once?","acceptedAnswer":{"@type":"Answer","text":"Label the outer loop with a tick name and break to that label. It replaces the flag variable that other languages force you to write."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#faq-4","name":"Is for in Rust the same as a C for loop?","acceptedAnswer":{"@type":"Answer","text":"No. Rust's for always iterates something — a range or a collection. There is no three-part header, and a range is written start..end or start..=end."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/control-flow/#faq-5","name":"Why does my for loop consume the collection?","acceptedAnswer":{"@type":"Answer","text":"Because for x in items moves it. Write &items to borrow, or &mut items to borrow mutably, and the collection survives the loop."}}]}]}</script>
+</body>
+</html>

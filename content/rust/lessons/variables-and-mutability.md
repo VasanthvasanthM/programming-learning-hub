@@ -37,6 +37,7 @@ fn main() {
 ```
 
 ```output
+fixed = 10, changing = 15
 ```
 
 On this page you will learn:
@@ -59,6 +60,34 @@ fn main() {
 ```
 
 ```output
+error[E0384]: cannot assign twice to immutable variable `total`
+ --> main.rs:4:5
+  |
+2 |     let total = 10;
+  |         ----- first assignment to `total`
+3 |
+4 |     total = 15;
+  |     ^^^^^^^^^^ cannot assign twice to immutable variable
+  |
+help: consider making this binding mutable
+  |
+2 |     let mut total = 10;
+  |         +++
+
+warning: value assigned to `total` is never read
+ --> main.rs:2:17
+  |
+2 |     let total = 10;
+  |                 ^^ this value is reassigned later and never used
+3 |
+4 |     total = 15;
+  |     ---------- `total` is overwritten here before the previous value is read
+  |
+  = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+error: aborting due to 1 previous error; 1 warning emitted
+
+For more information about this error, try `rustc --explain E0384`.
 ```
 
 The message names the fix exactly. `mut` is not a hoop — it is a statement that
@@ -85,6 +114,8 @@ fn main() {
 ```
 
 ```output
+12
+3 spaces
 ```
 
 None of those are mutations. Each `let` creates a **new variable** that happens
@@ -102,6 +133,17 @@ fn main() {
 ```
 
 ```output
+error[E0308]: mismatched types
+ --> main.rs:3:14
+  |
+2 |     let mut spaces = "   ";
+  |                      ----- expected due to this value
+3 |     spaces = spaces.len();
+  |              ^^^^^^^^^^^^ expected `&str`, found `usize`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0308`.
 ```
 
 | | Reassign | Change type | Creates a new variable |
@@ -134,6 +176,8 @@ fn main() {
 ```
 
 ```output
+inside: inner
+outside: outer
 ```
 
 The outer `level` was never touched. It was shadowed, and the shadow ended with
@@ -156,6 +200,8 @@ fn main() {
 ```
 
 ```output
+3 retries, timeout 30s
+3600 seconds per hour
 ```
 
 A constant is not an immutable variable. The differences are real:
@@ -193,6 +239,30 @@ fn main() {
 ```
 
 ```output
+warning: variable does not need to be mutable
+ --> main.rs:3:13
+  |
+3 |     let mut count = 1;
+  |         ----^^^^^
+  |         |
+  |         help: remove this `mut`
+  |
+  = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `label` is never read
+ --> main.rs:7:21
+  |
+7 |     let mut label = String::from("first");
+  |                     ^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+8 |     label = String::from("second");
+  |     ----- `label` is overwritten here before the previous value is read
+  |
+  = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: 2 warnings emitted
+
+1
+second
 ```
 
 The first warning is the useful one: an unused `mut` usually means the code
@@ -267,6 +337,11 @@ fn main() {
 ```
 
 ```output
+attempt 1 of 4
+attempt 2 of 4
+attempt 3 of 4
+attempt 4 of 4
+finished after 4 (limit 4)
 ```
 
 Three decisions make this work:

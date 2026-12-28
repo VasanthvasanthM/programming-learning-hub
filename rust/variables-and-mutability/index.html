@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Variables and mutability · Learn Hub</title>
+    <meta name="description" content="Why let is immutable by default, what shadowing does that mut cannot, and the difference between a constant and an immutable variable in Rust." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/variables-and-mutability/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Variables and mutability" />
+    <meta property="og:description" content="Why let is immutable by default, what shadowing does that mut cannot, and the difference between a constant and an immutable variable in Rust." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/variables-and-mutability/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">12 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li class="is-current"><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Variables and mutability</span></nav><h1>Variables and mutability</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>let creates an immutable binding. Add mut to allow assignment. Immutable by default is not a style preference — the compiler and the borrow checker both rely on knowing which values can change, and so does Rust&#39;s thread safety.</p></div>
+<div class="prose"><p><code>let</code> makes a binding you <strong>cannot reassign</strong>. <code>let mut</code> makes one you can.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">fixed</span> = <span class="hljs-number">10</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">changing</span> = <span class="hljs-number">10</span>;
+
+    changing += <span class="hljs-number">5</span>;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;fixed = {fixed}, changing = {changing}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>fixed = 10, changing = 15</pre></div>
+<p>On this page you will learn:</p>
+<ul>
+<li>why immutable is the default, and what depends on it</li>
+<li>what shadowing does that <code>mut</code> cannot</li>
+<li>when to use a constant instead</li>
+<li>the warnings worth acting on</li>
+</ul>
+<h2 id="reassigning-without-mut">Reassigning without mut</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let total = 10;
+
+    total = 15;
+
+    println!(&quot;{total}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0384]: cannot assign twice to immutable variable `total`
+ --&gt; main.rs:4:5
+  |
+2 |     let total = 10;
+  |         ----- first assignment to `total`
+3 |
+4 |     total = 15;
+  |     ^^^^^^^^^^ cannot assign twice to immutable variable
+  |
+help: consider making this binding mutable
+  |
+2 |     let mut total = 10;
+  |         +++
+
+warning: value assigned to `total` is never read
+ --&gt; main.rs:2:17
+  |
+2 |     let total = 10;
+  |                 ^^ this value is reassigned later and never used
+3 |
+4 |     total = 15;
+  |     ---------- `total` is overwritten here before the previous value is read
+  |
+  = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+error: aborting due to 1 previous error; 1 warning emitted
+
+For more information about this error, try `rustc --explain E0384`.</pre></div>
+<p>The message names the fix exactly. <code>mut</code> is not a hoop — it is a statement that
+this value is expected to change.</p>
+<h2 id="shadowing-is-not-mutation">Shadowing is not mutation</h2>
+<p><code>let</code> a name twice and the second one <strong>replaces</strong> the first.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">value</span> = <span class="hljs-number">5</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">value</span> = value + <span class="hljs-number">1</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">value</span> = value * <span class="hljs-number">2</span>;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{value}&quot;</span>);
+
+    <span class="hljs-comment">// The one thing mut cannot do: change the TYPE.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">spaces</span> = <span class="hljs-string">&quot;   &quot;</span>;
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">spaces</span> = spaces.<span class="hljs-title function_ invoke__">len</span>();
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{spaces} spaces&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>12
+3 spaces</pre></div>
+<p>None of those are mutations. Each <code>let</code> creates a <strong>new variable</strong> that happens
+to reuse the name.</p>
+<p>That is why the type may change. With <code>mut</code> it cannot:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">fn main() {
+    let mut spaces = &quot;   &quot;;
+    spaces = spaces.len();
+
+    println!(&quot;{spaces}&quot;);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0308]: mismatched types
+ --&gt; main.rs:3:14
+  |
+2 |     let mut spaces = &quot;   &quot;;
+  |                      ----- expected due to this value
+3 |     spaces = spaces.len();
+  |              ^^^^^^^^^^^^ expected `&amp;str`, found `usize`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0308`.</pre></div>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th>Reassign</th>
+<th>Change type</th>
+<th>Creates a new variable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>let x</code> then <code>x = ..</code></td>
+<td>no</td>
+<td>no</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>let mut x</code> then <code>x = ..</code></td>
+<td>yes</td>
+<td><strong>no</strong></td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>let x</code> then <code>let x = ..</code></td>
+<td>n/a</td>
+<td><strong>yes</strong></td>
+<td>yes</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p>Shadowing is the idiomatic way to convert and keep one good name.
+<code>let port = port.parse::&lt;u16&gt;()?;</code> reads better than <code>port_string</code> and
+<code>port_number</code> living side by side.</p>
+</div>
+<h2 id="shadowing-is-scoped">Shadowing is scoped</h2>
+<p>An inner <code>let</code> hides the outer one only inside that block.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">level</span> = <span class="hljs-string">&quot;outer&quot;</span>;
+
+    {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">level</span> = <span class="hljs-string">&quot;inner&quot;</span>;
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;inside: {level}&quot;</span>);
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;outside: {level}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>inside: inner
+outside: outer</pre></div>
+<p>The outer <code>level</code> was never touched. It was shadowed, and the shadow ended with
+the block.</p>
+<h2 id="constants">Constants</h2>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-comment">// Module level, SCREAMING_CASE, type annotation required.</span>
+<span class="hljs-keyword">const</span> MAX_RETRIES: <span class="hljs-type">u32</span> = <span class="hljs-number">3</span>;
+<span class="hljs-keyword">const</span> TIMEOUT_LABEL: &amp;<span class="hljs-type">str</span> = <span class="hljs-string">&quot;30s&quot;</span>;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// Computed at compile time, so this is allowed in a const.</span>
+    <span class="hljs-keyword">const</span> SECONDS_PER_HOUR: <span class="hljs-type">u32</span> = <span class="hljs-number">60</span> * <span class="hljs-number">60</span>;
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{MAX_RETRIES} retries, timeout {TIMEOUT_LABEL}&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{SECONDS_PER_HOUR} seconds per hour&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>3 retries, timeout 30s
+3600 seconds per hour</pre></div>
+<p>A constant is not an immutable variable. The differences are real:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th></th>
+<th><code>const</code></th>
+<th><code>let</code> (immutable)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Computed</td>
+<td>at compile time</td>
+<td>at run time</td>
+</tr>
+<tr>
+<td>Type annotation</td>
+<td><strong>required</strong></td>
+<td>optional</td>
+</tr>
+<tr>
+<td>Allowed at module level</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td><code>mut</code> possible</td>
+<td>never</td>
+<td>with <code>let mut</code></td>
+</tr>
+<tr>
+<td>In the compiled program</td>
+<td>inlined at each use</td>
+<td>a value in memory</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>Because a <code>const</code> is inlined rather than stored, it has no single address and
+you cannot take a reference to &quot;the&quot; constant. For a value that needs one
+address, use a <code>static</code> instead.</p>
+</div>
+<h2 id="the-warnings-worth-reading">The warnings worth reading</h2>
+<p>Rust warns rather than errors on two mutability mistakes, and both are worth
+fixing.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// Declared mutable and never mutated.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">count</span> = <span class="hljs-number">1</span>;
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{count}&quot;</span>);
+
+    <span class="hljs-comment">// Assigned and never read.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">label</span> = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;first&quot;</span>);
+    label = <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;second&quot;</span>);
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{label}&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>warning: variable does not need to be mutable
+ --&gt; main.rs:3:13
+  |
+3 |     let mut count = 1;
+  |         ----^^^^^
+  |         |
+  |         help: remove this `mut`
+  |
+  = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `label` is never read
+ --&gt; main.rs:7:21
+  |
+7 |     let mut label = String::from(&quot;first&quot;);
+  |                     ^^^^^^^^^^^^^^^^^^^^^ this value is reassigned later and never used
+8 |     label = String::from(&quot;second&quot;);
+  |     ----- `label` is overwritten here before the previous value is read
+  |
+  = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: 2 warnings emitted
+
+1
+second</pre></div>
+<p>The first warning is the useful one: an unused <code>mut</code> usually means the code
+changed and the <code>mut</code> was left behind.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Immutable by default is not tidiness. Three things in Rust depend on it.</p>
+<p><strong>1. The borrow checker needs it.</strong> &quot;Many readers or one writer&quot; is only
+checkable if the compiler knows which bindings can be written to. <code>mut</code> is
+where that information comes from.</p>
+<p><strong>2. Thread safety follows from it.</strong> A value that cannot change cannot be
+involved in a data race, so sharing it across threads needs no synchronisation
+at all. This is why <code>&amp;T</code> is shareable between threads and <code>&amp;mut T</code> is not.</p>
+<p><strong>3. The optimiser trusts it.</strong> A value the compiler knows is immutable can be
+kept in a register, folded into a constant, or duplicated freely.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">let x = compute();     the compiler knows x never changes
+                       → keep in a register, no reloads
+let mut x = compute(); it must reload x after anything that could write to it</code></pre></figure>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>None of this means <code>mut</code> is slow. Mutability is erased after checking, and the
+machine code is identical. What differs is what the compiler is <strong>allowed to
+assume</strong> while generating it.</p>
+</div>
+<p>And the reason it is the default, rather than opt-out, is empirical: in real
+code most bindings never change. Defaults should fit the common case, and the
+rarer one should be the one you write down.</p>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Assigning to a <code>let</code> binding</td>
+<td>E0384, cannot assign twice</td>
+<td>add <code>mut</code>, or shadow with a new <code>let</code></td>
+</tr>
+<tr>
+<td>Using <code>mut</code> to change a type</td>
+<td>a type mismatch</td>
+<td>shadow instead — <code>let x = x.parse()?</code></td>
+</tr>
+<tr>
+<td>Leaving <code>mut</code> after removing the mutation</td>
+<td>an unused-mut warning</td>
+<td>delete the <code>mut</code></td>
+</tr>
+<tr>
+<td>Expecting <code>mut</code> to make the value mutable everywhere</td>
+<td><code>mut</code> is on the binding, not the value</td>
+<td>pass <code>&amp;mut</code> to lend it mutably</td>
+</tr>
+<tr>
+<td>Using <code>const</code> for a run-time value</td>
+<td>a const must be computable at compile time</td>
+<td>use <code>let</code>, or <code>static</code> if it needs an address</td>
+</tr>
+<tr>
+<td>Omitting the type on a <code>const</code></td>
+<td>the annotation is mandatory</td>
+<td>write it — <code>const N: u32 = 3;</code></td>
+</tr>
+<tr>
+<td>Reading shadowing as mutation</td>
+<td>you expect the outer value to change</td>
+<td>it is a new variable; the old one is hidden</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Parse a setting, keeping one name, and show that shadowing beats two variables.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// Arrives as text, as configuration always does.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">retries</span> = <span class="hljs-string">&quot;4&quot;</span>;
+
+    <span class="hljs-comment">// Shadow it into the type we actually want. Same name, no &quot;retries_str&quot;.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">retries</span>: <span class="hljs-type">u32</span> = retries.<span class="hljs-title function_ invoke__">parse</span>().<span class="hljs-title function_ invoke__">expect</span>(<span class="hljs-string">&quot;not a number&quot;</span>);
+
+    <span class="hljs-comment">// A genuine mutation: the value changes as the loop runs.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">attempts</span> = <span class="hljs-number">0</span>;
+
+    <span class="hljs-keyword">while</span> attempts &lt; retries {
+        attempts += <span class="hljs-number">1</span>;
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;attempt {attempts} of {retries}&quot;</span>);
+    }
+
+    <span class="hljs-keyword">const</span> GIVE_UP_AFTER: <span class="hljs-type">u32</span> = <span class="hljs-number">4</span>;
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;finished after {attempts} (limit {GIVE_UP_AFTER})&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>attempt 1 of 4
+attempt 2 of 4
+attempt 3 of 4
+attempt 4 of 4
+finished after 4 (limit 4)</pre></div>
+<p>Three decisions make this work:</p>
+<ul>
+<li><strong><code>retries</code> is shadowed, not mutated.</strong> The type changes from <code>&amp;str</code> to
+<code>u32</code>, which <code>mut</code> could never do, and one good name survives.</li>
+<li><strong><code>attempts</code> is genuinely <code>mut</code>.</strong> It is the same <code>u32</code> throughout and it
+really does change, which is exactly what <code>mut</code> is for.</li>
+<li><strong><code>GIVE_UP_AFTER</code> is a <code>const</code>.</strong> It is known at compile time and never
+changes, so it is not a variable at all.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>let</code> bindings cannot be reassigned. <code>let mut</code> can.</li>
+<li>Shadowing creates a <strong>new</strong> variable with the same name, so the type may change.</li>
+<li><code>mut</code> cannot change a type; shadowing cannot be done by assignment.</li>
+<li>A <code>const</code> is compile-time, needs a type annotation, and is inlined rather than stored.</li>
+<li>An unused <code>mut</code> warning usually means the code changed and the <code>mut</code> was forgotten.</li>
+<li>Immutability is what lets the borrow checker, the thread-safety rules and the optimiser all work.</li>
+<li><code>mut</code> costs nothing at run time. It changes what the compiler may assume, not what it emits.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why is immutable the default?</summary><p>Because most variables never change, and because the compiler can reason far better about values that cannot. The borrow checker and Rust&#39;s thread-safety guarantees both depend on knowing what is mutable.</p></details><details class="faq__item"><summary>What is the difference between shadowing and mut?</summary><p>mut lets you assign a new value of the same type. Shadowing creates a brand new variable, so it may have a different type, and the old one is simply hidden.</p></details><details class="faq__item"><summary>Is a const the same as an immutable let?</summary><p>No. A const is computed at compile time, has no fixed memory location, must have a type annotation, and may be declared at module level. An immutable let is a run-time value that cannot be reassigned.</p></details><details class="faq__item"><summary>Does mut cost anything at run time?</summary><p>Nothing. Mutability is a compile-time property. The machine code for a mutable and an immutable variable holding the same value is identical.</p></details><details class="faq__item"><summary>Why does the compiler warn about an unused mut?</summary><p>Because it is a signal that the code changed and the mut was left behind. It is a warning rather than an error, but it is nearly always worth removing.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Variables%20and%20mutability">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--next" href="/rust/types/"><span>Next lesson →</span><strong>Types and inference</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#reassigning-without-mut">Reassigning without mut</a><a class="toc__link" href="#shadowing-is-not-mutation">Shadowing is not mutation</a><a class="toc__link" href="#shadowing-is-scoped">Shadowing is scoped</a><a class="toc__link" href="#constants">Constants</a><a class="toc__link" href="#the-warnings-worth-reading">The warnings worth reading</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Variables and mutability"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#webpage","url":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/","name":"Variables and mutability","description":"Why let is immutable by default, what shadowing does that mut cannot, and the difference between a constant and an immutable variable in Rust.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Variables and mutability","item":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#faq-1","name":"Why is immutable the default?","acceptedAnswer":{"@type":"Answer","text":"Because most variables never change, and because the compiler can reason far better about values that cannot. The borrow checker and Rust's thread-safety guarantees both depend on knowing what is mutable."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#faq-2","name":"What is the difference between shadowing and mut?","acceptedAnswer":{"@type":"Answer","text":"mut lets you assign a new value of the same type. Shadowing creates a brand new variable, so it may have a different type, and the old one is simply hidden."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#faq-3","name":"Is a const the same as an immutable let?","acceptedAnswer":{"@type":"Answer","text":"No. A const is computed at compile time, has no fixed memory location, must have a type annotation, and may be declared at module level. An immutable let is a run-time value that cannot be reassigned."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#faq-4","name":"Does mut cost anything at run time?","acceptedAnswer":{"@type":"Answer","text":"Nothing. Mutability is a compile-time property. The machine code for a mutable and an immutable variable holding the same value is identical."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/variables-and-mutability/#faq-5","name":"Why does the compiler warn about an unused mut?","acceptedAnswer":{"@type":"Answer","text":"Because it is a signal that the code changed and the mut was left behind. It is a warning rather than an error, but it is nearly always worth removing."}}]}]}</script>
+</body>
+</html>

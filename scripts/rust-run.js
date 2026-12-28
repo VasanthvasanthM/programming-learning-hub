@@ -399,6 +399,18 @@ function step(command, args, cwd) {
  */
 const CACHE_ROOT = join(tmpdir(), 'plh-rust-cache');
 
+/**
+ * Bumped whenever this runner changes HOW it compiles.
+ *
+ * A cached verdict is only reusable by a runner that would have asked the
+ * compiler the same question. When the codegen escalation below was added,
+ * every stored `code: 0` from a metadata-only build became wrong — and a
+ * stale one is invisible, because a cache hit looks exactly like a fast
+ * compile. The schema is part of the key so that a change here retires the
+ * old entries instead of quietly trusting them.
+ */
+const VERDICT_SCHEMA = 2;
+
 function verdictKey(parts) {
   const hash = createHash('sha256');
   for (const part of parts) hash.update(String(part)).update(String.fromCharCode(0));
@@ -553,12 +565,38 @@ try {
       ? ['--edition', edition, '--color', 'never', '--emit=metadata', filename]
       : ['--edition', edition, '--color', 'never', '-o', binary, filename];
 
-  const cacheFile = join(CACHE_ROOT, `${verdictKey([version, edition, mode, source])}.json`);
+  const cacheFile = join(CACHE_ROOT, `${verdictKey([VERDICT_SCHEMA, version, edition, mode, source])}.json`);
   let compiled = readVerdict(cacheFile);
 
   if (compiled === null) {
     const fresh = step(rustup, ['run', toolchain, 'rustc', ...compileArgs], work);
     compiled = { code: fresh.code, text: normalise(fresh.text) };
+
+    // ESCALATE: some real compile errors only exist after code generation, and
+    // `--emit=metadata` stops before it. The measured case is
+    // `arithmetic_overflow`, a deny-by-default MIR lint:
+    //
+    //     let small: u8 = 250;
+    //     let bigger = small + 10;   // error: this arithmetic operation will overflow
+    //
+    // which a metadata-only build accepts silently. Without this, such an
+    // example reaches the "compiled cleanly, so it proves nothing" bail and
+    // the author is told to move a genuinely-rejected example into a ```rust
+    // block, where it would then fail for the opposite reason. Const-eval
+    // panics behave the same way.
+    //
+    // So a clean metadata build in errors mode is not yet a verdict: redo it
+    // with codegen and let THAT decide. Only paid when the fast path says the
+    // example compiles, which on this track is the uncommon case.
+    if (mode === 'errors' && compiled.code === 0) {
+      const full = step(
+        rustup,
+        ['run', toolchain, 'rustc', '--edition', edition, '--color', 'never', '-o', binary, filename],
+        work,
+      );
+      compiled = { code: full.code, text: normalise(full.text) };
+    }
+
     writeVerdict(cacheFile, compiled);
   }
 
@@ -632,15 +670,30 @@ try {
     );
   }
 
-  out += first.text;
   // The runner's own statement about how the process ended, bracketed so it
   // cannot read as something the example printed. This is what makes "the
   // panic reaches the terminal" a checkable claim rather than output that
   // merely stops. A failed COMPILE gets no such line: rustc has already said
   // `error:` in the words the reader will see in their own terminal.
-  if (first.code !== 0) out += `${out.endsWith('\n') || out === '' ? '' : '\n'}[exit status ${first.code}]\n`;
+  let ran = first.text;
+  if (first.code !== 0) {
+    ran += `${ran.endsWith('\n') || ran === '' ? '' : '\n'}[exit status ${first.code}]\n`;
+  }
 
-  process.stdout.write(`${normalise(out)}\n`);
+  // A BLANK LINE between the compiler's words and the program's.
+  //
+  // They are two different voices and a page shows them in one block, so
+  // without a separator the reader cannot tell where one ends. Concatenating
+  // them directly produced, verbatim:
+  //
+  //     warning: 2 warnings emitted1
+  //
+  // — rustc's closing line with the program's printed `1` welded onto it,
+  // because the warnings have been through normalise(), which strips the
+  // trailing newline rustc wrote. Joining explicitly rather than relying on
+  // whatever newline survived is the fix.
+  const parts = [out, ran].filter((part) => part !== '');
+  process.stdout.write(`${normalise(parts.join('\n\n'))}\n`);
 } catch (error) {
   bail(error && error.message ? error.message : String(error));
 } finally {
