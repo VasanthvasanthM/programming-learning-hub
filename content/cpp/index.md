@@ -33,8 +33,14 @@ there is no correct output to print. A tutorial that shows "what it does on my
 machine" for undefined behaviour is teaching you to rely on luck.
 
 **The compiler is part of the lesson.** C++ error messages are long, and reading
-them is a skill. The error pages here show the real diagnostic, in full, and
-work through what each part of it is telling you.
+them is a skill. The error pages here show the real diagnostic and work through
+what each part of it is telling you.
+
+Two of them are shortened, and say so where the block sits: a linker error
+carries the absolute path of `ld.exe` and a randomly named temporary object
+file, and the candidate list for a missing `operator<<` runs to about ninety
+lines quoting the path of every standard header. Neither would be the same on
+your machine, so neither is one of the outputs this site checks byte for byte.
 
 ## What the examples are built with
 
