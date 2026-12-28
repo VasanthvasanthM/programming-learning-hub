@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Concurrency · Learn Hub</title>
+    <meta name="description" content="How Send and Sync turn a data race into a compile error, when a channel beats a mutex, and why the order threads print in is not something any page can promise." />
+    <link rel="canonical" href="https://programming-learning-hub.pages.dev/rust/concurrency/" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Concurrency" />
+    <meta property="og:description" content="How Send and Sync turn a data race into a compile error, when a channel beats a mutex, and why the order threads print in is not something any page can promise." />
+    <meta property="og:url" content="https://programming-learning-hub.pages.dev/rust/concurrency/" />
+    <meta property="og:site_name" content="Learn Hub" />
+    <meta property="og:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://programming-learning-hub.pages.dev/assets/og-image.png" />
+    <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/assets/icon/apple-touch-icon.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)" />
+    <link rel="stylesheet" href="/assets/css/app.3b05c0cc.css" />
+    <script src="/assets/js/theme.7c9479cf.js"></script>
+</head>
+<body class="page--lesson">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-head">
+  <a class="brand" href="/">learn<span>hub</span></a>
+  <nav class="nav" aria-label="Sections"><a class="nav__link" href="/cpp/">C++</a><a class="nav__link" href="/csharp/">C#</a><a class="nav__link" href="/css/">CSS</a><a class="nav__link" href="/devops/">DevOps</a><a class="nav__link" href="/go/">Go</a><a class="nav__link" href="/html/">HTML</a><a class="nav__link" href="/java/">Java</a><a class="nav__link" href="/javascript/">JavaScript</a><a class="nav__link" href="/k6/">K6</a><a class="nav__link" href="/lld/">LLD</a><a class="nav__link" href="/nextjs/">Next.js</a><a class="nav__link" href="/numpy/">NumPy</a><a class="nav__link" href="/python/">Python</a><a class="nav__link" href="/react/">React</a><a class="nav__link is-current" href="/rust/" aria-current="page">Rust</a><a class="nav__link" href="/sql/">SQL</a><a class="nav__link" href="/typescript/">TypeScript</a></nav>
+  <button class="theme-toggle" type="button" data-theme-toggle aria-label="Switch theme">◐</button>
+</header>
+<div class="shell">
+<aside class="side" aria-label="In this track"><a class="side__track" href="/rust/">Learn Rust, in order</a><p class="side__count" data-progress-for="rust">29 lessons</p><div class="side__bar"><i data-progress-bar="rust"></i></div><h3 class="side__block">A · The basics</h3><ul class="side__list"><li><a href="/rust/variables-and-mutability/" data-lesson="/rust/variables-and-mutability/">Variables and mutability</a></li><li><a href="/rust/types/" data-lesson="/rust/types/">Types and inference</a></li><li><a href="/rust/functions/" data-lesson="/rust/functions/">Functions</a></li><li><a href="/rust/control-flow/" data-lesson="/rust/control-flow/">Control flow</a></li></ul><h3 class="side__block">B · Ownership</h3><ul class="side__list"><li><a href="/rust/move-semantics/" data-lesson="/rust/move-semantics/">Move semantics</a></li><li><a href="/rust/borrowing/" data-lesson="/rust/borrowing/">Borrowing and references</a></li><li><a href="/rust/mutable-borrows/" data-lesson="/rust/mutable-borrows/">Mutable borrows</a></li><li><a href="/rust/slices/" data-lesson="/rust/slices/">Slices</a></li></ul><h3 class="side__block">C · Structure</h3><ul class="side__list"><li><a href="/rust/structs/" data-lesson="/rust/structs/">Structs</a></li><li><a href="/rust/enums/" data-lesson="/rust/enums/">Enums</a></li><li><a href="/rust/pattern-matching/" data-lesson="/rust/pattern-matching/">Pattern matching</a></li><li><a href="/rust/option-and-result/" data-lesson="/rust/option-and-result/">Option and Result</a></li><li><a href="/rust/question-mark-operator/" data-lesson="/rust/question-mark-operator/">The ? operator</a></li></ul><h3 class="side__block">D · Traits</h3><ul class="side__list"><li><a href="/rust/traits/" data-lesson="/rust/traits/">Traits</a></li><li><a href="/rust/generics/" data-lesson="/rust/generics/">Generics and trait bounds</a></li><li><a href="/rust/trait-objects/" data-lesson="/rust/trait-objects/">Trait objects and dyn</a></li><li><a href="/rust/derive/" data-lesson="/rust/derive/">Deriving traits</a></li></ul><h3 class="side__block">E · Lifetimes</h3><ul class="side__list"><li><a href="/rust/why-lifetimes-exist/" data-lesson="/rust/why-lifetimes-exist/">Why lifetimes exist</a></li><li><a href="/rust/lifetime-elision/" data-lesson="/rust/lifetime-elision/">Lifetime elision</a></li><li><a href="/rust/when-you-must-annotate/" data-lesson="/rust/when-you-must-annotate/">When you must annotate</a></li></ul><h3 class="side__block">F · Collections</h3><ul class="side__list"><li><a href="/rust/vectors/" data-lesson="/rust/vectors/">Vectors</a></li><li><a href="/rust/string-vs-str/" data-lesson="/rust/string-vs-str/">String vs &amp;str</a></li><li><a href="/rust/hashmap-and-btreemap/" data-lesson="/rust/hashmap-and-btreemap/">HashMap and BTreeMap</a></li><li><a href="/rust/iterators/" data-lesson="/rust/iterators/">Iterators</a></li></ul><h3 class="side__block">G · Practical</h3><ul class="side__list"><li><a href="/rust/error-handling/" data-lesson="/rust/error-handling/">Error handling in practice</a></li><li><a href="/rust/modules/" data-lesson="/rust/modules/">Modules and privacy</a></li><li><a href="/rust/cargo/" data-lesson="/rust/cargo/">Cargo and Cargo.toml</a></li><li><a href="/rust/testing/" data-lesson="/rust/testing/">Testing</a></li><li class="is-current"><a href="/rust/concurrency/" data-lesson="/rust/concurrency/">Concurrency</a></li></ul></aside>
+<main class="main" id="main"><nav class="crumb" aria-label="Breadcrumb"><a href="/">Home</a><span class="crumb__sep" aria-hidden="true">›</span><a href="/rust/">Learn Rust, in order</a><span class="crumb__sep" aria-hidden="true">›</span><span aria-current="page">Concurrency</span></nav><h1>Concurrency</h1>
+<p class="meta"><span class="badge badge--ok">✓ code tested</span><span class="badge badge--ver">Rust 1.101.0</span><span class="meta__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></span></p>
+<div class="answer"><h2 class="answer__label" id="short-answer">Short answer</h2><p>Start a thread with thread::spawn and a move closure, then join it to collect its value. Share data through an Arc of a Mutex, or avoid sharing by sending owned values down a channel. Anything unsafe to use across threads is rejected at compile time.</p></div>
+<div class="prose"><p>Spawn with a <code>move</code> closure. Join to get the value back.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::thread;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">services</span> = <span class="hljs-built_in">vec!</span>[
+        <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;api&quot;</span>),
+        <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;web&quot;</span>),
+        <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(<span class="hljs-string">&quot;worker&quot;</span>),
+    ];
+
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">handles</span> = <span class="hljs-type">Vec</span>::<span class="hljs-title function_ invoke__">new</span>();
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">service</span> <span class="hljs-keyword">in</span> services {
+        <span class="hljs-comment">// `move` hands the String to the new thread.</span>
+        handles.<span class="hljs-title function_ invoke__">push</span>(thread::<span class="hljs-title function_ invoke__">spawn</span>(<span class="hljs-keyword">move</span> || {
+            <span class="hljs-comment">// Pretend this is the deploy. It returns a value.</span>
+            <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;{service} deployed&quot;</span>)
+        }));
+    }
+
+    <span class="hljs-comment">// Joining in order makes the OUTPUT order fixed, whatever order the</span>
+    <span class="hljs-comment">// threads actually ran in.</span>
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">handle</span> <span class="hljs-keyword">in</span> handles {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{}&quot;</span>, handle.<span class="hljs-title function_ invoke__">join</span>().<span class="hljs-title function_ invoke__">unwrap</span>());
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;all done&quot;</span>);
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>api deployed
+web deployed
+worker deployed
+all done</pre></div>
+<p>Three threads ran in an order nobody chose. The output is in a fixed order
+anyway, because the <code>join</code> calls are.</p>
+<p>On this page you will learn:</p>
+<ul>
+<li>why <code>spawn</code> demands a <code>move</code> closure</li>
+<li>which of your output orders is reproducible and which is not</li>
+<li>the two ways to share work: a lock, and a channel</li>
+<li>the compile error that makes &quot;fearless concurrency&quot; a concrete claim</li>
+</ul>
+<h2 id="the-shape">The shape</h2>
+<div class="callout callout--syntax">
+<p class="callout__label">Syntax</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">rust</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">let</span> <span class="hljs-variable">handle</span> = thread::<span class="hljs-title function_ invoke__">spawn</span>(<span class="hljs-keyword">move</span> || { <span class="hljs-comment">/* work */</span> });   <span class="hljs-comment">// start</span>
+<span class="hljs-keyword">let</span> <span class="hljs-variable">value</span> = handle.<span class="hljs-title function_ invoke__">join</span>().<span class="hljs-title function_ invoke__">unwrap</span>();                   <span class="hljs-comment">// wait, and collect</span>
+
+<span class="hljs-keyword">let</span> <span class="hljs-variable">shared</span> = Arc::<span class="hljs-title function_ invoke__">new</span>(Mutex::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-number">0</span>));                 <span class="hljs-comment">// share state</span>
+<span class="hljs-keyword">let</span> (tx, rx) = mpsc::<span class="hljs-title function_ invoke__">channel</span>();                       <span class="hljs-comment">// or send values</span></code></pre></figure>
+<p><code>spawn</code> starts it. <code>join</code> is the only thing that waits for it.</p>
+</div>
+<h2 id="move-is-not-optional">move is not optional</h2>
+<p>The first error everyone meets, and the reason is worth reading.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">use std::thread;
+
+fn main() {
+    let service = String::from(&quot;api&quot;);
+
+    // No `move`, so the closure only borrows `service`.
+    let handle = thread::spawn(|| {
+        println!(&quot;deploying {service}&quot;);
+    });
+
+    handle.join().unwrap();
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0373]: closure may outlive the current function, but it borrows `service`, which is owned by the current function
+ --&gt; main.rs:7:32
+  |
+7 |     let handle = thread::spawn(|| {
+  |                                ^^ may outlive borrowed value `service`
+8 |         println!(&quot;deploying {service}&quot;);
+  |                              ------- `service` is borrowed here
+  |
+note: function requires argument type to outlive `&#39;static`
+ --&gt; main.rs:7:18
+  |
+7 |       let handle = thread::spawn(|| {
+  |  __________________^
+8 | |         println!(&quot;deploying {service}&quot;);
+9 | |     });
+  | |______^
+help: to force the closure to take ownership of `service` (and any other referenced variables), use the `move` keyword
+  |
+7 |     let handle = thread::spawn(move || {
+  |                                ++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0373`.</pre></div>
+<p>Read the <code>note:</code>: <strong>the argument type must outlive <code>'static</code></strong>. The compiler is
+not looking at your <code>join</code> call. It is reasoning about what <code>spawn</code> promises in
+general — a spawned thread may still be running when the function that started
+it returns.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">without move   the closure holds &amp;service       service dies at the brace
+                                                 the thread might not have
+with move      the closure OWNS service          nothing to dangle</code></pre></figure>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>This is the lifetime rule from block E applied to threads, with nothing new
+added. A reference may not outlive what it points at, and the compiler cannot
+prove a thread ends before the current function does — so it requires ownership
+instead.</p>
+</div>
+<h2 id="the-order-is-not-yours-to-choose">The order is not yours to choose</h2>
+<p>Threads run when the operating system says so. Printing from several of them
+produces a different order on different runs.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::thread;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">handles</span> = <span class="hljs-type">Vec</span>::<span class="hljs-title function_ invoke__">new</span>();
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">id</span> <span class="hljs-keyword">in</span> <span class="hljs-number">0</span>..<span class="hljs-number">4u32</span> {
+        handles.<span class="hljs-title function_ invoke__">push</span>(thread::<span class="hljs-title function_ invoke__">spawn</span>(<span class="hljs-keyword">move</span> || {
+            <span class="hljs-keyword">for</span> <span class="hljs-variable">step</span> <span class="hljs-keyword">in</span> <span class="hljs-number">0</span>..<span class="hljs-number">3</span> {
+                <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;worker {id} step {step}&quot;</span>);
+            }
+        }));
+    }
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">handle</span> <span class="hljs-keyword">in</span> handles {
+        handle.<span class="hljs-title function_ invoke__">join</span>().<span class="hljs-title function_ invoke__">unwrap</span>();
+    }
+}</code></pre></figure>
+<blockquote>
+<p><strong>No output block here, on purpose.</strong> Every example on this site is run twice
+and must print the same thing both times. This one does not. The tool that
+builds this page ran it, got the four workers in one order, ran it again, got
+another, and refused to record either — which is the honest result for an
+example whose whole point is that the order is not fixed. Run it yourself a
+few times and you will get a different answer too.</p>
+</blockquote>
+<p>So when you need predictable output from concurrent work, you have two choices,
+and both appear below:</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Want</th>
+<th>Do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>results in a fixed order</td>
+<td>collect them, then sort</td>
+</tr>
+<tr>
+<td>side effects in a fixed order</td>
+<td><code>join</code> in that order, as the first example does</td>
+</tr>
+<tr>
+<td>a running total</td>
+<td>share a counter; the total is fixed even when the order is not</td>
+</tr>
+<tr>
+<td>live progress printing</td>
+<td>accept interleaving, and tag each line with its worker</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p>A test that asserts on interleaved thread output is a test that fails
+eventually. Assert on the <em>set</em> of results, or sort them first. This is the
+single most common source of a suite that passes nineteen times out of twenty.</p>
+</div>
+<h2 id="sharing-state-arc-and-mutex">Sharing state: Arc and Mutex</h2>
+<p>Two wrappers, two separate jobs.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::sync::{Arc, Mutex};
+<span class="hljs-keyword">use</span> std::thread;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-comment">// Arc: a thread-safe reference count. Mutex: one writer at a time.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">deployed</span> = Arc::<span class="hljs-title function_ invoke__">new</span>(Mutex::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-number">0u32</span>));
+
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">handles</span> = <span class="hljs-type">Vec</span>::<span class="hljs-title function_ invoke__">new</span>();
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">_</span> <span class="hljs-keyword">in</span> <span class="hljs-number">0</span>..<span class="hljs-number">8</span> {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">counter</span> = Arc::<span class="hljs-title function_ invoke__">clone</span>(&amp;deployed);
+
+        handles.<span class="hljs-title function_ invoke__">push</span>(thread::<span class="hljs-title function_ invoke__">spawn</span>(<span class="hljs-keyword">move</span> || {
+            <span class="hljs-keyword">for</span> <span class="hljs-variable">_</span> <span class="hljs-keyword">in</span> <span class="hljs-number">0</span>..<span class="hljs-number">1000</span> {
+                <span class="hljs-comment">// The lock is released when this guard goes out of scope.</span>
+                <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">total</span> = counter.<span class="hljs-title function_ invoke__">lock</span>().<span class="hljs-title function_ invoke__">unwrap</span>();
+                *total += <span class="hljs-number">1</span>;
+            }
+        }));
+    }
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">handle</span> <span class="hljs-keyword">in</span> handles {
+        handle.<span class="hljs-title function_ invoke__">join</span>().<span class="hljs-title function_ invoke__">unwrap</span>();
+    }
+
+    <span class="hljs-comment">// The ORDER the threads ran in is unknowable. The TOTAL is not.</span>
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;deployed {}&quot;</span>, deployed.<span class="hljs-title function_ invoke__">lock</span>().<span class="hljs-title function_ invoke__">unwrap</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>deployed 8000</pre></div>
+<p>Eight threads, a thousand increments each, and the total is exact. In a
+language without the borrow rules this is the textbook lost-update race.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Wrapper</th>
+<th>Job</th>
+<th>Without it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Arc&lt;T&gt;</code></td>
+<td>several owners, counted atomically</td>
+<td>the value is moved into one thread and gone</td>
+</tr>
+<tr>
+<td><code>Mutex&lt;T&gt;</code></td>
+<td>one accessor at a time</td>
+<td>two threads write at once</td>
+</tr>
+<tr>
+<td><code>Arc&lt;Mutex&lt;T&gt;&gt;</code></td>
+<td>both, which is the usual need</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>RwLock&lt;T&gt;</code></td>
+<td>many readers or one writer</td>
+<td>a mutex serialises readers needlessly</td>
+</tr>
+</tbody>
+</table></div><div class="callout callout--tip">
+<p class="callout__label">Tip</p>
+<p><code>lock()</code> returns a guard, and the lock is held until that guard is dropped.
+Keeping it to a single statement, as above, is what stops a lock being held
+across work that does not need it.</p>
+</div>
+<h2 id="not-sharing-at-all-channels">Not sharing at all: channels</h2>
+<p>A channel moves ownership. The receiving thread has the value; the sender no
+longer does.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::sync::mpsc;
+<span class="hljs-keyword">use</span> std::thread;
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> (sender, receiver) = mpsc::<span class="hljs-title function_ invoke__">channel</span>();
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">id</span> <span class="hljs-keyword">in</span> <span class="hljs-number">0</span>..<span class="hljs-number">4u32</span> {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">sender</span> = sender.<span class="hljs-title function_ invoke__">clone</span>();
+
+        thread::<span class="hljs-title function_ invoke__">spawn</span>(<span class="hljs-keyword">move</span> || {
+            <span class="hljs-comment">// Each thread reports once and ends.</span>
+            sender.<span class="hljs-title function_ invoke__">send</span>((id, <span class="hljs-built_in">format!</span>(<span class="hljs-string">&quot;worker {id} finished&quot;</span>))).<span class="hljs-title function_ invoke__">unwrap</span>();
+        });
+    }
+
+    <span class="hljs-comment">// Drop the original, or the receiver waits forever for a fifth sender.</span>
+    <span class="hljs-title function_ invoke__">drop</span>(sender);
+
+    <span class="hljs-comment">// Arrival order is whatever the scheduler decided. Collect, then sort,</span>
+    <span class="hljs-comment">// and the OUTPUT is fixed even though the arrival order was not.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">reports</span>: <span class="hljs-type">Vec</span>&lt;(<span class="hljs-type">u32</span>, <span class="hljs-type">String</span>)&gt; = receiver.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">collect</span>();
+    reports.<span class="hljs-title function_ invoke__">sort</span>();
+
+    <span class="hljs-keyword">for</span> (_, line) <span class="hljs-keyword">in</span> &amp;reports {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{line}&quot;</span>);
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} reports&quot;</span>, reports.<span class="hljs-title function_ invoke__">len</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>worker 0 finished
+worker 1 finished
+worker 2 finished
+worker 3 finished
+4 reports</pre></div>
+<p>No <code>Mutex</code> anywhere. Nothing is shared, so nothing needs locking — which is why
+&quot;do not communicate by sharing memory&quot; is the advice it is.</p>
+<div class="callout callout--warning">
+<p class="callout__label">Watch out</p>
+<p><code>drop(sender)</code> is not decoration. <code>receiver.iter()</code> ends when every sender has
+been dropped, and the original <code>sender</code> is still alive in <code>main</code>. Leave that
+line out and the program hangs forever, with no error at all.</p>
+</div>
+<h2 id="the-error-that-makes-it-fearless">The error that makes it fearless</h2>
+<p>Here is the claim made concrete. <code>Rc</code> is not safe to share between threads, and
+this is not a convention or a lint.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust-errors">use std::rc::Rc;
+use std::thread;
+
+fn main() {
+    // Rc is a reference count with NO synchronisation.
+    let shared = Rc::new(vec![1, 2, 3]);
+
+    let copy = Rc::clone(&amp;shared);
+
+    let handle = thread::spawn(move || {
+        println!(&quot;{} items&quot;, copy.len());
+    });
+
+    handle.join().unwrap();
+    println!(&quot;{} items here too&quot;, shared.len());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>error[E0277]: `Rc&lt;Vec&lt;i32&gt;&gt;` cannot be sent between threads safely
+  --&gt; main.rs:10:32
+   |
+10 |       let handle = thread::spawn(move || {
+   |                    ------------- ^------
+   |                    |             |
+   |  __________________|_____________within this `{closure@main.rs:10:32: 10:39}`
+   | |                  |
+   | |                  required by a bound introduced by this call
+11 | |         println!(&quot;{} items&quot;, copy.len());
+12 | |     });
+   | |_____^ `Rc&lt;Vec&lt;i32&gt;&gt;` cannot be sent between threads safely
+   |
+   = help: within `{closure@main.rs:10:32: 10:39}`, the trait `Send` is not implemented for `Rc&lt;Vec&lt;i32&gt;&gt;`
+note: required because `copy` is used within this closure
+  --&gt; main.rs:11:30
+   |
+11 |         println!(&quot;{} items&quot;, copy.len());
+   |                              ^^^^
+note: required by a bound in `spawn`
+  --&gt; /rustc/4fe83d837d4fb63f0c49e9bf5c74ea07cb8ced25/library/std/src/thread/functions.rs:125:0
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0277`.</pre></div>
+<p><code>Rc&lt;Vec&lt;i32&gt;&gt;</code> <strong>cannot be sent between threads safely</strong>. The fix is one
+character: <code>Arc</code> instead of <code>Rc</code>.</p>
+<p>What would have happened without that error is worth being precise about. Two
+threads incrementing a non-atomic reference count can both read 1, both write
+2, and lose a count. The value is then freed while someone still holds it — a
+use-after-free, arrived at from a line that looks like bookkeeping.</p>
+<h2 id="why-it-works">Why it works</h2>
+<p>Two marker traits carry the whole system, and neither has any methods.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">Send   this type may be MOVED to another thread
+Sync   &amp;T may be SHARED with another thread
+       (equivalently: &amp;T is Send)</code></pre></figure>
+<p>Both are implemented automatically for any type built entirely out of types
+that already have them. You never write <code>impl Send</code>; you inherit it, or you do
+not.</p>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Type</th>
+<th><code>Send</code></th>
+<th><code>Sync</code></th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>u32</code>, <code>String</code>, <code>Vec&lt;T&gt;</code></td>
+<td>yes</td>
+<td>yes</td>
+<td>plain data</td>
+</tr>
+<tr>
+<td><code>Rc&lt;T&gt;</code></td>
+<td><strong>no</strong></td>
+<td><strong>no</strong></td>
+<td>non-atomic reference count</td>
+</tr>
+<tr>
+<td><code>Arc&lt;T&gt;</code></td>
+<td>yes</td>
+<td>yes</td>
+<td>atomic reference count</td>
+</tr>
+<tr>
+<td><code>Mutex&lt;T&gt;</code></td>
+<td>yes</td>
+<td><strong>yes</strong></td>
+<td>serialises access, so sharing is safe</td>
+</tr>
+<tr>
+<td><code>RefCell&lt;T&gt;</code></td>
+<td>yes</td>
+<td><strong>no</strong></td>
+<td>its borrow check is at run time, and not atomic</td>
+</tr>
+<tr>
+<td><code>MutexGuard&lt;T&gt;</code></td>
+<td><strong>no</strong></td>
+<td>yes</td>
+<td>must be released by the thread that took it</td>
+</tr>
+</tbody>
+</table></div><p>Now read <code>spawn</code>'s signature with those in mind:</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">pub fn spawn&lt;F, T&gt;(f: F) -&gt; JoinHandle&lt;T&gt;
+where
+    F: FnOnce() -&gt; T + Send + &#x27;static,
+                       ^^^^   ^^^^^^^
+                       |      the closure may not borrow anything temporary
+                       the closure, and everything it captured, must be sendable</code></pre></figure>
+<p>Every error on this page is one of those two bounds.</p>
+<p><strong><code>'static</code> is the <code>move</code> error.</strong> A closure capturing <code>&amp;service</code> is not
+<code>'static</code>, because <code>service</code> is a local. E0373 is the compiler reporting that
+bound, and <code>move</code> satisfies it by transferring ownership.</p>
+<p><strong><code>Send</code> is the <code>Rc</code> error.</strong> The closure captured an <code>Rc</code>, so the closure is
+not <code>Send</code>, so it cannot be passed to <code>spawn</code>. E0277 is that bound, reported one
+layer out.</p>
+<p><strong>Why <code>Mutex&lt;T&gt;</code> is <code>Sync</code> and <code>RefCell&lt;T&gt;</code> is not.</strong> Both give you interior
+mutability. <code>Mutex</code> enforces exclusivity with a real lock, so handing out <code>&amp;</code>
+to several threads is sound. <code>RefCell</code> enforces it with a plain counter that two
+threads can corrupt — so it is <code>Send</code> but not <code>Sync</code>, and the compiler stops it
+at the boundary.</p>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">text</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-text">a data race needs:   two accesses
+                   + at least one write
+                   + no synchronisation
+                   + the same memory
+
+the borrow rules remove the second and third conditions
+Send and Sync remove the possibility of reaching the memory at all</code></pre></figure>
+<p>That is the entire argument. The rule that stops <code>push</code> invalidating a
+reference in the borrowing lesson is the same rule that stops two threads
+writing one value — applied across threads by two traits with no methods.</p>
+<div class="callout callout--note">
+<p class="callout__label">Note</p>
+<p>&quot;Fearless concurrency&quot; is not a claim that concurrent code is easy. Deadlocks,
+lost wakeups and logic races are all still available to you. What is removed is
+the <em>data race</em> — and with it the class of bug that corrupts memory and shows up
+somewhere else entirely.</p>
+</div>
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="table-wrap"><table><thead>
+<tr>
+<th>Mistake</th>
+<th>What happens</th>
+<th>The fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No <code>move</code> on the closure</td>
+<td>E0373, &quot;closure may outlive the current function&quot;</td>
+<td>add <code>move</code>, as the compiler suggests</td>
+</tr>
+<tr>
+<td><code>Rc</code> where threads are involved</td>
+<td>E0277, cannot be sent between threads</td>
+<td><code>Arc</code></td>
+</tr>
+<tr>
+<td>Forgetting to <code>join</code></td>
+<td>the program may exit before the thread finishes</td>
+<td>keep the handle and join it</td>
+</tr>
+<tr>
+<td>Asserting on interleaved output</td>
+<td>the test passes until it does not</td>
+<td>sort the results, or join in order</td>
+</tr>
+<tr>
+<td>Not dropping the original sender</td>
+<td><code>receiver.iter()</code> never ends and the program hangs</td>
+<td><code>drop(sender)</code> after cloning</td>
+</tr>
+<tr>
+<td>Holding a lock across slow work</td>
+<td>every other thread waits for it</td>
+<td>lock, take what you need, release</td>
+</tr>
+<tr>
+<td>Locking twice in one thread</td>
+<td>a deadlock against yourself</td>
+<td>one guard, one statement</td>
+</tr>
+<tr>
+<td><code>unwrap()</code> on <code>lock()</code> without a thought</td>
+<td>a panic in another thread poisons the mutex</td>
+<td>it is usually right, but know why</td>
+</tr>
+<tr>
+<td>A mutex where a channel would do</td>
+<td>lock contention and more code</td>
+<td>send owned values instead</td>
+</tr>
+</tbody>
+</table></div><h2 id="practice">Practice</h2>
+<details><summary>Run four workers that report through a channel and share one counter, with fixed output.</summary>
+<figure class="code"><figcaption class="code__bar"><span class="code__name">main.rs</span><button class="code__copy" type="button" data-copy>Copy</button></figcaption><pre class="code__body"><code class="hljs language-rust"><span class="hljs-keyword">use</span> std::sync::mpsc;
+<span class="hljs-keyword">use</span> std::sync::{Arc, Mutex};
+<span class="hljs-keyword">use</span> std::thread;
+
+<span class="hljs-meta">#[derive(Debug)]</span>
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">Report</span> {
+    service: <span class="hljs-type">String</span>,
+    replicas: <span class="hljs-type">u32</span>,
+}
+
+<span class="hljs-keyword">fn</span> <span class="hljs-title function_">main</span>() {
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">services</span> = <span class="hljs-built_in">vec!</span>[<span class="hljs-string">&quot;api&quot;</span>, <span class="hljs-string">&quot;web&quot;</span>, <span class="hljs-string">&quot;worker&quot;</span>, <span class="hljs-string">&quot;cron&quot;</span>];
+
+    <span class="hljs-comment">// Shared, mutated by every thread.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-variable">total</span> = Arc::<span class="hljs-title function_ invoke__">new</span>(Mutex::<span class="hljs-title function_ invoke__">new</span>(<span class="hljs-number">0u32</span>));
+    <span class="hljs-keyword">let</span> (sender, receiver) = mpsc::<span class="hljs-title function_ invoke__">channel</span>();
+
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">handles</span> = <span class="hljs-type">Vec</span>::<span class="hljs-title function_ invoke__">new</span>();
+
+    <span class="hljs-keyword">for</span> (index, service) <span class="hljs-keyword">in</span> services.<span class="hljs-title function_ invoke__">into_iter</span>().<span class="hljs-title function_ invoke__">enumerate</span>() {
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">sender</span> = sender.<span class="hljs-title function_ invoke__">clone</span>();
+        <span class="hljs-keyword">let</span> <span class="hljs-variable">total</span> = Arc::<span class="hljs-title function_ invoke__">clone</span>(&amp;total);
+
+        handles.<span class="hljs-title function_ invoke__">push</span>(thread::<span class="hljs-title function_ invoke__">spawn</span>(<span class="hljs-keyword">move</span> || {
+            <span class="hljs-keyword">let</span> <span class="hljs-variable">replicas</span> = index <span class="hljs-keyword">as</span> <span class="hljs-type">u32</span> + <span class="hljs-number">1</span>;
+
+            <span class="hljs-comment">// Owned data, moved into the channel. No lock involved.</span>
+            sender
+                .<span class="hljs-title function_ invoke__">send</span>(Report { service: <span class="hljs-type">String</span>::<span class="hljs-title function_ invoke__">from</span>(service), replicas })
+                .<span class="hljs-title function_ invoke__">unwrap</span>();
+
+            <span class="hljs-comment">// Shared data, so a lock is. Kept to one statement.</span>
+            *total.<span class="hljs-title function_ invoke__">lock</span>().<span class="hljs-title function_ invoke__">unwrap</span>() += replicas;
+        }));
+    }
+
+    <span class="hljs-title function_ invoke__">drop</span>(sender);
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">handle</span> <span class="hljs-keyword">in</span> handles {
+        handle.<span class="hljs-title function_ invoke__">join</span>().<span class="hljs-title function_ invoke__">unwrap</span>();
+    }
+
+    <span class="hljs-comment">// Arrival order is the scheduler&#x27;s. Sorting makes the output ours.</span>
+    <span class="hljs-keyword">let</span> <span class="hljs-keyword">mut </span><span class="hljs-variable">reports</span>: <span class="hljs-type">Vec</span>&lt;Report&gt; = receiver.<span class="hljs-title function_ invoke__">iter</span>().<span class="hljs-title function_ invoke__">collect</span>();
+    reports.<span class="hljs-title function_ invoke__">sort_by</span>(|a, b| a.service.<span class="hljs-title function_ invoke__">cmp</span>(&amp;b.service));
+
+    <span class="hljs-keyword">for</span> <span class="hljs-variable">report</span> <span class="hljs-keyword">in</span> &amp;reports {
+        <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{:&lt;7} {} replicas&quot;</span>, report.service, report.replicas);
+    }
+
+    <span class="hljs-built_in">println!</span>(<span class="hljs-string">&quot;{} services, {} replicas total&quot;</span>, reports.<span class="hljs-title function_ invoke__">len</span>(), total.<span class="hljs-title function_ invoke__">lock</span>().<span class="hljs-title function_ invoke__">unwrap</span>());
+}</code></pre></figure>
+<div class="code-output"><span class="code-output__label">Output</span><pre>api     1 replicas
+cron    4 replicas
+web     2 replicas
+worker  3 replicas
+4 services, 10 replicas total</pre></div>
+<p>Five decisions make this work:</p>
+<ul>
+<li><strong>Reports go through a channel, the total through a lock.</strong> The reports are
+owned values that move; the total is genuinely shared state. Each gets the
+right tool.</li>
+<li><strong><code>Arc::clone</code> per thread, not <code>clone</code> of the <code>Mutex</code>.</strong> The lock is one
+object with many owners. Cloning the mutex would give each thread its own
+counter.</li>
+<li><strong>The lock is one statement long.</strong> <code>*total.lock().unwrap() += replicas;</code>
+takes and releases it on the same line, so nothing waits.</li>
+<li><strong><code>drop(sender)</code> before collecting.</strong> Four clones were made and the original
+still exists; without this the iteration never ends.</li>
+<li><strong>Sorting is what makes the output assertable.</strong> Four threads sent in an
+order nobody controls, and the printed order is alphabetical regardless.</li>
+</ul>
+</details>
+<div class="callout callout--keypoints">
+<p class="callout__label">Key points</p>
+<ul>
+<li><code>thread::spawn</code> takes a <code>move</code> closure, because the thread may outlive the function that started it.</li>
+<li><code>join</code> is the only thing that waits, and it returns whatever the thread's closure returned.</li>
+<li>The order threads interleave in is not reproducible — sort the results or join in order.</li>
+<li><code>Arc&lt;Mutex&lt;T&gt;&gt;</code> is the standard shape for shared mutable state: atomic counting plus exclusive access.</li>
+<li>A channel moves ownership, so nothing is shared and nothing needs locking.</li>
+<li>Drop the original sender, or a receiver iteration waits for it forever.</li>
+<li><code>Send</code> means &quot;may be moved to another thread&quot;; <code>Sync</code> means &quot;<code>&amp;T</code> may be shared&quot;. Both are automatic.</li>
+<li><code>Rc</code> is neither, which is why the compiler rejects it before a lost reference count can free live memory.</li>
+</ul>
+</div></div>
+<section class="faq"><h2 id="questions-people-ask">Questions people ask</h2><details class="faq__item"><summary>Why does the closure passed to spawn need move?</summary><p>Because the thread may outlive the function that started it. Borrowing a local would leave a reference to memory that is gone, so the closure has to own what it uses. The compiler names move as the fix.</p></details><details class="faq__item"><summary>What is the difference between Rc and Arc?</summary><p>Only the reference count. Rc updates it with ordinary arithmetic and Arc updates it atomically. That makes Arc safe to share between threads and slightly slower, which is why both exist rather than one.</p></details><details class="faq__item"><summary>Why can my program not print thread output in a fixed order?</summary><p>Because the operating system decides when each thread runs, and that decision differs between runs. Collect the results and sort them, or join in a fixed order, if you need the output to be predictable.</p></details><details class="faq__item"><summary>Do I need a mutex if I use a channel?</summary><p>Usually not. A channel moves ownership of a value from one thread to another, so only one thread can touch it at a time by construction. A mutex is for state that genuinely has to be shared.</p></details><details class="faq__item"><summary>Can Rust really prevent data races?</summary><p>Yes, for safe code. A data race needs two accesses with one write and no synchronisation, and the borrow rules plus the Send and Sync traits make that combination unrepresentable rather than merely discouraged.</p></details></section>
+
+<div class="trust"><p class="trust__who">Written by <strong>Vasanth M</strong> · checked against Rust 1.101.0</p><p class="trust__date">Last reviewed <time datetime="2026-12-28">28 December 2026</time></p><a class="trust__report" href="mailto:vasanthm996@gmail.com?subject=Correction%3A%20Concurrency">Report an error on this page</a></div>
+<nav class="pn-row" aria-label="Lesson navigation"><a class="pn pn--prev" href="/rust/testing/"><span>← Previous</span><strong>Testing</strong></a></nav></main>
+<aside class="rail"><div class="railbox"><h2 class="railbox__title">On this page</h2><nav class="toc"><a class="toc__link" href="#the-shape">The shape</a><a class="toc__link" href="#move-is-not-optional">move is not optional</a><a class="toc__link" href="#the-order-is-not-yours-to-choose">The order is not yours to choose</a><a class="toc__link" href="#sharing-state-arc-and-mutex">Sharing state: Arc and Mutex</a><a class="toc__link" href="#not-sharing-at-all-channels">Not sharing at all: channels</a><a class="toc__link" href="#the-error-that-makes-it-fearless">The error that makes it fearless</a><a class="toc__link" href="#why-it-works">Why it works</a><a class="toc__link" href="#common-mistakes">Common mistakes</a><a class="toc__link" href="#practice">Practice</a></nav></div></aside>
+</div>
+<footer class="site-foot">
+  <nav class="foot-links" aria-label="Site information">
+    <a href="/about/">About</a><a href="/contact/">Contact</a>
+    <a href="/privacy/">Privacy</a><a href="/terms/">Terms</a>
+  </nav>
+  <p class="foot-note">© <span data-year>2026</span> Vasanth M · English only, worldwide · every example run before publishing</p>
+</footer>
+<script src="/assets/js/year.046f87a0.js" defer></script>
+<script src="/assets/js/app.a444d18c.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://programming-learning-hub.pages.dev/#publisher","name":"Vasanth M","url":"https://programming-learning-hub.pages.dev/","description":"Vasanth M writes and reviews every page on Learn Hub."},{"@type":"WebSite","@id":"https://programming-learning-hub.pages.dev/#website","name":"Learn Hub","url":"https://programming-learning-hub.pages.dev/","description":"Programming, SQL, system design, DevOps and interview practice. Every page explains why it works, runs in your browser, and shows when it was last checked.","publisher":{"@id":"https://programming-learning-hub.pages.dev/#publisher"},"inLanguage":"en"},{"@type":"ImageObject","@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#primaryimage","url":"https://programming-learning-hub.pages.dev/assets/og-image.png","contentUrl":"https://programming-learning-hub.pages.dev/assets/og-image.png","width":1200,"height":630,"caption":"Concurrency"},{"@type":"WebPage","@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#webpage","url":"https://programming-learning-hub.pages.dev/rust/concurrency/","name":"Concurrency","description":"How Send and Sync turn a data race into a compile error, when a channel beats a mutex, and why the order threads print in is not something any page can promise.","isPartOf":{"@id":"https://programming-learning-hub.pages.dev/#website"},"primaryImageOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#primaryimage"},"image":{"@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#primaryimage"},"inLanguage":"en","dateModified":"2026-12-28","breadcrumb":{"@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#breadcrumb"}},{"@type":"BreadcrumbList","@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://programming-learning-hub.pages.dev/"},{"@type":"ListItem","position":2,"name":"Learn Rust, in order","item":"https://programming-learning-hub.pages.dev/rust/"},{"@type":"ListItem","position":3,"name":"Concurrency","item":"https://programming-learning-hub.pages.dev/rust/concurrency/"}]},{"@type":"FAQPage","@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#faq","mainEntityOfPage":{"@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#webpage"},"inLanguage":"en","mainEntity":[{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#faq-1","name":"Why does the closure passed to spawn need move?","acceptedAnswer":{"@type":"Answer","text":"Because the thread may outlive the function that started it. Borrowing a local would leave a reference to memory that is gone, so the closure has to own what it uses. The compiler names move as the fix."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#faq-2","name":"What is the difference between Rc and Arc?","acceptedAnswer":{"@type":"Answer","text":"Only the reference count. Rc updates it with ordinary arithmetic and Arc updates it atomically. That makes Arc safe to share between threads and slightly slower, which is why both exist rather than one."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#faq-3","name":"Why can my program not print thread output in a fixed order?","acceptedAnswer":{"@type":"Answer","text":"Because the operating system decides when each thread runs, and that decision differs between runs. Collect the results and sort them, or join in a fixed order, if you need the output to be predictable."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#faq-4","name":"Do I need a mutex if I use a channel?","acceptedAnswer":{"@type":"Answer","text":"Usually not. A channel moves ownership of a value from one thread to another, so only one thread can touch it at a time by construction. A mutex is for state that genuinely has to be shared."}},{"@type":"Question","@id":"https://programming-learning-hub.pages.dev/rust/concurrency/#faq-5","name":"Can Rust really prevent data races?","acceptedAnswer":{"@type":"Answer","text":"Yes, for safe code. A data race needs two accesses with one write and no synchronisation, and the borrow rules plus the Send and Sync traits make that combination unrepresentable rather than merely discouraged."}}]}]}</script>
+</body>
+</html>
